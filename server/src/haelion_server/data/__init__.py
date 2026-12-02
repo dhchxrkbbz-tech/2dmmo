@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -8,6 +9,9 @@ ATTRS = ("str", "dex", "int", "vit")
 SHAPES = ("melee_arc", "projectile", "circle", "self")
 EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
 DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
+SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring")
+RARITIES = ("common", "rare", "epic", "legendary")
+ITEM_STATS = DERIVED + ATTRS
 
 
 class DataError(Exception):
@@ -21,6 +25,7 @@ class GameData:
     abilities: Mapping[str, Any]
     mobs: Mapping[str, Any]
     regions: Mapping[str, Any]
+    items: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -199,6 +204,98 @@ def _check_mobs(mobs: dict[str, Any]) -> None:
             c.fail("'leash_radius_m' must be >= 'aggro_radius_m'")
 
 
+def _span(c: _Checker, v: Any, what: str) -> tuple[float, float]:
+    ok = isinstance(v, list) and len(v) == 2 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and n >= 0 for n in v)
+    if not ok or v[0] > v[1]:
+        c.fail(f"{what} must be [min, max] with 0 <= min <= max")
+    return v[0], v[1]
+
+
+def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
+    c = _Checker("items.json", "")
+    c.num(items, "ilvl_scale", min_=0)
+    tiers = c.obj(items, "tiers")
+    prev_hi = 0
+    for tid, tier in tiers.items():
+        tc = _Checker("items.json", f"tiers.{tid}")
+        lo, hi = _span(tc, tier.get("levels") if isinstance(tier, dict) else None, "'levels'")
+        if lo < 1 or lo <= prev_hi:
+            tc.fail("'levels' must start at 1 or above and not overlap the previous tier")
+        prev_hi = hi
+    if not tiers:
+        c.fail("'tiers' must not be empty")
+    types = c.obj(items, "types")
+    for tid, t in types.items():
+        tc = _Checker("items.json", f"types.{tid}")
+        if tc.text(t, "slot") not in SLOTS:
+            tc.fail(f"unknown slot '{t['slot']}'")
+        if "class" in t and t["class"] not in classes:
+            tc.fail(f"unknown class '{t['class']}'")
+    rarities = c.obj(items, "rarities")
+    if list(rarities) != list(RARITIES):
+        c.fail(f"'rarities' must be exactly {list(RARITIES)} in that order")
+    for i, (rid, r) in enumerate(rarities.items()):
+        rc = _Checker("items.json", f"rarities.{rid}")
+        if rc.num(r, "affixes", min_=0) != i:
+            rc.fail(f"'affixes' must be {i}")
+        rc.num(r, "weight", min_=0)
+        if not isinstance(r.get("color"), str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", r["color"]):
+            rc.fail("'color' must be '#rrggbb'")
+    if not any(r["weight"] > 0 for r in rarities.values()):
+        c.fail("at least one rarity needs a positive weight")
+    pool = c.obj(items, "affixes")
+    if len(pool) < rarities["legendary"]["affixes"]:
+        c.fail("affix pool is smaller than the legendary affix count")
+    for stat, a in pool.items():
+        ac = _Checker("items.json", f"affixes.{stat}")
+        if stat not in ITEM_STATS:
+            ac.fail(f"unknown stat '{stat}'")
+        if ac.num(a, "decimals", min_=0) != int(a["decimals"]):
+            ac.fail("'decimals' must be an integer")
+        ranges = ac.obj(a, "tiers")
+        if set(ranges) != set(tiers):
+            ac.fail("'tiers' must have a range for every tier")
+        prev = -1.0
+        for tid in tiers:
+            lo, hi = _span(ac, ranges[tid], f"tier {tid} range")
+            if lo <= prev:
+                ac.fail(f"tier {tid} range overlaps the previous tier")
+            prev = hi
+    for bid, b in c.obj(items, "bases").items():
+        bc = _Checker("items.json", f"bases.{bid}")
+        if not isinstance(b, dict):
+            bc.fail("must be an object")
+        slot, typ = bc.text(b, "slot"), bc.text(b, "type")
+        if slot not in SLOTS:
+            bc.fail(f"unknown slot '{slot}'")
+        if typ not in types or types[typ]["slot"] != slot:
+            bc.fail(f"type '{typ}' is unknown or does not fit slot '{slot}'")
+        if str(b.get("tier")) not in tiers:
+            bc.fail("unknown tier")
+        lo, hi = tiers[str(b["tier"])]["levels"]
+        if bc.num(b, "req_level", positive=True) != int(b["req_level"]) or not lo <= b["req_level"] <= hi:
+            bc.fail(f"'req_level' must be an integer within tier levels [{lo}, {hi}]")
+        stats = bc.obj(b, "stats")
+        if not stats:
+            bc.fail("'stats' must not be empty")
+        for s in stats:
+            if s not in ITEM_STATS:
+                bc.fail(f"unknown stat '{s}'")
+            bc.num(stats, s, positive=True)
+        bc.text(b, "model")
+        bc.num(b, "sell_value", min_=0)
+        if b.get("unique", False) is True:
+            fixed = b.get("affixes")
+            if not isinstance(fixed, list) or not fixed:
+                bc.fail("unique items need a non-empty 'affixes' list")
+            for fx in fixed:
+                if not isinstance(fx, dict) or fx.get("stat") not in ITEM_STATS:
+                    bc.fail("fixed affix needs a known 'stat'")
+                bc.num(fx, "value", positive=True)
+        elif "unique" in b or "affixes" in b:
+            bc.fail("'unique' must be true and is required for fixed 'affixes'")
+
+
 def _load_json(path: Path) -> dict[str, Any]:
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))
@@ -283,8 +380,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs = (
-        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs")
+    balance, classes, abilities, mobs, items = (
+        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items")
     )
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
@@ -294,4 +391,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_classes(classes, abilities)
     _check_mobs(mobs)
     _check_regions(regions, mobs)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions)))
+    _check_items(items, classes)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items)))

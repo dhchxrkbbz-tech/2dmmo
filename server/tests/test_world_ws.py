@@ -42,7 +42,9 @@ async def test_input_requires_world_and_validates(ws):
     await join(ws, "bob", "Hero")
     for bad in ({"seq": "1", "move": [0, 0]}, {"seq": 1, "move": [0]}, {"seq": 1, "move": [0, "x"]},
                 {"seq": 1, "move": [0, 1e999]}):
-        assert (await rpc(ws, "input", bad))["d"]["code"] == "INVALID_INPUT"
+        await ws.send(json.dumps({"t": "input", "d": bad}))
+        err = await recv_until(ws, lambda m: m["t"] == "error")
+        assert err["d"]["code"] == "INVALID_INPUT"
 
 
 async def test_two_clients_see_each_other_move_and_leave(url):

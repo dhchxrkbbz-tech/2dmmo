@@ -1,0 +1,623 @@
+{
+  "_note": "Item data v0 (tiers 1-2, levels 1-20). Affix values: uniform in the base tier's range, times 1 + ilvl_scale * (ilvl - req_level).",
+  "ilvl_scale": 0.03,
+  "tiers": {
+    "1": {
+      "levels": [
+        1,
+        10
+      ]
+    },
+    "2": {
+      "levels": [
+        11,
+        20
+      ]
+    }
+  },
+  "types": {
+    "sword": {
+      "slot": "weapon",
+      "class": "warrior"
+    },
+    "bow": {
+      "slot": "weapon",
+      "class": "ranger"
+    },
+    "mace": {
+      "slot": "weapon",
+      "class": "cleric"
+    },
+    "staff": {
+      "slot": "weapon",
+      "class": "cleric"
+    },
+    "shield": {
+      "slot": "offhand",
+      "class": "warrior"
+    },
+    "quiver": {
+      "slot": "offhand",
+      "class": "ranger"
+    },
+    "tome": {
+      "slot": "offhand",
+      "class": "cleric"
+    },
+    "helmet": {
+      "slot": "helmet"
+    },
+    "chest": {
+      "slot": "chest"
+    },
+    "gloves": {
+      "slot": "gloves"
+    },
+    "boots": {
+      "slot": "boots"
+    },
+    "ring": {
+      "slot": "ring"
+    }
+  },
+  "rarities": {
+    "common": {
+      "affixes": 0,
+      "weight": 70,
+      "color": "#ffffff"
+    },
+    "rare": {
+      "affixes": 1,
+      "weight": 22,
+      "color": "#4a90e2"
+    },
+    "epic": {
+      "affixes": 2,
+      "weight": 7,
+      "color": "#a335ee"
+    },
+    "legendary": {
+      "affixes": 3,
+      "weight": 1,
+      "color": "#ff8000"
+    }
+  },
+  "affixes": {
+    "attack": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          3
+        ],
+        "2": [
+          4,
+          7
+        ]
+      }
+    },
+    "defense": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          3
+        ],
+        "2": [
+          4,
+          7
+        ]
+      }
+    },
+    "crit": {
+      "decimals": 3,
+      "tiers": {
+        "1": [
+          0.005,
+          0.015
+        ],
+        "2": [
+          0.016,
+          0.03
+        ]
+      }
+    },
+    "atk_speed": {
+      "decimals": 3,
+      "tiers": {
+        "1": [
+          0.01,
+          0.03
+        ],
+        "2": [
+          0.031,
+          0.06
+        ]
+      }
+    },
+    "hp": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          5,
+          15
+        ],
+        "2": [
+          16,
+          35
+        ]
+      }
+    },
+    "resist": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          3
+        ],
+        "2": [
+          4,
+          7
+        ]
+      }
+    },
+    "str": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          2
+        ],
+        "2": [
+          3,
+          5
+        ]
+      }
+    },
+    "dex": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          2
+        ],
+        "2": [
+          3,
+          5
+        ]
+      }
+    },
+    "int": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          2
+        ],
+        "2": [
+          3,
+          5
+        ]
+      }
+    },
+    "vit": {
+      "decimals": 0,
+      "tiers": {
+        "1": [
+          1,
+          2
+        ],
+        "2": [
+          3,
+          5
+        ]
+      }
+    }
+  },
+  "bases": {
+    "sword_t1": {
+      "slot": "weapon",
+      "type": "sword",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "attack": 6
+      },
+      "model": "weapon_sword_t1",
+      "sell_value": 10
+    },
+    "bow_t1": {
+      "slot": "weapon",
+      "type": "bow",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "attack": 6,
+        "atk_speed": 0.02
+      },
+      "model": "weapon_bow_t1",
+      "sell_value": 10
+    },
+    "mace_t1": {
+      "slot": "weapon",
+      "type": "mace",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "attack": 5,
+        "hp": 8
+      },
+      "model": "weapon_mace_t1",
+      "sell_value": 10
+    },
+    "staff_t1": {
+      "slot": "weapon",
+      "type": "staff",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "attack": 6
+      },
+      "model": "weapon_staff_t1",
+      "sell_value": 10
+    },
+    "shield_t1": {
+      "slot": "offhand",
+      "type": "shield",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "defense": 4,
+        "hp": 10
+      },
+      "model": "offhand_shield_t1",
+      "sell_value": 8
+    },
+    "quiver_t1": {
+      "slot": "offhand",
+      "type": "quiver",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "crit": 0.01,
+        "attack": 2
+      },
+      "model": "offhand_quiver_t1",
+      "sell_value": 8
+    },
+    "tome_t1": {
+      "slot": "offhand",
+      "type": "tome",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "resist": 3,
+        "attack": 2
+      },
+      "model": "offhand_tome_t1",
+      "sell_value": 8
+    },
+    "helmet_t1_a": {
+      "slot": "helmet",
+      "type": "helmet",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "defense": 2,
+        "hp": 6
+      },
+      "model": "helmet_t1_a",
+      "sell_value": 5
+    },
+    "chest_t1_a": {
+      "slot": "chest",
+      "type": "chest",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "defense": 4,
+        "hp": 12
+      },
+      "model": "chest_t1_a",
+      "sell_value": 8
+    },
+    "gloves_t1_a": {
+      "slot": "gloves",
+      "type": "gloves",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "defense": 2,
+        "attack": 1
+      },
+      "model": "gloves_t1_a",
+      "sell_value": 4
+    },
+    "boots_t1_a": {
+      "slot": "boots",
+      "type": "boots",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "defense": 2,
+        "hp": 5
+      },
+      "model": "boots_t1_a",
+      "sell_value": 4
+    },
+    "ring_t1_a": {
+      "slot": "ring",
+      "type": "ring",
+      "tier": 1,
+      "req_level": 1,
+      "stats": {
+        "crit": 0.008,
+        "resist": 1
+      },
+      "model": "ring_t1_a",
+      "sell_value": 6
+    },
+    "helmet_t1_b": {
+      "slot": "helmet",
+      "type": "helmet",
+      "tier": 1,
+      "req_level": 6,
+      "stats": {
+        "defense": 3,
+        "hp": 9
+      },
+      "model": "helmet_t1_b",
+      "sell_value": 8
+    },
+    "chest_t1_b": {
+      "slot": "chest",
+      "type": "chest",
+      "tier": 1,
+      "req_level": 6,
+      "stats": {
+        "defense": 6,
+        "hp": 18
+      },
+      "model": "chest_t1_b",
+      "sell_value": 12
+    },
+    "gloves_t1_b": {
+      "slot": "gloves",
+      "type": "gloves",
+      "tier": 1,
+      "req_level": 6,
+      "stats": {
+        "defense": 2,
+        "attack": 2
+      },
+      "model": "gloves_t1_b",
+      "sell_value": 6
+    },
+    "boots_t1_b": {
+      "slot": "boots",
+      "type": "boots",
+      "tier": 1,
+      "req_level": 6,
+      "stats": {
+        "defense": 2,
+        "hp": 8
+      },
+      "model": "boots_t1_b",
+      "sell_value": 6
+    },
+    "ring_t1_b": {
+      "slot": "ring",
+      "type": "ring",
+      "tier": 1,
+      "req_level": 6,
+      "stats": {
+        "crit": 0.012,
+        "resist": 2
+      },
+      "model": "ring_t1_b",
+      "sell_value": 9
+    },
+    "sword_t2": {
+      "slot": "weapon",
+      "type": "sword",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "attack": 18
+      },
+      "model": "weapon_sword_t2",
+      "sell_value": 30
+    },
+    "bow_t2": {
+      "slot": "weapon",
+      "type": "bow",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "attack": 18,
+        "atk_speed": 0.06
+      },
+      "model": "weapon_bow_t2",
+      "sell_value": 30
+    },
+    "mace_t2": {
+      "slot": "weapon",
+      "type": "mace",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "attack": 15,
+        "hp": 24
+      },
+      "model": "weapon_mace_t2",
+      "sell_value": 30
+    },
+    "staff_t2": {
+      "slot": "weapon",
+      "type": "staff",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "attack": 18
+      },
+      "model": "weapon_staff_t2",
+      "sell_value": 30
+    },
+    "shield_t2": {
+      "slot": "offhand",
+      "type": "shield",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "defense": 12,
+        "hp": 30
+      },
+      "model": "offhand_shield_t2",
+      "sell_value": 24
+    },
+    "quiver_t2": {
+      "slot": "offhand",
+      "type": "quiver",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "crit": 0.03,
+        "attack": 6
+      },
+      "model": "offhand_quiver_t2",
+      "sell_value": 24
+    },
+    "tome_t2": {
+      "slot": "offhand",
+      "type": "tome",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "resist": 9,
+        "attack": 6
+      },
+      "model": "offhand_tome_t2",
+      "sell_value": 24
+    },
+    "helmet_t2_a": {
+      "slot": "helmet",
+      "type": "helmet",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "defense": 6,
+        "hp": 18
+      },
+      "model": "helmet_t2_a",
+      "sell_value": 15
+    },
+    "chest_t2_a": {
+      "slot": "chest",
+      "type": "chest",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "defense": 12,
+        "hp": 36
+      },
+      "model": "chest_t2_a",
+      "sell_value": 24
+    },
+    "gloves_t2_a": {
+      "slot": "gloves",
+      "type": "gloves",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "defense": 4,
+        "attack": 3
+      },
+      "model": "gloves_t2_a",
+      "sell_value": 12
+    },
+    "boots_t2_a": {
+      "slot": "boots",
+      "type": "boots",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "defense": 4,
+        "hp": 15
+      },
+      "model": "boots_t2_a",
+      "sell_value": 12
+    },
+    "ring_t2_a": {
+      "slot": "ring",
+      "type": "ring",
+      "tier": 2,
+      "req_level": 11,
+      "stats": {
+        "crit": 0.024,
+        "resist": 3
+      },
+      "model": "ring_t2_a",
+      "sell_value": 18
+    },
+    "helmet_t2_b": {
+      "slot": "helmet",
+      "type": "helmet",
+      "tier": 2,
+      "req_level": 16,
+      "stats": {
+        "defense": 7,
+        "hp": 21
+      },
+      "model": "helmet_t2_b",
+      "sell_value": 18
+    },
+    "chest_t2_b": {
+      "slot": "chest",
+      "type": "chest",
+      "tier": 2,
+      "req_level": 16,
+      "stats": {
+        "defense": 14,
+        "hp": 42
+      },
+      "model": "chest_t2_b",
+      "sell_value": 28
+    },
+    "gloves_t2_b": {
+      "slot": "gloves",
+      "type": "gloves",
+      "tier": 2,
+      "req_level": 16,
+      "stats": {
+        "defense": 5,
+        "attack": 4
+      },
+      "model": "gloves_t2_b",
+      "sell_value": 14
+    },
+    "boots_t2_b": {
+      "slot": "boots",
+      "type": "boots",
+      "tier": 2,
+      "req_level": 16,
+      "stats": {
+        "defense": 5,
+        "hp": 18
+      },
+      "model": "boots_t2_b",
+      "sell_value": 14
+    },
+    "ring_t2_b": {
+      "slot": "ring",
+      "type": "ring",
+      "tier": 2,
+      "req_level": 16,
+      "stats": {
+        "crit": 0.028,
+        "resist": 4
+      },
+      "model": "ring_t2_b",
+      "sell_value": 21
+    }
+  }
+}
