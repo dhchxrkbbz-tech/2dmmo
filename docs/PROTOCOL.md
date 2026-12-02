@@ -288,6 +288,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - `ground`: a talajcsempe id-je. Ha hiányzik, a kliens a saját alapértelmezését használja.
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
 - `decor`: `[{"prop","pos","yaw","scale"}]`, csak megjelenítés, ütközés nélkül.
+- **Forgatás:** a `yaw` 0 értéknél a modell eleje (Blenderben −Y) a világban +z felé néz, a `forward = (sin yaw, cos yaw)` konvenció szerint. Égtájakat a protokoll nem definiál.
 - `obstacles[].visual: false`: csak ütközés, modell nincs hozzá. A városkapu modellje például `decor`-ként szerepel, a két oldala pedig `visual:false` boxként.
 
 **Dungeon és boss (S-023, S-024):**
