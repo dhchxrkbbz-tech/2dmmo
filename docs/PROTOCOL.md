@@ -37,7 +37,7 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
 - `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
 - `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
-- `NOT_IN_CITY` (a `respec` városzónán kívül);
+- `NOT_NEAR_NPC` (`sell`, `enhance` vagy `respec`, ha nincs a közelben a megfelelő NPC);
 - `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
 - `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
 - `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport).
@@ -118,7 +118,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 | C→S | `respec` | `{}` |
 
 - **`alloc_points`:** a hiányzó kulcs 0-nak számít. Minden érték nemnegatív egész szám, ismeretlen kulcs nem lehet, és az összeg legfeljebb `free_points` lehet. Ha ezek közül bármelyik sérül, `INVALID_INPUT` hiba jön.
-- **`respec`:** csak a `city_zone`-ban működik, egyébként `NOT_IN_CITY` hiba jön. Az összes kiosztott pontot visszaadja.
+- **`respec`:** csak egy `trainer` NPC interakciós sugarán belül működik, egyébként `NOT_NEAR_NPC` hiba jön. Az összes kiosztott pontot visszaadja.
 - Mindkét üzenet előbb `enter_world`-öt igényel, enélkül `NOT_IN_WORLD` hiba jön. Siker esetén a válasz egy `stats` esemény.
 - **Új események** (az `ev` listában, `rid` nélkül):
   - `{"k":"xp","amt","xp","xp_next"}`: csak a saját játékosnak.
