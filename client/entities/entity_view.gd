@@ -22,7 +22,7 @@ const SOCKET_FOR_TYPE := {
 const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death",
 }
-const LOOPED := ["idle", "run"]
+const LOOPED := ["idle", "run", "talk"]
 const MOB_TINT := Color(0.62, 0.78, 0.55)
 const BAR_W := 1.0
 const BAR_H := 0.12
@@ -101,14 +101,17 @@ func set_state(s: String) -> void:
 	state = s
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
-	var want: String = ANIM_FOR_STATE.get(s, "idle")
-	if want == _current or _anim == null:
+	if _anim == null:
 		return
-	for n in _anim.get_animation_list():
-		if _short(n) == want:
-			_current = want
-			_anim.play(n, 0.12)
+	var want: String = ANIM_FOR_STATE.get(s, "idle")
+	for name in [want, "idle"]:
+		if name == _current:
 			return
+		for n in _anim.get_animation_list():
+			if _short(n) == name:
+				_current = name
+				_anim.play(n, 0.12)
+				return
 
 
 func set_hp(new_hp: int, new_max: int) -> void:
