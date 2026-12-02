@@ -198,7 +198,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - Az `instance` mező csak instance-on belül szerepel.
 - **Bejelentkezés:** ha a karakter élő instance-ban volt, oda tér vissza. Ha az instance már nem létezik, a portálnál jelenik meg.
 - **Kilépés:** a `dungeon_leave` üzenettel vagy az instance kijárati zónájába lépve. Mindkét esetben a portál `arrive` pontjára kerül a karakter.
-- **Halál** instance-on belül: a karakter a bejáratnál éled újra. A mobok nem éledek újra.
+- **Halál** instance-on belül: a karakter a bejáratnál éled újra. A mobok nem élednek újra.
 - **Életciklus:** az üres instance 300 s múlva megszűnik. A teljesített instance akkor szűnik meg, amikor a játékos kilép belőle.
 - **Események:**
   - `{"k":"dungeon","id","status":"cleared"}`: az instance játékosainak.
