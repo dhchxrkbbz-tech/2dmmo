@@ -39,7 +39,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
 - `NOT_IN_CITY` (a `respec` városzónán kívül);
 - `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
-- `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance).
+- `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
+- `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -178,6 +179,39 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
   - Az értékek a `balance.json`-ban hangolhatók.
 
+**Régiók és teleport (S-017, S-018):**
+
+| Irány | t | d |
+|---|---|---|
+| S→C | `region_change` | `{"region", "you": <új entity id>, "self": CharState}` |
+| C→S | `teleport` | `{"id": waypoint_id}` |
+
+- **Régiók:** `haelion_city` (főváros, safe) és `greenvale` (a régi `start` helyett).
+  - Új karakter, illetve ismeretlen régióban lévő karakter a `haelion_city` (0, 0) pontján lép be.
+  - Az entity id minden régióváltáskor megváltozik, és az összes régióban egyedi.
+- **Mikor jön `region_change`:**
+  - kijárati zónába lépéskor;
+  - régiók közötti teleportkor;
+  - halál után, ha az újraéledés a `last_city` régióban történik.
+
+  Utána friss snapshotok jönnek. A kliens törli az összes régi entitást, betölti az új régió JSON-ját, és a predikciót a `self.pos` értékre állítja. Az `inventory` üzenet nem jön újra.
+- **Safe régióban** a szerver szó nélkül eldobja a támadást és az `ab1`..`ab5` akciót. Mozogni és dodge-olni lehet.
+- **Waypoint:**
+  - Az első felfedezéskor a játékos egy `{"k":"waypoint","id"}` eseményt kap.
+  - A CharState új mezője a `waypoints: [id]`.
+- **Teleport:** a hibákat ebben a sorrendben ellenőrzi a szerver:
+  1. `INVALID_INPUT`: ismeretlen id, vagy halott a karakter.
+  2. `NOT_AT_WAYPOINT`: a karakter nincs városban, és egy felfedezett waypoint sugarán belül sem.
+  3. `NOT_DISCOVERED`: a cél waypoint nincs felfedezve.
+  4. `IN_COMBAT`: a karakter az elmúlt 5 s-ben sebzést kapott vagy okozott.
+
+  Régión belüli teleportnál csak a pozíció változik a következő snapshotban. Régiók között `region_change` jön.
+- **Új régió-JSON mezők:**
+  - `city: bool`;
+  - `safe: bool` (mob spawn nem lehet benne);
+  - `exits: [{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`;
+  - `waypoints: [{"id","pos","radius"}]`, az id-k globálisan egyediek.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -189,3 +223,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): progression: `alloc_points`, `respec`, az `xp`, `stats` és `level` esemény, CharState-bővítés (S-010, S-011).
 - v0 (2026-12-02): itemek, inventory, felszerelés, az EntState `eq` mezője (S-012, S-013).
 - v0 (2026-12-02): loot, eladás, salvage, enhance, setek, az Item `qty` mezője (S-014–S-016).
+- v0 (2026-12-02): több régió, `region_change`, `teleport`, waypointok; a `start` régió átnevezése `greenvale`-re (S-017, S-018).
