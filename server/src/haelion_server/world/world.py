@@ -72,15 +72,17 @@ class World:
 
     def _spawn_mobs(self) -> None:
         self._rng = random.Random(self.region.id)
+        mult = self.data.dungeons[self.dungeon_id].get("trash_hp_mult", {}) if self.dungeon_id else {}
         for sp in self.region.mob_spawns:
+            k = mult.get(self.data.mobs[sp["mob"]]["rank"], 1)
             for _ in range(int(sp["count"])):
-                self.spawn_mob(sp)
+                self.spawn_mob(sp, k)
 
-    def spawn_mob(self, sp: Any) -> Entity:
+    def spawn_mob(self, sp: Any, hp_mult: float = 1) -> Entity:
         mob = self.data.mobs[sp["mob"]]
         x, z = self.spawn_pos(sp)
         el = mob.get("elite", {})
-        hp = round(mob["hp"] * el.get("hp_mult", 1))
+        hp = round(mob["hp"] * el.get("hp_mult", 1) * hp_mult)
         m = Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
                    hp, hp, level=mob["level"], atk=mob["attack"] * el.get("dmg_mult", 1),
                    defense=mob["defense"], spawn=sp, home=(x, z), boss=mob["rank"] == "boss")

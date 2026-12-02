@@ -50,9 +50,11 @@ def player_stats(data: GameData, class_id: str, level: int) -> dict[str, float]:
     return stats_for(data, class_id, level, alloc, _gear(data, class_id, level))[1]
 
 
-def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime: float) -> float:
+def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime: float,
+              st: dict[str, float] | None = None) -> float:
     """Single-target damage per second of the basic attack plus the damaging abilities in a greedy rotation."""
-    cfg, cls, st = data.balance["damage"], data.classes[class_id], player_stats(data, class_id, level)
+    cfg, cls = data.balance["damage"], data.classes[class_id]
+    st = st or player_stats(data, class_id, level)
     crit = 1 + min(1.0, st["crit"]) * (cfg["crit_multiplier"] - 1)
     mit = 1 - defense / (defense + cfg["k"] * level)
 
@@ -113,8 +115,9 @@ def _spawn_stats(data: GameData, region_id: str) -> dict[str, tuple[int, float]]
     return {mid: (n, data.mobs[mid]["respawn_s"]) for mid, n in out.items()}
 
 
-def _options(data: GameData, class_id: str, level: int, region_id: str) -> list[tuple[float, float]]:
-    """(xp per second, share of time it can absorb) for each farmable option at this level, best first."""
+def _options(data: GameData, class_id: str, level: int,
+             region_id: str) -> list[tuple[float, float, dict[str, float]]]:
+    """(xp per second, share of time it can absorb, kills per second by mob id) for each farmable option, best first."""
     opts = []
     for mid, (count, respawn) in _spawn_stats(data, region_id).items():
         m = data.mobs[mid]
@@ -122,25 +125,28 @@ def _options(data: GameData, class_id: str, level: int, region_id: str) -> list[
             continue
         cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]]
         share = min(1.0, count / respawn * cycle)
-        opts.append((mob_xp(data, mid, level) / cycle, share))
+        opts.append((mob_xp(data, mid, level) / cycle, share, {mid: 1 / cycle}))
     for did, d in data.dungeons.items():
         if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER:
             continue
         reg = data.regions[d["region"]]
         xp = time = 0.0
+        kills: dict[str, float] = {}
         for sp in reg["mob_spawns"]:
             xp += sp["count"] * mob_xp(data, sp["mob"], level)
             time += sp["count"] * (ttk(data, class_id, level, sp["mob"]) + OVERHEAD_S["normal"])
+            kills[sp["mob"]] = kills.get(sp["mob"], 0) + sp["count"]
         boss = reg["boss_spawn"]["boss"]
         xp += mob_xp(data, boss, level)
         time += ttk(data, class_id, level, boss) + DUNGEON_OVERHEAD_S
-        opts.append((xp / time, 1.0))
-    return sorted(opts, reverse=True)
+        kills[boss] = 1
+        opts.append((xp / time, 1.0, {m: n / time for m, n in kills.items()}))
+    return sorted(opts, key=lambda o: o[:2], reverse=True)
 
 
 def xp_rate(data: GameData, class_id: str, level: int, region_id: str = "greenvale") -> float:
     rate, left = 0.0, 1.0
-    for per_s, share in _options(data, class_id, level, region_id):
+    for per_s, share, _ in _options(data, class_id, level, region_id):
         take = min(share, left)
         rate += per_s * take
         left -= take

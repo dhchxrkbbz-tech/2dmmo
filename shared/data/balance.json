@@ -40,16 +40,16 @@
     "max_level": 10,
     "stat_pct_per_level": 0.05,
     "levels": [
-      { "success": 1.0, "gold": 20, "materials": { "enhance_shard": 2 } },
-      { "success": 0.95, "gold": 40, "materials": { "enhance_shard": 3 } },
-      { "success": 0.9, "gold": 70, "materials": { "enhance_shard": 4 } },
-      { "success": 0.8, "gold": 110, "materials": { "enhance_shard": 6 } },
-      { "success": 0.7, "gold": 170, "materials": { "enhance_shard": 8, "arcane_dust": 1 } },
-      { "success": 0.6, "gold": 260, "materials": { "enhance_shard": 11, "arcane_dust": 2 } },
-      { "success": 0.5, "gold": 400, "materials": { "enhance_shard": 15, "arcane_dust": 3 } },
-      { "success": 0.4, "gold": 600, "materials": { "enhance_shard": 20, "arcane_dust": 5 } },
-      { "success": 0.3, "gold": 900, "materials": { "enhance_shard": 28, "arcane_dust": 8 } },
-      { "success": 0.2, "gold": 1400, "materials": { "enhance_shard": 40, "arcane_dust": 12 } }
+      { "success": 1.0, "gold": 50, "materials": { "enhance_shard": 2 } },
+      { "success": 0.95, "gold": 100, "materials": { "enhance_shard": 3 } },
+      { "success": 0.9, "gold": 175, "materials": { "enhance_shard": 4 } },
+      { "success": 0.8, "gold": 275, "materials": { "enhance_shard": 6 } },
+      { "success": 0.7, "gold": 425, "materials": { "enhance_shard": 8, "arcane_dust": 1 } },
+      { "success": 0.6, "gold": 650, "materials": { "enhance_shard": 11, "arcane_dust": 2 } },
+      { "success": 0.5, "gold": 1000, "materials": { "enhance_shard": 15, "arcane_dust": 3 } },
+      { "success": 0.4, "gold": 1500, "materials": { "enhance_shard": 20, "arcane_dust": 5 } },
+      { "success": 0.3, "gold": 2250, "materials": { "enhance_shard": 28, "arcane_dust": 8 } },
+      { "success": 0.2, "gold": 3500, "materials": { "enhance_shard": 40, "arcane_dust": 12 } }
     ]
   },
   "salvage": {

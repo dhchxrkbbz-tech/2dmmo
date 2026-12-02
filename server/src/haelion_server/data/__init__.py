@@ -1029,6 +1029,12 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
             c.fail("'min_players' must be an integer between 1 and max_players")
         if d.get("raid") and ("boss" not in d or d["max_players"] <= 1):
             c.fail("a raid needs a boss and max_players above 1")
+        if "trash_hp_mult" in d:
+            mult = c.obj(d, "trash_hp_mult")
+            if not mult or not set(mult) <= {"normal", "elite"}:
+                c.fail("'trash_hp_mult' must map 'normal' and/or 'elite' to a multiplier")
+            for rank in mult:
+                c.num(mult, rank, min_=1)
         ent = c.obj(d, "entrance")
         reg = regions.get(c.text(ent, "region"))
         if reg is None or reg.get("instance"):

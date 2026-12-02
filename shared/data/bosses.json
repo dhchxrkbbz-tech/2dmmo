@@ -18,7 +18,7 @@
     ]
   },
   "drowned_warlord": {
-    "enrage_s": 240,
+    "enrage_s": 300,
     "enrage_dmg_mult": 3,
     "scaling": { "hp_per_extra_player": 0.8, "dmg_per_extra_player": 0.2 },
     "phases": [
@@ -37,7 +37,7 @@
     ]
   },
   "ashen_colossus": {
-    "enrage_s": 420,
+    "enrage_s": 540,
     "enrage_dmg_mult": 3,
     "scaling": { "hp_per_extra_player": 0.95, "dmg_per_extra_player": 0.1 },
     "phases": [

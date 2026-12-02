@@ -43,11 +43,15 @@ def test_ttk_bands_by_rank(rank, lo, hi):
             assert lo <= t <= hi, (mid, c, t)
 
 
-def test_boss_ttk_is_two_to_three_minutes_and_beats_the_enrage():
-    for mid, _, _, per_class, _ in (r for r in pacing.ttk_table(DATA) if r[2] == "boss"):
+def test_solo_boss_ttk_is_under_two_and_a_half_minutes_and_beats_the_enrage():
+    """Group and raid bosses are checked with the group simulator (test_groupsim.py)."""
+    solo = {d["boss"] for d in DATA.dungeons.values() if d["max_players"] == 1}
+    rows = [r for r in pacing.ttk_table(DATA) if r[0] in solo]
+    assert rows
+    for mid, _, _, per_class, _ in rows:
         enrage = DATA.bosses[mid]["enrage_s"]
-        assert 120 <= sum(per_class.values()) / len(per_class) <= 180
-        assert all(80 <= t < enrage for t in per_class.values()), (mid, per_class)
+        assert 110 <= sum(per_class.values()) / len(per_class) <= 180
+        assert all(75 <= t <= 150 and t < enrage for t in per_class.values()), (mid, per_class)
 
 
 def test_main_quest_chain_is_linear_with_rising_levels():

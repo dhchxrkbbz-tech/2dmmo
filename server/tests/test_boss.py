@@ -245,7 +245,7 @@ def test_boss_loot_is_personal_with_guaranteed_gear_and_gold():
                  and DATA.items["bases"][e.item.base].get("kind") != "material"]
         gear = [i for i in items if i.base not in UNIQUES]
         assert len(gear) == 1 and gear[0].rarity in ("rare", "epic")
-        assert any(e.item is None and e.gold >= 120 for e in pl.loot.values())
+        assert any(e.item is None and e.gold >= DATA.loot["whisper_lich"]["gold"][0] for e in pl.loot.values())
     assert not set(p.loot) & set(p2.loot)
 
 

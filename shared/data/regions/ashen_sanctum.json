@@ -43,7 +43,7 @@
     { "mob": "bandit_marauder", "pos": [-11, 36], "count": 2, "radius": 2 },
     { "mob": "cultist_zealot", "pos": [11, 36], "count": 2, "radius": 2 },
     { "mob": "bandit_marauder", "pos": [-11, 54], "count": 1, "radius": 1 },
-    { "mob": "cultist_zealot", "pos": [11, 54], "count": 1, "radius": 1 },
+    { "mob": "cultist_zealot", "pos": [-8.5, 56.5], "count": 1, "radius": 1 },
     { "mob": "grave_knight", "pos": [-3, 46], "count": 1, "radius": 1 },
     { "mob": "bandit_chieftain", "pos": [3, 46], "count": 1, "radius": 1 }
   ],

@@ -132,7 +132,7 @@ def test_enhance_errors_and_order(world):
 
 
 def test_enhanced_stats_feed_derived_and_equipped_refresh(world):
-    s, p = city(world, [row(1, "sword_t1", slot="weapon"), mat(2, SHARD, 10, 0), mat(3, DUST, 1, 1)], gold=200)
+    s, p = city(world, [row(1, "sword_t1", slot="weapon"), mat(2, SHARD, 10, 0), mat(3, DUST, 1, 1)], gold=CFG["levels"][4]["gold"])
     atk0 = p.atk
     p.equip["weapon"].enhance = 4
     inv._done(world, p, set(), {"weapon"})
