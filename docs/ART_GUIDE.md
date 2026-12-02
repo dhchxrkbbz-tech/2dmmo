@@ -52,6 +52,18 @@ Ritkasági színkód (UI és item-ragyogás): Common `#C8C8C8`, Rare `#3D7EDB`, 
 - A textúrák PNG-k, beágyazva a GLB-be.
 - Opcionális körvonal: Godot oldali inverted-hull pass, Blenderben nem modellezzük.
 
+## 4a. Minőségi szabályok (D-30, review 2026-12-02)
+- **Nincs látható facettálás:** a kerek formák (sisakkupola, végtag, törzs) legalább 12–16 szegmensből állnak, auto smooth-szal. A kemény élek kis bevelt kapnak. A flat shading csak a szándékosan szögletes formákon (kő, fa él) maradhat.
+- **Kézzel festett hatás a sütött albedóban:** a lapos szín és a sávos gradiens nem elég. A sütéskor rétegzve kerül bele:
+  - ambient occlusion;
+  - felülről érkező meleg fénygradiens;
+  - élkiemelés és kopás a kiálló éleken;
+  - üregsötétítés (cavity).
+- **Stilizált arányok:** a végtagok elvékonyodnak (a tövüknél vastagabbak, nem egyenes csövek). A kéz és a váll nagy, a fej kissé nagyobb, a láb rövidebb. A csizma és a vállvért zömök.
+- **Nincs átlógás:** az alaptest és az ing egyik pózban sem látszhat át a páncélon. A takart testrészt el kell rejteni, vagy a páncélt kellő eltolással kell felfújni. Idle, run és attack pózban is ellenőrizni kell.
+- **Az alsótest a szetthez tartozik:** nincs külön lábslot, ezért a mellvért szoknyát vagy tasseteket kap, és a nadrág színe a szetthez illeszkedik.
+- **Validálás a játékbeli kamerával:** izometrikus nézetben, 12 és 30 m közötti távolságból kell képernyőképet készíteni. Ebből a távolságból a sziluett és a színfoltok számítanak, nem az arc részletei.
+
 ## 5. Poligonkeret (háromszög)
 | Asset | Keret |
 |---|---|
