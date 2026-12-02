@@ -92,6 +92,10 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("xp.g must be > 1")
     if c.num(xp, "max_level", positive=True) != int(xp["max_level"]):
         c.fail("xp.max_level must be an integer")
+    c.num(xp, "level_diff_free", min_=0)
+    c.num(xp, "level_diff_penalty", min_=0)
+    if not 0 < c.num(xp, "min_factor", min_=0) <= 1:
+        c.fail("xp.min_factor must be in (0, 1]")
     derived = c.obj(b, "derived")
     if set(derived) != set(DERIVED):
         c.fail(f"'derived' must have exactly {list(DERIVED)}")

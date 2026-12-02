@@ -1,0 +1,61 @@
+from typing import Any
+
+from ..data import ATTRS
+from .entities import Entity, Player
+from .stats import attributes, derived, xp_next
+
+
+def refresh_stats(world: Any, combat: Any, p: Player, heal: bool = False) -> None:
+    """Recompute derived stats from level and attributes, then tell the owner."""
+    attrs = attributes(world.data, p.proto, p.level, p.alloc)
+    stats = derived(world.data, p.proto, attrs)
+    p.hp_max, p.atk, p.defense, p.crit, p.atk_speed = (
+        stats["hp"], stats["attack"], stats["defense"], stats["crit"], stats["atk_speed"])
+    p.hp = p.hp_max if heal and p.state != "dead" else min(p.hp, p.hp_max)
+    combat._touch(p)
+    combat._emit_own(p, {"k": "stats", "attributes": attrs, "derived": stats, "hp_max": p.hp_max,
+                         "free_points": p.free_points})
+
+
+def xp_factor(world: Any, player_lvl: int, mob_lvl: int) -> float:
+    cfg = world.data.balance["xp"]
+    over = max(0, player_lvl - mob_lvl - cfg["level_diff_free"])
+    return min(1.0, max(cfg["min_factor"], 1 - cfg["level_diff_penalty"] * over))
+
+
+def grant_xp(world: Any, combat: Any, p: Player, amount: int) -> None:
+    cfg, free = world.data.balance["xp"], world.data.balance["growth"]["free_points_per_level"]
+    p.xp += amount
+    start = p.level
+    while p.level < cfg["max_level"] and p.xp >= (need := world.data.xp_to_next(p.level)):
+        p.xp -= need
+        p.level += 1
+        p.free_points += free
+    if p.level >= cfg["max_level"]:
+        p.xp = 0
+    combat._emit_own(p, {"k": "xp", "amt": amount, "xp": p.xp, "xp_next": xp_next(world.data, p.level)})
+    if p.level > start:
+        combat._emit(p.x, p.z, {"k": "level", "id": p.id, "level": p.level})
+        refresh_stats(world, combat, p, heal=True)
+
+
+def award_xp(world: Any, combat: Any, mob: Entity) -> None:
+    reward = world.data.mobs[mob.proto]["xp_reward"]
+    for pid in mob.threat:
+        p = world.players.get(pid)
+        if p is not None:
+            grant_xp(world, combat, p, round(reward * xp_factor(world, p.level, mob.level)))
+    mob.threat.clear()
+
+
+def alloc_points(world: Any, p: Player, wanted: dict[str, int]) -> None:
+    for a in ATTRS:
+        p.alloc[a] += wanted[a]
+    p.free_points -= sum(wanted.values())
+    refresh_stats(world, world.combat, p)
+
+
+def respec(world: Any, p: Player) -> None:
+    p.free_points += sum(p.alloc.values())
+    p.alloc = dict.fromkeys(ATTRS, 0)
+    refresh_stats(world, world.combat, p)

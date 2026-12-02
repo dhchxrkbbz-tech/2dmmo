@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from ..world import progression
 from ..world.entities import Entity, Player
 from .damage import Rng, roll_damage
 
@@ -204,6 +205,8 @@ class Combat:
         if isinstance(e, Player):
             e.inputs.clear()
         self._emit(e.x, e.z, {"k": "death", "id": e.id})
+        if e.kind == "mob":
+            progression.award_xp(self.w, self, e)
         self._touch(e)
 
     def tick(self, tick: int) -> None:

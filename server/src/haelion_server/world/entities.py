@@ -61,6 +61,8 @@ class Player(Entity):
     atk_speed: float = 1.0
     cd: dict[str, int] = field(default_factory=dict)
     xp: int = 0
+    free_points: int = 0
+    alloc: dict[str, int] = field(default_factory=lambda: {"str": 0, "dex": 0, "int": 0, "vit": 0})
     last_city: str = "start"
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)

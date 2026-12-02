@@ -5,7 +5,7 @@ from typing import Any
 
 from ..ai.system import MobAI
 from ..combat.system import Combat
-from ..data import GameData
+from ..data import ATTRS, GameData
 from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
@@ -67,11 +67,16 @@ class World:
                 break
         return x, z
 
+    def in_city(self, p: Player) -> bool:
+        zone = self.region.city_zone
+        return zone is not None and math.hypot(p.x - zone[0], p.z - zone[1]) <= zone[2]
+
     def has_char(self, char_id: int) -> bool:
         return any(p.char_id == char_id for p in self.players.values())
 
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
-        attrs = attributes(self.data, char["class"], char["level"])
+        alloc = {a: char.get(f"alloc_{a}", 0) for a in ATTRS}
+        attrs = attributes(self.data, char["class"], char["level"], alloc)
         stats = derived(self.data, char["class"], attrs)
         hp_max = stats["hp"]
         x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
@@ -83,7 +88,7 @@ class World:
             if hp <= 0:
                 (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
-                   xp=char.get("xp", 0), last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
+                   xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
@@ -144,11 +149,9 @@ class World:
         self.tick_no = tick
         for p in self.players.values():
             self._step(p)
-        if self.region.city_zone:
-            cx, cz, r = self.region.city_zone
-            for p in self.players.values():
-                if p.last_city != self.region.id and math.hypot(p.x - cx, p.z - cz) <= r:
-                    p.last_city = self.region.id
+        for p in self.players.values():
+            if p.last_city != self.region.id and self.in_city(p):
+                p.last_city = self.region.id
         self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():

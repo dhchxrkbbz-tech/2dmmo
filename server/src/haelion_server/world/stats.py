@@ -1,14 +1,28 @@
+import math
 from typing import Any
 
 from ..data import ATTRS, GameData
 
 
-def attributes(data: GameData, class_id: str, level: int) -> dict[str, int]:
+def attributes(data: GameData, class_id: str, level: int, alloc: dict[str, int] | None = None) -> dict[str, int]:
+    """Base + auto growth + allocated points. Each level hands out exactly `auto_points_per_level` points:
+    weight shares accumulate and whole points go out, leftovers to the largest remainders (ties: ATTRS order)."""
     cls = data.classes[class_id]
     auto = data.balance["growth"]["auto_points_per_level"]
-    return {
-        a: round(cls["base_attributes"][a] + (level - 1) * auto * cls["growth_weights"][a]) for a in ATTRS
-    }
+    acc = dict.fromkeys(ATTRS, 0.0)
+    gained = dict.fromkeys(ATTRS, 0)
+    for _ in range(level - 1):
+        whole = {}
+        for a in ATTRS:
+            acc[a] += auto * cls["growth_weights"][a]
+            whole[a] = math.floor(acc[a] + 1e-9)
+        left = auto - sum(whole.values())
+        for a in sorted(ATTRS, key=lambda a: (whole[a] - acc[a], ATTRS.index(a)))[:max(0, left)]:
+            whole[a] += 1
+        for a in ATTRS:
+            acc[a] -= whole[a]
+            gained[a] += whole[a]
+    return {a: cls["base_attributes"][a] + gained[a] + (alloc[a] if alloc else 0) for a in ATTRS}
 
 
 def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, float]:
@@ -23,10 +37,16 @@ def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, f
 
 
 def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, Any]:
-    attrs = attributes(data, char["class"], char["level"])
+    attrs = attributes(data, char["class"], char["level"], entity.alloc)
     return {
         "id": char["id"], "name": char["name"], "class": char["class"], "level": char["level"],
         "hp": entity.hp, "hp_max": entity.hp_max, "pos": [entity.x, entity.z], "yaw": entity.yaw,
         "attributes": attrs, "derived": derived(data, char["class"], attrs),
         "abilities": list(data.classes[char["class"]]["abilities"]),
+        "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
     }
+
+
+def xp_next(data: GameData, level: int) -> int:
+    """XP needed for the next level; 0 at the level cap."""
+    return 0 if level >= data.balance["xp"]["max_level"] else data.xp_to_next(level)
