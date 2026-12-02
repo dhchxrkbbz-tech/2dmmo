@@ -1,5 +1,5 @@
 {
-  "_note": "Boss mechanics (S-024), keyed by the boss mob id (mobs.json, rank 'boss'; spawn point = boss_spawn of the dungeon's instance template). phases: ordered by hp_pct, a phase is active while the boss HP is at or below its hp_pct (first must be 100). Per phase: 'abilities' = mob abilities the boss uses, in priority order, whenever off cooldown and in range (instead of the mob's own list); optional speed_mult / dmg_mult / cooldown_mult (default 1); optional 'adds' {mob, count, positions}: spawned when the phase is entered (position i % len(positions)), they start with the boss's threat. enrage_s: seconds after the pull until all boss damage is multiplied by enrage_dmg_mult. The boss never leashes; a wipe (every player dead or gone) resets it: full HP, phase 1 state dropped, adds removed.",
+  "_note": "Boss mechanics (S-024), keyed by the boss mob id (mobs.json, rank 'boss'; spawn point = boss_spawn of the dungeon's instance template). phases: ordered by hp_pct, a phase is active while the boss HP is at or below its hp_pct (first must be 100). Per phase: 'abilities' = mob abilities the boss uses, in priority order, whenever off cooldown and in range (instead of the mob's own list); optional speed_mult / dmg_mult / cooldown_mult (default 1); optional 'adds' {mob, count, positions}: spawned when the phase is entered (position i % len(positions)), they start with the boss's threat. enrage_s: seconds after the pull until all boss damage is multiplied by enrage_dmg_mult. Optional 'scaling' {hp_per_extra_player, dmg_per_extra_player}: at the pull, boss HP and damage are multiplied by 1 + value * (players in the instance - 1). The boss never leashes; a wipe (every player dead or gone) resets it: full HP, phase 1 state dropped, adds removed.",
   "whisper_lich": {
     "enrage_s": 180,
     "enrage_dmg_mult": 3,
@@ -14,6 +14,25 @@
         "hp_pct": 30,
         "abilities": ["lich_circle", "lich_beam", "lich_cone"],
         "speed_mult": 1.25, "dmg_mult": 1.2, "cooldown_mult": 0.6
+      }
+    ]
+  },
+  "drowned_warlord": {
+    "enrage_s": 240,
+    "enrage_dmg_mult": 3,
+    "scaling": { "hp_per_extra_player": 0.8, "dmg_per_extra_player": 0.2 },
+    "phases": [
+      { "hp_pct": 100, "abilities": ["warlord_sweep", "warlord_tide"] },
+      {
+        "hp_pct": 65,
+        "abilities": ["warlord_harpoon", "warlord_sweep", "warlord_tide"],
+        "adds": { "mob": "bandit_marauder", "count": 2, "positions": [[-9, 78], [9, 78]] }
+      },
+      {
+        "hp_pct": 30,
+        "abilities": ["warlord_tide", "warlord_harpoon", "warlord_sweep"],
+        "speed_mult": 1.2, "dmg_mult": 1.2, "cooldown_mult": 0.6,
+        "adds": { "mob": "cultist_zealot", "count": 2, "positions": [[-9, 86], [9, 86]] }
       }
     ]
   }

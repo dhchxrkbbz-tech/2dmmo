@@ -4,7 +4,7 @@
 
 Assumptions (all tunable below): the player always hunts the best xp/s option it can fight (mob level <= level + MAX_OVER),
 kills are paced by TTK + OVERHEAD_S, claims every available quest at once (plus QUEST_OVERHEAD_S each) and repeats a daily
-once per DAILY_PERIOD_S of play. Gear: best base per slot with req_level <= level, enhanced +level//4. Free points all go
+once per DAILY_PERIOD_S of play. It is a solo model: group dungeons (max_players > 1) and their quests are left out. Gear: best base per slot with req_level <= level, enhanced +level//4. Free points all go
 into the class attack attribute. DPS = basic attack + ability rotation (cooldowns, cast times), average crit, variance 1,
 scaled by an uptime factor per mob rank (dodging, repositioning).
 """
@@ -124,7 +124,7 @@ def _options(data: GameData, class_id: str, level: int, region_id: str) -> list[
         share = min(1.0, count / respawn * cycle)
         opts.append((mob_xp(data, mid, level) / cycle, share))
     for did, d in data.dungeons.items():
-        if level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER:
+        if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER:
             continue
         reg = data.regions[d["region"]]
         xp = time = 0.0
@@ -160,7 +160,8 @@ def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "
     rates: dict[int, float] = {}
     while level < target and t < limit_h * 3600:
         for qid, q in quests:
-            if q["min_level"] > level:
+            if q["min_level"] > level or any(
+                    o["type"] == "clear_dungeon" and data.dungeons[o["dungeon"]]["max_players"] > 1 for o in q["objectives"]):
                 continue
             if q["type"] == "daily":
                 if next_daily.get(qid, 0.0) > t:

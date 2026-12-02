@@ -234,10 +234,10 @@ class Parties:
 
     def credit(self, world: Any, mob: Entity) -> dict[int, float]:
         """Entity id -> XP share for everyone credited with a kill: the threat players, plus the nearby members of
-        their parties (outdoors only). A party of n eligible members splits mob XP, with a per-member group bonus."""
+        their parties (outdoors and in group instances). A party of n eligible members splits mob XP, with a per-member group bonus."""
         threat = [p for pid in mob.threat if (p := world.players.get(pid)) is not None]
         out = {p.id: 1.0 for p in threat}
-        if world.realm is None or world.instance_id is not None:
+        if world.realm is None:
             return out
         rng, bonus = self.cfg["share_range_m"], self.cfg["xp_bonus_per_member"]
         groups: dict[int, tuple[Party, list[Player]]] = {}

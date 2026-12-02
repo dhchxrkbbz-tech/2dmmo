@@ -8,6 +8,7 @@ class BossFight:
 
     def __init__(self, world: Any, boss: Entity, spec: Any) -> None:
         self.w, self.boss, self.spec = world, boss, spec
+        self.atk0, self.hp0 = boss.atk, boss.hp_max
         self.base_atk = boss.atk
         self.phase = 0
         self.enrage_tick = 0
@@ -33,6 +34,18 @@ class BossFight:
                 a.threat = dict(b.threat)
                 self.adds.append(a)
 
+    def _scale(self) -> None:
+        """At the pull: boss HP (keeping the current HP share) and damage grow with the players in the instance."""
+        sc = self.spec.get("scaling")
+        if sc is None:
+            return
+        extra, b = max(0, len(self.w.players) - 1), self.boss
+        frac = b.hp / b.hp_max
+        b.hp_max = round(self.hp0 * (1 + sc["hp_per_extra_player"] * extra))
+        b.hp = max(1, round(frac * b.hp_max))
+        self.base_atk = self.atk0 * (1 + sc["dmg_per_extra_player"] * extra)
+        self.w.combat._touch(b)
+
     def _refresh_atk(self) -> None:
         mult = self.spec["phases"][self.phase - 1].get("dmg_mult", 1.0)
         self.boss.atk = self.base_atk * mult * (self.spec["enrage_dmg_mult"] if self.enraged else 1.0)
@@ -48,6 +61,7 @@ class BossFight:
         if self.phase == 0:
             if b.threat:
                 self.enrage_tick = tick + round(self.spec["enrage_s"] * self.w.tick_rate)
+                self._scale()
                 self._enter(1)
                 self._emit()
             return
@@ -79,6 +93,8 @@ class BossFight:
         b = self.boss
         self._drop_adds()
         self.phase, self.enrage_tick, self.enraged = 0, 0, False
+        b.hp_max = self.hp0
+        self.base_atk = self.atk0
         b.hp, b.state, b.cast, b.ai, b.target, b.wander_to = b.hp_max, "idle", None, "idle", 0, None
         b.threat.clear()
         b.cd.clear()

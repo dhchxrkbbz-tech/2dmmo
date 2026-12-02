@@ -72,5 +72,17 @@
   "lich_beam": {
     "owner": "mob", "cooldown_s": 9.0, "range": 14.0, "shape": "line", "width": 2.5,
     "telegraph_s": 1.4, "skill_pct": 2.6, "effects": []
+  },
+  "warlord_sweep": {
+    "owner": "mob", "cooldown_s": 5.0, "range": 7.0, "shape": "cone", "angle_deg": 110,
+    "telegraph_s": 1.1, "skill_pct": 2.1, "effects": []
+  },
+  "warlord_tide": {
+    "owner": "mob", "cooldown_s": 8.5, "range": 14, "shape": "circle", "center": "target", "radius": 4.5,
+    "telegraph_s": 1.5, "skill_pct": 2.5, "effects": [{ "type": "knockback", "distance_m": 2.5 }]
+  },
+  "warlord_harpoon": {
+    "owner": "mob", "cooldown_s": 9.0, "range": 16.0, "shape": "line", "width": 2.5,
+    "telegraph_s": 1.4, "skill_pct": 2.7, "effects": []
   }
 }

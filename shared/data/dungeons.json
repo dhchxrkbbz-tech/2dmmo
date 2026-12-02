@@ -1,5 +1,5 @@
 {
-  "_note": "Instanced dungeons (S-023). 'region' = instance template file regions/<id>.json (instance: true); the client loads the template by that id. 'entrance': portal zone in a normal region (pos/radius) and where players stand when they come back out (arrive). Entering is the explicit dungeon_enter message while inside the portal radius. max_players 1 = solo. An instance with nobody inside is destroyed after empty_timeout_s. 'boss' (optional, bosses.json id) = clear condition; without it the dungeon is cleared when every mob is dead.",
+  "_note": "Instanced dungeons (S-023). 'region' = instance template file regions/<id>.json (instance: true); the client loads the template by that id. 'entrance': portal zone in a normal region (pos/radius) and where players stand when they come back out (arrive). Entering is the explicit dungeon_enter message while inside the portal radius. max_players 1 = solo (one instance per character); more = group dungeon: one instance per party (only party members may enter, at most max_players inside). An instance with nobody inside is destroyed after empty_timeout_s. 'boss' (optional, bosses.json id) = clear condition; without it the dungeon is cleared when every mob is dead.",
   "crypt_of_whispers": {
     "name": "Crypt of Whispers",
     "region": "crypt_of_whispers",
@@ -8,5 +8,14 @@
     "empty_timeout_s": 300,
     "boss": "whisper_lich",
     "entrance": { "region": "greenvale", "pos": [-34, -44], "radius": 4, "arrive": [-34, -38] }
+  },
+  "sunken_bastion": {
+    "name": "Sunken Bastion",
+    "region": "sunken_bastion",
+    "min_level": 15,
+    "max_players": 3,
+    "empty_timeout_s": 300,
+    "boss": "drowned_warlord",
+    "entrance": { "region": "greenvale", "pos": [30, -88], "radius": 4, "arrive": [30, -81] }
   }
 }

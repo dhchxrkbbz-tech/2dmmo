@@ -136,7 +136,7 @@ def _check_balance(b: dict[str, Any]) -> None:
     for k in ("say_range_m", "max_len", "rate_count", "rate_window_s"):
         c.num(ch, k, positive=True)
     pt = c.obj(b, "party")
-    for k in ("size", "invite_ttl_s", "offline_grace_s", "share_range_m", "update_hz"):
+    for k in ("size", "invite_ttl_s", "offline_grace_s", "share_range_m", "update_hz", "dungeon_expel_s"):
         c.num(pt, k, positive=True)
     c.num(pt, "xp_bonus_per_member", min_=0)
     tr = c.obj(b, "trade")
@@ -861,6 +861,10 @@ def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[
         c.num(b, "enrage_s", positive=True)
         if c.num(b, "enrage_dmg_mult", positive=True) < 1:
             c.fail("'enrage_dmg_mult' must be >= 1")
+        if "scaling" in b:
+            sc = c.obj(b, "scaling")
+            for k in ("hp_per_extra_player", "dmg_per_extra_player"):
+                c.num(sc, k, min_=0)
         phases = b.get("phases")
         if not isinstance(phases, list) or not phases:
             c.fail("'phases' must be a non-empty list")

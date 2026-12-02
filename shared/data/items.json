@@ -698,6 +698,24 @@
       "stats": { "defense": 16, "hp": 55 },
       "affixes": [{ "stat": "hp", "value": 70 }, { "stat": "str", "value": 5 }, { "stat": "dex", "value": 5 }],
       "model": "chest_lich_shroud", "name": "Lich's Shroud", "sell_value": 150
+    },
+    "ring_drowned_signet": {
+      "slot": "ring", "type": "ring", "tier": 2, "req_level": 17, "unique": true,
+      "stats": { "crit": 0.04, "resist": 8 },
+      "affixes": [{ "stat": "crit", "value": 0.05 }, { "stat": "dex", "value": 8 }, { "stat": "hp", "value": 55 }],
+      "model": "ring_drowned_signet", "name": "Drowned Signet", "sell_value": 220
+    },
+    "gloves_warlord_gauntlets": {
+      "slot": "gloves", "type": "gloves", "tier": 2, "req_level": 17, "unique": true,
+      "stats": { "defense": 8, "attack": 6 },
+      "affixes": [{ "stat": "str", "value": 8 }, { "stat": "defense", "value": 10 }, { "stat": "resist", "value": 8 }],
+      "model": "gloves_warlord_gauntlets", "name": "Warlord's Gauntlets", "sell_value": 220
+    },
+    "boots_tidewalker_greaves": {
+      "slot": "boots", "type": "boots", "tier": 2, "req_level": 17, "unique": true,
+      "stats": { "defense": 8, "hp": 30 },
+      "affixes": [{ "stat": "vit", "value": 8 }, { "stat": "hp", "value": 80 }, { "stat": "dex", "value": 6 }],
+      "model": "boots_tidewalker_greaves", "name": "Tidewalker Greaves", "sell_value": 220
     }
   }
 }

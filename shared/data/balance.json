@@ -78,7 +78,8 @@
     "offline_grace_s": 300,
     "share_range_m": 50,
     "xp_bonus_per_member": 0.1,
-    "update_hz": 2
+    "update_hz": 2,
+    "dungeon_expel_s": 30
   },
   "trade": {
     "request_range_m": 10,

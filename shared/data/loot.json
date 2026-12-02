@@ -41,5 +41,11 @@
     "guaranteed": { "count": 1, "rarity_weights": { "rare": 60, "epic": 40 } },
     "unique": { "chance": 0.3, "bases": ["ring_whisper_phylactery", "helmet_whisper_cowl", "chest_lich_shroud"] },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [2, 4] }, { "base": "enhance_shard", "chance": 0.7, "qty": [2, 4] }]
+  },
+  "drowned_warlord": {
+    "gold": [220, 340],
+    "guaranteed": { "count": 1, "rarity_weights": { "rare": 50, "epic": 50 } },
+    "unique": { "chance": 0.35, "bases": ["ring_drowned_signet", "gloves_warlord_gauntlets", "boots_tidewalker_greaves"] },
+    "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [3, 5] }, { "base": "enhance_shard", "chance": 0.8, "qty": [3, 5] }]
   }
 }

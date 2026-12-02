@@ -28,6 +28,7 @@ class Instance:
     owner: int  # char id
     world: World
     empty_since: float | None = None
+    party: int | None = None  # group dungeons: the party that owns the instance
 
 
 class Realm:
@@ -44,7 +45,9 @@ class Realm:
         self.worlds = {rid: World(data, rid, tick_rate, rng, realm=self, ids=self._ids)
                        for rid, r in data.regions.items() if not r.get("instance")}
         self.instances: dict[str, Instance] = {}
-        self.owned: dict[int, Instance] = {}  # char id -> the instance it owns (at most one)
+        self.owned: dict[int, Instance] = {}  # char id -> the solo instance it owns (at most one)
+        self.by_party: dict[tuple[int, str], Instance] = {}  # (party id, dungeon) -> the party's group instance
+        self.expel: dict[int, float] = {}  # char id -> when a non-member inside a group instance is put out
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
         self.parties = Parties(self)
         self.trades = Trades(self)
@@ -76,8 +79,8 @@ class Realm:
             region = char["region"]
             did = self._dungeon_of.get(region)
             if did is not None:
-                inst = self.owned.get(char["id"])
-                if inst is not None and inst.dungeon_id == did:
+                inst = self._own_instance(char["id"], did)
+                if inst is not None and len(inst.world.players) < self.data.dungeons[did]["max_players"]:
                     return inst.world.enter(session, char)
                 ent = self.data.dungeons[did]["entrance"]
                 region = ent["region"]
@@ -89,10 +92,19 @@ class Realm:
                     rid = last if last in self.worlds and self.worlds[last].region.city else CITY
         return self.worlds[rid].enter(session, char)
 
+    def _own_instance(self, char_id: int, did: str) -> Instance | None:
+        """The running instance of `did` that this character belongs to: its own (solo) or its party's (group)."""
+        if self.data.dungeons[did]["max_players"] == 1:
+            inst = self.owned.get(char_id)
+            return inst if inst is not None and inst.dungeon_id == did else None
+        party = self.parties.of_char.get(char_id)
+        return self.by_party.get((party.id, did)) if party is not None else None
+
     def leave(self, session: Any) -> Player | None:
         p = session.player
         if p is None:
             return None
+        self.expel.pop(p.char_id, None)
         left = self.of(p).leave(session)
         self.parties.on_leave(p)
         self.trades.cancel_for(p, "disconnect")
@@ -114,6 +126,7 @@ class Realm:
                     except TravelError:
                         pass
         self._reap_instances()
+        self._expel_non_members()
         self.parties.tick()
         self.trades.tick()
 
@@ -127,13 +140,37 @@ class Realm:
             elif now - inst.empty_since >= self.data.dungeons[inst.dungeon_id]["empty_timeout_s"]:
                 self._destroy(inst)
 
+    def _expel_non_members(self) -> None:
+        """A player inside a party instance without being in that party is put out after `dungeon_expel_s`."""
+        now, secs = self.clock(), self.data.balance["party"]["dungeon_expel_s"]
+        for inst in self.instances.values():
+            if inst.party is None:
+                continue
+            for p in list(inst.world.players.values()):
+                party = self.parties.of(p)
+                due = self.expel.get(p.char_id)
+                if party is not None and party.id == inst.party:
+                    self.expel.pop(p.char_id, None)
+                elif due is None:
+                    self.expel[p.char_id] = now + secs
+                    inst.world.combat._emit_own(p, {"k": "dungeon", "id": inst.dungeon_id, "status": "expelled",
+                                                    "in_s": secs})
+                elif now >= due:
+                    try:
+                        self.dungeon_leave(p)
+                    except TravelError:
+                        pass  # dead: tried again next tick, once alive
+
     def _destroy(self, inst: Instance) -> None:
         self.instances.pop(inst.id, None)
         if self.owned.get(inst.owner) is inst:
             del self.owned[inst.owner]
+        if inst.party is not None and self.by_party.get((inst.party, inst.dungeon_id)) is inst:
+            del self.by_party[(inst.party, inst.dungeon_id)]
 
     def dungeon_enter(self, p: Player, did: Any) -> None:
-        """Move `p` into its own instance of dungeon `did` (a fresh one, or its still-running uncleared one)."""
+        """Move `p` into its own instance of dungeon `did` (a fresh one, or its still-running uncleared one); group
+        dungeons use the party's instance instead and need a party (NOT_IN_PARTY)."""
         d = self.data.dungeons.get(did) if isinstance(did, str) else None
         if d is None:
             raise TravelError("INVALID_INPUT", "unknown dungeon")
@@ -147,16 +184,30 @@ class Realm:
         w = self.of(p)
         if w.tick_no - p.combat_tick < round(COMBAT_LOCK_S * self.tick_rate):
             raise TravelError("IN_COMBAT", "cannot enter a dungeon while in combat")
-        inst = self.owned.get(p.char_id)
+        party = None
+        if d["max_players"] > 1:
+            party = self.parties.of(p)
+            if party is None:
+                raise TravelError("NOT_IN_PARTY", "this dungeon needs a party")
+            inst = self.by_party.get((party.id, did))
+        else:
+            inst = self.owned.get(p.char_id)
         if inst is not None and (inst.dungeon_id != did or inst.world.cleared):
-            del self.owned[p.char_id]  # an occupied one lives on until it is empty and reaped
-            if not inst.world.players:
+            if party is None:
+                del self.owned[p.char_id]
+            else:
+                del self.by_party[(party.id, did)]
+            if not inst.world.players:  # an occupied one lives on until it is empty and reaped
                 self._destroy(inst)
             inst = None
         if inst is None:
             iid = f"{did}#{next(self._serial)}"
             world = World(self.data, d["region"], self.tick_rate, self._rng, realm=self, ids=self._ids, instance_id=iid)
-            inst = self.instances[iid] = self.owned[p.char_id] = Instance(iid, did, p.char_id, world)
+            inst = self.instances[iid] = Instance(iid, did, p.char_id, world, party=party.id if party else None)
+            if party is None:
+                self.owned[p.char_id] = inst
+            else:
+                self.by_party[(party.id, did)] = inst
         if len(inst.world.players) >= d["max_players"]:
             raise TravelError("INVALID_INPUT", "the dungeon is full")
         inst.empty_since = None
@@ -193,6 +244,7 @@ class Realm:
 
     def _relocate(self, p: Player, dst: World, x: float, z: float, yaw: float) -> None:
         self.trades.cancel_for(p, "region")
+        self.expel.pop(p.char_id, None)
         src = self.of(p)
         src.release(p)
         src.combat.projectiles = [pr for pr in src.combat.projectiles if pr.owner is not p]
