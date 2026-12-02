@@ -63,7 +63,9 @@ def test_each_player_rolls_independently_and_sees_only_own_loot(lw):
         assert e["kind"] == "loot" and "rarity" in e and e["pos"] == (round(p.loot[e["id"]].x, 2), round(p.loot[e["id"]].z, 2))
     rarities = {l.rarity for l in p1.loot.values() if l.item}
     assert len(rarities) > 1 and all(r in DATA.items["rarities"] for r in rarities)
-    assert all(l.item.ilvl == m.level and DATA.items["bases"][l.item.base]["tier"] == 1 for l in p1.loot.values() if l.item)
+    gear = [l for l in p1.loot.values() if l.item and "kind" not in DATA.items["bases"][l.item.base]]
+    assert gear and all(l.item.ilvl == m.level and DATA.items["bases"][l.item.base]["tier"] == 1 for l in gear)
+    assert any(l.item.base == "bone_dust" for l in p1.loot.values() if l.item)
 
 
 def test_only_threat_players_get_loot(lw):

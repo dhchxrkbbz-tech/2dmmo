@@ -31,6 +31,7 @@ class GameData:
     sets: Mapping[str, Any]
     npcs: Mapping[str, Any]
     quests: Mapping[str, Any]
+    recipes: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -344,6 +345,18 @@ def _check_loot(loot: dict[str, Any], mobs: dict[str, Any], items: dict[str, Any
         slots = t.get("slots")
         if slots is not None and (not isinstance(slots, list) or not set(slots) <= set(SLOTS)):
             c.fail(f"'slots' must be a list of {list(SLOTS)}")
+        mats = t.get("materials", [])
+        if not isinstance(mats, list):
+            c.fail("'materials' must be a list")
+        for m in mats:
+            mb = items["bases"].get(m.get("base")) if isinstance(m, dict) else None
+            if mb is None or mb.get("kind") != "material" or mb.get("quest_item"):
+                c.fail("every 'materials' entry needs a known, non-quest material 'base'")
+            if not 0 < c.num(m, "chance", positive=True) <= 1:
+                c.fail("material 'chance' must be in (0, 1]")
+            lo, hi = _span(c, m.get("qty"), "material 'qty'")
+            if lo < 1 or lo != int(lo) or hi != int(hi):
+                c.fail("material 'qty' must be integers >= 1")
     for mid, mob in mobs.items():
         t = mob.get("loot_table")
         if t is None:
@@ -544,6 +557,53 @@ def _check_quests(quests: dict[str, Any], npcs: dict[str, Any], mobs: dict[str, 
                     stack.append(p)
 
 
+def _check_recipes(recipes: dict[str, Any], items: dict[str, Any]) -> None:
+    for rid, r in recipes.items():
+        c = _Checker("recipes.json", rid)
+        if not isinstance(r, dict):
+            c.fail("must be an object")
+        c.text(r, "name")
+        if r.get("station") != "crafter":
+            c.fail("'station' must be 'crafter'")
+        _int(c, r, "level", min_=1)
+        _int(c, r, "gold", min_=0)
+        res = c.obj(r, "result")
+        base = items["bases"].get(c.text(res, "base"))
+        if base is None:
+            c.fail(f"unknown result base '{res['base']}'")
+        if base.get("quest_item") or base.get("unique"):
+            c.fail("quest items and unique items cannot be crafted")
+        _int(c, res, "qty", min_=1)
+        if base.get("kind") == "material":
+            if "rarity" in res or "rarity_weights" in res:
+                c.fail("a material result has no rarity")
+        else:
+            if res["qty"] != 1:
+                c.fail("gear results must have qty 1")
+            if ("rarity" in res) == ("rarity_weights" in res):
+                c.fail("gear needs exactly one of 'rarity' or 'rarity_weights'")
+            if "rarity" in res and res["rarity"] not in items["rarities"]:
+                c.fail("unknown rarity")
+            w = res.get("rarity_weights")
+            if w is not None and (not isinstance(w, dict) or not w or not set(w) <= set(RARITIES) or any(
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0 for v in w.values())):
+                c.fail(f"'rarity_weights' must map rarities {list(RARITIES)} to positive numbers")
+            if base["req_level"] > r["level"]:
+                c.fail("recipe level must be >= the result's req_level")
+        inputs = r.get("inputs")
+        if not isinstance(inputs, list) or not inputs:
+            c.fail("'inputs' must be a non-empty list")
+        seen = set()
+        for i in inputs:
+            ib = items["bases"].get(i.get("base")) if isinstance(i, dict) else None
+            if ib is None or ib.get("kind") != "material" or ib.get("quest_item"):
+                c.fail("every input must be a known, non-quest material")
+            _int(c, i, "qty", min_=1)
+            if i["base"] in seen or i["base"] == res["base"]:
+                c.fail("inputs must be distinct and differ from the result")
+            seen.add(i["base"])
+
+
 def _check_sets(sets: dict[str, Any], items: dict[str, Any]) -> None:
     owner: dict[str, str] = {}
     for sid, s in sets.items():
@@ -698,9 +758,9 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot, sets, npcs, quests = (
+    balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes = (
         _load_json(root / f"{n}.json")
-        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests"))
+        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes"))
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
@@ -715,4 +775,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_sets(sets, items)
     _check_npcs(npcs, regions, items)
     _check_quests(quests, npcs, mobs, regions, items)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests)))
+    _check_recipes(recipes, items)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests, recipes)))

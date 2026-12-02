@@ -13,7 +13,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [x] S-018 Teleportpontok (D-21): felfedezés közelségre, `teleport` üzenet a felfedezett pontok között (városból és pontról), perzisztencia.
 - [x] S-019 NPC-k: adatvezérelt NPC-k (`npcs.json`) szerepekkel (vendor, crafter, enhancer, trainer/respec, quest giver), interakció közelségre. A városzóna-szabályt (sell, enhance, respec) NPC-közelség váltja fel. Vásárlás vendortól.
 - [x] S-020 Questrendszer: `quests.json`, céltípusok (kill, collect, talk, explore, dungeon clear), fő-, mellék- és ismételhető (napi reset) questek, előfeltételek, jutalmak (XP, arany, item), perzisztencia, üzenetek.
-- [ ] S-021 Crafting (D-23): `recipes.json`, craftolás a crafter NPC-nél, anyagok mobdropból, valamint a salvage-ből.
+- [x] S-021 Crafting (D-23): `recipes.json` (10 recept), `craft {recipe, qty?}` a crafter NPC-nél (atomikus; hibák: `NOT_ENOUGH_MATERIALS`, `NOT_ENOUGH_GOLD`, `BAG_FULL`, `LEVEL_TOO_LOW`, `NOT_NEAR_NPC`, `INVALID_INPUT`), `ev {"k":"craft","recipe","uids":[...]}` + `inv`/`gold`; a crafter `npc_dialog` kap `recipes:[id]`-t; új anyagok: `bone_dust`, `wolf_pelt`, `bandit_cloth` (mobdrop, `loot.json` `materials` lista). Protokoll-doksi (`docs/PROTOCOL.md`) frissítendő.
 - [ ] S-022 Mobtartalom: 4 mobtípus és 2 elit az 1–20. szinthez, elit módosítók, adatvezérelt mob-képességek telegrafált AoE-vel (előjelzés-esemény a kliensnek).
 - [ ] S-023 Instance-rendszer: instanced solo dungeon, belépőportál, instance életciklus és takarítás, halálkor újraéledés a bejáratnál (D-18), reset.
 - [ ] S-024 Boss-mechanika: adatvezérelt fázisok (HP-küszöb), telegrafált támadások, addok, enrage időzítő, boss-unique loot (kötött, D-15). Az első boss a solo dungeon végén.

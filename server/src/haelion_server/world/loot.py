@@ -39,6 +39,9 @@ def drop(world: Any, mob: Any) -> None:
             rarity = rng.choices(RARITIES, [weights.get(r, 0) for r in RARITIES])[0]
             item = roll_item(world.data, base, mob.level, rarity, rng)
             _spawn(world, p, mob, base, item=item, rarity=item.rarity)
+        for m in table.get("materials", ()):
+            if rng.random() < m["chance"]:
+                _spawn(world, p, mob, m["base"], item=Item(0, m["base"], "common", 1, qty=rng.randint(*m["qty"])), rarity="common")
 
 
 def drop_quest_items(world: Any, mob: Any) -> None:

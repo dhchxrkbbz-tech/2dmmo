@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import enhance, inventory, loot, npcs, progression, quests
+from ..world import crafting, enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -111,7 +111,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         except TravelError as e:
             raise ProtocolError(e.code, e.msg) from None
 
-    def inv_handler(fn: Any, *keys: str) -> Any:
+    def inv_handler(fn: Any, *keys: str, after: Any = None) -> Any:
         async def handler(session: Session, env: Envelope) -> None:
             player = session.player
             if player is None:
@@ -134,6 +134,8 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
                 for (_, item, _), uid in zip(new, uids):
                     item.uid = uid
                 inventory.announce(world, player, ops)
+                if after is not None:
+                    after(world, player, ops, env.d)
         return handler
 
     dispatcher.register("equip", inv_handler(inventory.equip, "uid"))
@@ -147,6 +149,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
     dispatcher.register("quest_accept", inv_handler(quests.accept, "quest"))
     dispatcher.register("quest_turn_in", inv_handler(quests.turn_in, "quest", "choice"))
     dispatcher.register("quest_abandon", inv_handler(quests.abandon, "quest"))
+    dispatcher.register("craft", inv_handler(crafting.craft, "recipe", "qty", after=crafting.announce))
     dispatcher.register("buy",inv_handler(npcs.buy, "npc", "index", "qty"))
     dispatcher.register("npc_interact", npc_interact)
     dispatcher.register("enter_world", enter_world)

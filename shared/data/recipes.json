@@ -1,0 +1,63 @@
+{
+  "_note": "Crafting recipes (S-021, D-23): made at an NPC with the 'crafter' role, no professions. result: base + qty; gear needs 'rarity' (fixed) or 'rarity_weights' (relative weights), materials take neither; gear is rolled with ilvl = base req_level. inputs: distinct materials (not quest items), multiplied by the craft qty (materials only). gold: per craft. level: required character level.",
+  "bone_to_dust": {
+    "name": "Grind Bone Dust into Arcane Dust",
+    "station": "crafter", "level": 1, "gold": 5,
+    "inputs": [{ "base": "bone_dust", "qty": 10 }],
+    "result": { "base": "arcane_dust", "qty": 1 }
+  },
+  "shard_press": {
+    "name": "Press Enhance Shards",
+    "station": "crafter", "level": 1, "gold": 2,
+    "inputs": [{ "base": "bone_dust", "qty": 4 }, { "base": "bandit_cloth", "qty": 1 }],
+    "result": { "base": "enhance_shard", "qty": 3 }
+  },
+  "pelt_jerkin": {
+    "name": "Pelt Jerkin",
+    "station": "crafter", "level": 4, "gold": 30,
+    "inputs": [{ "base": "wolf_pelt", "qty": 4 }, { "base": "enhance_shard", "qty": 2 }],
+    "result": { "base": "chest_t1_a", "qty": 1, "rarity": "rare" }
+  },
+  "bandit_hood": {
+    "name": "Cutpurse Hood",
+    "station": "crafter", "level": 6, "gold": 45,
+    "inputs": [{ "base": "bandit_cloth", "qty": 5 }, { "base": "enhance_shard", "qty": 3 }],
+    "result": { "base": "helmet_t1_b", "qty": 1, "rarity": "rare" }
+  },
+  "ironbound_gloves": {
+    "name": "Ironbound Gauntlets",
+    "station": "crafter", "level": 6, "gold": 45,
+    "inputs": [{ "base": "bandit_cloth", "qty": 4 }, { "base": "bone_dust", "qty": 6 }],
+    "result": { "base": "gloves_t1_b", "qty": 1, "rarity": "rare" }
+  },
+  "greaves_of_the_pack": {
+    "name": "Greaves of the Pack",
+    "station": "crafter", "level": 8, "gold": 60,
+    "inputs": [{ "base": "wolf_pelt", "qty": 6 }, { "base": "enhance_shard", "qty": 4 }],
+    "result": { "base": "boots_t1_b", "qty": 1, "rarity_weights": { "rare": 80, "epic": 20 } }
+  },
+  "silver_signet": {
+    "name": "Silver Signet",
+    "station": "crafter", "level": 8, "gold": 80,
+    "inputs": [{ "base": "bone_dust", "qty": 12 }, { "base": "arcane_dust", "qty": 2 }],
+    "result": { "base": "ring_t1_b", "qty": 1, "rarity_weights": { "rare": 70, "epic": 30 } }
+  },
+  "steel_sword": {
+    "name": "Forge Steel Sword",
+    "station": "crafter", "level": 11, "gold": 200,
+    "inputs": [{ "base": "enhance_shard", "qty": 12 }, { "base": "wolf_pelt", "qty": 6 }, { "base": "arcane_dust", "qty": 3 }],
+    "result": { "base": "sword_t2", "qty": 1, "rarity": "rare" }
+  },
+  "knights_cuirass": {
+    "name": "Knight's Cuirass",
+    "station": "crafter", "level": 12, "gold": 220,
+    "inputs": [{ "base": "enhance_shard", "qty": 14 }, { "base": "bandit_cloth", "qty": 8 }, { "base": "arcane_dust", "qty": 3 }],
+    "result": { "base": "chest_t2_a", "qty": 1, "rarity_weights": { "rare": 75, "epic": 25 } }
+  },
+  "rangers_jerkin": {
+    "name": "Ranger's Jerkin",
+    "station": "crafter", "level": 16, "gold": 350,
+    "inputs": [{ "base": "wolf_pelt", "qty": 12 }, { "base": "enhance_shard", "qty": 16 }, { "base": "arcane_dust", "qty": 5 }],
+    "result": { "base": "chest_t2_b", "qty": 1, "rarity_weights": { "rare": 60, "epic": 38, "legendary": 2 } }
+  }
+}

@@ -2,7 +2,7 @@ import math
 from typing import Any
 
 from ..items import Item, roll_item
-from . import inventory, quests
+from . import crafting, inventory, quests
 from .entities import Entity, Player
 from .inventory import InvError, Op
 
@@ -61,6 +61,8 @@ def dialog(world: Any, p: Player, eid: Any) -> dict[str, Any]:
                            "quests": quests.npc_lists(world, p, e.proto)}
     if "vendor" in d["roles"]:
         out["stock"] = [{"base": s["base"], "rarity": s["rarity"], "price": s["price"]} for s in d.get("stock", ())]
+    if "crafter" in d["roles"]:
+        out["recipes"] = crafting.recipe_ids(world)
     return out
 
 
