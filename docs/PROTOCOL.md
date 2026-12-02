@@ -38,7 +38,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
 - `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
 - `NOT_IN_CITY` (a `respec` városzónán kívül);
-- `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory).
+- `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
+- `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -153,6 +154,30 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - ranger: `bow_t1` és `quiver_t1`;
   - cleric: `mace_t1` és `tome_t1`.
 
+**Loot, gazdaság, enhance, setek (S-014–S-016):**
+
+| Irány | t | d | Megkötés |
+|---|---|---|---|
+| C→S | `pickup` | `{"id"}` (loot entity id) | csak a saját loot; legfeljebb 3 m-ről, különben `TOO_FAR`; tele táskánál `BAG_FULL` |
+| C→S | `sell` | `{"uid"}` | csak városban (`NOT_IN_CITY`); felvett vagy kötött item nem adható el |
+| C→S | `salvage` | `{"uid"}` | bárhol, csak táskában lévő itemre |
+| C→S | `enhance` | `{"uid"}` | csak városban; táskában lévő vagy felvett itemre |
+
+- **Ground loot:** csak a gazdája snapshotjában jelenik meg.
+  - Mezői: `kind:"loot"`, a `proto` az item base id-je vagy `"gold"`, az első megjelenéskor pedig egy `rarity` mező is van.
+  - A `hp`, `state` és `eq` mező is benne van, de értéke tartalmatlan; a kliens hagyja figyelmen kívül.
+  - 60 s után eltűnik, és a `gone` listába kerül.
+- **Események** (csak a saját játékosnak): `{"k":"gold","gold"}` és `{"k":"enhance","uid","ok","level"}`.
+  - Egy felvétel vagy salvage két `inv` eseményt is kiválthat.
+- **A `stats` eseményben és a CharState-ben** van egy `sets` mező: `[{"id","count","active":[küszöb]}]`.
+- **Az Item új mezője a `qty`** (alapértéke 1).
+  - Az anyagok `kind:"material"` típusú alapitemek, legfeljebb 99 darab fér egy helyre.
+  - Nincs slotjuk, ezért nem lehet felvenni őket.
+- **Enhance:**
+  - Szintenként +5%-ot ad az alapstatokhoz; a bónuszstatokhoz nem.
+  - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
+  - Az értékek a `balance.json`-ban hangolhatók.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -163,3 +188,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): harc, a `heal` esemény, dodge cd, yaw-konvenció (S-006).
 - v0 (2026-12-02): progression: `alloc_points`, `respec`, az `xp`, `stats` és `level` esemény, CharState-bővítés (S-010, S-011).
 - v0 (2026-12-02): itemek, inventory, felszerelés, az EntState `eq` mezője (S-012, S-013).
+- v0 (2026-12-02): loot, eladás, salvage, enhance, setek, az Item `qty` mezője (S-014–S-016).

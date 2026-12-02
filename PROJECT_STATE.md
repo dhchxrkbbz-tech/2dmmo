@@ -33,6 +33,16 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## B — kliens + asset (`client` ág)
 **Folyamatban:** –
 
+**Backlog (M2)** (a felhasználó jóváhagyásával az A session írta; a protokoll a `docs/PROTOCOL.md` „Progression” és „Itemek és inventory” szakasza):
+- [ ] C-006 Adatszinkron bővítése: `items.json`, `loot.json`, `sets.json` a `client/data/` alá; az `inventory` üzenet és az `inv`, `gold`, `stats`, `xp`, `level`, `enhance` események fogadása a kliens állapotában.
+- [ ] C-007 Karakterpanel: attribútumok, származtatott statok, szabad pontok kiosztása (`alloc_points`), `respec` a városban, XP-sáv a HUD-on, szintlépés-effekt.
+- [ ] C-008 Inventory és felszerelés UI: 30 helyes táska, 7 slot, drag-and-drop (`equip`, `unequip`, `move_item`), eldobás, tooltip (alap- és bónuszstatok, ritkaságszín, enhance-szint, set-állapot), pénz kijelzése.
+- [ ] C-009 Ground loot: `kind:"loot"` entitások megjelenítése ritkaságszínű fénnyel, felvétel kattintással vagy gombbal (`pickup`), hibaüzenetek (`TOO_FAR`, `BAG_FULL`).
+- [ ] C-010 Városi NPC-funkciók ideiglenes panelen: eladás (`sell`), salvage, enhance, eredményeffekt.
+- [ ] C-011 Felszerelés megjelenítése: az EntState `eq` mezője alapján a modellek socketre csatolása (saját karakteren és másokon is).
+- [ ] ART-005 Felszerelésmodellek: `weapon_{sword,mace,staff,bow}_t2`, `offhand_{shield,quiver,tome}_t1/_t2` (ami hiányzik), `{helmet,chest,gloves,boots}_t{1,2}_{a,b}` (páncélrészek a humanoid rigre), item-ikonok az inventoryhoz.
+- [ ] ART-006 Loot és anyagok: földön fekvő zsák/láda modell, arany-kupac, `material_enhance_shard`, `material_arcane_dust`.
+
 **Backlog (M0–M1):**
 - [x] ART-004 M1 asset-csomag: `humanoid_base` testesebb (6372 tri); `mobs/mob_skeleton_warrior` (5312 tri, humanoid rig + 7 anim); `weapons/` sword 452, mace 604, shield 572, bow 480 tri (origó = fogás, él/arc +Z Blenderben = Godot +Y = socket +Y; pajzs előlapja +Y, íj húrja Godot -Z); `props/` tree_oak 1376 (törzs r 0,6), ruin_wall 432 (6×1 m), rock_large 320 (r 1,5); `terrain/terrain_grass_01` 4×4 m csempe. Az animációk közös forrása: `hae/humanoid.py` `animate()`.
 
