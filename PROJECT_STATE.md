@@ -9,7 +9,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M4 – multiplayer tartalom):**
-- [ ] S-026 Chat: `say` (közelség), `party`, `global` és `whisper` csatorna. Rate limit, hossz-korlát, alap szűrés (vezérlőkarakterek). Rendszerüzenetek.
+- [x] S-026 Chat: `say` (közelség), `party`, `global` és `whisper` csatorna. Rate limit, hossz-korlát, alap szűrés (vezérlőkarakterek). Rendszerüzenetek. K→S `chat {ch:"say"|"party"|"global"|"whisper", text, to?}` (text 1–200 karakter trim és vezérlőkarakter-szűrés után, 5 üzenet / 5 s), S→K `chat {ch, from, from_id, text, to?}` (whisper: a küldő visszhangot kap `to`-val), rendszerüzenet `chat {ch:"system", text}`. Hibák: `NOT_IN_WORLD`, `INVALID_INPUT`, `RATE_LIMITED`, `PLAYER_OFFLINE`, `NOT_IN_PARTY`. Konstansok: `balance.json` `chat`. Protokoll-doksi frissítendő.
 - [ ] S-027 Party (3 fő): meghívás, elfogadás, kilépés, kirúgás, vezetőváltás. A tagok HP-ja és pozíciója a party-ban. XP-megosztás közelségre, quest-kill kredit a közeli tagoknak, személyes loot marad (D-19). Offline tag kezelése.
 - [ ] S-028 Barátlista: hozzáadás, elfogadás, törlés, online-státusz, perzisztencia.
 - [ ] S-029 Trade (D-15): közvetlen trade ablak két játékos között (ajánlat, zárolás, megerősítés), atomikus csere, a kötött itemek tiltása, távolság-ellenőrzés, naplózás.

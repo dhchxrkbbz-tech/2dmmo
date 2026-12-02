@@ -13,6 +13,7 @@ from .codec import Codec, CodecError, JsonCodec
 from .dispatcher import Dispatcher
 from .handlers import register_handlers
 from .session import Session
+from .social_handlers import register_social_handlers
 from .world_handlers import register_world_handlers
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ async def start_server(
     register_handlers(dispatcher, config)
     register_auth_handlers(dispatcher, db, data=realm.data)
     register_world_handlers(dispatcher, db, realm)
+    register_social_handlers(dispatcher, db, realm)
 
     async def on_connection(ws: ServerConnection) -> None:
         session = Session(ws, codec)

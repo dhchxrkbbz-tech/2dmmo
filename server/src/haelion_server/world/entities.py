@@ -84,6 +84,7 @@ class Player(Entity):
     dodge_used: list[int] = field(default_factory=list)
     loot: dict[int, "Loot"] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    chat_times: deque = field(default_factory=deque)
 
 
 @dataclass

@@ -132,6 +132,9 @@ def _check_balance(b: dict[str, Any]) -> None:
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)
+    ch = c.obj(b, "chat")
+    for k in ("say_range_m", "max_len", "rate_count", "rate_window_s"):
+        c.num(ch, k, positive=True)
     c.num(b, "aoi_radius_m", positive=True)
 
 

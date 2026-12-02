@@ -66,5 +66,11 @@
     "despawn_s": 60,
     "pickup_range_m": 3
   },
+  "chat": {
+    "say_range_m": 30,
+    "max_len": 200,
+    "rate_count": 5,
+    "rate_window_s": 5
+  },
   "aoi_radius_m": 40
 }
