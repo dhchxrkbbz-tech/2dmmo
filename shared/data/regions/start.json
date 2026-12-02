@@ -4,6 +4,7 @@
   "bounds": { "min": [-60, -60], "max": [60, 60] },
   "spawn": [0, 50],
   "city": true,
+  "city_zone": { "pos": [0, 50], "radius": 15 },
   "respawn": [0, 45],
   "obstacles": [
     { "prop": "tree_oak", "shape": "circle", "pos": [-20, 40], "radius": 0.6, "yaw": 0.4, "scale": 1.2 },

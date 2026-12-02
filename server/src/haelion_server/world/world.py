@@ -8,7 +8,7 @@ from ..combat.system import Combat
 from ..data import GameData
 from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
-from .snapshot import build_snapshot
+from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
 from .stats import attributes, char_state, derived
 
@@ -74,25 +74,34 @@ class World:
         attrs = attributes(self.data, char["class"], char["level"])
         stats = derived(self.data, char["class"], attrs)
         hp_max = stats["hp"]
-        x, z = self.region.spawn
-        p = Player(self._new_id(), "player", char["class"], x, z, 0.0, hp_max, hp_max,
-                   session=session, char_id=char["id"],
+        x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
+        if char.get("entered"):
+            sx, sz = char["pos_x"], char["pos_z"]
+            hp = min(int(char["hp"]), hp_max)
+            if char["region"] == self.region.id and not self.region.blocked(sx, sz, PLAYER_RADIUS):
+                x, z, yaw = sx, sz, char["yaw"]
+            if hp <= 0:
+                (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
+        p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
+                   xp=char.get("xp", 0), last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
         self._add(p)
         self.players[p.id] = p
         session.player = p
+        p.saved_sig = save_sig(p, self.region.id) if char.get("entered") else None
         return p, char_state(self.data, char, p)
 
-    def leave(self, session: Any) -> None:
+    def leave(self, session: Any) -> Player | None:
         p = session.player
         if p is None:
-            return
+            return None
         session.player = None
         self.players.pop(p.id, None)
         self.entities.pop(p.id, None)
         self.grid.remove(p.id)
+        return p
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
                     act: str | None = None, target: tuple[float, float] | None = None) -> bool:
@@ -135,6 +144,11 @@ class World:
         self.tick_no = tick
         for p in self.players.values():
             self._step(p)
+        if self.region.city_zone:
+            cx, cz, r = self.region.city_zone
+            for p in self.players.values():
+                if p.last_city != self.region.id and math.hypot(p.x - cx, p.z - cz) <= r:
+                    p.last_city = self.region.id
         self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():

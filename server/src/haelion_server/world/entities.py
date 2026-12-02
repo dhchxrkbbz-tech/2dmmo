@@ -60,4 +60,7 @@ class Player(Entity):
     known: dict[int, Sig] = field(default_factory=dict)
     atk_speed: float = 1.0
     cd: dict[str, int] = field(default_factory=dict)
+    xp: int = 0
+    last_city: str = "start"
+    saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)

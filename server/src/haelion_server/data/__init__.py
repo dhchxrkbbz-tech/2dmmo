@@ -238,6 +238,11 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.fail("spawn and respawn must be inside bounds")
         if not isinstance(reg.get("city"), bool):
             c.fail("'city' must be true or false")
+        if "city_zone" in reg:
+            zone = c.obj(reg, "city_zone")
+            if not inside(_pair(c, zone, "pos")):
+                c.fail("city_zone.pos must be inside bounds")
+            c.num(zone, "radius", positive=True)
         obstacles = reg.get("obstacles")
         if not isinstance(obstacles, list):
             c.fail("'obstacles' must be a list")

@@ -16,6 +16,7 @@ class Region:
     circles: tuple[tuple[float, float, float], ...]
     boxes: tuple[tuple[float, float, float, float], ...]
     mob_spawns: tuple[Mapping[str, Any], ...]
+    city_zone: tuple[float, float, float] | None = None
 
     @classmethod
     def from_data(cls, d: Mapping[str, Any]) -> "Region":
@@ -33,6 +34,7 @@ class Region:
             max_x=d["bounds"]["max"][0], max_z=d["bounds"]["max"][1],
             spawn=tuple(d["spawn"]), respawn=tuple(d["respawn"]),
             circles=tuple(circles), boxes=tuple(boxes), mob_spawns=tuple(d["mob_spawns"]),
+            city_zone=(*zone["pos"], zone["radius"]) if (zone := d.get("city_zone")) else None,
         )
 
     def resolve(self, x: float, z: float, r: float) -> tuple[float, float]:

@@ -7,6 +7,7 @@ from .data import load_game_data
 from .db import Database
 from .game_loop import GameLoop
 from .net.server import start_server
+from .persist import Persistence
 from .world.world import World
 
 
@@ -14,15 +15,17 @@ async def main() -> None:
     config = Config.from_env()
     loop = asyncio.get_running_loop()
     stop = asyncio.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    for sig in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGBREAK", signal.SIGINT)):
         signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
 
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
     world = World(game_data, tick_rate=config.tick_rate)
-    server = await start_server(config, db, world)
+    persistence = Persistence(db, world)
+    server = await start_server(config, db, world, persistence=persistence)
     game = GameLoop(config.tick_rate)
     game.add_system(world.tick)
+    game.add_system(persistence.tick)
     logging.info("loaded %d classes, %d abilities, %d mobs", len(game_data.classes), len(game_data.abilities), len(game_data.mobs))
     loop_task = asyncio.create_task(game.run())
     logging.info("listening on %s:%s, %s Hz", config.host, config.port, config.tick_rate)
@@ -31,6 +34,7 @@ async def main() -> None:
     logging.info("shutting down")
     game.stop()
     await loop_task
+    await persistence.flush_all()
     server.close()
     await server.wait_closed()
     db.close()

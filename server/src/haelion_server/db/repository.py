@@ -69,3 +69,13 @@ def save_character_state(
             "WHERE id=?",
             (level, xp, region, pos_x, pos_z, yaw, hp, last_city, char_id),
         )
+
+
+def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
+    """Persist several characters in one transaction."""
+    with conn:
+        conn.executemany(
+            "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, "
+            "yaw=:yaw, hp=:hp, last_city=:last_city, entered=1 WHERE id=:char_id",
+            rows,
+        )
