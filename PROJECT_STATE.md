@@ -34,11 +34,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M0–M1):**
-- [ ] C-004 Izometrikus kamera, WASD, egérrel célzás, predikció és korrekció, más entitások interpolációja.
 - [ ] ART-004 M1-es tartalom: 1 mob (rigged, animált), kard, pajzs, íj, buzogány, alap terep és kellékek.
 - [ ] C-005 Harci UI és input: hotbar (LMB/RMB/QERF), dodge, HP-sávok, sebzésszámok, alap VFX.
 
 **Kész:**
+- [x] C-004 Izometrikus kamera (50°, 45°, zoom 12–30 m), WASD kamerához képest, egér-célzás, predikció+korrekció (`world/move_step.gd` = a szerver lépésének 64 bites portja, `predictor.gd`), 100 ms interpoláció (`entity_interp.gd`), 20 Hz input; a régió/balance adat a `client/data/` másolatból olvasódik (`client/sync_data.bat` a `shared/data`-ból; a teszt jelzi az eltérést). Tesztek: `tests/move_step_test.gd`, `tests/world_smoke.gd` (szerverrel).
 - [x] ART-003 `characters/humanoid_base.glb`: 6372 tri, 1 anyag + 1 kép (1024²), 22 csont + 4 socket, 7 animáció (30 fps; idle 2 s, run 0,8, attack 0,6, cast 0,8, roll 0,5, hit 0,3, death 1,2); rig/póz-szótár: `tools/blender/hae/humanoid.py`, mesh/klip-segédek: `hae/common.py`. A socket csontok helyi +Y tengelye: fegyver előre, pajzs kifelé, sisak/hát felfelé.
 - [x] C-003 Login/regisztráció/karakterválasztó UI (`client/ui/`, folyamat: `main.gd` Login→CharSelect→World; a `world/world.tscn` helyőrző a C-004-ig); hibakódok olvasható szövege: `ui/error_text.gd`. Teszt: `client/tests/flow_smoke.gd` (szerverrel).
 - [x] C-002 Hálózati kliens: autoload `Net` (`client/net/`), hello/rid/dispatch; füstteszt: `client/tests/net_smoke.gd` (szerverrel: hello→register→login→char→enter_world→snap). `localhost` helyett `127.0.0.1` (Godot IPv6-ra oldja fel, a szerver IPv4).
