@@ -36,7 +36,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 **Hibakódok:**
 - `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
 - `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
-- `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki).
+- `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
+- `NOT_IN_CITY` (a `respec` városzónán kívül).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -48,8 +49,10 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 {"id": char_id, "name", "class", "level", "hp", "hp_max", "pos": [x, z], "yaw",
  "attributes": {"str", "dex", "int", "vit"},
  "derived": {"attack", "defense", "crit", "atk_speed", "hp", "resist"},
- "abilities": [ability_id]}
+ "abilities": [ability_id], "xp", "xp_next", "free_points"}
 ```
+- Az `attributes` már a kiosztott pontokat is tartalmazza.
+- A 60. szinten az `xp_next` értéke 0.
 A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter id-je; a kettő nem ugyanaz.
 
 **Régió:**
@@ -104,6 +107,25 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - `{"k":"cast","src","ab","target"}`: az `ab` értéke alaptámadásnál `"attack"`, egyébként a képesség id-je. A `target` a hatótávra vágott célpont.
   - `{"k":"cd","ab":"dodge","charges":n,"ready_tick"}`: a `ready_tick` a következő tick, amelyen dodge-olni lehet. Ha van szabad töltés, ez az aktuális tick.
 
+**Progression (S-010, S-011):**
+
+| Irány | t | d |
+|---|---|---|
+| C→S | `alloc_points` | `{"str","dex","int","vit"}` |
+| C→S | `respec` | `{}` |
+
+- **`alloc_points`:** a hiányzó kulcs 0-nak számít. Minden érték nemnegatív egész szám, ismeretlen kulcs nem lehet, és az összeg legfeljebb `free_points` lehet. Ha ezek közül bármelyik sérül, `INVALID_INPUT` hiba jön.
+- **`respec`:** csak a `city_zone`-ban működik, egyébként `NOT_IN_CITY` hiba jön. Az összes kiosztott pontot visszaadja.
+- Mindkét üzenet előbb `enter_world`-öt igényel, enélkül `NOT_IN_WORLD` hiba jön. Siker esetén a válasz egy `stats` esemény.
+- **Új események** (az `ev` listában, `rid` nélkül):
+  - `{"k":"xp","amt","xp","xp_next"}`: csak a saját játékosnak.
+  - `{"k":"stats","attributes","derived","hp_max","free_points"}`: csak a saját játékosnak, szintlépés, `alloc_points` és `respec` után.
+  - `{"k":"level","id","level"}`: az AOI-ban lévő játékosoknak.
+- **Az XP szabályai:**
+  - Mob halálakor minden játékos, aki sebezte, teljes XP-t kap.
+  - Ha a játékos több mint 2 szinttel magasabb a mobnál, minden további szintkülönbség 10%-kal csökkenti az XP-t, legfeljebb 10%-ig.
+  - Szintlépéskor a karakter teljes HP-t kap és +2 szabad pontot.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -112,3 +134,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): `char_create_ok`, a megkötések és a hibakódok rögzítése (nem törő változás).
 - v0 (2026-12-02): CharState, input-ütemezés, snapshot-szabályok, régió-formátum (S-005).
 - v0 (2026-12-02): harc, a `heal` esemény, dodge cd, yaw-konvenció (S-006).
+- v0 (2026-12-02): progression: `alloc_points`, `respec`, az `xp`, `stats` és `level` esemény, CharState-bővítés (S-010, S-011).
