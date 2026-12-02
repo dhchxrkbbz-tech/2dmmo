@@ -1,0 +1,37 @@
+{
+  "_note": "Initial tuning values (v0). Retune freely; the server validates on startup.",
+  "damage": {
+    "k": 10,
+    "crit_multiplier": 1.5,
+    "variance_min": 0.9,
+    "variance_max": 1.1
+  },
+  "xp": {
+    "base": 100,
+    "g": 1.1,
+    "max_level": 60
+  },
+  "derived": {
+    "attack": { "base": 5, "main": 2.0 },
+    "defense": { "base": 0, "vit": 1.5, "str": 0.5 },
+    "crit": { "base": 0.05, "dex": 0.001 },
+    "atk_speed": { "base": 1.0, "dex": 0.002 },
+    "hp": { "base": 50, "vit": 10 },
+    "resist": { "base": 0, "vit": 0.5, "int": 0.5 }
+  },
+  "growth": {
+    "auto_points_per_level": 3,
+    "free_points_per_level": 2
+  },
+  "dodge": {
+    "charges": 2,
+    "recharge_s": 4.0,
+    "iframe_s": 0.3,
+    "duration_s": 0.4,
+    "distance_m": 4.0
+  },
+  "player": {
+    "move_speed_mps": 5.0
+  },
+  "aoi_radius_m": 40
+}

@@ -1,0 +1,218 @@
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Mapping
+
+ATTRS = ("str", "dex", "int", "vit")
+SHAPES = ("melee_arc", "projectile", "circle", "self")
+EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
+DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
+
+
+class DataError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class GameData:
+    balance: Mapping[str, Any]
+    classes: Mapping[str, Any]
+    abilities: Mapping[str, Any]
+    mobs: Mapping[str, Any]
+
+    def xp_to_next(self, level: int) -> int:
+        """XP needed to advance from `level` to `level + 1` (D-29)."""
+        xp = self.balance["xp"]
+        return round(xp["base"] * xp["g"] ** level)
+
+
+def _freeze(v: Any) -> Any:
+    if isinstance(v, dict):
+        return MappingProxyType({k: _freeze(x) for k, x in v.items()})
+    if isinstance(v, list):
+        return tuple(_freeze(x) for x in v)
+    return v
+
+
+class _Checker:
+    def __init__(self, file: str, ident: str) -> None:
+        self.where = f"{file}: {ident}" if ident else file
+
+    def fail(self, msg: str) -> None:
+        raise DataError(f"{self.where}: {msg}")
+
+    def obj(self, d: Any, key: str) -> dict[str, Any]:
+        v = d.get(key) if isinstance(d, dict) else None
+        if not isinstance(v, dict):
+            self.fail(f"'{key}' must be an object")
+        return v
+
+    def num(self, d: dict[str, Any], key: str, *, min_: float | None = None, positive: bool = False) -> float:
+        v = d.get(key)
+        if key not in d:
+            self.fail(f"missing field '{key}'")
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            self.fail(f"'{key}' must be a number")
+        if positive and v <= 0:
+            self.fail(f"'{key}' must be > 0 (got {v})")
+        if min_ is not None and v < min_:
+            self.fail(f"'{key}' must be >= {min_} (got {v})")
+        return v
+
+    def text(self, d: dict[str, Any], key: str) -> str:
+        v = d.get(key)
+        if key not in d:
+            self.fail(f"missing field '{key}'")
+        if not isinstance(v, str) or not v:
+            self.fail(f"'{key}' must be a non-empty string")
+        return v
+
+    def attr_map(self, d: dict[str, Any], key: str) -> dict[str, Any]:
+        m = self.obj(d, key)
+        if set(m) != set(ATTRS):
+            self.fail(f"'{key}' must have exactly {list(ATTRS)}")
+        for a in ATTRS:
+            self.num(m, a, min_=0)
+        return m
+
+
+def _check_balance(b: dict[str, Any]) -> None:
+    c = _Checker("balance.json", "")
+    dmg = c.obj(b, "damage")
+    c.num(dmg, "k", positive=True)
+    c.num(dmg, "crit_multiplier", min_=1)
+    lo, hi = c.num(dmg, "variance_min", positive=True), c.num(dmg, "variance_max", positive=True)
+    if lo > hi:
+        c.fail("damage.variance_min must be <= variance_max")
+    xp = c.obj(b, "xp")
+    c.num(xp, "base", positive=True)
+    if c.num(xp, "g", positive=True) <= 1:
+        c.fail("xp.g must be > 1")
+    if c.num(xp, "max_level", positive=True) != int(xp["max_level"]):
+        c.fail("xp.max_level must be an integer")
+    derived = c.obj(b, "derived")
+    if set(derived) != set(DERIVED):
+        c.fail(f"'derived' must have exactly {list(DERIVED)}")
+    for name, coeffs in derived.items():
+        cc = _Checker("balance.json", f"derived.{name}")
+        c.obj(derived, name)
+        cc.num(coeffs, "base", min_=0)
+        for k, v in coeffs.items():
+            if k != "base" and (k not in (*ATTRS, "main") or isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0):
+                cc.fail(f"bad coefficient '{k}'")
+    g = c.obj(b, "growth")
+    c.num(g, "auto_points_per_level", min_=0)
+    c.num(g, "free_points_per_level", min_=0)
+    d = c.obj(b, "dodge")
+    for k in ("charges", "recharge_s", "iframe_s", "duration_s", "distance_m"):
+        c.num(d, k, positive=True)
+    if d["iframe_s"] > d["duration_s"]:
+        c.fail("dodge.iframe_s must be <= duration_s")
+    c.num(c.obj(b, "player"), "move_speed_mps", positive=True)
+    c.num(b, "aoi_radius_m", positive=True)
+
+
+def _check_attack_shape(c: _Checker, d: dict[str, Any]) -> None:
+    shape = c.text(d, "shape")
+    if shape not in SHAPES:
+        c.fail(f"unknown shape '{shape}'")
+    c.num(d, "range", min_=0)
+    if shape == "melee_arc":
+        c.num(d, "range", positive=True)
+        if not 0 < c.num(d, "angle_deg", positive=True) <= 360:
+            c.fail("'angle_deg' must be in (0, 360]")
+    elif shape == "projectile":
+        c.num(d, "range", positive=True)
+        c.num(d, "speed", positive=True)
+    elif shape == "circle":
+        c.num(d, "radius", positive=True)
+
+
+def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
+    for cid, cls in classes.items():
+        c = _Checker("classes.json", cid)
+        if not isinstance(cls, dict):
+            c.fail("must be an object")
+        c.text(cls, "role")
+        c.text(cls, "weapon")
+        if c.text(cls, "attack_attribute") not in ATTRS:
+            c.fail(f"'attack_attribute' must be one of {list(ATTRS)}")
+        c.attr_map(cls, "base_attributes")
+        weights = c.attr_map(cls, "growth_weights")
+        if abs(sum(weights.values()) - 1.0) > 1e-6:
+            c.fail("'growth_weights' must sum to 1")
+        ba = c.obj(cls, "basic_attack")
+        _check_attack_shape(c, ba)
+        c.num(ba, "interval_s", positive=True)
+        c.num(ba, "skill_pct", positive=True)
+        ids = cls.get("abilities")
+        if not isinstance(ids, list) or not ids:
+            c.fail("'abilities' must be a non-empty list")
+        for aid in ids:
+            if aid not in abilities:
+                c.fail(f"unknown ability '{aid}'")
+            if abilities[aid].get("class") != cid:
+                c.fail(f"ability '{aid}' belongs to class '{abilities[aid].get('class')}'")
+
+
+def _check_abilities(abilities: dict[str, Any], classes: dict[str, Any]) -> None:
+    for aid, ab in abilities.items():
+        c = _Checker("abilities.json", aid)
+        if not isinstance(ab, dict):
+            c.fail("must be an object")
+        if c.text(ab, "class") not in classes:
+            c.fail(f"unknown class '{ab['class']}'")
+        c.text(ab, "slot_hint")
+        c.num(ab, "cooldown_s", positive=True)
+        c.num(ab, "cast_time_s", min_=0)
+        _check_attack_shape(c, ab)
+        if ("skill_pct" in ab) == ("heal_pct" in ab):
+            c.fail("exactly one of 'skill_pct' or 'heal_pct' is required")
+        c.num(ab, "skill_pct" if "skill_pct" in ab else "heal_pct", positive=True)
+        effects = ab.get("effects")
+        if not isinstance(effects, list):
+            c.fail("'effects' must be a list")
+        for e in effects:
+            if not isinstance(e, dict) or e.get("type") not in EFFECTS:
+                c.fail(f"effect type must be one of {list(EFFECTS)}")
+            c.num(e, EFFECTS[e["type"]], positive=True)
+
+
+def _check_mobs(mobs: dict[str, Any]) -> None:
+    for mid, mob in mobs.items():
+        c = _Checker("mobs.json", mid)
+        if not isinstance(mob, dict):
+            c.fail("must be an object")
+        c.text(mob, "rig")
+        for k in ("level", "hp", "attack", "move_speed_mps", "aggro_radius_m", "leash_radius_m",
+                  "attack_range_m", "attack_interval_s", "respawn_s"):
+            c.num(mob, k, positive=True)
+        c.num(mob, "defense", min_=0)
+        c.num(mob, "xp_reward", min_=0)
+        if mob["leash_radius_m"] < mob["aggro_radius_m"]:
+            c.fail("'leash_radius_m' must be >= 'aggro_radius_m'")
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise DataError(f"{path.name}: cannot read ({e.strerror})") from e
+    except ValueError as e:
+        raise DataError(f"{path.name}: invalid JSON ({e})") from e
+    if not isinstance(obj, dict):
+        raise DataError(f"{path.name}: top level must be an object")
+    return {k: v for k, v in obj.items() if not k.startswith("_")}
+
+
+def load_game_data(data_dir: str | Path) -> GameData:
+    root = Path(data_dir)
+    balance, classes, abilities, mobs = (
+        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs")
+    )
+    _check_balance(balance)
+    _check_abilities(abilities, classes)
+    _check_classes(classes, abilities)
+    _check_mobs(mobs)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs)))

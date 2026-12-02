@@ -1,0 +1,69 @@
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from haelion_server.data import DataError, load_game_data
+
+REAL = Path(__file__).resolve().parents[2] / "shared" / "data"
+
+# Assumed average earn rate over the whole 1-60 climb; used only to sanity check the curve length.
+ASSUMED_XP_PER_HOUR = 3000
+
+
+@pytest.fixture
+def data_dir(tmp_path):
+    shutil.copytree(REAL, tmp_path / "d")
+    return tmp_path / "d"
+
+
+def edit(data_dir, name, fn):
+    p = data_dir / f"{name}.json"
+    obj = json.loads(p.read_text(encoding="utf-8"))
+    fn(obj)
+    p.write_text(json.dumps(obj), encoding="utf-8")
+
+
+def test_real_data_validates_and_is_immutable():
+    gd = load_game_data(REAL)
+    assert set(gd.classes) == {"warrior", "ranger", "cleric"}
+    assert all(len(c["abilities"]) == 2 for c in gd.classes.values())
+    assert "skeleton_warrior" in gd.mobs
+    with pytest.raises(TypeError):
+        gd.balance["damage"]["k"] = 1
+
+
+def test_xp_curve_monotonic_and_plausible_length():
+    gd = load_game_data(REAL)
+    steps = [gd.xp_to_next(n) for n in range(1, gd.balance["xp"]["max_level"])]
+    assert all(b > a for a, b in zip(steps, steps[1:]))
+    hours = sum(steps) / ASSUMED_XP_PER_HOUR
+    assert 100 <= hours <= 150, hours
+
+
+@pytest.mark.parametrize("name,fn,expect", [
+    ("mobs", lambda o: o["skeleton_warrior"].pop("hp"), "mobs.json: skeleton_warrior: missing field 'hp'"),
+    ("classes", lambda o: o["warrior"]["abilities"].append("nope"), "classes.json: warrior: unknown ability 'nope'"),
+    ("classes", lambda o: o["warrior"]["abilities"].__setitem__(0, "smite"), "classes.json: warrior: ability 'smite' belongs to class 'cleric'"),
+    ("abilities", lambda o: o["cleave"].__setitem__("cooldown_s", -1), "abilities.json: cleave: 'cooldown_s' must be > 0"),
+    ("abilities", lambda o: o["cleave"].__setitem__("class", "mage"), "abilities.json: cleave: unknown class 'mage'"),
+    ("abilities", lambda o: o["smite"].__setitem__("heal_pct", 0.1), "exactly one of"),
+    ("abilities", lambda o: o["smite"].__setitem__("shape", "cone"), "unknown shape 'cone'"),
+    ("balance", lambda o: o["xp"].__setitem__("g", 1), "balance.json: xp.g must be > 1"),
+    ("balance", lambda o: o["dodge"].__setitem__("iframe_s", 5), "iframe_s"),
+    ("classes", lambda o: o["ranger"]["growth_weights"].__setitem__("dex", 0.9), "classes.json: ranger: 'growth_weights' must sum to 1"),
+])
+def test_broken_data_fails_with_clear_error(data_dir, name, fn, expect):
+    edit(data_dir, name, fn)
+    with pytest.raises(DataError, match=expect.replace("(", r"\(")):
+        load_game_data(data_dir)
+
+
+def test_invalid_json_and_missing_file(data_dir):
+    (data_dir / "mobs.json").write_text("{oops", encoding="utf-8")
+    with pytest.raises(DataError, match="mobs.json: invalid JSON"):
+        load_game_data(data_dir)
+    (data_dir / "mobs.json").unlink()
+    with pytest.raises(DataError, match="mobs.json: cannot read"):
+        load_game_data(data_dir)
