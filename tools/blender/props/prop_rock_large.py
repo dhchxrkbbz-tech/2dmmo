@@ -1,11 +1,11 @@
-"""prop_rock_large: chunky boulder, ~1.6 m wide (region collision radius is set in shared data)."""
+"""prop_rock_large: chunky boulder, footprint radius ~1.5 m to match the region collision at scale 1."""
 import bmesh
 import bpy
 
 from hae import common as c
 
 c.reset_scene()
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.8)
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.4)
 obj = bpy.context.active_object
 obj.name = obj.data.name = "prop_rock_large"
 
@@ -15,7 +15,7 @@ for v in bm.verts:
     jitter = 0.85 + 0.3 * ((hash((round(v.co.x, 3), round(v.co.y, 3))) % 100) / 100)
     v.co.x *= jitter
     v.co.y *= jitter
-    v.co.z = max(v.co.z * 0.75, -0.1) + 0.45
+    v.co.z = max(v.co.z * 0.7, -0.15) + 0.15
 bm.to_mesh(obj.data)
 bm.free()
 

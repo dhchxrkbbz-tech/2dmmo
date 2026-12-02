@@ -259,7 +259,27 @@ class MeshBuilder:
         profile[-1] = (1.0, 0, 0)
         self.tube((cx, cy, cz - rz), (cx, cy, cz + rz), profile, n, bones, colors)
 
-    def to_object(self, name, color_attribute="Col"):
+    def box(self, centre, size, color, taper=0.0, yaw=0.0):
+        """Axis box (size x, y, z) with the top face shrunk by `taper` metres per side and yawed (degrees)."""
+        cx, cy, cz = centre
+        sx, sy, sz = (a / 2 for a in size)
+        co, si = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        verts = []
+        for zk in (-1, 1):
+            tx, ty = (sx - taper, sy - taper) if zk > 0 else (sx, sy)
+            for xk, yk in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                x, y = xk * tx, yk * ty
+                v = self.bm.verts.new((cx + x * co - y * si, cy + x * si + y * co, cz + zk * sz))
+                self.colors[v] = rgba(color)
+                verts.append(v)
+        new = self.bm.faces.new
+        new(verts[0:4])
+        new(verts[4:8][::-1])
+        for i in range(4):
+            j = (i + 1) % 4
+            new((verts[i], verts[j], verts[4 + j], verts[4 + i]))
+
+    def to_object(self, name, color_attribute="Col", skinned=True):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         col = self.bm.loops.layers.float_color.new(color_attribute)
         for face in self.bm.faces:
@@ -270,9 +290,22 @@ class MeshBuilder:
         self.bm.free()
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
-        for bone in self.groups:
-            obj.vertex_groups.new(name=bone)
+        if skinned:
+            for bone in self.groups:
+                obj.vertex_groups.new(name=bone)
         return obj
+
+
+def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0) -> None:
+    """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path."""
+    obj = mb.to_object(name, skinned=False)
+    obj.data.materials.append(painted_vertex_material(f"mat_{name}", noise_scale=noise_scale))
+    finalize(obj)
+    smart_uv(obj)
+    bake_albedo(obj, size)
+    obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
+    print(f"[hae] tris={tri_count()}")
+    export_glb(parse_out())
 
 
 def make_armature(name: str, bones):

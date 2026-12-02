@@ -34,7 +34,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M0–M1):**
-- [ ] ART-004 M1-es tartalom: 1 mob (rigged, animált), kard, pajzs, íj, buzogány, alap terep és kellékek.
+- [x] ART-004 M1 asset-csomag: `humanoid_base` testesebb (6372 tri); `mobs/mob_skeleton_warrior` (5312 tri, humanoid rig + 7 anim); `weapons/` sword 452, mace 604, shield 572, bow 480 tri (origó = fogás, él/arc +Z Blenderben = Godot +Y = socket +Y; pajzs előlapja +Y, íj húrja Godot -Z); `props/` tree_oak 1376 (törzs r 0,6), ruin_wall 432 (6×1 m), rock_large 320 (r 1,5); `terrain/terrain_grass_01` 4×4 m csempe. Az animációk közös forrása: `hae/humanoid.py` `animate()`.
 - [ ] C-005 Harci UI és input: hotbar (LMB/RMB/QERF), dodge, HP-sávok, sebzésszámok, alap VFX.
 
 **Kész:**

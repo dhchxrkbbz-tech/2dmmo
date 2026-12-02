@@ -71,3 +71,89 @@ def pose(lean=0, twist=0, head=0, tilt=0, al=(0, 0), el=0, ar=(0, 0), er=0,
         "RightFoot": ((lr - kr) * 0.7, 0, 0),
     }
     return rot, {"Hips": (hx, hy, hz)}
+
+
+def animate(rig):
+    """Key and push the seven standard clips (idle, run, attack, cast, roll, hit, death) on the rig."""
+    def hold(clip_name, keys, interpolation="BEZIER"):
+        clip = c.Clip(rig, clip_name, interpolation)
+        for frame, kw in keys:
+            rot, loc = pose(**kw)
+            clip.key(frame, rot, loc)
+        clip.push()
+
+    REST = dict(al=(0, 6), ar=(0, 6), el=8, er=8)
+
+    # idle: 2 s breathing loop.
+    keys = []
+    for i in range(11):
+        p = 2 * math.pi * i / 10
+        keys.append((i * 6, dict(al=(3 * math.sin(p), 8), ar=(3 * math.sin(p + 1), 8), el=10 + 4 * math.sin(p),
+                                 er=10 + 4 * math.sin(p + 1), lean=3 + 2 * math.sin(p), twist=2 * math.sin(p + 1),
+                                 head=-2 * math.sin(p), hz=0.015 * math.sin(p) - 0.01, hx=0.01 * math.sin(p + 2))))
+    hold("idle", keys, "LINEAR")
+
+    # run: 0.8 s loop, opposite arm/leg swing, forward lean, bounce lowest at contact.
+    keys = []
+    for i in range(13):
+        p = 2 * math.pi * i / 12
+        sn, cs = math.sin(p), math.cos(p)
+        keys.append((i * 2, dict(
+            ll=45 * sn, lr=-45 * sn, kl=75 * max(0, cs), kr=75 * max(0, -cs),
+            al=(-45 * sn + 10, 18), ar=(45 * sn + 10, 18), el=75, er=75,
+            lean=20, twist=12 * sn, hz=-0.04 + 0.04 * math.cos(2 * p), head=-8, yaw=-5 * sn)))
+    hold("run", keys, "LINEAR")
+
+    # attack: 0.6 s overhead right-hand slash with a lunge.
+    hold("attack", [
+        (0, dict(REST)),
+        (5, dict(ar=(165, -10), er=85, al=(35, 20), el=30, lean=-14, twist=-28, head=6, hz=-0.05,
+                 ll=-15, lr=18, kr=10, kl=10)),
+        (8, dict(ar=(45, 10), er=18, al=(-15, 25), el=40, lean=32, twist=34, head=-12, hz=-0.14, hy=-0.1,
+                 lr=48, kr=28, ll=-32, kl=22)),
+        (11, dict(ar=(35, 14), er=20, al=(-10, 20), el=35, lean=26, twist=28, head=-10, hz=-0.13, hy=-0.1,
+                  lr=46, kr=26, ll=-30, kl=20)),
+        (18, dict(REST)),
+    ])
+
+    # cast: 0.8 s gather, raise, thrust.
+    hold("cast", [
+        (0, dict(REST)),
+        (7, dict(al=(95, -18), ar=(95, -18), el=105, er=105, lean=-8, head=-8, hz=-0.04, ll=-8, lr=8)),
+        (13, dict(al=(150, -30), ar=(150, -30), el=20, er=20, lean=-20, head=-22, hz=-0.04, ll=-10, lr=10)),
+        (17, dict(al=(85, -4), ar=(85, -4), el=8, er=8, lean=14, head=6, hz=-0.08, ll=-18, lr=20, kr=14)),
+        (24, dict(REST)),
+    ])
+
+    # roll: 0.5 s forward somersault, tucked, hips pivot; no root motion.
+    tuck = dict(al=(70, -10), ar=(70, -10), el=95, er=95, ll=115, lr=115, kl=135, kr=135, lean=60, head=30)
+    hold("roll", [
+        (0, dict(REST)),
+        (3, dict(al=(55, 0), ar=(55, 0), el=40, er=40, ll=55, lr=55, kl=95, kr=95, lean=28, hz=-0.3)),
+        (5, dict(tuck, hz=-0.36, pitch=75)),
+        (8, dict(tuck, hz=-0.38, pitch=180)),
+        (11, dict(tuck, hz=-0.36, pitch=285)),
+        (13, dict(al=(55, 0), ar=(55, 0), el=40, er=40, ll=55, lr=55, kl=95, kr=95, lean=28, hz=-0.3, pitch=350)),
+        (15, dict(REST, pitch=360)),
+    ])
+
+    # hit: 0.3 s recoil.
+    hold("hit", [
+        (0, dict(REST)),
+        (2, dict(lean=-24, head=-26, al=(35, -22), ar=(35, -22), el=30, er=30, hz=-0.04, hy=0.07, ll=-10, lr=12, kr=10)),
+        (5, dict(lean=-10, head=-10, al=(15, -8), ar=(15, -8), el=15, er=15, hz=-0.02, hy=0.03)),
+        (9, dict(REST)),
+    ])
+
+    # death: 1.2 s stagger, knees buckle, fall onto the back and hold.
+    lying = dict(pitch=-92, hz=-0.80, hy=0.0, al=(8, -26), ar=(8, -26), el=12, er=12, kl=8, kr=14, ll=-2, lr=2, head=-6)
+    hold("death", [
+        (0, dict(REST)),
+        (4, dict(lean=-16, head=-18, al=(30, -20), ar=(30, -20), el=25, er=25, hz=-0.04, hy=0.05, lr=8, ll=-8)),
+        (12, dict(lean=-8, head=-12, al=(20, -15), ar=(25, -15), el=40, er=40, hz=-0.3, hy=0.1,
+                  ll=25, lr=15, kl=80, kr=70)),
+        (20, dict(lean=-6, head=-12, al=(15, -25), ar=(15, -25), el=20, er=20, pitch=-48, hz=-0.52, hy=0.18,
+                  ll=20, lr=10, kl=50, kr=40)),
+        (28, dict(lying)),
+        (36, dict(lying, hy=0.01)),
+    ])
