@@ -257,3 +257,34 @@ def trade_commit(conn: sqlite3.Connection, ops: list[tuple], gold: dict[int, int
             _owned(conn.execute("UPDATE characters SET gold=? WHERE id=?", (g, char_id)))
         _trade_log(conn, log)
     return uids
+
+
+def find_account(conn: sqlite3.Connection, target: str) -> dict[str, Any] | None:
+    """Resolve an account by username, else by the name of one of its characters (names are case-insensitive)."""
+    row = conn.execute("SELECT * FROM accounts WHERE username = ?", (target,)).fetchone()
+    if row is None:
+        row = conn.execute("SELECT a.* FROM accounts a JOIN characters c ON c.account_id = a.id WHERE c.name = ?",
+                           (target,)).fetchone()
+    return _row(row)
+
+
+def ban_account(conn: sqlite3.Connection, account_id: int, until: int | None, reason: str) -> None:
+    with conn:
+        conn.execute("INSERT OR REPLACE INTO bans (account_id, until, reason, created_at) VALUES (?, ?, ?, ?)",
+                     (account_id, until, reason, int(time.time())))
+
+
+def unban_account(conn: sqlite3.Connection, account_id: int) -> bool:
+    with conn:
+        return conn.execute("DELETE FROM bans WHERE account_id = ?", (account_id,)).rowcount > 0
+
+
+def active_ban(conn: sqlite3.Connection, account_id: int) -> dict[str, Any] | None:
+    """The account's ban if it is still in force (permanent when `until` is NULL); expired rows are dropped."""
+    row = _row(conn.execute("SELECT * FROM bans WHERE account_id = ?", (account_id,)).fetchone())
+    if row is None:
+        return None
+    if row["until"] is not None and row["until"] <= time.time():
+        unban_account(conn, account_id)
+        return None
+    return row

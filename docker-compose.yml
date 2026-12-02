@@ -1,13 +1,58 @@
+# Haelion server. `docker compose up -d` works without any configuration (dev defaults); for production copy
+# .env.example to .env (gitignored) and set at least HAELION_ADMIN_TOKEN.
+#
+# Operations (run from the repo root):
+#   docker compose exec server python -m haelion_server.admin who | kick <name> | ban <account|name> --hours 24 |
+#       unban <target> | mute <name> --minutes 30 | announce "text"        (loopback admin channel inside the container;
+#       needs HAELION_ADMIN_TOKEN, port 7778 is deliberately NOT published)
+#   docker compose exec -T server python -m haelion_server.admin backup /data/backups/haelion-$(date +%F).db
+#       (consistent online SQLite snapshot into the named volume; schedule it with host cron, e.g.
+#        `15 4 * * * cd /srv/haelion && docker compose exec -T server sh -c 'python -m haelion_server.admin backup
+#        /data/backups/haelion-$(date +%F).db && find /data/backups -name "*.db" -mtime +14 -delete'`; copy the files
+#        off the host regularly: `docker compose cp server:/data/backups ./backups`)
+#   docker compose exec server python -m haelion_server.protocol_dump      (protocol inventory JSON)
+name: haelion
+
 services:
   server:
     build:
       context: .
       dockerfile: server/Dockerfile
+    image: haelion-server:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Docker's bridge NAT can make many clients look like one IP, so the per-IP connection cap is raised here
+      # (the code default is 8). Behind a proxy that hides client IPs, raise it further or terminate limits there.
+      HAELION_MAX_CONN_PER_IP: ${HAELION_MAX_CONN_PER_IP:-64}
+      HAELION_LOG_FORMAT: ${HAELION_LOG_FORMAT:-json}
+      HAELION_ADMIN_TOKEN: ${HAELION_ADMIN_TOKEN:-}
+      HAELION_DEV_CHEATS: ${HAELION_DEV_CHEATS:-0}
+      HAELION_MAX_CONNECTIONS: ${HAELION_MAX_CONNECTIONS:-200}
     ports:
-      - "7777:7777"
+      - "${HAELION_PUBLISH_PORT:-7777}:7777"
     volumes:
       - haelion-data:/data
     restart: unless-stopped
+    init: true
+    stop_grace_period: 30s  # the server flushes every character on SIGTERM
+    healthcheck:
+      test: ["CMD", "python", "-m", "haelion_server.admin", "health"]
+      interval: 15s
+      timeout: 8s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M  # peak argon2 login burst (4 x 64 MiB) + world state + DB thread
 
 volumes:
   haelion-data:

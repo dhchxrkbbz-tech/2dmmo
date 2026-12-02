@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,10 @@ class Config:
     max_connections: int = 200
     handshake_timeout_s: float = 10.0
     ip_limit_loopback: bool = False
+    log_format: str = "text"
+    admin_host: str = "127.0.0.1"
+    admin_port: int = 7778
+    admin_token: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -31,4 +35,8 @@ class Config:
             max_connections=int(os.environ.get("HAELION_MAX_CONNECTIONS", d.max_connections)),
             handshake_timeout_s=float(os.environ.get("HAELION_HANDSHAKE_TIMEOUT_S", d.handshake_timeout_s)),
             ip_limit_loopback=os.environ.get("HAELION_IP_LIMIT_LOOPBACK") == "1",
+            log_format=os.environ.get("HAELION_LOG_FORMAT", d.log_format).lower(),
+            admin_host=os.environ.get("HAELION_ADMIN_HOST", d.admin_host),
+            admin_port=int(os.environ.get("HAELION_ADMIN_PORT", d.admin_port)),
+            admin_token=os.environ.get("HAELION_ADMIN_TOKEN", d.admin_token),
         )

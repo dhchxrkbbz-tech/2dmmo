@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import math
 from typing import Any
 
@@ -8,12 +9,14 @@ from ..data import ATTRS
 from ..persist import char_row
 from ..world import crafting, enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
+from ..logging_setup import ctx
 from ..world.snapshot import save_sig
 from . import friends
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
 
+log = logging.getLogger(__name__)
 
 ACTS = ("attack", "dodge", "ab1", "ab2", "ab3", "ab4", "ab5")
 
@@ -44,6 +47,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         player, state = realm.enter(session, char)
+        log.info("enter world", extra={"event": "enter_world", **ctx(session)})
         enter_msg = {"you": player.id, "region": player.region, "tick": realm.tick_no, "self": state}
         if player.instance:
             enter_msg["instance"] = player.instance

@@ -7,6 +7,8 @@ from .data import load_game_data
 from .db import Database
 from .db.lock import DbLock
 from .game_loop import GameLoop
+from .logging_setup import setup_logging
+from .net.admin_server import start_admin_server
 from .net.server import start_server
 from .persist import Persistence
 from .world.realm import Realm
@@ -28,6 +30,7 @@ async def main() -> None:
     persistence = Persistence(db, realm)
     game = GameLoop(config.tick_rate)
     server = await start_server(config, db, realm, persistence=persistence, loop_stats=game.stats)
+    admin_server = await start_admin_server(config, db, realm)
     game.add_system(realm.tick)
     game.add_system(persistence.tick)
     logging.info("loaded %d classes, %d abilities, %d mobs", len(game_data.classes), len(game_data.abilities), len(game_data.mobs))
@@ -41,10 +44,13 @@ async def main() -> None:
     await persistence.flush_all()
     server.close()
     await server.wait_closed()
+    if admin_server is not None:
+        admin_server.close()
+        await admin_server.wait_closed()
     db.close()
     dblock.release()
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging(Config.from_env().log_format)
     asyncio.run(main())

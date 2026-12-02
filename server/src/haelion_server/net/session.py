@@ -14,6 +14,7 @@ class Session:
         self.codec = codec
         self.limiter = limiter
         self.hello_done = False
+        self.ip: str | None = None
         self.account_id: int | None = None
         self.token: str | None = None
         self.player: Any = None

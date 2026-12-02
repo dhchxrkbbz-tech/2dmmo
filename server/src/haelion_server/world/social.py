@@ -44,7 +44,20 @@ def _rate_limit(realm: Any, p: Player, cfg: Any) -> None:
     q.append(now)
 
 
+def mute_remaining(realm: Any, account_id: Any) -> float:
+    until = realm.mutes.get(account_id)
+    if until is None:
+        return 0.0
+    left = until - realm.utc()
+    if left <= 0:
+        del realm.mutes[account_id]
+        return 0.0
+    return left
+
+
 def chat(realm: Any, p: Player, ch: Any, text: Any, to: Any = None) -> None:
+    if mute_remaining(realm, getattr(p.session, "account_id", None)):
+        raise SocialError("MUTED", "you are muted")
     cfg = realm.data.balance["chat"]
     if ch not in CHANNELS:
         raise SocialError("INVALID_INPUT", "unknown channel")

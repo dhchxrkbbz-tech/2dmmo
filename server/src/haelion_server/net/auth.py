@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 import secrets
 import time
@@ -12,9 +13,13 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from ..db import Database
 from ..db import repository as repo
 from ..world.inventory import starter_kit
+from ..logging_setup import ctx
+from . import errors
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
+
+log = logging.getLogger(__name__)
 
 CLASSES = ("warrior", "ranger", "cleric")
 MAX_CHARS_PER_ACCOUNT = 4
@@ -75,6 +80,7 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
     async def login_ok(session: Session, account_id: int, rid: Any) -> None:
         session.account_id = account_id
         session.token = secrets.token_urlsafe(32)
+        log.info("login ok", extra={"event": "login_ok", **ctx(session)})
         await session.send("login_ok", {"account_id": account_id, "token": session.token}, rid)
 
     def require_auth(session: Session) -> int:
@@ -110,8 +116,13 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
                 except (VerificationError, InvalidHashError):
                     ok = False
             if not (ok and account):
+                log.info("login failed", extra={"event": "login_failed", **ctx(session)})
                 raise ProtocolError("BAD_CREDENTIALS", "wrong username or password")
         limiter.reset(user)
+        if (ban := await db.run(repo.active_ban, account["id"])) is not None:
+            log.info("login refused: banned", extra={"event": "login_banned", "account": account["id"], "ip": session.ip})
+            until = ban["until"]
+            raise ProtocolError(errors.BANNED, "this account is banned" + ("" if until is None else f" until {until} (unix time)"))
         await login_ok(session, account["id"], env.rid)
 
     async def char_list(session: Session, env: Envelope) -> None:

@@ -7,6 +7,7 @@ from websockets.exceptions import ConnectionClosed
 
 from ..config import Config
 from ..db import Database
+from ..logging_setup import ctx
 from ..persist import Persistence
 from ..world.realm import Realm
 from . import errors, friends
@@ -66,6 +67,7 @@ async def start_server(
             return
         per_ip[ip] += 1
         session = Session(ws, codec, RateLimiter(rate_limits))
+        session.ip = ip
         pump = asyncio.create_task(session.pump())
         deadline = asyncio.create_task(hello_deadline(session))
         try:
@@ -90,6 +92,8 @@ async def start_server(
                 del per_ip[ip]
             deadline.cancel()
             session.token = None
+            if session.account_id is not None:
+                log.info("disconnect", extra={"event": "disconnect", **ctx(session)})
             player = realm.leave(session)
             if player is not None:
                 done = realm.leaving[player.char_id] = asyncio.Event()

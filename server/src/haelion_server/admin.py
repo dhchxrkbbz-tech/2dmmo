@@ -1,9 +1,16 @@
-"""Offline admin CLI: `python -m haelion_server.admin backup <out> | restore <file> [--db PATH]`."""
+"""Admin CLI. Offline: `backup <out> | restore <file> [--db PATH]`. Against the running server (token from env
+HAELION_ADMIN_TOKEN, loopback admin channel): `health | who | kick <name> | ban <account|name> [--hours H] |
+unban <account|name> | mute <name> --minutes M | unmute <name> | announce <text>`."""
 import argparse
+import asyncio
+import json
 import os
 import sqlite3
 import sys
 from pathlib import Path
+from typing import Any
+
+import websockets.exceptions
 
 from .config import Config
 from .db.lock import DbLock
@@ -77,19 +84,73 @@ def restore(db_path: str, file: str) -> None:
         lock.release()
 
 
+async def _ws_call(url: str, request: dict[str, Any], timeout: float = 5.0) -> dict[str, Any]:
+    from websockets.asyncio.client import connect
+    try:
+        async with asyncio.timeout(timeout):
+            async with connect(url, open_timeout=timeout, max_size=1 << 20) as ws:
+                await ws.send(json.dumps(request))
+                return json.loads(await ws.recv())
+    except (OSError, TimeoutError, ValueError, websockets.exceptions.WebSocketException) as e:
+        raise AdminError(f"cannot reach {url}: {type(e).__name__}") from None
+
+
+def health(config: Config, url: str | None = None) -> None:
+    """Healthcheck: open the game WebSocket, say hello with the current proto, expect hello_ok."""
+    from .net.handlers import PROTO_VERSION
+    reply = asyncio.run(_ws_call(url or f"ws://127.0.0.1:{config.port}", {"t": "hello", "d": {"proto": PROTO_VERSION}, "rid": 1}))
+    if reply.get("t") != "hello_ok":
+        raise AdminError(f"unexpected reply: {reply.get('t')}")
+
+
+def admin_call(config: Config, cmd: str, args: dict[str, Any], url: str | None = None) -> Any:
+    if not config.admin_token:
+        raise AdminError("HAELION_ADMIN_TOKEN is not set")
+    reply = asyncio.run(_ws_call(url or f"ws://{config.admin_host}:{config.admin_port}",
+                                 {"token": config.admin_token, "cmd": cmd, "args": args}))
+    if not reply.get("ok"):
+        raise AdminError(str(reply.get("error")))
+    return reply.get("data")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="haelion_server.admin")
     ap.add_argument("--db", default=None, help="database path (default: HAELION_DB_PATH)")
+    ap.add_argument("--url", default=None, help="override the admin (or, for health, game) WebSocket URL")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("backup").add_argument("out")
     sub.add_parser("restore").add_argument("file")
+    sub.add_parser("health")
+    sub.add_parser("who")
+    sub.add_parser("kick").add_argument("name")
+    p = sub.add_parser("ban")
+    p.add_argument("target", help="account username or character name")
+    p.add_argument("--hours", type=float, default=None, help="omit for a permanent ban")
+    p.add_argument("--reason", default="")
+    sub.add_parser("unban").add_argument("target")
+    p = sub.add_parser("mute")
+    p.add_argument("name")
+    p.add_argument("--minutes", type=float, required=True)
+    sub.add_parser("unmute").add_argument("name")
+    sub.add_parser("announce").add_argument("text")
     args = ap.parse_args(argv)
-    db_path = args.db or Config.from_env().db_path
+    config = Config.from_env()
     try:
         if args.cmd == "backup":
-            backup(db_path, args.out)
+            backup(args.db or config.db_path, args.out)
+        elif args.cmd == "restore":
+            restore(args.db or config.db_path, args.file)
+        elif args.cmd == "health":
+            health(config, args.url)
         else:
-            restore(db_path, args.file)
+            payload = {k: v for k, v in vars(args).items() if k not in ("cmd", "db", "url") and v is not None}
+            data = admin_call(config, args.cmd, payload, args.url)
+            if args.cmd == "who":
+                for r in data:
+                    print(f"{r['name']}\tacct={r['account']}\tlvl={r['level']}\t{r['region']}\t{r['ip']}")
+                print(f"{len(data)} online")
+            else:
+                print(json.dumps(data))
     except AdminError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
