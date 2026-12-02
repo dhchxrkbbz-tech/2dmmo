@@ -141,3 +141,51 @@ def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> Non
             "alloc_dex=:alloc_dex, alloc_int=:alloc_int, alloc_vit=:alloc_vit, entered=1 WHERE id=:char_id",
             rows,
         )
+
+
+def find_character_by_name(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:
+    return _row(conn.execute("SELECT id, name, class, level FROM characters WHERE name = ?", (name,)).fetchone())
+
+
+def friend_entries(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
+    """Every friend row touching `char_id`, with the other character's info and its role: accepted, pending_out
+    (we asked) or pending_in (they asked)."""
+    rows = conn.execute(
+        "SELECT c.id AS char_id, c.name, c.class, c.level, f.status, f.char_id = ?1 AS mine "
+        "FROM friends f JOIN characters c ON c.id = CASE WHEN f.char_id = ?1 THEN f.friend_char_id ELSE f.char_id END "
+        "WHERE f.char_id = ?1 OR f.friend_char_id = ?1 ORDER BY c.name COLLATE NOCASE", (char_id,))
+    out = []
+    for r in rows:
+        d = dict(r)
+        if d.pop("mine") and d["status"] == "pending":
+            d["status"] = "pending_out"
+        elif d["status"] == "pending":
+            d["status"] = "pending_in"
+        out.append(d)
+    return out
+
+
+def friend_row(conn: sqlite3.Connection, a: int, b: int) -> dict[str, Any] | None:
+    return _row(conn.execute("SELECT * FROM friends WHERE (char_id = ?1 AND friend_char_id = ?2) "
+                             "OR (char_id = ?2 AND friend_char_id = ?1)", (a, b)).fetchone())
+
+
+def friend_count(conn: sqlite3.Connection, char_id: int) -> int:
+    return conn.execute("SELECT COUNT(*) FROM friends WHERE char_id = ?1 OR friend_char_id = ?1", (char_id,)).fetchone()[0]
+
+
+def friend_add(conn: sqlite3.Connection, requester: int, target: int) -> None:
+    with conn:
+        conn.execute("INSERT INTO friends (char_id, friend_char_id, status) VALUES (?, ?, 'pending')", (requester, target))
+
+
+def friend_accept(conn: sqlite3.Connection, requester: int, accepter: int) -> bool:
+    with conn:
+        return conn.execute("UPDATE friends SET status = 'accepted' WHERE char_id = ? AND friend_char_id = ? "
+                            "AND status = 'pending'", (requester, accepter)).rowcount == 1
+
+
+def friend_remove(conn: sqlite3.Connection, a: int, b: int) -> bool:
+    with conn:
+        return conn.execute("DELETE FROM friends WHERE (char_id = ?1 AND friend_char_id = ?2) "
+                            "OR (char_id = ?2 AND friend_char_id = ?1)", (a, b)).rowcount > 0

@@ -8,6 +8,7 @@ from ..config import Config
 from ..db import Database
 from ..persist import Persistence
 from ..world.realm import Realm
+from . import friends
 from .auth import register_auth_handlers
 from .codec import Codec, CodecError, JsonCodec
 from .dispatcher import Dispatcher
@@ -29,6 +30,7 @@ async def start_server(
     register_auth_handlers(dispatcher, db, data=realm.data)
     register_world_handlers(dispatcher, db, realm)
     register_social_handlers(dispatcher, db, realm)
+    friends.register_friend_handlers(dispatcher, db, realm)
 
     async def on_connection(ws: ServerConnection) -> None:
         session = Session(ws, codec)
@@ -50,6 +52,7 @@ async def start_server(
             player = realm.leave(session)
             if player is not None:
                 await persistence.save([player])
+                await friends.on_leave(db, realm, player)
             pump.cancel()
 
     return await serve(on_connection, config.host, config.port, max_size=config.max_message_bytes)

@@ -6,6 +6,7 @@ from ..db import repository as repo
 from ..data import ATTRS
 from ..world import crafting, enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
+from . import friends
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
@@ -43,6 +44,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         session.send_nowait("world_enter", enter_msg, env.rid)
         session.send_nowait("inventory", inventory.full_view(player))
         session.send_nowait("quest_log", quests.log_view(realm.of(player), player))
+        await friends.on_enter(db, realm, player)
 
     async def player_input(session: Session, env: Envelope) -> None:
         player = session.player
