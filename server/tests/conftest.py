@@ -49,20 +49,31 @@ def move_to(realm, p, rid, x, z):
     return dst
 
 
-@pytest_asyncio.fixture
-async def url(tmp_path, realm):
+async def _serve(tmp_path, realm, **cfg):
     db = Database(str(tmp_path / "t.db"))
-    server = await start_server(Config(host="127.0.0.1", port=0, max_message_bytes=1024), db, realm)
     loop = GameLoop(20)
+    server = await start_server(Config(host="127.0.0.1", port=0, max_message_bytes=1024, **cfg), db, realm,
+                                loop_stats=loop.stats)
     loop.add_system(realm.tick)
     task = asyncio.create_task(loop.run())
-    port = server.sockets[0].getsockname()[1]
-    yield f"ws://127.0.0.1:{port}"
+    yield f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
     loop.stop()
     await task
     server.close()
     await server.wait_closed()
     db.close()
+
+
+@pytest_asyncio.fixture
+async def url(tmp_path, realm):
+    async for u in _serve(tmp_path, realm):
+        yield u
+
+
+@pytest_asyncio.fixture
+async def cheat_url(tmp_path, realm):
+    async for u in _serve(tmp_path, realm, dev_cheats=True):
+        yield u
 
 
 @pytest_asyncio.fixture

@@ -11,6 +11,7 @@ from ..world.realm import Realm
 from . import friends
 from .auth import register_auth_handlers
 from .codec import Codec, CodecError, JsonCodec
+from .dev import LoopStats, register_dev_handlers
 from .dispatcher import Dispatcher
 from .handlers import register_handlers
 from .session import Session
@@ -22,7 +23,8 @@ log = logging.getLogger(__name__)
 
 
 async def start_server(
-    config: Config, db: Database, realm: Realm, codec: Codec | None = None, persistence: Persistence | None = None
+    config: Config, db: Database, realm: Realm, codec: Codec | None = None, persistence: Persistence | None = None,
+    loop_stats: LoopStats | None = None,
 ) -> Server:
     codec = codec or JsonCodec()
     persistence = persistence or Persistence(db, realm)
@@ -33,6 +35,8 @@ async def start_server(
     register_social_handlers(dispatcher, db, realm)
     register_trade_handlers(dispatcher, db, realm)
     friends.register_friend_handlers(dispatcher, db, realm)
+    if config.dev_cheats:
+        register_dev_handlers(dispatcher, realm, loop_stats)
 
     async def on_connection(ws: ServerConnection) -> None:
         session = Session(ws, codec)

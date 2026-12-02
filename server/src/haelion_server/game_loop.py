@@ -18,6 +18,8 @@ class GameLoop:
         self._stop = asyncio.Event()
         self._cost_sum = self._cost_max = 0.0
         self._cost_n = 0
+        self._tot_sum = self._tot_max = 0.0
+        self._tot_n = 0
 
     def add_system(self, system: System) -> None:
         self._systems.append(system)
@@ -25,7 +27,19 @@ class GameLoop:
     def stop(self) -> None:
         self._stop.set()
 
+    def stats(self, reset: bool = False) -> dict[str, float]:
+        """Tick cost since start (or the last reset), for the dev_stats probe."""
+        out = {"ticks": self._tot_n, "cost_avg_ms": self._tot_sum / self._tot_n * 1000 if self._tot_n else 0.0,
+               "cost_max_ms": self._tot_max * 1000}
+        if reset:
+            self._tot_sum = self._tot_max = 0.0
+            self._tot_n = 0
+        return out
+
     def _record_cost(self, seconds: float) -> None:
+        self._tot_sum += seconds
+        self._tot_max = max(self._tot_max, seconds)
+        self._tot_n += 1
         self._cost_sum += seconds
         self._cost_max = max(self._cost_max, seconds)
         self._cost_n += 1

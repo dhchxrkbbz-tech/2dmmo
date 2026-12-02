@@ -10,6 +10,7 @@ class Config:
     db_path: str = "data/runtime/haelion.db"
     max_message_bytes: int = 65536
     data_dir: str = "shared/data"
+    dev_cheats: bool = False
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -21,4 +22,5 @@ class Config:
             db_path=os.environ.get("HAELION_DB_PATH", d.db_path),
             max_message_bytes=int(os.environ.get("HAELION_MAX_MESSAGE_BYTES", d.max_message_bytes)),
             data_dir=os.environ.get("HAELION_DATA_DIR", d.data_dir),
+            dev_cheats=os.environ.get("HAELION_DEV_CHEATS") == "1",
         )
