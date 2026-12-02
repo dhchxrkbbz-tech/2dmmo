@@ -25,7 +25,6 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M0–M1):**
-- [ ] C-001 Godot projektváz a `client/` alatt, mappastruktúra, `start_client.bat`.
 - [ ] ART-002 Headless Blender pipeline: `tools/blender/`, közös modul (anyag, UV, textúra, GLB export), egy parancsos build.
 - [ ] C-002 Hálózati kliens: WebSocketPeer, JSON codec, üzenet-dispatcher a `docs/PROTOCOL.md` szerint.
 - [ ] C-003 Login, regisztráció, karakterválasztás és -létrehozás UI.
@@ -36,6 +35,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 
 **Kész:**
 - [x] ART-001 `docs/ART_GUIDE.md` v0.1 (mértékegység, méretek, paletta, anyagok, poligonkeret, rig, fájlnevek).
+- [x] C-001 Godot-váz a `client/` alatt + `start_client.bat`. Rögzített verzió (D-04): **Godot 4.7.2 stable, standard build** (winget `GodotEngine.GodotEngine`; a `GODOT` env változóval felülírható).
 
 ## Requests (B → A)
 - –
