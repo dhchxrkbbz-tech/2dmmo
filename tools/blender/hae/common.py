@@ -15,7 +15,9 @@ PALETTE = {
     "cloth_green": "#4E7A3A", "wood": "#8B5A2B", "stone": "#9C9182",
     "grass": "#6E9A3D", "grass_light": "#A7B54A", "darkest": "#1E1A22",
     "lightest": "#F4EAD5",
+    "glow_cyan": "#5CF2DA", "glow_amber": "#FFB030", "glow_violet": "#B58CFF", "glow_red": "#FF5A3C",
 }
+GLOW_KEYS = ("glow_cyan", "glow_amber", "glow_violet", "glow_red")
 
 
 def parse_out() -> str:
@@ -102,15 +104,15 @@ def _pixels(img):
 
 WEAR = {
     "none": {},
-    "t1": {"dirt": .6, "rust": .5, "chips": .6, "scratch": .5, "fade": .5},
-    "t2": {"dirt": .3, "rust": .2, "chips": .3, "scratch": .3, "fade": .25},
-    "unique": {"dirt": .05, "rust": 0, "chips": .05, "scratch": .08, "fade": .05},
-    "city": {"dirt": .45, "rust": .3, "chips": .4, "scratch": .1, "stain": .28, "fade": .4, "contact": .4},
-    "ruin": {"dirt": .75, "rust": .4, "chips": .6, "scratch": .1, "stain": .6, "moss": .7, "fade": .5, "contact": .8},
-    "wild": {"dirt": .4, "chips": .2, "stain": .2, "moss": .55, "contact": .6},
-    "loot": {"dirt": .3, "rust": .2, "chips": .25, "scratch": .2, "fade": .2, "contact": .3},
-    "body": {"dirt": .2, "chips": .15, "fade": .25, "contact": .35},
-    "bone": {"dirt": .6, "chips": .3, "stain": .3, "contact": .8},
+    "t1": {"rust": .5, "chips": .6, "scratch": .5, "dirt": .2, "fade": .4},
+    "t2": {"chips": .3, "scratch": .35, "dirt": .1, "fade": .2},
+    "unique": {"chips": .05, "scratch": .08},
+    "city": {"dirt": .3, "rust": .12, "chips": .4, "scratch": .1, "stain": .25, "fade": .3, "contact": .4},
+    "ruin": {"dirt": .5, "rust": .2, "chips": .6, "scratch": .1, "stain": .45, "moss": .6, "fade": .4, "contact": .7},
+    "wild": {"dirt": .3, "chips": .2, "stain": .15, "moss": .5, "contact": .6},
+    "loot": {"dirt": .15, "rust": .1, "chips": .3, "scratch": .25, "fade": .15, "contact": .3},
+    "body": {"dirt": .15, "chips": .1, "fade": .2, "contact": .35},
+    "bone": {"dirt": .4, "chips": .3, "stain": .2, "contact": .7},
 }
 
 
@@ -179,18 +181,20 @@ def _material_weights(rgb):
 
 
 def _scratch_lines(size, count, seed):
+    """Many short, thin scratches in loose clusters of similar direction."""
     import numpy as np
     rng = np.random.default_rng(seed)
     m = np.zeros((size, size), np.float32)
-    for _ in range(count):
+    base = rng.uniform(0, math.pi, count // 12 + 1)
+    for i in range(count):
         x, y = rng.uniform(0, size, 2)
-        a = rng.uniform(0, math.pi)
-        ln = rng.uniform(size * 0.02, size * 0.08)
+        a = base[i % len(base)] + rng.normal(0, 0.25)
+        ln = rng.uniform(size * 0.012, size * 0.045)
         t = np.arange(0, ln)
         xs = np.clip((x + t * math.cos(a)).astype(int), 0, size - 1)
         ys = np.clip((y + t * math.sin(a)).astype(int), 0, size - 1)
-        m[ys, xs] = rng.uniform(0.6, 1.0)
-    return np.clip(_box(m, 1) * 2.5, 0, 1)
+        m[ys, xs] = rng.uniform(0.5, 1.0)
+    return np.clip(m + _box(m, 1) * 1.6, 0, 1)
 
 
 def _emit_bake(obj, nt, out, tex, img, channels):
@@ -217,7 +221,7 @@ def _noise_node(nt, coord, scale, detail=3.0, aniso=(1.0, 1.0, 1.0), roughness=0
 
 
 def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, cavity: float = 0.4,
-                wear="none") -> None:
+                wear="none", island: float = 1.0) -> None:
     """Bake a hand-painted albedo into one packed image: element colour variation, brush noise,
     hue-shifted AO/top light (warm lights, cool shadows), edge highlights, cavity, ground-contact dirt
     and the wear layers (see WEAR), then rewire it as the only input."""
@@ -275,8 +279,18 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         geo.outputs["Random Per Island"], gsep.outputs["Z"],
         _noise_node(nt, obj_c, s1 * 7.0, 3.0, (1.0, 1.0, 0.2))])
 
+    f_img = _data_image("tmp_fine", size)
+    _emit_bake(obj, nt, out, tex, f_img, [
+        _noise_node(nt, obj_c, s1 * 14.0, 2.0, roughness=0.5), _noise_node(nt, obj_c, s1 * 34.0, 1.0, roughness=0.5),
+        _noise_node(nt, obj_c, s1 * 70.0, 0.0)])
+
     n = size * size
     rgb = _pixels(img)[:, :3].copy()
+    base_rgb = rgb.copy()
+    glow = np.zeros(n, np.float32)
+    for key in GLOW_KEYS:
+        d = np.sqrt(((base_rgb - np.array(rgba(key)[:3], np.float32)) ** 2).sum(1))
+        glow = np.maximum(glow, 1.0 - _sstep(d, 0.05, 0.16))
     aop = np.clip(_pixels(ao_img)[:, 0], 0, 1)
     g = _pixels(geo_img)
     nz_, ms = _pixels(n_img), _pixels(m_img)
@@ -285,6 +299,8 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     up = np.clip(up_raw, 0, 1)
     n_low, n_mid, n_drip = (_norm(nz_[:, i]) for i in range(3))
     rnd, gz, brush = ms[:, 0], ms[:, 1], _norm(ms[:, 2])
+    fn = _pixels(f_img)
+    fine_a, fine_b, fine_c = (_norm(fn[:, i]) for i in range(3))
     hard = np.clip((1.0 - edge) * 20.0, 0, 1).reshape(size, size)
     hard_d = np.clip(_blur(hard, 3) * 4.0, 0, 1).reshape(n)
     hard = hard.reshape(n)
@@ -293,9 +309,9 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     edge_w = np.clip(hard * 0.75 + convex * 0.5, 0, 1)
 
     h, s, v = _rgb_hsv(np.clip(rgb, 0, 1))
-    h = (h + (rnd - 0.5) * 0.04 + (n_low - 0.5) * 0.01) % 1.0
-    s = np.clip(s * (1.0 + (np.roll(rnd, 7) - 0.5) * 0.18), 0, 1)
-    v = v * (1.0 + (np.roll(rnd, 13) - 0.5) * 0.16) * (1.0 + (brush - 0.5) * 0.14 + (n_low - 0.5) * 0.08)
+    h = (h + (rnd - 0.5) * 0.04 * island + (n_low - 0.5) * 0.01) % 1.0
+    s = np.clip(s * (1.0 + (np.roll(rnd, 7) - 0.5) * 0.18 * island), 0, 1)
+    v = v * (1.0 + (np.roll(rnd, 13) - 0.5) * 0.16 * island) * (1.0 + (brush - 0.5) * 0.14 + (n_low - 0.5) * 0.08)
     rgb = _hsv_rgb(h, s, v).astype(np.float32)
     metal, gold, mineral, brown, cloth = _material_weights(rgb)
 
@@ -321,46 +337,54 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         nonlocal rgb
         rgb = rgb + (color - rgb) * np.clip(alpha, 0, 1)[:, None]
 
+    def speck(x, amount, soft=0.1):
+        thr = 0.95 - 0.5 * float(amount)
+        return _sstep(x, thr, thr + soft)
+
+    edge_soft = _blur(edge_w.reshape(size, size), 1).reshape(n)
     if wp.get("fade"):
         f = wp["fade"] * (cloth + 0.8 * brown) * (0.35 + 0.65 * up) * (0.3 + 0.7 * gz) * (0.5 + 0.5 * n_low)
         grey = (rgb.mean(1, keepdims=True) * 1.12 + 0.03) * np.array([1.0, 0.96, 0.84], np.float32)
-        lay(grey, f * 0.4)
+        lay(grey, f * 0.3)
     if wp.get("stain"):
         vert = 1 - _sstep(up_raw, 0.4, 0.8)
-        m = patch(vert * (mineral + brown) * (0.4 + 0.6 * gz), n_drip, wp["stain"] * 0.6, 0.3)
-        lay(rgb * np.array([0.6, 0.6, 0.72], np.float32), m * 0.75)
+        m = speck(vert * (mineral + brown) * (0.4 + 0.6 * gz) * (0.3 + 0.9 * n_drip) * (0.5 + 0.8 * fine_a), wp["stain"] * 0.6, 0.2)
+        lay(rgb * np.array([0.68, 0.68, 0.78], np.float32), m * 0.55)
     if wp.get("chips"):
-        m = patch(edge_w, n_mid, wp["chips"] * 0.75)
+        m = speck(edge_soft * (0.35 + 1.0 * fine_b), wp["chips"])
+        m = np.maximum(m, speck(convex * (0.2 + 1.0 * fine_c), wp["chips"] * 0.6) * 0.7)
         bare = np.clip(rgb * 1.5 + 0.06, 0, 1) * np.array([1.0, 0.94, 0.8], np.float32)
         steel = np.array([.62, .64, .68], np.float32)
         lay(bare + (steel - bare) * metal[:, None], m * 0.85)
     if wp.get("rust"):
-        seed = np.clip(cav * 1.2 + edge_w * 0.3 + (1 - aop) * 0.7 + 0.35 * _sstep(n_low, 0.55, 0.9), 0, 1)
-        sb = _blur(seed.reshape(size, size), 5).reshape(n)
-        m = patch(sb * (0.35 + 1.3 * n_drip) * metal * (1 - gold), n_mid, wp["rust"] * 0.5, 0.12)
+        m = speck(edge_soft * (0.4 + 0.9 * fine_a) * (0.6 + 0.6 * fine_c) * metal * (1 - gold), wp["rust"], 0.14)
         r0, r1 = np.array(rgba("#A4532A")[:3], np.float32), np.array(rgba("#5A2E1C")[:3], np.float32)
-        lay(r0 + (r1 - r0) * (n_low[:, None] * 0.8), m * 0.92)
+        lay(r0 + (r1 - r0) * (fine_b[:, None] * 0.8), m * 0.9)
     if wp.get("scratch"):
-        lines = _scratch_lines(size, int(size * size / 5000), 5).reshape(n)
-        flat = (1 - hard_d) * metal * _sstep(n_low, 0.35, 0.6)
-        lay(np.clip(rgb * 1.5 + 0.08, 0, 1), lines * flat * wp["scratch"] * 1.4)
+        lines = _scratch_lines(size, int(size * size / 1400), 5).reshape(n)
+        flat = (1 - hard_d) * metal * _sstep(fine_a, 0.2, 0.45)
+        lay(np.clip(rgb * 1.45 + 0.08, 0, 1), lines * flat * wp["scratch"] * 1.3)
     if wp.get("moss"):
         base = (_sstep(up_raw, 0.55, 0.8) * 0.8 + contact * 0.5 + (1 - aop) * 0.25) * (mineral + 0.6 * brown) * (1 - metal)
-        m = patch(base, n_mid, wp["moss"] * 0.7)
+        m = patch(base, 0.4 * n_mid + 0.6 * fine_a, wp["moss"] * 0.6, 0.12)
         m0, m1 = np.array(rgba("#4B6528")[:3], np.float32), np.array(rgba("#7D9444")[:3], np.float32)
-        lay(m0 + (m1 - m0) * n_low[:, None], m * 0.85)
+        lay(m0 + (m1 - m0) * n_low[:, None], m * 0.8)
     if wp.get("dirt"):
-        base = np.clip(1.2 * (1 - aop) + 0.8 * cav + contact * 1.1 + 0.5 * _sstep(n_low, 0.45, 0.9), 0, 1.4)
-        m = patch(base, 0.6 * n_low + 0.4 * n_mid, wp["dirt"] * 0.75)
-        lay(np.array(rgba("#6B5238")[:3], np.float32) * (0.8 + 0.4 * n_mid[:, None]), m * 0.7)
+        x = contact * (0.5 + 0.9 * fine_b) + 0.5 * cav * (0.4 + fine_a) + 0.25 * (1 - aop) * fine_c
+        m = speck(x, wp["dirt"] * 1.1, 0.2)
+        lay(np.array(rgba("#6B5238")[:3], np.float32) * (0.8 + 0.4 * fine_a[:, None]), m * 0.55)
 
+    if glow.max() > 0.02:
+        rgb = rgb * (1.0 - glow[:, None]) + np.clip(base_rgb * 1.12, 0, 1) * glow[:, None]
     px = _pixels(img)
     rgb = rgb + (np.random.default_rng(7).random(n).astype(np.float32) - 0.5)[:, None] * (1.0 / 255)
     px[:, :3] = np.clip(rgb, 0, 1)
+    px[:, 3] = 1.0 - glow if glow.max() > 0.02 else 1.0
+    img.alpha_mode = "CHANNEL_PACKED"
     img.pixels.foreach_set(px.ravel())
     img.update()
     img.pack()
-    for t in (ao_img, geo_img, n_img, m_img):
+    for t in (ao_img, geo_img, n_img, m_img, f_img):
         bpy.data.images.remove(t)
 
     nt.links.new(surface, out.inputs["Surface"])
@@ -564,6 +588,23 @@ class MeshBuilder:
         res = bmesh.ops.bevel(self.bm, geom=list(edges), offset=width, segments=1, profile=0.5, affect="EDGES")
         for v in res["verts"]:
             self.colors[v] = rgba(color)
+
+    def rings(self, rings, bones):
+        """Custom surface: rings = [(t, [(pos, linear_rgba), ...])]; a ring with one point is a pole.
+        Rings with equal point counts are bridged in order; bones as for tube() along t."""
+        verts = []
+        for t, pts in rings:
+            row = []
+            for pos, col in pts:
+                v = self.bm.verts.new(pos)
+                for bone, w in self._weights(bones, t).items():
+                    if w > 1e-4:
+                        v[self.deform][self._group(bone)] = w
+                self.colors[v] = col
+                row.append(v)
+            verts.append(row)
+        for a, b in zip(verts, verts[1:]):
+            self._bridge(a, b, max(len(a), len(b)))
 
     def to_object(self, name, color_attribute="Col", skinned=True):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)

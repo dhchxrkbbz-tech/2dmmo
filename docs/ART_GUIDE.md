@@ -11,7 +11,7 @@ Kötelező konvenciók minden generált assetre (`tools/blender/` → `client/as
 ## 2. Méretek
 | Asset | Méret |
 |---|---|
-| Humanoid (játékos/NPC) | 1,85 m magas, ~6 fej magas arány, széles váll, nagy kéz és lábfej |
+| Humanoid (játékos/NPC) | 1,85 m magas, heroikus ~7–7,5 fej magas arány (fej 0,25 m), széles váll (vállcsukló x ±0,215 m, z 1,455), keskeny derék (~0,30 m), kar 0,71 m, terpesztett láb (comb–térd–boka x = 0,11/0,155/0,20), nagy kéz és lábfej |
 | Kis mob | 0,6–1,2 m |
 | Közepes mob | 1,2–2,2 m |
 | Elit | a mob alapméretének 1,25×-ese |
@@ -59,7 +59,7 @@ Ritkasági színkód (UI és item-ragyogás): Common `#C8C8C8`, Rare `#3D7EDB`, 
   - felülről érkező meleg fénygradiens;
   - élkiemelés és kopás a kiálló éleken;
   - üregsötétítés (cavity).
-- **Stilizált arányok:** a végtagok elvékonyodnak (a tövüknél vastagabbak, nem egyenes csövek). A kéz és a váll nagy, a fej kissé nagyobb, a láb rövidebb. A csizma és a vállvért zömök.
+- **Stilizált arányok:** a végtagok elvékonyodnak (a tövüknél vastagabbak, nem egyenes csövek). A kéz és a váll nagy, a láb hosszú (lágyék z 0,82). A csizma és a vállvért erőteljes, de nem zömök; a páncélhéjak a `hae/humanoid.py` profiljait követik.
 - **Nincs átlógás:** az alaptest és az ing egyik pózban sem látszhat át a páncélon. A takart testrészt el kell rejteni, vagy a páncélt kellő eltolással kell felfújni. Idle, run és attack pózban is ellenőrizni kell.
 - **Az alsótest a szetthez tartozik:** nincs külön lábslot, ezért a mellvért szoknyát vagy tasseteket kap, és a nadrág színe a szetthez illeszkedik.
 - **Validálás a játékbeli kamerával:** izometrikus nézetben, 12 és 30 m közötti távolságból kell képernyőképet készíteni. Ebből a távolságból a sziluett és a színfoltok számítanak, nem az arc részletei.
@@ -107,3 +107,11 @@ LOD az MVP-ben nincs. Shading: alapból flat, a lekerekített formáknál auto s
 - Az objektumok és az anyagok neve a fájlnevet követi (`weapon_sword_iron`, `mat_weapon_sword_iron`).
 - A textúravariáció utótagot kap: `_v01`, `_v02`.
 - Blender cache-t és `.blend1`-et nem commitolunk.
+
+## 4c. Finom használtság (humanoid, `hae/common.py`)
+- A kopás finom, sok apró elem (karcok, élkopás, `rings`), nem nagy foltok; a test és a páncél ugyanazt a `WEAR` rendszert használja, a `u` (unique) tiszta marad.
+- A glow paletta-kulcsok (`glow_*`) csak kis felületen, jelzésként használhatók.
+
+## 8. Referenciák
+- `tools/blender/reference/`: humanoid referencialap és 14 környezeti referencialap (arány- és hangulat-útmutató).
+- `python tools/blender/reference/fit_check.py --n 1 --out <mappa>` (opció: `--glb`, `--sheet`, `--arms`) összeveti a `humanoid_base` sziluettjét a referencialappal (arány-ellenőrzés a humanoid módosítása után). A páncélok, a mob és a rig változtatás után újraépítendők (`build.py`).

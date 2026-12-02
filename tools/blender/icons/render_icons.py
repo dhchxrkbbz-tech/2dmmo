@@ -23,7 +23,8 @@ POSE = {
 }
 RING = {"ring_t1_a": ("#B87333", None), "ring_t1_b": ("#C9CED6", None), "ring_t2_a": ("#D9A441", "#E04040"),
         "ring_t2_b": ("#D9A441", "#3FB37F"), "ring_whisper_phylactery": ("#4B3575", "#9EE6D8"),
-        "bandit_signet": ("#D9A441", "#A6402F")}
+        "bandit_signet": ("#D9A441", "#A6402F"), "ring_drowned_signet": ("#5E8C86", "#2F6F8F"),
+        "ring_ashen_brand": ("#4A4440", "#E0742B")}
 
 
 def scene_setup():
@@ -157,7 +158,11 @@ def main():
         shading = sc.display.shading
         if slot in ("weapon", "offhand", "helmet", "chest", "gloves", "boots"):
             cat = "weapons" if slot in ("weapon", "offhand") else "armor"
-            objs = import_glb(GEN / cat / f"{it.get('model', base)}.glb")
+            glb = GEN / cat / f"{it.get('model', base)}.glb"
+            if not glb.exists():
+                print(f"skip {base}: model {glb.name} missing")
+                continue
+            objs = import_glb(glb)
             shading.color_type = "TEXTURE"
             rot = POSE[it["type"]]
         else:

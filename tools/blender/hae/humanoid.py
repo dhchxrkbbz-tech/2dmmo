@@ -9,85 +9,176 @@ from hae import common as c
 
 ARM_DIR = math.sin(math.radians(45))
 
+# Heroic proportions fitted to the reference turnaround (tools/blender/reference/fit_check.py): 1.85 m, head 0.25 m
+# (~7.4 heads), body width incl. arms ~0.62 m at the chest, waist ~0.30 m, crotch at 0.82, legs splayed
+# (hip, knee, ankle centres at x = 0.11, 0.155, 0.20).
+SHOULDER = 0.215, 1.455
+ELBOW_LEN, FOREARM_LEN, HAND_LEN = 0.285, 0.245, 0.18
+LEG_XH, LEG_XA = 0.11, 0.212
+FOOT_DY = -0.02
+LEG_TOP, LEG_ANKLE = 0.93, 0.09
+
+
+def leg_x(z):
+    return LEG_XH + (LEG_TOP - z) / (LEG_TOP - LEG_ANKLE) * (LEG_XA - LEG_XH)
+
+
+def _arm_pts(s):
+    sx, sz = SHOULDER
+    k = ARM_DIR
+    elbow = (s * (sx + ELBOW_LEN * k), 0, sz - ELBOW_LEN * k)
+    wrist = (elbow[0] + s * FOREARM_LEN * k, 0, elbow[2] - FOREARM_LEN * k)
+    tip = (wrist[0] + s * HAND_LEN * k, 0, wrist[2] - HAND_LEN * k)
+    return (s * sx, 0, sz), elbow, wrist, tip
+
 
 def _bones():
     b = [
-        ("Hips", None, (0, 0, 0.95), (0, 0, 1.05), True),
-        ("Spine", "Hips", (0, 0, 1.05), (0, 0, 1.20), True),
-        ("Chest", "Spine", (0, 0, 1.20), (0, 0, 1.38), True),
-        ("UpperChest", "Chest", (0, 0, 1.38), (0, 0, 1.52), True),
-        ("Neck", "UpperChest", (0, 0, 1.52), (0, 0, 1.60), True),
-        ("Head", "Neck", (0, 0, 1.60), (0, 0, 1.85), True),
+        ("Hips", None, (0, 0, 0.93), (0, 0, 1.02), True),
+        ("Spine", "Hips", (0, 0, 1.02), (0, 0, 1.16), True),
+        ("Chest", "Spine", (0, 0, 1.16), (0, 0, 1.34), True),
+        ("UpperChest", "Chest", (0, 0, 1.34), (0, 0, 1.50), True),
+        ("Neck", "UpperChest", (0, 0, 1.50), (0, 0, 1.59), True),
+        ("Head", "Neck", (0, 0, 1.59), (0, 0, 1.85), True),
     ]
     for side, s in (("Left", 1), ("Right", -1)):
-        elbow = (s * 0.412, 0, 1.268)
-        wrist = (s * 0.61, 0, 1.07)
+        sh, elbow, wrist, tip = _arm_pts(s)
         b += [
-            (f"{side}Shoulder", "UpperChest", (s * 0.06, 0, 1.50), (s * 0.2, 0, 1.48), True),
-            (f"{side}UpperArm", f"{side}Shoulder", (s * 0.2, 0, 1.48), elbow, True),
+            (f"{side}Shoulder", "UpperChest", (s * 0.06, 0, 1.50), sh, True),
+            (f"{side}UpperArm", f"{side}Shoulder", sh, elbow, True),
             (f"{side}LowerArm", f"{side}UpperArm", elbow, wrist, True),
-            (f"{side}Hand", f"{side}LowerArm", wrist, (s * 0.71, 0, 0.97), True),
-            (f"{side}UpperLeg", "Hips", (s * 0.11, 0, 0.95), (s * 0.11, 0, 0.52), True),
-            (f"{side}LowerLeg", f"{side}UpperLeg", (s * 0.11, 0, 0.52), (s * 0.11, 0, 0.10), True),
-            (f"{side}Foot", f"{side}LowerLeg", (s * 0.11, 0, 0.10), (s * 0.11, -0.16, 0.04), True),
-            (f"{side}Toes", f"{side}Foot", (s * 0.11, -0.16, 0.04), (s * 0.11, -0.27, 0.03), True),
+            (f"{side}Hand", f"{side}LowerArm", wrist, tip, True),
+            (f"{side}UpperLeg", "Hips", (s * LEG_XH, 0, LEG_TOP), (s * leg_x(0.50), 0, 0.50), True),
+            (f"{side}LowerLeg", f"{side}UpperLeg", (s * leg_x(0.50), 0, 0.50), (s * LEG_XA, FOOT_DY, LEG_ANKLE), True),
+            (f"{side}Foot", f"{side}LowerLeg", (s * LEG_XA, FOOT_DY, LEG_ANKLE), (s * LEG_XA, FOOT_DY - 0.15, 0.04), True),
+            (f"{side}Toes", f"{side}Foot", (s * LEG_XA, FOOT_DY - 0.15, 0.04), (s * LEG_XA, FOOT_DY - 0.26, 0.03), True),
         ]
+    _, _, wrist, tip = _arm_pts(-1)
+    grip = tuple(a + (c - a) * 0.5 for a, c in zip(wrist, tip))
+    _, elbow, wrist_l, _ = _arm_pts(1)
+    mid = tuple((a + c) / 2 for a, c in zip(elbow, wrist_l))
     b += [
-        ("Socket_WeaponR", "RightHand", (-0.66, 0, 1.02), (-0.66, -0.10, 1.02), False),
-        ("Socket_ShieldL", "LeftLowerArm", (0.51, 0, 1.17), (0.61, 0, 1.17), False),
-        ("Socket_Helmet", "Head", (0, 0, 1.70), (0, 0, 1.80), False),
-        ("Socket_Back", "UpperChest", (0, 0.2, 1.35), (0, 0.2, 1.50), False),
+        ("Socket_WeaponR", "RightHand", grip, (grip[0], -0.10, grip[2]), False),
+        ("Socket_ShieldL", "LeftLowerArm", mid, (mid[0] + 0.10, 0, mid[2]), False),
+        ("Socket_Helmet", "Head", (0, 0, 1.72), (0, 0, 1.82), False),
+        ("Socket_Back", "UpperChest", (0, 0.16, 1.35), (0, 0.16, 1.50), False),
     ]
     return b
 
 
 BONES = _bones()
 
-TORSO_ROWS = [((z - 0.90) / 0.70, rx, ry) for z, rx, ry in (
-    (0.90, 0, 0), (0.93, .15, .12), (1.00, .22, .15), (1.10, .21, .15), (1.20, .23, .16),
-    (1.32, .31, .18), (1.44, .36, .19), (1.52, .27, .15), (1.57, .12, .09), (1.60, 0, 0))]
-TORSO_P = ((0, 0, 0.90), (0, 0, 1.60))
-TORSO_BONES = [((z - 0.90) / 0.70, b) for z, b in ((0.95, "Hips"), (1.12, "Spine"), (1.30, "Chest"), (1.45, "UpperChest"))]
-HAIR_ROWS = [(0, .185, .205), (.25, .19, .216), (.5, .182, .21), (.75, .14, .157), (.92, .075, .086), (1, 0, 0)]
-HAIR_P = ((0, .03, 1.655), (0, .03, 1.875))
-HEAD_C = (0, 0, 1.69)
-HEAD_R = (.175, .185, .185)
-SHOULDER_C = 0.23, 1.47
-SHOULDER_R = (.165, .155, .165)
-ARM_ROWS = [(0, .115, .115), (.2, .11, .11), (.45, .08, .08), (.6, .088, .088), (.85, .07, .07), (1, .056, .056)]
-HAND_ROWS = [(0, .068, .078), (.2, .082, .098), (.6, .072, .108), (.88, .05, .075), (1, 0, 0)]
-LEG_ROWS = [((0.97 - z) / 0.89, r, r) for z, r in (
-    (0.97, .15), (0.75, .138), (0.52, .108), (0.40, .092), (0.30, .088), (0.28, .118), (0.14, .11), (0.08, .106))]
-FOOT_ROWS = [(0, .07, .075), (.15, .09, .095), (.55, .085, .11), (.85, .065, .09), (1, .045, .06)]
+
+def _smooth(rows, per=3):
+    """Monotone cubic (Fritsch-Carlson) resampling of [(t, rx, ry)] so the tubes read as organic, not stacked."""
+    out = []
+    n = len(rows)
+    ts = [r[0] for r in rows]
+
+    def tangents(vals):
+        d = [(vals[i + 1] - vals[i]) / (ts[i + 1] - ts[i]) for i in range(n - 1)]
+        m = [d[0]] + [0.0 if d[i - 1] * d[i] <= 0 else (d[i - 1] + d[i]) / 2 for i in range(1, n - 1)] + [d[-1]]
+        for i in range(n - 1):
+            if abs(d[i]) < 1e-9:
+                m[i] = m[i + 1] = 0.0
+            else:
+                a, bb = m[i] / d[i], m[i + 1] / d[i]
+                hh = math.hypot(a, bb)
+                if hh > 3:
+                    m[i], m[i + 1] = 3 * a / hh * d[i], 3 * bb / hh * d[i]
+        return m
+
+    mx, my = tangents([r[1] for r in rows]), tangents([r[2] for r in rows])
+    for i in range(n - 1):
+        h = ts[i + 1] - ts[i]
+        for k in range(per):
+            u = k / per
+            h00, h10, h01, h11 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u, -2 * u**3 + 3 * u**2, u**3 - u**2
+            vals = [h00 * rows[i][c] + h10 * h * m[i] + h01 * rows[i + 1][c] + h11 * h * m[i + 1]
+                    for c, m in ((1, mx), (2, my))]
+            out.append((ts[i] + u * h, max(0.0, vals[0]), max(0.0, vals[1])))
+    out.append(rows[-1])
+    return out
+
+
+def _zrows(z_rows, z0, z1, per=3, flip=False):
+    span = z1 - z0
+    rows = [((z - z0) / span, rx, ry) for z, rx, ry in z_rows]
+    return _smooth(rows, per)
+
+
+TORSO_Z0, TORSO_Z1 = 0.84, 1.59
+TORSO_ROWS = _zrows([
+    (0.84, 0, 0), (0.86, .13, .1), (0.885, .185, .13), (0.915, .205, .14), (1.00, .198, .142), (1.10, .16, .132), (1.16, .148, .128),
+    (1.25, .166, .146), (1.33, .19, .165), (1.40, .2, .168), (1.45, .2, .156), (1.50, .19, .13),
+    (1.54, .15, .102), (1.57, .085, .075), (1.59, 0, 0)], TORSO_Z0, TORSO_Z1, 1)
+TORSO_P = ((0, 0, TORSO_Z0), (0, 0, TORSO_Z1))
+TORSO_BONES = [((z - TORSO_Z0) / (TORSO_Z1 - TORSO_Z0), b) for z, b in
+               ((0.93, "Hips"), (1.09, "Spine"), (1.25, "Chest"), (1.42, "UpperChest"))]
+
+HEAD_C = (0, 0.005, 1.712)
+HEAD_R = (.101, .12, .128)
+NECK_P = ((0, 0.004, 1.47), (0, 0.006, 1.66))
+NECK_ROWS = [(0, .09, .085), (.3, .07, .068), (1, .06, .062)]
+
+
+def head_rows(z0, z1, off=0.0, per=1, k=8):
+    """Tube (p, rows) for the head ellipsoid inflated by off between z0 and z1 (a dome when z1 is the top)."""
+    cz, (a, b, c) = HEAD_C[2], HEAD_R
+    top = cz + c + off
+    zs = [z0 + (min(z1, top) - z0) * i / k for i in range(k + 1)]
+    rows = []
+    for z in zs:
+        f = max(0.0, 1 - ((z - cz) / (c + off)) ** 2) ** 0.5
+        rows.append(((z - z0) / (zs[-1] - z0), (a + off) * f, (b + off) * f))
+    if z1 >= top - 1e-6:
+        rows[-1] = (1.0, 0.0, 0.0)
+    return ((0, HEAD_C[1], z0), (0, HEAD_C[1], zs[-1])), rows
+
+
+HAIR_P, HAIR_ROWS = head_rows(1.74, 1.9, 0.014, k=6)
+SHOULDER_C = SHOULDER
+SHOULDER_R = (.08, .078, .082)
+ARM_ROWS = _smooth([(0, .066, .07), (.06, .075, .08), (.14, .078, .082), (.26, .072, .077), (.36, .068, .073),
+                    (.43, .06, .064), (.47, .06, .064), (.50, .055, .059), (.545, .062, .066), (.58, .058, .062),
+                    (.625, .065, .067), (.7, .06, .062), (.84, .05, .053), (.9, .05, .055), (.915, .045, .049),
+                    (1, .035, .042)], 1)
+HAND_ROWS = [(0, .021, .036), (1, .02, .047)]
+LEG_Z0, LEG_Z1 = 0.93, 0.085
+LEG_ROWS = _smooth([((LEG_Z0 - z) / (LEG_Z0 - LEG_Z1), rx, ry) for z, rx, ry in (
+    (0.93, .104, .128), (0.86, .108, .136), (0.74, .1, .13), (0.62, .085, .112), (0.53, .074, .102), (0.50, .072, .1),
+    (0.44, .074, .098), (0.38, .082, .092), (0.30, .074, .086), (0.22, .067, .08), (0.14, .066, .078), (0.085, .07, .08))], 1)
+FOOT_ROWS = [(0, .056, .056), (.18, .068, .06), (.4, .064, .064), (.62, .056, .068), (.82, .048, .066), (.95, .034, .052), (1, 0, 0)]
 
 
 def arm_p(s):
-    return (s * 0.2, 0, 1.48), (s * 0.61, 0, 1.07)
+    sh, _, wrist, _ = _arm_pts(s)
+    return sh, wrist
 
 
 def arm_bones(side):
-    return [(0.44, f"{side}UpperArm"), (0.58, f"{side}LowerArm")]
+    return [(0.525, f"{side}UpperArm"), (0.6, f"{side}LowerArm")]
 
 
 def hand_p(s):
-    return (s * 0.60, 0, 1.08), (s * 0.725, 0, 0.955)
+    _, _, wrist, tip = _arm_pts(s)
+    return wrist, tip
 
 
 def leg_p(s):
-    return (s * 0.11, 0, 0.97), (s * 0.11, 0, 0.08)
+    return (s * leg_x(LEG_Z0), -0.008, LEG_Z0), (s * leg_x(LEG_Z1), FOOT_DY - 0.012, LEG_Z1)
 
 
 def leg_bones(side):
-    return [((0.97 - 0.58) / 0.89, f"{side}UpperLeg"), ((0.97 - 0.46) / 0.89, f"{side}LowerLeg")]
+    return [((LEG_Z0 - 0.58) / (LEG_Z0 - LEG_Z1), f"{side}UpperLeg"), ((LEG_Z0 - 0.45) / (LEG_Z0 - LEG_Z1), f"{side}LowerLeg")]
 
 
 def foot_p(s):
-    return (s * 0.11, 0.11, 0.07), (s * 0.11, -0.32, 0.05)
+    return (s * LEG_XA, 0.12 + FOOT_DY, 0.062), (s * LEG_XA, -0.245 + FOOT_DY, 0.05)
 
 
 def foot_bones(side):
-    return [(0.6, f"{side}Foot"), (0.75, f"{side}Toes")]
-
+    return [(0.66, f"{side}Foot"), (0.78, f"{side}Toes")]
 
 
 def make_rig():
