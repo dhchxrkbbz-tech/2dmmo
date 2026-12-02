@@ -66,5 +66,30 @@
     "despawn_s": 60,
     "pickup_range_m": 3
   },
+  "chat": {
+    "say_range_m": 30,
+    "max_len": 200,
+    "rate_count": 5,
+    "rate_window_s": 5
+  },
+  "party": {
+    "size": 3,
+    "invite_ttl_s": 60,
+    "offline_grace_s": 300,
+    "share_range_m": 50,
+    "xp_bonus_per_member": 0.1,
+    "update_hz": 2,
+    "dungeon_expel_s": 30
+  },
+  "raid": {
+    "size": 10,
+    "group_size": 5
+  },
+  "trade": {
+    "request_range_m": 10,
+    "cancel_range_m": 15,
+    "request_ttl_s": 30,
+    "max_items": 8
+  },
   "aoi_radius_m": 40
 }

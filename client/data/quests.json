@@ -248,6 +248,22 @@
       "complete": "The bounty is yours. Spend it well."
     }
   },
+  "side_sunken_bastion": {
+    "name": "The Sunken Bastion",
+    "type": "side",
+    "giver": "warden_corvin",
+    "min_level": 15,
+    "objectives": [{ "type": "clear_dungeon", "dungeon": "sunken_bastion" }],
+    "rewards": {
+      "xp": 700, "gold": 300,
+      "choices": [{ "base": "gloves_t2_b", "rarity": "epic" }, { "base": "boots_t2_b", "rarity": "epic" }, { "base": "ring_t2_a", "rarity": "epic" }]
+    },
+    "dialog": {
+      "offer": "A drowned warlord holds the old bastion in the far north. Bring a party of three and put him down.",
+      "progress": "The bastion portal lies in the far north of the vale. Do not go alone.",
+      "complete": "The warlord is finished. The north is safe again."
+    }
+  },
   "daily_skeleton_patrol": {
     "name": "Skeleton Patrol",
     "type": "daily",

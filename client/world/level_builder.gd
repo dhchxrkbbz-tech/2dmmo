@@ -1,31 +1,44 @@
-class_name LevelBuilder
+﻿class_name LevelBuilder
 extends RefCounted
 ## Builds the visual level from a region JSON. Missing prop GLBs fall back to primitives
-## sized from the collision shape.
+## sized from the collision shape. Collision itself lives in MoveStep, not here.
 
 const PROP_DIR := "res://assets/generated/props/prop_%s.glb"
-const GROUND_TILE := "res://assets/generated/terrain/terrain_grass_01.glb"
+const TILE_DIR := "res://assets/generated/terrain/%s.glb"
+const DEFAULT_GROUND := "terrain_grass_01"
 const TILE_SIZE := 4.0
+const ROAD_LIFT := 0.02
 const GROUND_COLOR := Color(0.36, 0.5, 0.28)
 const FALLBACK_COLORS := {
 	"tree_oak": Color(0.3, 0.42, 0.2), "rock_large": Color(0.5, 0.48, 0.45), "ruin_wall": Color(0.55, 0.5, 0.42),
 }
 const FALLBACK_HEIGHT := {"tree_oak": 3.5, "rock_large": 1.8, "ruin_wall": 2.4}
 
+static var _scenes: Dictionary = {}
+
 
 static func build(region: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Level"
-	root.add_child(_ground(region.bounds))
+	root.add_child(_ground(region.bounds, str(region.get("ground", ""))))
+	for road in region.get("roads", []):
+		var strip := _road(road)
+		if strip != null:
+			root.add_child(strip)
 	for ob in region.obstacles:
-		root.add_child(_prop(ob))
+		if ob.get("visual", true):
+			root.add_child(_prop(ob))
+	for d in region.get("decor", []):
+		root.add_child(_prop(d))
 	return root
 
 
-static func _ground(b: Dictionary) -> Node3D:
+static func _ground(b: Dictionary, tile_id: String) -> Node3D:
 	var lo := Vector2(b.min[0], b.min[1])
 	var hi := Vector2(b.max[0], b.max[1])
-	var tile := _tile_mesh()
+	if tile_id == "" or tile_id == "none":
+		tile_id = DEFAULT_GROUND
+	var tile := _tile_mesh(tile_id)
 	if tile == null:
 		var mi := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
@@ -36,23 +49,57 @@ static func _ground(b: Dictionary) -> Node3D:
 		return mi
 	var nx := ceili((hi.x - lo.x) / TILE_SIZE)
 	var nz := ceili((hi.y - lo.y) / TILE_SIZE)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = tile
-	mm.instance_count = nx * nz
+	var mm := _multimesh(tile, nx * nz)
 	for ix in nx:
 		for iz in nz:
 			var at := Vector3(lo.x + TILE_SIZE * (ix + 0.5), 0, lo.y + TILE_SIZE * (iz + 0.5))
 			mm.set_instance_transform(ix * nz + iz, Transform3D(Basis(), at))
+	return _mmi(mm)
+
+
+## Road strip: tiles laid from -> to, squeezed to the strip width and lifted to avoid z-fighting with the ground.
+static func _road(r: Dictionary) -> Node3D:
+	var tile := _tile_mesh(str(r.tile))
+	var a := Vector2(r.from[0], r.from[1])
+	var dir := Vector2(r.to[0], r.to[1]) - a
+	var length := dir.length()
+	if tile == null or length < 0.01:
+		return null
+	var n := ceili(length / TILE_SIZE)
+	var basis := Basis(Vector3.UP, atan2(-dir.y, dir.x)) * Basis.from_scale(
+		Vector3(length / (n * TILE_SIZE), 1.0, float(r.width) / TILE_SIZE))
+	var mm := _multimesh(tile, n)
+	for i in n:
+		var c := a + dir * ((i + 0.5) / n)
+		mm.set_instance_transform(i, Transform3D(basis, Vector3(c.x, ROAD_LIFT, c.y)))
+	return _mmi(mm)
+
+
+static func _multimesh(mesh: Mesh, count: int) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = count
+	return mm
+
+
+static func _mmi(mm: MultiMesh) -> MultiMeshInstance3D:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	return mmi
 
 
-static func _tile_mesh() -> Mesh:
-	if not ResourceLoader.exists(GROUND_TILE):
+static func _scene(path: String) -> PackedScene:
+	if not _scenes.has(path):
+		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+	return _scenes[path]
+
+
+static func _tile_mesh(tile_id: String) -> Mesh:
+	var scene := _scene(TILE_DIR % tile_id)
+	if scene == null:
 		return null
-	var inst := (load(GROUND_TILE) as PackedScene).instantiate()
+	var inst := scene.instantiate()
 	var found: Mesh = null
 	var stack: Array = [inst]
 	while not stack.is_empty() and found == null:
@@ -68,8 +115,7 @@ static func _prop(ob: Dictionary) -> Node3D:
 	var id: String = ob.prop
 	var node := Node3D.new()
 	node.position = Vector3(ob.pos[0], 0, ob.pos[1])
-	var path := PROP_DIR % id
-	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
+	var scene := _scene(PROP_DIR % id)
 	if scene != null:
 		var model := scene.instantiate() as Node3D
 		model.rotation.y = float(ob.get("yaw", 0.0))
@@ -78,7 +124,7 @@ static func _prop(ob: Dictionary) -> Node3D:
 		return node
 	var h: float = FALLBACK_HEIGHT.get(id, 2.0)
 	var mesh: Mesh
-	if ob.shape == "circle":
+	if ob.get("shape", "box") == "circle":
 		var cm := CylinderMesh.new()
 		cm.top_radius = ob.radius
 		cm.bottom_radius = ob.radius
@@ -86,7 +132,8 @@ static func _prop(ob: Dictionary) -> Node3D:
 		mesh = cm
 	else:
 		var bm := BoxMesh.new()
-		bm.size = Vector3(ob.size[0], h, ob.size[1])
+		var sz: Array = ob.get("size", [1.0, 1.0])
+		bm.size = Vector3(sz[0], h, sz[1])
 		mesh = bm
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

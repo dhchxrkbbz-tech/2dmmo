@@ -1,0 +1,51 @@
+{
+  "_note": "Instance template of the raid ashen_sanctum (dungeons.json). Every raid run is a fresh copy. Mobs do not respawn. Walls are axis-aligned boxes (prop sanctum_wall, size = collision extents); sanctum_pillar = circle. Layout, south to north: entrance hall (spawn/respawn, exit zone), corridor, trash hall (8 mobs), corridor, boss arena (x -24..24, z 72..118; wide so ten players can spread). Exits have no target: stepping into one leaves the dungeon.",
+  "id": "ashen_sanctum",
+  "instance": true,
+  "bounds": { "min": [-30, -10], "max": [30, 125] },
+  "spawn": [0, 4],
+  "respawn": [0, 4],
+  "city": false,
+  "exits": [
+    { "id": "sanctum_exit", "pos": [0, -2], "radius": 2.5 }
+  ],
+  "obstacles": [
+    {"prop": "sanctum_wall", "shape": "box", "pos": [0, -5], "size": [20, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-9, 5], "size": [2, 22], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [9, 5], "size": [2, 22], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-6.5, 15], "size": [9, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [6.5, 15], "size": [9, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-3.5, 22], "size": [2, 12], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [3.5, 22], "size": [2, 12], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-9.25, 29], "size": [13.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [9.25, 29], "size": [13.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-17, 45], "size": [2, 34], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [17, 45], "size": [2, 34], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-9.25, 61], "size": [13.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [9.25, 61], "size": [13.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-3.5, 66], "size": [2, 10], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [3.5, 66], "size": [2, 10], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-13.25, 71], "size": [21.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [13.25, 71], "size": [21.5, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [-25, 95], "size": [2, 50], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [25, 95], "size": [2, 50], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_wall", "shape": "box", "pos": [0, 119], "size": [52, 2], "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [-14, 84], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [14, 84], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [-14, 108], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [14, 108], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [-8, 40], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [8, 40], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [-8, 52], "radius": 1.0, "yaw": 0.0, "scale": 1.0},
+    {"prop": "sanctum_pillar", "shape": "circle", "pos": [8, 52], "radius": 1.0, "yaw": 0.0, "scale": 1.0}
+  ],
+  "mob_spawns": [
+    { "mob": "bandit_marauder", "pos": [-11, 36], "count": 2, "radius": 2 },
+    { "mob": "cultist_zealot", "pos": [11, 36], "count": 2, "radius": 2 },
+    { "mob": "bandit_marauder", "pos": [-11, 54], "count": 1, "radius": 1 },
+    { "mob": "cultist_zealot", "pos": [11, 54], "count": 1, "radius": 1 },
+    { "mob": "grave_knight", "pos": [-3, 46], "count": 1, "radius": 1 },
+    { "mob": "bandit_chieftain", "pos": [3, 46], "count": 1, "radius": 1 }
+  ],
+  "boss_spawn": { "boss": "ashen_colossus", "pos": [0, 100] }
+}
