@@ -5,12 +5,15 @@ extends CanvasLayer
 const SLOT := 56.0
 const KEY_LABELS := ["LMB", "RMB", "Q", "E", "R", "F"]
 const PIP_W := 22.0
+const XP_W := 240.0
 
 var _slots: Array = []  ## {act, cd, time}
 var _pips: Array = []  ## ColorRect fills
 var _hp_fill: ColorRect
 var _hp_text: Label
 var _dead: Label
+var _xp_fill: ColorRect
+var _xp_text: Label
 var _combat: CombatState
 
 
@@ -22,6 +25,7 @@ func setup(combat: CombatState) -> void:
 	add_child(root)
 	_build_hotbar(root)
 	_build_hp(root)
+	_build_xp(root)
 	_dead = Label.new()
 	_dead.text = "You died. Respawning..."
 	_dead.add_theme_font_size_override("font_size", 28)
@@ -47,6 +51,32 @@ func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
 	_hp_fill.size.x = 240.0 * frac_hp
 	_hp_text.text = "%d / %d" % [hp, hp_max]
 	_dead.visible = dead
+
+
+func set_xp(level: int, xp: int, xp_next: int) -> void:
+	_xp_fill.size.x = XP_W * (1.0 if xp_next <= 0 else clampf(float(xp) / float(xp_next), 0.0, 1.0))
+	_xp_text.text = "Lv %d  MAX" % level if xp_next <= 0 else "Lv %d  %d / %d XP" % [level, xp, xp_next]
+
+
+func _build_xp(root: Control) -> void:
+	var back := ColorRect.new()
+	back.color = Color(0.1, 0.1, 0.1, 0.85)
+	back.custom_minimum_size = Vector2(XP_W, 12)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(back)
+	_xp_fill = ColorRect.new()
+	_xp_fill.color = Color(0.55, 0.35, 0.85)
+	_xp_fill.size = Vector2(0, 12)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_xp_fill)
+	_xp_text = Label.new()
+	_xp_text.size = Vector2(XP_W, 12)
+	_xp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_xp_text.add_theme_font_size_override("font_size", 10)
+	back.add_child(_xp_text)
+	back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	back.position.y -= 28
 
 
 func _build_hotbar(root: Control) -> void:

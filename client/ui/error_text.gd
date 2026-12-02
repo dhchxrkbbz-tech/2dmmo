@@ -13,6 +13,15 @@ const TEXTS := {
 	"PROTO_MISMATCH": "This client version is not compatible with the server.",
 	"BAD_MESSAGE": "The server could not understand the request.",
 	"UNKNOWN_TYPE": "The server could not understand the request.",
+	"NOT_IN_WORLD": "You are not in the world.",
+	"NOT_IN_CITY": "This only works inside the city.",
+	"LEVEL_TOO_LOW": "Your level is too low.",
+	"WRONG_CLASS": "Your class cannot use that.",
+	"BAG_FULL": "Your bag is full.",
+	"TOO_FAR": "You are too far away.",
+	"MAX_LEVEL": "Already at the maximum level.",
+	"NOT_ENOUGH_GOLD": "Not enough gold.",
+	"NOT_ENOUGH_MATERIALS": "Not enough materials.",
 }
 
 

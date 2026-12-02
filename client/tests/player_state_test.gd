@@ -50,6 +50,10 @@ func _init() -> void:
 	s.apply_event({"k": "xp", "amt": 1, "xp": 5, "xp_next": 0})
 	_check(s.xp_fraction() == 1.0, "max level bar full")
 
+	var region := {"city_zone": {"pos": [0, 50], "radius": 15}}
+	_check(RegionData.in_city(region, Vector2(0, 40)) and not RegionData.in_city(region, Vector2(0, 0)) and not RegionData.in_city({}, Vector2.ZERO), "city zone test")
+	_check(ErrorText.readable("NOT_IN_CITY") != "" and not ErrorText.readable("BAG_FULL").begins_with("Unexpected"), "error texts")
+
 	for f in ["abilities", "balance", "classes", "mobs", "items", "loot", "sets"]:
 		var local := RegionData.read_json("res://data/%s.json" % f)
 		var shared := RegionData.read_json(ProjectSettings.globalize_path("res://").path_join("../shared/data/%s.json" % f))

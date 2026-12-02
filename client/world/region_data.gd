@@ -18,3 +18,12 @@ static func load_region(id: String) -> Dictionary:
 static func player_speed() -> float:
 	var b := read_json("res://data/balance.json")
 	return float(b.get("player", {}).get("move_speed_mps", 5.0))
+
+
+## True when `pos` (x, z) lies inside the region's city zone (where respec, sell and enhance work).
+static func in_city(region: Dictionary, pos: Vector2) -> bool:
+	var zone: Dictionary = region.get("city_zone", {})
+	if zone.is_empty():
+		return false
+	var c: Array = zone.pos
+	return pos.distance_to(Vector2(float(c[0]), float(c[1]))) <= float(zone.radius)

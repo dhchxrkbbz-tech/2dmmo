@@ -17,7 +17,10 @@ var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
 var actions := ActionBuffer.new()
 var hud: Hud
+var state := PlayerState.new()
+var char_panel: CharacterPanel
 
+var _region := {}
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
 var _clock := 0.0
@@ -32,6 +35,7 @@ var _server_tick := 0
 var _tick_clock := 0.0
 var _own_hp := 0
 var _own_hp_max := 1
+var _level_seen := 0
 
 
 func setup(data: Dictionary) -> void:
@@ -45,6 +49,7 @@ func _ready() -> void:
 	if region.is_empty():
 		push_error("World: region data missing for '%s' (run client/sync_data.bat)" % enter_data.get("region", "?"))
 		return
+	_region = region
 	my_id = int(enter_data.you)
 	var me: Dictionary = enter_data.get("self", {})
 	var start: Array = region.spawn
@@ -67,11 +72,19 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(combat)
+	char_panel = CharacterPanel.new()
+	hud.add_child(char_panel)
+	char_panel.setup(state, net)
+	state.xp_changed.connect(_refresh_xp)
+	state.level_changed.connect(_on_level_changed)
+	state.attach(net)
+	state.apply_enter(enter_data)
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
 
 
 func _exit_tree() -> void:
+	state.detach()
 	net.off("snap", _on_snap)
 	net.off("ev", _on_ev)
 
@@ -101,6 +114,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				press_act("ab5")
 			KEY_SPACE:
 				press_act("dodge")
+			KEY_C:
+				char_panel.toggle()
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
@@ -136,6 +151,7 @@ func _process(delta: float) -> void:
 			sent += 1
 	_update_views(delta)
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
+	char_panel.set_in_city(RegionData.in_city(_region, predictor.pos))
 
 
 func _send_input() -> void:
@@ -244,6 +260,17 @@ func _on_ev(d: Dictionary) -> void:
 					_lock_inputs = 0
 			"cd":
 				combat.apply_cd(ev, int(d.get("tick", 0)))
+
+
+func _refresh_xp() -> void:
+	hud.set_xp(state.level, state.xp, state.xp_next)
+
+
+func _on_level_changed(level: int) -> void:
+	_refresh_xp()
+	if _level_seen != 0 and level > _level_seen and views.has(my_id):
+		Vfx.level_up(self, views[my_id].position)
+	_level_seen = level
 
 
 func _on_hit(ev: Dictionary) -> void:

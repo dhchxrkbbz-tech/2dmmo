@@ -26,6 +26,27 @@ static func floating_text(parent: Node3D, at: Vector3, text: String, color: Colo
 	t.chain().tween_callback(l.queue_free)
 
 
+## Rising golden ring and banner at a character's feet.
+static func level_up(parent: Node3D, at: Vector3) -> void:
+	var ring := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = 0.9
+	m.bottom_radius = 0.9
+	m.height = 0.06
+	ring.mesh = m
+	var mat := _glow(COLOR_CRIT, 0.8)
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.position = at + Vector3(0, 0.1, 0)
+	parent.add_child(ring)
+	var t := ring.create_tween().set_parallel(true)
+	t.tween_property(ring, "position:y", at.y + 2.4, 1.0)
+	t.tween_property(ring, "scale", Vector3(1.8, 1.0, 1.8), 1.0)
+	t.tween_property(mat, "albedo_color:a", 0.0, 1.0)
+	t.chain().tween_callback(ring.queue_free)
+	floating_text(parent, at + Vector3(0, 2.6, 0), "LEVEL UP!", COLOR_CRIT, true)
+
+
 ## `spec` is the ability or basic_attack dict; `from`/`to` are world points.
 static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary) -> void:
 	var color := COLOR_HEAL if spec.has("heal_pct") else COLOR_CAST
