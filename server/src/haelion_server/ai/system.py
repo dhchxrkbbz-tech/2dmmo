@@ -26,7 +26,7 @@ class MobAI:
                 m.ai, m.target, m.wander_to = "idle", 0, None
                 m.threat.clear()
                 continue
-            if tick < m.stun_until:
+            if tick < m.stun_until or m.cast is not None:
                 continue
             self._think(m, tick, self.w.data.mobs[m.proto])
             m.refresh_sig()
@@ -44,6 +44,8 @@ class MobAI:
                     m.threat[eid] = 0.0
             for pid in [i for i in m.threat if self._alive_player(i) is None]:
                 del m.threat[pid]
+            if m.threat and "pack_radius_m" in data:
+                self._call_pack(m, data["pack_radius_m"])
             if math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"] or (m.ai == "chase" and not m.threat):
                 m.ai, m.target, m.wander_to = "leash", 0, None
                 m.threat.clear()
@@ -55,6 +57,24 @@ class MobAI:
         else:
             m.ai = "idle"
             self._wander(m, tick, data)
+
+    def _call_pack(self, m: Entity, radius: float) -> None:
+        """Pack mobs share aggro: nearby living packmates of the same kind join the fight."""
+        for eid in self.w.grid.candidates(m.x, m.z, radius):
+            o = self.w.entities[eid]
+            if o is not m and o.kind == "mob" and o.proto == m.proto and o.state != "dead" and o.ai != "leash" \
+                    and math.hypot(o.x - m.x, o.z - m.z) <= radius:
+                for pid in m.threat:
+                    o.threat.setdefault(pid, 0.0)
+
+    def _use_ability(self, m: Entity, tick: int, data: Any, t: Entity, dist: float) -> bool:
+        for key in data["abilities"]:
+            spec = self.w.data.abilities[key]
+            if tick >= m.cd.get(key, 0) and dist <= spec["range"]:
+                m.cd[key] = tick + round(spec["cooldown_s"] * self.w.tick_rate)
+                self.w.combat.mob_ability(m, key, spec, t)
+                return True
+        return False
 
     def _leash(self, m: Entity, tick: int, data: Any) -> None:
         m.iframe_until = tick + 2
@@ -74,8 +94,15 @@ class MobAI:
 
     def _chase(self, m: Entity, tick: int, data: Any) -> None:
         t = self._pick(m)
-        if math.hypot(t.x - m.x, t.z - m.z) <= data["attack_range_m"]:
+        dist = math.hypot(t.x - m.x, t.z - m.z)
+        if self._use_ability(m, tick, data, t, dist):
+            return
+        if dist <= data["attack_range_m"] or dist <= data.get("keep_range_m", 0):
             m.yaw = math.atan2(t.x - m.x, t.z - m.z)
+            if dist > data["attack_range_m"]:
+                m.state = "idle"
+                self._separate(m)
+                return
             if tick >= m.next_attack:
                 m.next_attack = tick + round(data["attack_interval_s"] * self.w.tick_rate)
                 self.w.combat.attack(m, t)

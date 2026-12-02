@@ -92,6 +92,63 @@ class Combat:
         self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": "attack", "target": [round(dst.x, 2), round(dst.z, 2)]})
         self._apply(src, dst, spec)
 
+    def mob_ability(self, m: Entity, key: str, spec: Any, t: Entity) -> None:
+        """Start a mob ability: windup now, effect at the resolve tick on the ground fixed at windup start
+        (telegraphed shapes announce themselves with a `telegraph` event; projectiles just cast)."""
+        dx, dz = t.x - m.x, t.z - m.z
+        d = math.hypot(dx, dz)
+        dx, dz = (dx / d, dz / d) if d > 1e-6 else (math.sin(m.yaw), math.cos(m.yaw))
+        m.yaw = math.atan2(dx, dz)
+        shape = spec["shape"]
+        ox, oz = (t.x, t.z) if shape == "circle" and spec.get("center", "target") == "target" else (m.x, m.z)
+        resolve = self.w.tick_no + (self.ticks(spec["cast_time_s"]) if shape == "projectile"
+                                    else max(1, self.ticks(spec["telegraph_s"])))
+        if shape == "projectile":
+            self._emit(m.x, m.z, {"k": "cast", "src": m.id, "ab": key, "target": [round(t.x, 2), round(t.z, 2)]})
+        else:
+            ev: dict[str, Any] = {"k": "telegraph", "src": m.id, "ab": key, "shape": shape,
+                                  "pos": [round(ox, 2), round(oz, 2)], "yaw": round(m.yaw, 3),
+                                  "resolve_tick": resolve}
+            if shape == "circle":
+                ev["radius"] = spec["radius"]
+            else:
+                ev["length"] = spec["range"]
+                if shape == "cone":
+                    ev["angle"] = spec["angle_deg"]
+                else:
+                    ev["width"] = spec["width"]
+            self._emit(m.x, m.z, ev)
+        m.state = "cast"
+        m.cast = (resolve, spec, (ox, oz, dx, dz), key)
+        self._touch(m)
+        if resolve <= self.w.tick_no:
+            self._finish_mob_cast(m)
+
+    def _finish_mob_cast(self, m: Entity) -> None:
+        _, spec, (ox, oz, dx, dz), key = m.cast
+        m.cast, m.state = None, "attack"
+        self._touch(m)
+        shape = spec["shape"]
+        if shape == "projectile":
+            self.projectiles.append(Projectile(m, spec, m.x, m.z, dx, dz, float(spec["range"])))
+            return
+        self._emit(m.x, m.z, {"k": "cast", "src": m.id, "ab": key, "target": [round(ox, 2), round(oz, 2)]})
+        reach = spec["radius"] if shape == "circle" else spec["range"]
+        for eid in sorted(self.w.grid.candidates(ox, oz, reach + 1)):
+            e = self.w.entities[eid]
+            ex, ez = e.x - ox, e.z - oz
+            d = math.hypot(ex, ez)
+            if not self._valid(m, e, False) or (shape != "line" and d > reach + e.radius):
+                continue
+            if shape == "cone" and d > 1e-6 and \
+                    math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > math.radians(spec["angle_deg"]) / 2:
+                continue
+            if shape == "line":
+                along, across = ex * dx + ez * dz, abs(ex * dz - ez * dx)
+                if not -e.radius <= along <= reach + e.radius or across > spec["width"] / 2 + e.radius:
+                    continue
+            self._apply(m, e, spec)
+
     def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None) -> None:
         reach = float(spec.get("range", 0))
         dx, dz = (target[0] - p.x, target[1] - p.z) if target else (0.0, 0.0)
@@ -226,6 +283,9 @@ class Combat:
                 p.dodge = (steps - 1, dx, dz, length) if steps > 1 else None
                 if p.dodge is None:
                     p.state = "idle"
+        for m in self.w.mobs:
+            if m.cast is not None and tick >= m.cast[0]:
+                self._finish_mob_cast(m)
         self._projectiles()
         self._respawns(tick)
         for e in self._touched.values():
@@ -282,6 +342,8 @@ class Combat:
         self._despawned.discard(e.id)
         e.x, e.z, e.hp, e.state = x, z, e.hp_max, "idle"
         e.stun_until = e.iframe_until = 0
+        if e.kind == "mob":
+            e.cd.clear()
         e.home = (x, z)
         self.w.grid.update(e.id, x, z)
         self._emit(x, z, {"k": "respawn", "id": e.id, "pos": [round(x, 2), round(z, 2)]})

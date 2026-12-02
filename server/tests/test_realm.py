@@ -48,14 +48,14 @@ def test_regions_loaded_with_safe_city_and_greenvale():
     city, gv = DATA.regions["haelion_city"], DATA.regions["greenvale"]
     assert city["safe"] and city["city"] and not city["mob_spawns"]
     assert city["bounds"] == {"min": (-40, -40), "max": (40, 40)} and gv["bounds"]["max"] == (100, 100)
-    assert not gv.get("safe") and len(gv["mob_spawns"]) == 2
+    assert not gv.get("safe") and len(gv["mob_spawns"]) == 13
 
 
 def test_regions_are_isolated():
     r = Realm(DATA)
     city, gv = r.worlds["haelion_city"], r.worlds["greenvale"]
     assert not any(e.kind == "mob" for e in city.entities.values()) and city.mobs == []
-    assert len(gv.mobs) == 7
+    assert len(gv.mobs) == 45
     sa, a, _ = enter(r, 1, region="haelion_city")
     sb, b, _ = entered(r, "greenvale", 2)
     place(gv, b, 5.0, 5.0)

@@ -21,9 +21,11 @@ def _spawn(world: Any, p: Player, mob: Any, proto: str, **kw: Any) -> None:
 
 def drop(world: Any, mob: Any) -> None:
     """Every player in the mob's threat map gets an independent roll; the drops are visible to that player only."""
-    table_id = world.data.mobs[mob.proto].get("loot_table")
+    mdata = world.data.mobs[mob.proto]
+    table_id = mdata.get("loot_table")
     if table_id is None:
         return
+    mult = mdata.get("elite", {}).get("loot_mult", 1)
     table, rng, items = world.data.loot[table_id], world.item_rng, world.data.items
     pool = drop_pool(items, mob.level, table.get("slots"))
     weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
@@ -31,16 +33,16 @@ def drop(world: Any, mob: Any) -> None:
         p = world.players.get(pid)
         if p is None:
             continue
-        gold = rng.randint(*table["gold"]) if "gold" in table else 0
+        gold = round(rng.randint(*table["gold"]) * mult) if "gold" in table else 0
         if gold > 0:
             _spawn(world, p, mob, "gold", gold=gold)
-        if pool and rng.random() < table.get("item_chance", 0):
+        if pool and rng.random() < table.get("item_chance", 0) * mult:
             base = rng.choice(pool)
             rarity = rng.choices(RARITIES, [weights.get(r, 0) for r in RARITIES])[0]
             item = roll_item(world.data, base, mob.level, rarity, rng)
             _spawn(world, p, mob, base, item=item, rarity=item.rarity)
         for m in table.get("materials", ()):
-            if rng.random() < m["chance"]:
+            if rng.random() < m["chance"] * mult:
                 _spawn(world, p, mob, m["base"], item=Item(0, m["base"], "common", 1, qty=rng.randint(*m["qty"])), rarity="common")
 
 

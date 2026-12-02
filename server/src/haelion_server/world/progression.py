@@ -39,7 +39,8 @@ def grant_xp(world: Any, combat: Any, p: Player, amount: int) -> None:
 
 
 def award_xp(world: Any, combat: Any, mob: Entity) -> None:
-    reward = world.data.mobs[mob.proto]["xp_reward"]
+    d = world.data.mobs[mob.proto]
+    reward = d["xp_reward"] * d.get("elite", {}).get("xp_mult", 1)
     for pid in mob.threat:
         p = world.players.get(pid)
         if p is not None:

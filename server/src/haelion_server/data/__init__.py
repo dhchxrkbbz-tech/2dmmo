@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 ATTRS = ("str", "dex", "int", "vit")
 SHAPES = ("melee_arc", "projectile", "circle", "self")
+MOB_SHAPES = ("circle", "cone", "line", "projectile")
 EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
 DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
 SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring")
@@ -175,11 +176,50 @@ def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
                 c.fail(f"ability '{aid}' belongs to class '{abilities[aid].get('class')}'")
 
 
+def _check_effects(c: _Checker, effects: Any) -> None:
+    if not isinstance(effects, list):
+        c.fail("'effects' must be a list")
+    for e in effects:
+        if not isinstance(e, dict) or e.get("type") not in EFFECTS:
+            c.fail(f"effect type must be one of {list(EFFECTS)}")
+        c.num(e, EFFECTS[e["type"]], positive=True)
+
+
+def _check_mob_ability(c: _Checker, ab: dict[str, Any]) -> None:
+    """Mob abilities (S-022): telegraphed circle/cone/line (windup 'telegraph_s', then resolve) or a projectile."""
+    if ab["owner"] != "mob":
+        c.fail("'owner' must be 'mob'")
+    c.num(ab, "cooldown_s", positive=True)
+    c.num(ab, "range", positive=True)
+    c.num(ab, "skill_pct", positive=True)
+    _check_effects(c, ab.get("effects"))
+    shape = c.text(ab, "shape")
+    if shape not in MOB_SHAPES:
+        c.fail(f"mob ability shape must be one of {list(MOB_SHAPES)}")
+    if shape == "projectile":
+        c.num(ab, "speed", positive=True)
+        c.num(ab, "cast_time_s", min_=0)
+        return
+    c.num(ab, "telegraph_s", positive=True)
+    if shape == "circle":
+        c.num(ab, "radius", positive=True)
+        if ab.get("center", "target") not in ("target", "self"):
+            c.fail("'center' must be 'target' or 'self'")
+    elif shape == "cone":
+        if not 0 < c.num(ab, "angle_deg", positive=True) <= 360:
+            c.fail("'angle_deg' must be in (0, 360]")
+    else:
+        c.num(ab, "width", positive=True)
+
+
 def _check_abilities(abilities: dict[str, Any], classes: dict[str, Any]) -> None:
     for aid, ab in abilities.items():
         c = _Checker("abilities.json", aid)
         if not isinstance(ab, dict):
             c.fail("must be an object")
+        if "owner" in ab:
+            _check_mob_ability(c, ab)
+            continue
         if c.text(ab, "class") not in classes:
             c.fail(f"unknown class '{ab['class']}'")
         c.text(ab, "slot_hint")
@@ -189,21 +229,37 @@ def _check_abilities(abilities: dict[str, Any], classes: dict[str, Any]) -> None
         if ("skill_pct" in ab) == ("heal_pct" in ab):
             c.fail("exactly one of 'skill_pct' or 'heal_pct' is required")
         c.num(ab, "skill_pct" if "skill_pct" in ab else "heal_pct", positive=True)
-        effects = ab.get("effects")
-        if not isinstance(effects, list):
-            c.fail("'effects' must be a list")
-        for e in effects:
-            if not isinstance(e, dict) or e.get("type") not in EFFECTS:
-                c.fail(f"effect type must be one of {list(EFFECTS)}")
-            c.num(e, EFFECTS[e["type"]], positive=True)
+        _check_effects(c, ab.get("effects"))
 
 
-def _check_mobs(mobs: dict[str, Any]) -> None:
+def _check_mobs(mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
     for mid, mob in mobs.items():
         c = _Checker("mobs.json", mid)
         if not isinstance(mob, dict):
             c.fail("must be an object")
         c.text(mob, "rig")
+        c.text(mob, "model")
+        if mob.get("rank") not in ("normal", "elite"):
+            c.fail("'rank' must be 'normal' or 'elite'")
+        if "scale" in mob:
+            c.num(mob, "scale", positive=True)
+        for k in ("keep_range_m", "pack_radius_m"):
+            if k in mob:
+                c.num(mob, k, positive=True)
+        ids = mob.get("abilities")
+        if not isinstance(ids, list):
+            c.fail("'abilities' must be a list")
+        for aid in ids:
+            if abilities.get(aid, {}).get("owner") != "mob":
+                c.fail(f"'{aid}' is not a mob ability")
+        if (mob["rank"] == "elite") != ("elite" in mob):
+            c.fail("exactly the elite rank carries an 'elite' object")
+        if "elite" in mob:
+            ec = _Checker("mobs.json", f"{mid}: elite")
+            el = ec.obj(mob, "elite")
+            for k in ("hp_mult", "dmg_mult", "xp_mult", "loot_mult"):
+                if ec.num(el, k, positive=True) < 1:
+                    ec.fail(f"'{k}' must be >= 1")
         for k in ("level", "hp", "attack", "move_speed_mps", "aggro_radius_m", "leash_radius_m",
                   "attack_range_m", "attack_interval_s", "respawn_s"):
             c.num(mob, k, positive=True)
@@ -767,7 +823,7 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_balance(balance)
     _check_abilities(abilities, classes)
     _check_classes(classes, abilities)
-    _check_mobs(mobs)
+    _check_mobs(mobs, abilities)
     _check_regions(regions, mobs)
     _check_items(items, classes)
     _check_loot(loot, mobs, items)

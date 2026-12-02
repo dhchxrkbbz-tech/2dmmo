@@ -40,6 +40,7 @@ class Entity:
     wander_to: tuple[float, float] | None = None
     wait_until: int = 0
     combat_tick: int = -10 ** 9
+    cd: dict[str, int] = field(default_factory=dict)
 
     @property
     def radius(self) -> float:
@@ -62,7 +63,6 @@ class Player(Entity):
     window_count: int = 0
     known: dict[int, Sig] = field(default_factory=dict)
     atk_speed: float = 1.0
-    cd: dict[str, int] = field(default_factory=dict)
     xp: int = 0
     free_points: int = 0
     gold: int = 0

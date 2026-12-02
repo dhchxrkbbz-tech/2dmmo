@@ -69,8 +69,10 @@ class World:
     def spawn_mob(self, sp: Any) -> Entity:
         mob = self.data.mobs[sp["mob"]]
         x, z = self.spawn_pos(sp)
+        el = mob.get("elite", {})
+        hp = round(mob["hp"] * el.get("hp_mult", 1))
         m = Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
-                   mob["hp"], mob["hp"], level=mob["level"], atk=mob["attack"],
+                   hp, hp, level=mob["level"], atk=mob["attack"] * el.get("dmg_mult", 1),
                    defense=mob["defense"], spawn=sp, home=(x, z))
         self._add(m)
         self.mobs.append(m)

@@ -53,7 +53,7 @@ def test_enter_leave(world):
 
 def test_mobs_spawned_clear_of_obstacles(world):
     mobs = [e for e in world.entities.values() if e.kind == "mob"]
-    assert len(mobs) == 7 and all(not world.region.blocked(m.x, m.z, 0.5) for m in mobs)
+    assert len(mobs) == 45 and all(not world.region.blocked(m.x, m.z, 0.5) for m in mobs)
 
 
 def test_input_clamped_acked_and_one_per_tick(world):
@@ -114,14 +114,14 @@ def test_cannot_tunnel_through_wall_at_full_speed(world):
 
 
 def test_aoi_full_then_delta_then_gone(world):
-    sa, a, _ = join(world, 1, pos=(0, 0))
+    sa, a, _ = join(world, 1, pos=(95, 95))
     sb, b, _ = join(world, 2, pos=(-50, -45))
     world.tick(1)
     first = sa.snaps()[-1]
     assert [e["id"] for e in first["ents"]] == [a.id] and first["ents"][0]["kind"] == "player"
     assert first["ents"][0]["proto"] == "warrior" and first["gone"] == []
 
-    b.x, b.z = 10, 0
+    b.x, b.z = 85, 95
     world.grid.update(b.id, b.x, b.z)
     b.refresh_sig()
     world.tick(2)
@@ -136,7 +136,7 @@ def test_aoi_full_then_delta_then_gone(world):
     delta = next(e for e in sa.snaps()[-1]["ents"] if e["id"] == b.id)
     assert set(delta) == {"id", "pos", "state"}
 
-    b.x, b.z = 10 + 45, 0
+    b.x, b.z = 95 - 55, 95
     world.grid.update(b.id, b.x, b.z)
     b.refresh_sig()
     world.tick(world.tick_no + 1)
