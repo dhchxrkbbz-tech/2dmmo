@@ -12,6 +12,7 @@ var enter_data: Dictionary = {}
 var predictor: Predictor
 var my_id := 0
 var views := {}  ## entity id -> EntityView
+var loots := {}  ## loot entity id -> LootView
 var camera: IsoCamera
 var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
@@ -22,6 +23,7 @@ var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
 
 var _region := {}
+var _level: Node3D
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
 var _clock := 0.0
@@ -37,6 +39,12 @@ var _tick_clock := 0.0
 var _own_hp := 0
 var _own_hp_max := 1
 var _level_seen := 0
+var _loot_pos := {}  ## loot entity id -> Vector2
+var _hover_loot := -1
+var _suppress_attack := false  ## LMB was spent on a loot click; no auto-attack until released
+var _pickup_ms := -ERROR_WINDOW_MS
+
+const ERROR_WINDOW_MS := 1500
 
 
 func setup(data: Dictionary) -> void:
@@ -50,7 +58,6 @@ func _ready() -> void:
 	if region.is_empty():
 		push_error("World: region data missing for '%s' (run client/sync_data.bat)" % enter_data.get("region", "?"))
 		return
-	_region = region
 	my_id = int(enter_data.you)
 	var me: Dictionary = enter_data.get("self", {})
 	var start: Array = region.spawn
@@ -58,18 +65,15 @@ func _ready() -> void:
 		start = me.pos
 	_yaw = float(me.get("yaw", 0.0))
 	predictor = Predictor.new(MoveStep.build(region), RegionData.player_speed(), float(start[0]), float(start[1]))
-	_server_pos = [float(start[0]), float(start[1])]
-	_vis_pos = Vector2(start[0], start[1])
 	_server_tick = int(enter_data.get("tick", 0))
 	_own_hp = int(me.get("hp", 0))
 	_own_hp_max = int(me.get("hp_max", 1))
 	combat = CombatState.new(me.get("abilities", []), GameData.abilities(), GameData.balance())
-	add_child(LevelBuilder.build(region))
 	_add_lighting()
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
-	camera.follow(Vector3(start[0], 0, start[1]))
+	_set_region(region, start)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(combat)
@@ -85,12 +89,16 @@ func _ready() -> void:
 	state.apply_enter(enter_data)
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
+	net.on("error", _on_error)
+	net.on("region_change", _on_region_change)
 
 
 func _exit_tree() -> void:
 	state.detach()
 	net.off("snap", _on_snap)
 	net.off("ev", _on_ev)
+	net.off("error", _on_error)
+	net.off("region_change", _on_region_change)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -103,7 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if camera != null:
 					camera.zoom(1)
 			MOUSE_BUTTON_LEFT:
-				press_act("attack")
+				if not click_pickup():
+					press_act("attack")
 			MOUSE_BUTTON_RIGHT:
 				press_act("ab1")
 	elif event is InputEventKey and event.pressed and not event.echo:
@@ -122,12 +131,41 @@ func _unhandled_input(event: InputEvent) -> void:
 				char_panel.toggle()
 			KEY_I:
 				inventory_panel.toggle()
+			KEY_Z:
+				pickup_nearest()
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
 func press_act(act: String) -> void:
 	if _my_state != "dead" and combat.act_ready(act, now_tick()):
 		actions.press(act)
+
+
+## Loot id under the mouse ground point, or -1.
+func hovered_loot() -> int:
+	return -1 if _aim_point == null else LootPick.hover_id(_loot_pos, _aim_point)
+
+
+## LMB on loot sends a pickup instead of an attack. Returns true when the click was consumed.
+func click_pickup() -> bool:
+	var id := hovered_loot()
+	if id < 0:
+		return false
+	_suppress_attack = true
+	pickup(id)
+	return true
+
+
+## Z: picks up the nearest loot within pickup range.
+func pickup_nearest() -> void:
+	var id := LootPick.nearest_in_range(_loot_pos, predictor.pos, LootPick.pickup_range())
+	if id >= 0:
+		pickup(id)
+
+
+func pickup(id: int) -> void:
+	_pickup_ms = Time.get_ticks_msec()
+	net.send("pickup", {"id": id})
 
 
 ## Aims at a ground point (the mouse does this every frame in a windowed run).
@@ -162,7 +200,9 @@ func _process(delta: float) -> void:
 
 func _send_input() -> void:
 	var m := _read_move()
-	var held := "attack" if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and combat.act_ready("attack", 0.0) else ""
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_suppress_attack = false
+	var held := "attack" if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _suppress_attack and combat.act_ready("attack", 0.0) else ""
 	var act := actions.take(held)
 	if act != "" and (_my_state == "dead" or not combat.act_ready(act, now_tick())):
 		act = ""
@@ -197,6 +237,44 @@ func _update_aim() -> void:
 		set_aim(Vector2(hit.x, hit.z))
 
 
+func _set_region(region: Dictionary, start: Array) -> void:
+	_region = region
+	if _level != null:
+		_level.queue_free()
+	_level = LevelBuilder.build(region)
+	add_child(_level)
+	_server_pos = [float(start[0]), float(start[1])]
+	_vis_pos = Vector2(start[0], start[1])
+	camera.follow(Vector3(start[0], 0, start[1]))
+
+
+func _on_region_change(d: Dictionary) -> void:
+	var region := RegionData.load_region(str(d.get("region", "")))
+	if region.is_empty():
+		push_error("World: region data missing for '%s' (run client/sync_data.bat)" % d.get("region", "?"))
+		return
+	for id in views.keys() + loots.keys():
+		_remove(id)
+	_interp.clear()
+	enter_data = enter_data.duplicate()
+	enter_data["region"] = d.region
+	enter_data["you"] = d.you
+	enter_data["self"] = d.self
+	my_id = int(d.you)
+	var me: Dictionary = d.self
+	var start: Array = me.get("pos", region.spawn)
+	_yaw = float(me.get("yaw", 0.0))
+	_my_state = "idle"
+	_lock_inputs = 0
+	_last_move = Vector2.ZERO
+	_own_hp = int(me.get("hp", _own_hp))
+	_own_hp_max = int(me.get("hp_max", _own_hp_max))
+	_hover_loot = -1
+	predictor.reset(MoveStep.build(region), float(start[0]), float(start[1]))
+	state.apply_enter(enter_data)
+	_set_region(region, start)
+
+
 func _on_snap(d: Dictionary) -> void:
 	_server_tick = int(d.get("tick", _server_tick))
 	_tick_clock = _clock
@@ -209,8 +287,16 @@ func _on_snap(d: Dictionary) -> void:
 
 func _apply_ent(e: Dictionary) -> void:
 	var id := int(e.id)
+	if loots.has(id):
+		if e.has("pos"):
+			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
+			_loot_pos[id] = Vector2(e.pos[0], e.pos[1])
+		return
 	if not views.has(id):
 		if not e.has("kind"):
+			return
+		if str(e.kind) == "loot":
+			_add_loot(id, e)
 			return
 		var v := EntityView.new()
 		add_child(v)
@@ -239,6 +325,24 @@ func _apply_ent(e: Dictionary) -> void:
 	_interp[id].add(_clock, null if pos == null else Vector2(pos[0], pos[1]), yaw)
 	if e.has("state"):
 		views[id].set_state(str(e.state))
+
+
+func _add_loot(id: int, e: Dictionary) -> void:
+	var info := LootPick.parse(e)
+	if not info.has("pos"):
+		return
+	var v := LootView.new()
+	add_child(v)
+	v.setup(info.proto, info.rarity)
+	v.position = Vector3(info.pos.x, 0, info.pos.y)
+	loots[id] = v
+	_loot_pos[id] = info.pos
+
+
+func _on_error(d: Dictionary) -> void:
+	if Time.get_ticks_msec() - _pickup_ms <= ERROR_WINDOW_MS:
+		_pickup_ms = -ERROR_WINDOW_MS
+		hud.show_message(ErrorText.readable(str(d.get("code", "")), str(d.get("msg", ""))))
 
 
 func _on_ev(d: Dictionary) -> void:
@@ -306,13 +410,25 @@ func _on_cast(ev: Dictionary) -> void:
 
 
 func _remove(id: int) -> void:
+	if loots.has(id):
+		loots[id].queue_free()
+		loots.erase(id)
+		_loot_pos.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)
 	_interp.erase(id)
 
 
+func _update_loot_labels() -> void:
+	_hover_loot = hovered_loot()
+	var all := Input.is_key_pressed(KEY_ALT)
+	for id in loots:
+		loots[id].set_label_visible(all or id == _hover_loot)
+
+
 func _update_views(delta: float) -> void:
+	_update_loot_labels()
 	if views.has(my_id):
 		var target := predictor.pos
 		if _vis_pos.distance_to(target) > SNAP_DIST:

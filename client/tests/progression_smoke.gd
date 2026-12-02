@@ -6,7 +6,6 @@ extends SceneTree
 ## enters through the World scene and fights using only its real input path.
 
 const NetClient := preload("res://net/net_client.gd")
-const WAYPOINTS := [[-5.0, 0.0], [-26.0, -22.0]]
 
 var _fails := 0
 
@@ -75,18 +74,7 @@ func _run() -> void:
 	var r: Array = await _req(walker, "char_create", {"name": "Cs%d" % (randi() % 1000000), "class": "warrior"})
 	var char_id := int(r[1].char.id)
 	r = await _req(walker, "enter_world", {"char_id": char_id})
-	var enter0: Dictionary = r[1]
-	var region := RegionData.load_region(str(enter0.region))
-	var shadow := Predictor.new(MoveStep.build(region), RegionData.player_speed(), float(enter0.self.pos[0]), float(enter0.self.pos[1]))
-	for wp in WAYPOINTS:
-		for i in 400:
-			var d := Vector2(wp[0], wp[1]) - shadow.pos
-			if d.length() < 1.0:
-				break
-			d = d.normalized()
-			var inp := shadow.input(d.x, d.y)
-			walker.send("input", {"seq": inp.seq, "move": [inp.mx, inp.mz], "yaw": 0.0, "act": null, "target": null})
-			await _wait(0.05)
+	await MobWalk.walk(walker, r[1], self)
 	await _wait(0.3)
 	walker.close()
 	await _wait(1.0)

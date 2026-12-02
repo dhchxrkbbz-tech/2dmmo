@@ -1,0 +1,41 @@
+{
+  "_note": "Obstacle radius/size are collision extents in world metres; scale and yaw are visual only. Boxes are axis-aligned. exits[].arrive is where a player arriving THROUGH that exit stands (in this region); they face away from the exit. waypoints are teleport points (D-21).",
+  "id": "greenvale",
+  "bounds": { "min": [-100, -100], "max": [100, 100] },
+  "spawn": [0, 86],
+  "city": false,
+  "respawn": [0, 86],
+  "exits": [
+    { "id": "city_gate", "pos": [0, 94], "radius": 3, "to_region": "haelion_city", "to_exit": "south_gate", "arrive": [0, 86] }
+  ],
+  "waypoints": [
+    { "id": "greenvale_gate", "pos": [0, 78], "radius": 3 },
+    { "id": "greenvale_crossroads", "pos": [0, 0], "radius": 3 },
+    { "id": "greenvale_ruins", "pos": [-34, -52], "radius": 3 }
+  ],
+  "obstacles": [
+    {"prop": "tree_oak", "shape": "circle", "pos": [-20, 40], "radius": 0.6, "yaw": 0.4, "scale": 1.2},
+    {"prop": "tree_oak", "shape": "circle", "pos": [-28, 30], "radius": 0.6, "yaw": 1.9, "scale": 1.0},
+    {"prop": "tree_oak", "shape": "circle", "pos": [25, 38], "radius": 0.6, "yaw": 3.1, "scale": 1.3},
+    {"prop": "tree_oak", "shape": "circle", "pos": [35, 22], "radius": 0.6, "yaw": 0.9, "scale": 1.1},
+    {"prop": "tree_oak", "shape": "circle", "pos": [-45, 10], "radius": 0.6, "yaw": 2.2, "scale": 1.2},
+    {"prop": "tree_oak", "shape": "circle", "pos": [44, -5], "radius": 0.6, "yaw": 5.0, "scale": 1.0},
+    {"prop": "tree_oak", "shape": "circle", "pos": [-10, -10], "radius": 0.6, "yaw": 4.1, "scale": 1.3},
+    {"prop": "tree_oak", "shape": "circle", "pos": [12, -18], "radius": 0.6, "yaw": 0.2, "scale": 1.1},
+    {"prop": "tree_oak", "shape": "circle", "pos": [-50, -45], "radius": 0.6, "yaw": 1.0, "scale": 1.2},
+    {"prop": "tree_oak", "shape": "circle", "pos": [50, -50], "radius": 0.6, "yaw": 2.8, "scale": 1.0},
+    {"prop": "tree_oak", "shape": "circle", "pos": [5, 25], "radius": 0.6, "yaw": 3.7, "scale": 1.3},
+    {"prop": "tree_oak", "shape": "circle", "pos": [-30, -5], "radius": 0.6, "yaw": 0.6, "scale": 1.1},
+    {"prop": "rock_large", "shape": "circle", "pos": [18, 5], "radius": 1.5, "yaw": 1.2, "scale": 1.0},
+    {"prop": "rock_large", "shape": "circle", "pos": [-15, 18], "radius": 1.5, "yaw": 2.5, "scale": 1.2},
+    {"prop": "rock_large", "shape": "circle", "pos": [40, 40], "radius": 1.5, "yaw": 4.4, "scale": 1.0},
+    {"prop": "rock_large", "shape": "circle", "pos": [-40, -25], "radius": 1.5, "yaw": 0.0, "scale": 1.1},
+    {"prop": "ruin_wall", "shape": "box", "pos": [-25, -38], "size": [6, 1], "yaw": 0.0, "scale": 1.0},
+    {"prop": "ruin_wall", "shape": "box", "pos": [-44, -36], "size": [1, 6], "yaw": 1.5708, "scale": 1.0},
+    {"prop": "ruin_wall", "shape": "box", "pos": [30, -30], "size": [8, 1], "yaw": 0.0, "scale": 1.0}
+  ],
+  "mob_spawns": [
+    {"mob": "skeleton_warrior", "pos": [-35, -30], "count": 3, "radius": 8},
+    {"mob": "skeleton_warrior", "pos": [30, -40], "count": 4, "radius": 10}
+  ]
+}

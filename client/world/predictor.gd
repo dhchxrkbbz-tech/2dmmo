@@ -27,6 +27,16 @@ func _init(collision: Dictionary, speed: float, start_x: float, start_z: float) 
 	_sz = start_z
 
 
+## Region change: new collision and authoritative position; the input sequence keeps running.
+func reset(collision: Dictionary, start_x: float, start_z: float) -> void:
+	_col = collision
+	x = start_x
+	z = start_z
+	_sx = start_x
+	_sz = start_z
+	pending.clear()
+
+
 ## Rounds the move (so wire value == simulated value), advances the prediction, returns {seq, mx, mz}.
 ## `simulate` false (dead): the server drops the movement, so it is not predicted either.
 func input(mx: float, mz: float, simulate: bool = true) -> Dictionary:

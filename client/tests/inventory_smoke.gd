@@ -83,7 +83,7 @@ func _run() -> void:
 	await process_frame
 	_check(panel.visible, "I opens the inventory")
 	_check(panel.equip_slot("weapon").item.get("base", "") == "sword_t1" and panel.equip_slot("offhand").item.get("base", "") == "shield_t1", "starter items shown equipped")
-	_check(panel.equip_slot("weapon").tooltip_bb.contains("Sword T1"), "tooltip text built")
+	_check(panel.equip_slot("weapon").tooltip_bb.contains(str(GameData.items().bases.sword_t1.name)), "tooltip text built")
 
 	await process_frame
 	_check(panel.get_global_rect().position.x > 400 and root.size.x == 1280, "panel laid out on a 1280 wide viewport: %s" % panel.get_global_rect())

@@ -50,9 +50,7 @@ static func icon_path(item: Dictionary) -> String:
 
 
 static func display_name(item: Dictionary) -> String:
-	var parts := str(item.get("base", "")).split("_")
-	var n := " ".join(parts).to_upper()
-	n = parts[0].capitalize() + n.substr(parts[0].length())
+	var n := str(base_of(item).get("name", item.get("base", "")))
 	var e := int(item.get("enhance", 0))
 	return "%s +%d" % [n, e] if e > 0 else n
 

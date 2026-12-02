@@ -15,6 +15,8 @@ var _dead: Label
 var _xp_fill: ColorRect
 var _xp_text: Label
 var _combat: CombatState
+var _msg: Label
+var _msg_tween: Tween
 
 
 func setup(combat: CombatState) -> void:
@@ -32,6 +34,16 @@ func setup(combat: CombatState) -> void:
 	_dead.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_dead.visible = false
 	root.add_child(_dead)
+	_msg = Label.new()
+	_msg.add_theme_font_size_override("font_size", 20)
+	_msg.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
+	_msg.add_theme_color_override("font_outline_color", Color.BLACK)
+	_msg.add_theme_constant_override("outline_size", 6)
+	_msg.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_msg.offset_top = 90.0
+	_msg.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_msg.modulate.a = 0.0
+	root.add_child(_msg)
 
 
 func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
@@ -51,6 +63,21 @@ func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
 	_hp_fill.size.x = 240.0 * frac_hp
 	_hp_text.text = "%d / %d" % [hp, hp_max]
 	_dead.visible = dead
+
+
+## Short-lived notice near the top of the screen (server errors, pickup failures).
+func show_message(text: String) -> void:
+	_msg.text = text
+	_msg.modulate.a = 1.0
+	if _msg_tween != null:
+		_msg_tween.kill()
+	_msg_tween = create_tween()
+	_msg_tween.tween_interval(1.5)
+	_msg_tween.tween_property(_msg, "modulate:a", 0.0, 0.5)
+
+
+func message_text() -> String:
+	return _msg.text if _msg.modulate.a > 0.0 else ""
 
 
 func set_xp(level: int, xp: int, xp_next: int) -> void:
