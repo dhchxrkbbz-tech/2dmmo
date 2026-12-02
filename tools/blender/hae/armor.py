@@ -11,7 +11,7 @@ import bpy
 from hae import common as c
 from hae import humanoid as h
 
-STYLE = {(1, "a"): "leather", (1, "b"): "iron", (2, "a"): "knight", (2, "b"): "ranger", (2, "u"): "whisper"}
+STYLE = {(1, "a"): "leather", (1, "b"): "iron", (2, "a"): "knight", (2, "b"): "ranger", (2, "u"): "whisper", (2, "d"): "drowned", (2, "c"): "cinder", (2, "k"): "colossus"}
 GOLD, SHADOW, STEEL = "gold", "metal_shadow", "#B9BEC8"
 DARK_LEATHER, GREEN, DARK_GREEN = "#5A3720", "cloth_green", "#34552A"
 SIDES = (("Left", 1), ("Right", -1))
@@ -87,7 +87,8 @@ def tassets(mb, hem_z, off, color, hem_color, flare_k=0.0, n=14):
 
 
 def chest(mb, style):
-    belt = {"leather": DARK_LEATHER, "iron": DARK_LEATHER, "knight": GOLD, "ranger": DARK_LEATHER, "whisper": "#8E6BD1"}[style]
+    belt = {"leather": DARK_LEATHER, "iron": DARK_LEATHER, "knight": GOLD, "ranger": DARK_LEATHER, "whisper": "#8E6BD1",
+            "drowned": "#2F8F7A", "cinder": "#FF5A3C", "colossus": "#FFB030"}[style]
     if style == "leather":
         torso(mb, 0.97, 1.57, 0.016, [(1.06, "leather"), (1.60, "#8A5A34")])
         for side, s in SIDES:
@@ -118,6 +119,15 @@ def chest(mb, style):
             pauldron(mb, side, s, (.205, .18, .16), 0.0, -0.01, "#241B33", "#8E6BD1")
         tassets(mb, 0.32, 0.04, "#241B33", "#8E6BD1", 0.1)
         mb.ellipsoid(torso_front(1.36, 0, .02), (.045, .02, .06), 8, 4, [(0, "UpperChest")], "#9EE6D8")
+    elif style == "cinder":
+        torso(mb, 0.90, 1.58, 0.035, [(1.0, "#1E1A1A"), (1.3, "#3A302C"), (1.6, "#4A3C36")], n=12,
+              flare=lambda z: 0.04 * max(0.0, (1.12 - z) / 0.2))
+        for side, s in SIDES:
+            sleeve(mb, side, s, 0.0, 0.5, 0.032, [(1, "#2A2321")], 8)
+            pauldron(mb, side, s, (.25, .2, .19), 0.02, -0.01, "#1E1A1A")
+        tassets(mb, 0.45, 0.045, "#2A2321", "glow_red", 0.05, 8)
+        mb.ellipsoid(torso_front(1.34, 0, .03), (.06, .022, .09), 8, 4, [(0, "UpperChest")], "glow_amber")
+        mb.ellipsoid(torso_front(1.12, 0, .03), (.04, .02, .05), 8, 4, [(0, "UpperChest")], "glow_red")
     else:
         torso(mb, 0.94, 1.56, 0.02, [(1.15, GREEN), (1.60, "#4E7A3A")], flare=lambda z: 0.02 * max(0.0, (1.1 - z) / 0.16))
         for side, s in SIDES:
@@ -133,7 +143,7 @@ def chest(mb, style):
 
 
 def _belt(mb, color, style):
-    off = {"leather": 0.024, "iron": 0.03, "knight": 0.04, "ranger": 0.03, "whisper": 0.04}[style]
+    off = {"leather": 0.024, "iron": 0.03, "knight": 0.04, "ranger": 0.03, "whisper": 0.04, "cinder": 0.045}[style]
     torso(mb, 0.99, 1.06, off, [(1.06, color)], n=22)
 
 
@@ -172,6 +182,14 @@ def helmet(mb, style):
         for sx in (-1, 1):
             mb.ellipsoid((sx * .05, -.242, 1.705), (.022, .01, .014), 6, 4, head, "#9EE6D8")
         mb.tube((0, .22, 1.8), (0, .44, 1.5), [(0, .11, .11), (.6, .06, .06), (1, 0, 0)], 8, head, "#241B33")
+    elif style == "colossus":
+        mb.tube(*FULL_HELM_P, FULL_HELM_ROWS, 24, head, [(0.4, "#4A4540"), (1.0, "#6E675F")], 2)
+        mb.tube((0, .02, 1.74), (0, .02, 1.79), [(0, .226, .248), (1, .226, .248)], 24, head, "#2A2623")
+        mb.box((0, -.234, 1.705), (.19, .03, .045), "darkest")
+        for sx in (-1, 1):
+            mb.ellipsoid((sx * .055, -.244, 1.705), (.024, .01, .016), 6, 4, head, "glow_amber")
+            mb.tube((sx * .2, 0, 1.8), (sx * .3, -.02, 1.98), [(0, .05, .05), (.6, .035, .035), (1, 0, 0)], 6, head, "#4A4540")
+        mb.box((0, -.05, 1.97), (.025, .16, .05), "glow_red")
     else:
         _dome(mb, 0.03, 0.375, GREEN)
         mb.tube((0, .03, 1.745), (0, .03, 1.775), [(0, .225, .247), (1, .225, .247)], 22, head, DARK_GREEN)
@@ -180,32 +198,33 @@ def helmet(mb, style):
 
 
 def gloves(mb, style):
-    col = {"leather": "leather", "iron": "#8A8F99", "knight": STEEL, "ranger": GREEN}[style]
-    cuff_t = {"leather": 0.78, "iron": 0.68, "knight": 0.62, "ranger": 0.62}[style]
-    cuff_col = {"leather": DARK_LEATHER, "iron": SHADOW, "knight": GOLD, "ranger": "leather"}[style]
-    off = {"leather": 0.014, "iron": 0.018, "knight": 0.022, "ranger": 0.016}[style]
+    col = {"leather": "leather", "iron": "#8A8F99", "knight": STEEL, "ranger": GREEN, "drowned": "#3C6F66"}[style]
+    cuff_t = {"leather": 0.78, "iron": 0.68, "knight": 0.62, "ranger": 0.62, "drowned": 0.6}[style]
+    cuff_col = {"leather": DARK_LEATHER, "iron": SHADOW, "knight": GOLD, "ranger": "leather", "drowned": "#7A8C7E"}[style]
+    off = {"leather": 0.014, "iron": 0.018, "knight": 0.022, "ranger": 0.016, "drowned": 0.024}[style]
     for side, s in SIDES:
         sleeve(mb, side, s, cuff_t, 1.0, off, [(1, col)], 14)
         sleeve(mb, side, s, cuff_t, cuff_t + 0.07, off + 0.012, [(1, cuff_col)], 14)
         shell(mb, h.hand_p(s), h.HAND_ROWS, 0.0, 1.0, off, [(0, f"{side}Hand")], col, 14)
-        if style in ("iron", "knight"):
+        if style in ("iron", "knight", "drowned"):
             mb.ellipsoid(tuple(a + (b - a) * .35 for a, b in zip(*h.hand_p(s))), (.045, .05, .05), 8, 4,
-                         [(0, f"{side}Hand")], SHADOW if style == "iron" else GOLD)
+                         [(0, f"{side}Hand")], {"iron": SHADOW, "knight": GOLD, "drowned": "glow_cyan"}[style])
 
 
 def boots(mb, style):
-    col = {"leather": "leather", "iron": "#8A8F99", "knight": STEEL, "ranger": "#6B4A2A"}[style]
-    top_z = {"leather": 0.24, "iron": 0.36, "knight": 0.46, "ranger": 0.42}[style]
-    off = {"leather": 0.014, "iron": 0.02, "knight": 0.026, "ranger": 0.018}[style]
-    cuff = {"leather": "#9A6A3E", "iron": SHADOW, "knight": GOLD, "ranger": GREEN}[style]
+    col = {"leather": "leather", "iron": "#8A8F99", "knight": STEEL, "ranger": "#6B4A2A", "drowned": "#3C6F66"}[style]
+    top_z = {"leather": 0.24, "iron": 0.36, "knight": 0.46, "ranger": 0.42, "drowned": 0.5}[style]
+    off = {"leather": 0.014, "iron": 0.02, "knight": 0.026, "ranger": 0.018, "drowned": 0.028}[style]
+    cuff = {"leather": "#9A6A3E", "iron": SHADOW, "knight": GOLD, "ranger": GREEN, "drowned": "glow_cyan"}[style]
     t_top = (0.97 - top_z) / 0.89
     for side, s in SIDES:
         shell(mb, h.leg_p(s), h.LEG_ROWS, t_top, 1.0, off, h.leg_bones(side), col, 18)
         shell(mb, h.leg_p(s), h.LEG_ROWS, t_top, t_top + 0.07, off + 0.012, h.leg_bones(side), cuff, 18)
         shell(mb, h.foot_p(s), h.FOOT_ROWS, 0.0, 1.0, off + 0.004, h.foot_bones(side), col, 16)
-        if style in ("iron", "knight"):
+        if style in ("iron", "knight", "drowned"):
             fp = h.foot_p(s)
-            mb.ellipsoid((fp[0][0], -0.27, 0.06), (.09, .1, .065), 10, 5, [(0, f"{side}Toes")], SHADOW if style == "iron" else GOLD)
+            mb.ellipsoid((fp[0][0], -0.27, 0.06), (.09, .1, .065), 10, 5, [(0, f"{side}Toes")],
+                         {"iron": SHADOW, "knight": GOLD, "drowned": "#7A8C7E"}[style])
 
 
 PIECES = {"helmet": helmet, "chest": chest, "gloves": gloves, "boots": boots}
@@ -227,7 +246,7 @@ def build(slot: str, tier: int, variant: str, name: str) -> None:
     obj.data.materials.append(c.painted_vertex_material(f"mat_{name}"))
     c.finalize(obj)
     c.smart_uv(obj)
-    wear = "unique" if variant == "u" else f"t{tier}"
+    wear = "unique" if variant in ("u", "d", "c", "k") else f"t{tier}"
     if slot == "boots":
         wear = (wear, {"contact": 0.5})
     c.bake_albedo(obj, 512, wear=wear)
