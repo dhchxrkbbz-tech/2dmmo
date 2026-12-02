@@ -354,7 +354,7 @@ Nincs saját üzenettípus; a viselkedés a régió-JSON `pvp`/`safe_zones` mez�
 
 - Az `ember_wastes` régió `pvp: true`; a Greenvale `wastes_gate` kijáratán át érhető el, a `[0,-94]` pontnál.
 - `safe_zones: [{"pos","radius"}]`: ezeken belül senki nem sebez és nem sebződik, a mobokat is beleértve.
-- A party- és raidtagok egymásnak barátságosak, a sebzés szorzója 0,6; az EntState `pvp:true` jelöli a PvP-régióban lévő játékosokat.
+- A party- és raidtagok egymásnak barátságosak. A játékosok egymásnak okozott sebzése 0,6-szoros (`balance.json` → `pvp.damage_mult`); a mobokra ez nem vonatkozik. Az EntState `pvp:true` jelöli a PvP-régióban lévő játékosokat.
 - Események: `pvp_zone` (be/kilépés), `pvp_kill` (jutalom), utána `gold`. Visszaélés elleni szabály: ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, 5-nél nagyobb szintkülönbségnél sem jár semmi. Halál: az utolsó városban (`last_city`) éled újra, loot nem esik.
 
 ## 7 Adatfájlok
