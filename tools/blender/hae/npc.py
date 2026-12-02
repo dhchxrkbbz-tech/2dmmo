@@ -160,7 +160,7 @@ def _talk(rig, prop):
     clip.push()
 
 
-def build_npc(outfit, skin=hp.SKIN, hair="#3B2A20", hair_hi=None, beard=None, beard_color=None, **over):
+def build_npc(outfit, skin=hp.SKIN, hair="#3B2A20", hair_hi=None, beard=None, beard_color=None, lod=False, **over):
     cfg = {**OUTFITS[outfit], **over}
     hp.SKIN = skin
     c.reset_scene()
@@ -169,19 +169,25 @@ def build_npc(outfit, skin=hp.SKIN, hair="#3B2A20", hair_hi=None, beard=None, be
     mb = c.MeshBuilder()
     pants, tunic, boot = cfg["pants"], cfg["tunic"], cfg["boot"]
     t = lambda z: (z - h.TORSO_Z0) / (h.TORSO_Z1 - h.TORSO_Z0)
-    mb.tube(*h.TORSO_P, h.TORSO_ROWS, N, h.TORSO_BONES, [(t(1.0), pants), (t(1.58), tunic), (1.0, tunic)], 1)
+    mb.tube(*h.TORSO_P, h.TORSO_ROWS, 14 if lod else N, h.TORSO_BONES, [(t(1.0), pants), (t(1.58), tunic), (1.0, tunic)], 1)
     mb.tube(*h.NECK_P, h.NECK_ROWS, 12, [(0.0, "UpperChest"), (0.3, "Neck"), (0.6, "Head")], skin, 2)
-    hp.build_head(mb)
-    hp.build_hair(mb, color_dark=hair, color_light=hair_hi or hp.mix(hair, "#FFFFFF", .22))
+    hp.build_head(mb, 18 if lod else 26)
+    hp.build_hair(mb, *((24, 6) if lod else (40, 9)), color_dark=hair, color_light=hair_hi or hp.mix(hair, "#FFFFFF", .22))
     mb.ellipsoid((0, 0.0, 0.875), (.115, .1, .075), 12, 5, [(0, "Hips")], pants)
     for s in (1, -1):
         mb.ellipsoid((s * .085, .062, .93), (.105, .095, .1), 10, 5, [(0, "Hips")], pants)
     for side, s in a.SIDES:
         _arm(mb, side, s, tunic, cfg["cuff"], cfg["sleeve_cut"], skin)
-        hp.build_hand(mb, side, s, skin)
+        if lod:
+            mb.tube(*h.hand_p(s), [(0, .024, .04), (.5, .03, .05), (1, 0, 0)], 8, [(0, f"{side}Hand")], skin)
+        else:
+            hp.build_hand(mb, side, s, skin)
         lt = lambda z: (h.LEG_Z0 - z) / (h.LEG_Z0 - h.LEG_Z1)
-        mb.tube(*h.leg_p(s), h.LEG_ROWS, 12, h.leg_bones(side), [(lt(.46), pants), (1.0, boot)], 1)
-        hp.build_boot(mb, side, s, leather=boot)
+        mb.tube(*h.leg_p(s), h.LEG_ROWS, 9 if lod else 12, h.leg_bones(side), [(lt(.46), pants), (1.0, boot)], 1)
+        if lod:
+            mb.tube(*h.foot_p(s), h.FOOT_ROWS, 10, h.foot_bones(side), boot)
+        else:
+            hp.build_boot(mb, side, s, leather=boot)
     if beard:
         _beard(mb, beard_color or hair, beard)
     cfg["fn"](mb, cfg)

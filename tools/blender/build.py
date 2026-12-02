@@ -29,7 +29,7 @@ def main() -> int:
             if filters and not any(f in name for f in filters):
                 continue
             out = OUT / cat / f"{name}.glb"
-            cmd = [blender, "-b", "--factory-startup", "-noaudio",
+            cmd = [blender, "-b", "--factory-startup", "-noaudio", "-t", os.environ.get("BLENDER_THREADS", "0"),
                    "--python-exit-code", "1",
                    "--python-expr", f"import sys; sys.path.insert(0, {str(ROOT)!r})",
                    "-P", str(script), "--", "--out", str(out)]
