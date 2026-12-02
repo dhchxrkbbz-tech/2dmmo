@@ -12,15 +12,15 @@ B = [(0, "x")]
 COURSE = 0.4
 
 THEMES = {
-    "crypt": dict(stone=["#7C8478", "#6E776C", "#889084", "#5F685E"], cap="#8A9286", moss="#5E7A3A", dark="#3E463E",
+    "crypt": dict(stone=["#7C8478", "#6E776C", "#889084", "#5F685E"], cap="#6A7266", moss="#5E7A3A", dark="#3E463E",
                   accent="#D8CDB0", wear="ruin", wear_o={"moss": .75}),
-    "bastion": dict(stone=["#6C7A8C", "#5E6C7E", "#7A8898", "#505E70"], cap="#7C8A9A", moss="#3E6A5A", dark="#2E3E50",
+    "bastion": dict(stone=["#6C7A8C", "#5E6C7E", "#7A8898", "#505E70"], cap="#62707F", moss="#3E6A5A", dark="#2E3E50",
                     accent="#B8B4A2", wear="ruin", wear_o={"moss": .55, "stain": .7}),
-    "sanctum": dict(stone=["#4A4442", "#3C3836", "#58504C", "#2E2A2A"], cap="#5A524E", moss="#6A5A50", dark="#1E1A1A",
+    "sanctum": dict(stone=["#4A4442", "#3C3836", "#58504C", "#2E2A2A"], cap="#48403C", moss="#6A5A50", dark="#1E1A1A",
                     accent="glow_red", wear="ruin", wear_o={"moss": 0.0, "stain": .6}),
-    "arena": dict(stone=["#B8A47E", "#A8946E", "#C6B48E", "#9A8660"], cap="#CDBB96", moss="#8A9A50", dark="#6A583A",
+    "arena": dict(stone=["#B8A47E", "#A8946E", "#C6B48E", "#9A8660"], cap="#A89468", moss="#8A9A50", dark="#6A583A",
                   accent="#A6402F", wear="city", wear_o={}),
-    "ember": dict(stone=["#26232C", "#1E1B24", "#302C38", "#18161E"], cap="#3A3644", moss="#4A3A34", dark="#100E14",
+    "ember": dict(stone=["#26232C", "#1E1B24", "#302C38", "#18161E"], cap="#2E2A38", moss="#4A3A34", dark="#100E14",
                   accent="glow_amber", wear="ruin", wear_o={"moss": 0.0}),
 }
 
@@ -34,7 +34,7 @@ def start(seed):
 
 def finish(mb, name, th, size=1024, noise=10.0):
     wear = (th["wear"], th["wear_o"]) if th["wear_o"] else th["wear"]
-    c.finish_static(mb, name, size, noise, wear=wear)
+    c.finish_static(mb, name, size, noise, wear=wear, edge_wear=0.22)
 
 
 def tube(mb, p0, p1, prof, n, color, subdiv=1):
@@ -55,8 +55,10 @@ def blocks_row(mb, rng, th, x0, x1, y, z, depth, h, jitter=.04):
         w = rng.uniform(.7, 1.25)
         if x1 - x - w < .5:
             w = x1 - x
-        mb.box((x + w / 2, y + rng.uniform(-jitter, jitter) / 2, z + h / 2),
-               (w - .03, depth - rng.uniform(0, jitter), h - .03), rng.choice(th["stone"]), taper=.025)
+        a = x if x > x0 + .01 else x - .015
+        b = x + w if x + w < x1 - .01 else x + w + .015
+        mb.box(((a + b) / 2 + .0, y + rng.uniform(-jitter, jitter) / 2, z + h / 2),
+               (b - a - .03, depth - rng.uniform(0, jitter), h - .03), rng.choice(th["stone"]), taper=.025)
         x += w
 
 
@@ -135,7 +137,7 @@ def pillar(theme, radius, height, seed=2, banner=False):
     for z in zsteps(.9, height - .6, .85):
         tube(mb, (0, 0, z), (0, 0, z + .08), [(0, r * .84, r * .84), (1, r * .84, r * .84)], 10, th["stone"][3])
     tube(mb, (0, 0, height - .45), (0, 0, height), [(0, r * .82, r * .82), (.4, r * .95, r * .95), (1, r, r)], 8, th["cap"])
-    mb.box((0, 0, height + .05), (r * 1.9, r * 1.9, .1), th["stone"][2], taper=.05)
+    mb.box((0, 0, height + .05), (r * 1.9, r * 1.9, .1), th["stone"][3], taper=.05)
     if theme == "crypt":
         for a in (30, 140, 250):
             mb.ellipsoid((r * .72 * math.cos(math.radians(a)), r * .72 * math.sin(math.radians(a)), rng.uniform(.4, 1.2)),

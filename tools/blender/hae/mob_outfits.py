@@ -70,13 +70,13 @@ def _cultist(mb, cfg):
     npc._robe(mb, cfg)
     v = "glow_violet"
     ch = [(0, "Chest")]
-    mb.tube((0, -.176, 1.28), (0, -.19, 1.28), [(0, .085, .085), (1, .085, .085)], 18, ch, v)
-    mb.tube((0, -.186, 1.28), (0, -.2, 1.28), [(0, .07, .07), (1, .07, .07)], 18, ch, "#15101C")
-    mb.ellipsoid((0, -.2, 1.28), (.036, .01, .036), 10, 5, ch, v)
+    mb.tube((0, -.176, 1.28), (0, -.19, 1.28), [(0, .125, .125), (1, .125, .125)], 18, ch, v)
+    mb.tube((0, -.186, 1.28), (0, -.2, 1.28), [(0, .095, .095), (1, .095, .095)], 18, ch, "#15101C")
+    mb.ellipsoid((0, -.2, 1.28), (.062, .012, .062), 10, 5, ch, v)
     for s in (1, -1):
-        mb.ellipsoid((s * .04, -.116, 1.722), (.02, .014, .012), 8, 4, [(0, "Head")], v)
+        mb.ellipsoid((s * .045, -.116, 1.722), (.03, .02, .02), 8, 4, [(0, "Head")], v)
     gx, _, gz = _hand_c(-1)
-    mb.ellipsoid((gx, -.02, gz + .02), (.05, .05, .05), 10, 5, [(0, "RightHand")], v)
+    mb.ellipsoid((gx, -.02, gz + .02), (.075, .075, .075), 10, 5, [(0, "RightHand")], v)
 
 
 def _gsword(mb, gx):
@@ -113,7 +113,7 @@ def _knight(mb, cfg):
     mb.tube((0, .02, 1.72), (0, .02, 1.75), [(0, .224, .245), (1, .224, .245)], 20, hd, rust)
     mb.box((0, -.232, 1.705), (.2, .03, .035), "darkest")
     for s in (1, -1):
-        mb.ellipsoid((s * .055, -.246, 1.705), (.03, .01, .014), 8, 4, hd, "glow_cyan")
+        mb.ellipsoid((s * .055, -.246, 1.705), (.045, .014, .022), 8, 4, hd, "glow_cyan")
         mb.tube((s * .15, 0, 1.9), (s * .28, 0, 2.12), [(0, .035, .035), (1, 0, 0)], 6, hd, "#C9BFA5")
     _gsword(mb, _hand_c(-1)[0])
 
@@ -128,19 +128,19 @@ def _cinder(mb, cfg):
             (1.05, -.13), (1.45, .02)]
     for i, (z, x) in enumerate(rows):
         px, py, pz = a.torso_front(z, x, .006)
-        mb.ellipsoid((px, py - .004, pz), (.011, .012, .028 + .008 * (i % 3)), 8, 4,
+        mb.ellipsoid((px, py - .004, pz), (.02, .016, .045 + .012 * (i % 3)), 8, 4,
                      [(0, "Chest" if z > 1.1 else "Spine")], "glow_red" if i % 3 else "glow_amber")
     for side, s in a.SIDES:
         sh, wr = h.arm_p(s)
         for k, t in enumerate((.28, .5, .75)):
             p = [x + (y - x) * t for x, y in zip(sh, wr)]
-            mb.ellipsoid((p[0], -.058, p[2]), (.012, .016, .026), 8, 4,
+            mb.ellipsoid((p[0], -.058, p[2]), (.022, .02, .042), 8, 4,
                          [(0, f"{side}UpperArm" if t < .5 else f"{side}LowerArm")], "glow_amber" if k % 2 else "glow_red")
         for z in (.8, .45):
-            mb.ellipsoid((s * h.leg_x(z), -.118 if z > .6 else -.098, z), (.012, .018, .026), 8, 4,
+            mb.ellipsoid((s * h.leg_x(z), -.118 if z > .6 else -.098, z), (.022, .022, .042), 8, 4,
                          [(0, f"{side}UpperLeg" if z > .5 else f"{side}LowerLeg")], "glow_red")
     for s in (1, -1):
-        mb.ellipsoid((s * .04, -.118, 1.725), (.02, .012, .012), 8, 4, [(0, "Head")], "glow_amber")
+        mb.ellipsoid((s * .045, -.118, 1.725), (.03, .016, .018), 8, 4, [(0, "Head")], "glow_amber")
     for k in range(5):
         ang = math.radians(-70 + k * 35)
         mb.tube((.1 * math.sin(ang), -.09 * math.cos(ang), 1.83), (.15 * math.sin(ang), -.12 * math.cos(ang), 1.97),
@@ -151,8 +151,8 @@ npc.OUTFITS["mob_bandit_cutthroat"] = dict(tunic="#4B4A40", pants="#3A3630", boo
                                            fn=_cutthroat, wear=("wild", {"moss": .1}))
 npc.OUTFITS["mob_bandit_chieftain"] = dict(tunic="#5A4630", pants="#3A2E22", boot="#2E2118", sleeve_cut=.6, cuff=None,
                                            fn=_chieftain, wear=("wild", {"moss": .1}))
-npc.OUTFITS["mob_cultist_acolyte"] = dict(tunic="#2B2038", pants="#1F1829", boot="#15101C", sleeve_cut=.0, cuff=None,
-                                          fn=_cultist, robe="#2B2038", robe2="#3A2A52", trim="#6B3F8F",
+npc.OUTFITS["mob_cultist_acolyte"] = dict(tunic="#47355F", pants="#2E2342", boot="#1E1628", sleeve_cut=.0, cuff=None,
+                                          fn=_cultist, robe="#47355F", robe2="#5E4580", trim="#9560C8",
                                           sash="#15101C", hem=.06, wear=("ruin", {"moss": 0.0}))
 npc.OUTFITS["mob_grave_knight"] = dict(tunic="#5E5A52", pants="#3C3A38", boot="#3C3A38", sleeve_cut=.0, cuff=None,
                                        fn=_knight, wear=("ruin", {"moss": .2, "rust": .4}))

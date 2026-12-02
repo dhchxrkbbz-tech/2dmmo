@@ -51,7 +51,7 @@ def _lich(mb, cfg):
 
 
 def _warlord(mb, cfg):
-    plate, dk, rust, weed, barn = "#3E5560", "#26343C", "#5A5048", "#2F5A3A", "#B8B4A2"
+    plate, dk, rust, weed, barn = "#608290", "#1E2C34", "#5A5048", "#2F5A3A", "#B8B4A2"
     a.torso(mb, .92, 1.57, .035, [(1.6, plate)], flare=lambda z: .05 * max(0.0, (1.1 - z) / .18))
     t_top = (.97 - .42) / .89
     for side, s in a.SIDES:
@@ -78,7 +78,7 @@ def _warlord(mb, cfg):
     mb.tube((0, -.1, 1.9), (0, .12, 2.1), [(0, .012, .06), (.5, .012, .09), (1, 0, 0)], 4, hd, weed)
     mb.box((0, -.232, 1.705), (.2, .03, .035), "darkest")
     for s in (1, -1):
-        mb.ellipsoid((s * .055, -.246, 1.705), (.03, .01, .014), 8, 4, hd, "glow_cyan")
+        mb.ellipsoid((s * .055, -.246, 1.705), (.045, .014, .022), 8, 4, hd, "glow_cyan")
         mb.tube((s * .18, 0, 1.78), (s * .34, 0, 1.98), [(0, .035, .035), (1, 0, 0)], 6, hd, barn)
     npc._panel(mb, .4, 1.5, .26, .28, .19, "#1E3A2A", [(0, "Hips"), (.5, "Spine"), (1, "UpperChest")], .02)
     gx = mo._hand_c(-1)[0]
@@ -138,7 +138,7 @@ def _colossus(mb, cfg):
 npc.OUTFITS["boss_whisper_lich"] = dict(tunic="#2A2A38", pants="#1F1A2B", boot="#15101C", sleeve_cut=.0, cuff=None, fn=_lich,
                                         robe="#2A2A38", robe2="#3A3560", trim="#5A3F8F", sash="#15101C", hem=.05, hood=False,
                                         wear=("ruin", {"moss": 0.0, "stain": .5}))
-npc.OUTFITS["boss_drowned_warlord"] = dict(tunic="#3E5560", pants="#26343C", boot="#26343C", sleeve_cut=.0, cuff=None,
+npc.OUTFITS["boss_drowned_warlord"] = dict(tunic="#608290", pants="#1E2C34", boot="#1E2C34", sleeve_cut=.0, cuff=None,
                                            fn=_warlord, wear=("ruin", {"moss": .5, "rust": .5}))
 npc.OUTFITS["boss_ashen_colossus"] = dict(tunic="#2B2420", pants="#241E1C", boot="#1E1A22", sleeve_cut=.0, cuff=None,
                                           fn=_colossus, wear=("ruin", {"moss": 0.0, "stain": .6}))

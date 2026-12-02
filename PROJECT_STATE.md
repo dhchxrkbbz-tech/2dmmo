@@ -100,7 +100,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-020 Barátlista és trade ablak (két oldal, zárolás, megerősítés).
 - [ ] C-021 Csoportos dungeon és raid UI: belépés party-val, raid-keretek (5–10 fő), csapatmechanikák jelzése (célpont-jelölő, szétválás vagy összeállás jelzés), lockout-kijelzés.
 - [ ] C-022 PvP: aréna sorba állás, visszaszámlálás, eredményképernyő, rating; PvP-zóna jelzése és ellenséges játékosok megkülönböztetése.
-- [ ] ART-012 Csoportos dungeon- és raid-assetek: új tileset, csoportos dungeon-boss, raid-boss, aréna-pálya, PvP-zóna kellékek.
+- [x] ART-012 Dungeon-/raid-assetek lezárva: 5 padlócsempe (4x4 m, 32 tri): `terrain_crypt_floor_01`, `terrain_bastion_floor_01`, `terrain_sanctum_floor_01`, `terrain_arena_sand_01`, `terrain_ember_ground_01` (Session A: ezeket állítsa `ground`-nak); fal/oszlop sapka tompítva, csempe-illesztés varrat javítva, erősebb glow (cultist/cinder/knight/warlord), cultist és warlord kontraszt.
 
 **Backlog (M5)** (a felhasználó kérésére az A session írta; az M4 után következik):
 - [ ] AUD-001 Hangok: procedurálisan (Pythonban) generált SFX-készlet:

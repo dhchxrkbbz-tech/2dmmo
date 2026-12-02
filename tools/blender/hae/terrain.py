@@ -74,3 +74,26 @@ def soft_dabs(img, rng, count, radius, strength):
         xs = (px + ax) % SIZE
         img[np.ix_(ys, xs)] *= (1.0 + sign * strength * rng.uniform(0.5, 1.0) * kern)[..., None]
     return img
+
+
+def voronoi(rng, n, stretch=0.25):
+    """Periodic Voronoi: returns (edge distance d2-d1, cell id) over the tile grid."""
+    ys, xs = grid()
+    pts = (np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1) + rng.uniform(0.15, 0.85, (n, n, 2))) / n
+    d1 = np.full(xs.shape, 9.0)
+    d2 = np.full(xs.shape, 9.0)
+    cell = np.zeros(xs.shape, int)
+    for gy in range(n):
+        for gx in range(n):
+            px, py = pts[gy, gx]
+            dx = np.abs(xs - px)
+            dy = np.abs(ys - py)
+            dx = np.minimum(dx, 1 - dx)
+            dy = np.minimum(dy, 1 - dy)
+            sx = 1.0 + stretch * np.sin(gx + 2 * gy)
+            d = np.sqrt((dx * sx) ** 2 + (dy / sx) ** 2) * n
+            closer = d < d1
+            d2 = np.where(closer, d1, np.minimum(d2, d))
+            cell = np.where(closer, gy * n + gx, cell)
+            d1 = np.where(closer, d, d1)
+    return d2 - d1, cell

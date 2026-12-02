@@ -623,13 +623,13 @@ class MeshBuilder:
         return obj
 
 
-def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city") -> None:
+def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city", edge_wear: float = 0.5) -> None:
     """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path."""
     obj = mb.to_object(name, skinned=False)
     obj.data.materials.append(painted_vertex_material(f"mat_{name}", noise_scale=noise_scale))
     finalize(obj)
     smart_uv(obj)
-    bake_albedo(obj, size, wear=wear)
+    bake_albedo(obj, size, wear=wear, edge_wear=edge_wear)
     obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
     print(f"[hae] tris={tri_count()}")
     export_glb(parse_out())
