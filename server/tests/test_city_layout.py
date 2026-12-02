@@ -52,6 +52,20 @@ def test_city_everything_reachable():
         assert reach(pos), k
 
 
+def test_city_house_doors_walkable_and_reachable():
+    import math
+
+    reg = Region.from_data(DATA.regions["haelion_city"])
+    seen = _reachable(reg)
+    doors = [o for o in DATA.regions["haelion_city"]["obstacles"] if o["prop"] == "wall_door"]
+    assert len(doors) == 12
+    for o in doors:
+        x = o["pos"][0] + math.sin(o["yaw"])
+        z = o["pos"][1] + math.cos(o["yaw"])
+        assert not reg.blocked(x, z, PLAYER_RADIUS), o["pos"]
+        assert (round((x - reg.min_x) / STEP), round((z - reg.min_z) / STEP)) in seen, o["pos"]
+
+
 def test_city_has_ground_roads_decor():
     city = DATA.regions["haelion_city"]
     assert city["ground"] == "terrain_cobble_01"
