@@ -118,8 +118,8 @@ async def test_shutdown_flush_saves_everyone(db):
 
 
 def entered(w, **kw):
-    c = {**char(1), "entered": 1, "region": "start", "pos_x": 10.0, "pos_z": 10.0, "yaw": 0.5, "hp": 40,
-         "xp": 0, "last_city": "start", **kw}
+    c = {**char(1), "entered": 1, "region": "greenvale", "pos_x": 10.0, "pos_z": 10.0, "yaw": 0.5, "hp": 40,
+         "xp": 0, "last_city": "haelion_city", **kw}
     return w.enter(FakeSession(), c)[0]
 
 
@@ -146,11 +146,16 @@ def test_saved_hp_clamped_to_max():
 
 
 def test_city_zone_updates_last_city():
-    w = World(DATA)
-    p = entered(w, last_city="elsewhere", pos_x=0.0, pos_z=50.0)
-    assert p.last_city == "elsewhere"
+    w = World(DATA, "haelion_city")
+    p = entered(w, region="haelion_city", pos_x=0.0, pos_z=10.0)
+    p.last_city = "elsewhere"
     w.tick(1)
-    assert p.last_city == "start"
+    assert p.last_city == "haelion_city"
+
+
+def test_unknown_or_non_city_last_city_falls_back_to_capital():
+    for bad in ("elsewhere", "start", "greenvale"):
+        assert entered(World(DATA), last_city=bad).last_city == "haelion_city"
 
 
 async def test_real_server_signal_shutdown_flushes(tmp_path):

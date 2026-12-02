@@ -9,7 +9,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M3 – világ és PvE):**
-- [ ] S-017 Több régió: régiónként külön szimuláció, régióváltás kijárati zónán át (`region_change`). Új régiók: főváros (`haelion_city`, safe zone, ahol nincs harc) és `greenvale` (1–20. szint, a mostani `start` régió helyett).
+- [x] S-017 Több régió: régiónként külön szimuláció, régióváltás kijárati zónán át (`region_change`). Új régiók: főváros (`haelion_city`, safe zone, ahol nincs harc) és `greenvale` (1–20. szint, a mostani `start` régió helyett).
 - [ ] S-018 Teleportpontok (D-21): felfedezés közelségre, `teleport` üzenet a felfedezett pontok között (városból és pontról), perzisztencia.
 - [ ] S-019 NPC-k: adatvezérelt NPC-k (`npcs.json`) szerepekkel (vendor, crafter, enhancer, trainer/respec, quest giver), interakció közelségre. A városzóna-szabályt (sell, enhance, respec) NPC-közelség váltja fel. Vásárlás vendortól.
 - [ ] S-020 Questrendszer: `quests.json`, céltípusok (kill, collect, talk, explore, dungeon clear), fő-, mellék- és ismételhető (napi reset) questek, előfeltételek, jutalmak (XP, arany, item), perzisztencia, üzenetek.

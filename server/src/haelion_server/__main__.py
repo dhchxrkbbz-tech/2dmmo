@@ -8,7 +8,7 @@ from .db import Database
 from .game_loop import GameLoop
 from .net.server import start_server
 from .persist import Persistence
-from .world.world import World
+from .world.realm import Realm
 
 
 async def main() -> None:
@@ -20,11 +20,11 @@ async def main() -> None:
 
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
-    world = World(game_data, tick_rate=config.tick_rate)
-    persistence = Persistence(db, world)
-    server = await start_server(config, db, world, persistence=persistence)
+    realm = Realm(game_data, tick_rate=config.tick_rate)
+    persistence = Persistence(db, realm)
+    server = await start_server(config, db, realm, persistence=persistence)
     game = GameLoop(config.tick_rate)
-    game.add_system(world.tick)
+    game.add_system(realm.tick)
     game.add_system(persistence.tick)
     logging.info("loaded %d classes, %d abilities, %d mobs", len(game_data.classes), len(game_data.abilities), len(game_data.mobs))
     loop_task = asyncio.create_task(game.run())

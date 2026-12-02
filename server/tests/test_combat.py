@@ -6,7 +6,7 @@ import math
 import pytest
 from websockets.asyncio.client import connect
 
-from conftest import DATA, join as ws_join, recv_until, rpc
+from conftest import DATA, join as ws_join, move_to, recv_until, rpc
 from haelion_server.combat.damage import roll_damage
 from haelion_server.world.world import World
 from test_world import FakeSession, char
@@ -342,10 +342,12 @@ async def test_ws_invalid_act_rejected(ws):
         assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT"
 
 
-async def test_ws_player_kills_skeleton(url, world):
+async def test_ws_player_kills_skeleton(url, realm):
     async with connect(url) as ws:
-        you = (await ws_join(ws, "alice", "Hero"))["d"]["you"]
-        p = world.players[you]
+        await ws_join(ws, "alice", "Hero")
+        p = realm.all_players()[0]
+        world = move_to(realm, p, "greenvale", 0.0, 0.0)
+        you = p.id
         m = next(e for e in world.entities.values() if e.kind == "mob")
         m.hp = 20
         place(world, p, m.x - 1.0, m.z)

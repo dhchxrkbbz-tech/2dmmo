@@ -50,4 +50,4 @@ def build_snapshot(
 
 def save_sig(p: Player, region_id: str) -> tuple:
     """Persistent character state; equal signatures mean nothing needs saving."""
-    return (region_id, round(p.x, 2), round(p.z, 2), round(p.yaw, 2), p.hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()))
+    return (region_id, round(p.x, 2), round(p.z, 2), round(p.yaw, 2), p.hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()), tuple(sorted(p.waypoints)))

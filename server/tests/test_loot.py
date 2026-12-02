@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, join as ws_join, recv_until
+from conftest import DATA, as_city, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.items import Item
@@ -146,7 +146,7 @@ def test_pickup_bag_full_keeps_loot(lw):
 
 def city_player(w, rows):
     s = FakeSession()
-    p, _ = w.enter(s, {**char(1), "items": rows})
+    p, _ = as_city(w).enter(s, {**char(1), "items": rows})
     place(w, p, *w.region.spawn)
     return s, p
 
@@ -177,12 +177,12 @@ def test_sell_requires_city(lw):
     assert e.value.code == "NOT_IN_CITY" and p.bag[0] is not None and p.gold == 0
 
 
-async def test_ws_pickup_persists_and_sell(ws, world):
+async def test_ws_pickup_persists_and_sell(ws, realm):
     await ws_join(ws, "alice", "Hero")
     await recv_until(ws, lambda m: m["t"] == "inventory")
-    p = next(iter(world.players.values()))
+    p = realm.all_players()[0]
+    world = move_to(realm, p, "greenvale", 0.0, 0.0)
     world.item_rng = random.Random(3)
-    place(world, p, 0.0, 0.0)
     ent = with_item(world, p)
     await ws.send(json.dumps({"t": "pickup", "d": {"id": ent.id}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "inv" for e in m["d"]["list"]))
@@ -190,7 +190,7 @@ async def test_ws_pickup_persists_and_sell(ws, world):
     assert got["base"] == ent.item.base and got["uid"] > 0 and p.bag[0].uid == got["uid"]
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_IN_CITY"
-    place(world, p, *world.region.spawn)
+    world = move_to(realm, p, "haelion_city", 0.0, 0.0)
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "gold" for e in m["d"]["list"]))
     assert {"k": "inv", "bag": {"0": None}, "equip": {}} in ev["d"]["list"] and p.gold > 0

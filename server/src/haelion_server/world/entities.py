@@ -39,6 +39,7 @@ class Entity:
     threat: dict[int, float] = field(default_factory=dict)
     wander_to: tuple[float, float] | None = None
     wait_until: int = 0
+    combat_tick: int = -10 ** 9
 
     @property
     def radius(self) -> float:
@@ -68,7 +69,10 @@ class Player(Entity):
     bag: list = field(default_factory=list)
     equip: dict = field(default_factory=dict)
     alloc: dict[str, int] = field(default_factory=lambda: {"str": 0, "dex": 0, "int": 0, "vit": 0})
-    last_city: str = "start"
+    last_city: str = "haelion_city"
+    region: str = ""
+    name: str = ""
+    waypoints: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
     loot: dict[int, "Loot"] = field(default_factory=dict)

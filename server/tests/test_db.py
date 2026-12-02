@@ -17,7 +17,7 @@ async def test_migrations_applied_once(tmp_path):
     d = Database(path)
     rows = await d.run(lambda c: c.execute("SELECT version FROM schema_version").fetchall())
     d.close()
-    assert [r["version"] for r in rows] == [1, 2, 3, 4, 5]
+    assert [r["version"] for r in rows] == [1, 2, 3, 4, 5, 6]
 
 
 async def test_account_username_case_insensitive(db):

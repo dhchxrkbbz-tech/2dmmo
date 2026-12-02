@@ -66,7 +66,7 @@ class Combat:
         self._own.clear()
 
     def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float]) -> None:
-        if self.locked(p):
+        if self.locked(p) or (act != "dodge" and self.w.region.safe):
             return
         tick = self.w.tick_no
         if act == "dodge":
@@ -180,6 +180,7 @@ class Combat:
         amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
         dst.hp = max(0, dst.hp - amt)
+        src.combat_tick = dst.combat_tick = tick
         self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit})
         if dst.kind == "mob" and src.kind == "player":
             dst.threat[src.id] = dst.threat.get(src.id, 0.0) + amt
@@ -263,7 +264,11 @@ class Combat:
                 del self.dead[eid]
             elif e.kind == "player":
                 if tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
-                    self._respawn(e, *self.w.region.respawn)
+                    if self.w.realm is not None and e.last_city != self.w.region.id and e.last_city in self.w.realm.worlds:
+                        self.w.transfers.append((e, e.last_city, None))
+                        del self.dead[eid]
+                    else:
+                        self._respawn(e, *self.w.region.respawn)
             elif tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
                 self._respawn(e, *self.w.spawn_pos(e.spawn))
             elif tick >= t0 + self.ticks(DESPAWN_S) and eid not in self._despawned:

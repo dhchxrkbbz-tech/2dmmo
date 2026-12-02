@@ -5,6 +5,25 @@ from typing import Any
 
 
 @dataclass(frozen=True)
+class Exit:
+    id: str
+    x: float
+    z: float
+    radius: float
+    to_region: str
+    to_exit: str
+    arrive: tuple[float, float]
+
+
+@dataclass(frozen=True)
+class Waypoint:
+    id: str
+    x: float
+    z: float
+    radius: float
+
+
+@dataclass(frozen=True)
 class Region:
     id: str
     min_x: float
@@ -17,6 +36,13 @@ class Region:
     boxes: tuple[tuple[float, float, float, float], ...]
     mob_spawns: tuple[Mapping[str, Any], ...]
     city_zone: tuple[float, float, float] | None = None
+    city: bool = False
+    safe: bool = False
+    exits: tuple[Exit, ...] = ()
+    waypoints: tuple[Waypoint, ...] = ()
+
+    def exit(self, exit_id: str) -> Exit:
+        return next(e for e in self.exits if e.id == exit_id)
 
     @classmethod
     def from_data(cls, d: Mapping[str, Any]) -> "Region":
@@ -35,6 +61,10 @@ class Region:
             spawn=tuple(d["spawn"]), respawn=tuple(d["respawn"]),
             circles=tuple(circles), boxes=tuple(boxes), mob_spawns=tuple(d["mob_spawns"]),
             city_zone=(*zone["pos"], zone["radius"]) if (zone := d.get("city_zone")) else None,
+            city=d["city"], safe=d.get("safe", False),
+            exits=tuple(Exit(e["id"], *e["pos"], e["radius"], e["to_region"], e["to_exit"], tuple(e["arrive"]))
+                        for e in d.get("exits", ())),
+            waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
         )
 
     def resolve(self, x: float, z: float, r: float) -> tuple[float, float]:

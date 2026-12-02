@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 import json
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from haelion_server.data import load_game_data
 from haelion_server.db import Database
 from haelion_server.game_loop import GameLoop
 from haelion_server.net.server import start_server
+from haelion_server.world.realm import Realm
 from haelion_server.world.world import World
 
 DATA = load_game_data(Path(__file__).resolve().parents[2] / "shared" / "data")
@@ -21,12 +23,35 @@ def world():
     return World(DATA)
 
 
+@pytest.fixture
+def city():
+    return World(DATA, "haelion_city")
+
+
+@pytest.fixture
+def realm():
+    return Realm(DATA)
+
+
+def as_city(world):
+    """Turn a standalone greenvale World into a selling/enhancing spot around its spawn."""
+    world.region = dataclasses.replace(world.region, city_zone=(*world.region.spawn, 15.0))
+    return world
+
+
+def move_to(realm, p, rid, x, z):
+    """Put a player into another region at (x, z); returns the destination World."""
+    dst = realm.worlds[rid]
+    realm._relocate(p, dst, x, z, 0.0)
+    return dst
+
+
 @pytest_asyncio.fixture
-async def url(tmp_path, world):
+async def url(tmp_path, realm):
     db = Database(str(tmp_path / "t.db"))
-    server = await start_server(Config(host="127.0.0.1", port=0, max_message_bytes=1024), db, world)
+    server = await start_server(Config(host="127.0.0.1", port=0, max_message_bytes=1024), db, realm)
     loop = GameLoop(20)
-    loop.add_system(world.tick)
+    loop.add_system(realm.tick)
     task = asyncio.create_task(loop.run())
     port = server.sockets[0].getsockname()[1]
     yield f"ws://127.0.0.1:{port}"

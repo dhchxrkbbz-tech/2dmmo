@@ -1,6 +1,9 @@
+import itertools
+import json
 import math
 import random
 import time
+from collections.abc import Iterator
 from typing import Any
 
 from ..ai.system import MobAI
@@ -14,11 +17,19 @@ from . import inventory, loot
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
+CITY = "haelion_city"
 
 
 class World:
-    def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20, rng: Any = None) -> None:
+    """Simulation of one region: its entities, spatial grid, AI, combat and loot. A Realm routes players between regions."""
+
+    def __init__(self, data: GameData, region_id: str = "greenvale", tick_rate: int = 20, rng: Any = None,
+                 realm: Any = None, ids: Iterator[int] | None = None) -> None:
         self.data = data
+        self.realm = realm
+        self._ids = ids if ids is not None else itertools.count(1)
+        self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
+        self._wp_ids = {w["id"] for r in data.regions.values() for w in r.get("waypoints", ())}
         self.combat = Combat(self, rng)
         self.item_rng = random.Random()  # loot rolls and enhancement outcomes
         self.ai = MobAI(self, random.Random("ai"))
@@ -29,14 +40,14 @@ class World:
         self.entities: dict[int, Entity] = {}
         self.players: dict[int, Player] = {}
         self.tick_no = 0
-        self._next_id = 1
         self.mobs: list[Entity] = []
         self._spawn_mobs()
 
     def _new_id(self) -> int:
-        eid = self._next_id
-        self._next_id += 1
-        return eid
+        return next(self._ids)
+
+    def all_players(self) -> list[Player]:
+        return list(self.players.values())
 
     def _add(self, e: Entity) -> None:
         e.refresh_sig()
@@ -81,6 +92,9 @@ class World:
         bag, equip = inventory.load(self.data, char.get("items", ()))
         _, stats = stats_for(self.data, char["class"], char["level"], alloc, equip)
         hp_max = stats["hp"]
+        last_city = char.get("last_city")
+        if last_city not in self.data.regions or not self.data.regions[last_city]["city"]:
+            last_city = CITY
         x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
         if char.get("entered"):
             sx, sz = char["pos_x"], char["pos_z"]
@@ -91,7 +105,9 @@ class World:
                 (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
                    xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, gold=char.get("gold", 0), bag=bag, equip=equip,
-                   eq=inventory.visible(self.data, equip), last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
+                   eq=inventory.visible(self.data, equip), last_city=last_city, session=session, char_id=char["id"],
+                   region=self.region.id, name=char.get("name", ""),
+                   waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
@@ -106,10 +122,43 @@ class World:
         if p is None:
             return None
         session.player = None
+        self.release(p)
+        return p
+
+    def release(self, p: Player) -> None:
         self.players.pop(p.id, None)
         self.entities.pop(p.id, None)
         self.grid.remove(p.id)
-        return p
+
+    def adopt(self, p: Player, x: float, z: float, yaw: float) -> None:
+        """Take over a player coming from another region: new entity id, clean per-region state."""
+        p.id, p.region, p.x, p.z, p.yaw = self._new_id(), self.region.id, x, z, yaw
+        p.inputs.clear()
+        p.known, p.loot = {}, {}
+        p.cast = p.dodge = None
+        p.state, p.stun_until, p.iframe_until, p.sent_ack = "idle", 0, 0, None
+        self._add(p)
+        self.players[p.id] = p
+
+    def teleport_to(self, p: Player, x: float, z: float) -> None:
+        p.x, p.z = x, z
+        p.inputs.clear()
+        p.cast = p.dodge = None
+        p.state = "idle"
+        self.grid.update(p.id, x, z)
+        p.refresh_sig()
+
+    def _travel(self, p: Player) -> None:
+        """Waypoint discovery and exit zones for one living player."""
+        for wp in self.region.waypoints:
+            if wp.id not in p.waypoints and math.hypot(p.x - wp.x, p.z - wp.z) <= wp.radius:
+                p.waypoints.add(wp.id)
+                self.combat._emit_own(p, {"k": "waypoint", "id": wp.id})
+        if self.realm is not None:
+            for ex in self.region.exits:
+                if math.hypot(p.x - ex.x, p.z - ex.z) <= ex.radius:
+                    self.transfers.append((p, ex.to_region, ex.to_exit))
+                    return
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
                     act: str | None = None, target: tuple[float, float] | None = None) -> bool:
@@ -156,6 +205,8 @@ class World:
             loot.expire(self, p)
             if p.last_city != self.region.id and self.in_city(p):
                 p.last_city = self.region.id
+            if p.state != "dead":
+                self._travel(p)
         self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():

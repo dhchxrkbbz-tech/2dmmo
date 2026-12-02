@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import DATA, join as ws_join, recv_until
+from conftest import DATA, as_city, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.items import Item
@@ -32,7 +32,7 @@ def mat(uid, base, qty, bag):
 
 
 def city(world, rows, level=1, gold=0, roll=0.0):
-    s, p, _ = enter(world, rows, level=level)
+    s, p, _ = enter(as_city(world), rows, level=level)
     place(world, p, *world.region.spawn)
     p.gold = gold
     world.item_rng = Roll(roll)
@@ -160,7 +160,7 @@ def test_stack_topup_and_overflow_ops(world):
 
 
 async def test_db_round_trip_salvage_enhance(db):  # noqa: F811
-    w = World(DATA)
+    w = as_city(World(DATA))
     c = await make_char(db, 1)
     await db.run(repo.insert_items, c["id"], [(r, i, None) for r, i in (
         (Item(0, "helmet_t2_a", "epic", 12).to_row(), 0), (Item(0, SHARD, "common", 1, qty=5).to_row(), 1),
@@ -183,10 +183,10 @@ async def test_db_round_trip_salvage_enhance(db):  # noqa: F811
     assert next(b for b in bag if b and b.base == "boots_t1_a").enhance == 1 and not any(b and b.base == "helmet_t2_a" for b in bag)
 
 
-async def test_ws_salvage_assigns_uid_and_persists(ws, world):
+async def test_ws_salvage_assigns_uid_and_persists(ws, realm):
     await ws_join(ws, "alice", "Hero")
     await recv_until(ws, lambda m: m["t"] == "inventory")
-    p = next(iter(world.players.values()))
+    p = realm.all_players()[0]
     weapon = p.equip["weapon"].uid
     await ws.send(json.dumps({"t": "salvage", "d": {"uid": weapon}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT"
@@ -202,7 +202,7 @@ async def test_ws_salvage_assigns_uid_and_persists(ws, world):
     offhand = p.equip["offhand"].uid
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_ENOUGH_GOLD"
-    place(world, p, 0.0, 0.0)
+    move_to(realm, p, "greenvale", 0.0, 0.0)
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_IN_CITY"
 

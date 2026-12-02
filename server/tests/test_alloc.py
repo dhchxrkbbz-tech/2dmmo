@@ -1,8 +1,7 @@
 import json
 
-from conftest import DATA, join as ws_join, recv_until, rpc
+from conftest import DATA, join as ws_join, move_to, recv_until, rpc
 from haelion_server.world.stats import attributes
-from test_combat import place
 
 
 async def send(ws, t, d):
@@ -11,9 +10,9 @@ async def send(ws, t, d):
         e["k"] == "stats" for e in m["d"]["list"])))
 
 
-async def test_alloc_points_validation_and_stats(ws, world):
+async def test_alloc_points_validation_and_stats(ws, realm):
     await ws_join(ws, "alice", "Hero")
-    p = next(iter(world.players.values()))
+    p = realm.all_players()[0]
     p.free_points = 5
     base = attributes(DATA, "warrior", 1)
     for bad in ({"str": -1}, {"str": 1.5}, {"str": "1"}, {"str": True}, {"str": 6}, {"str": 3, "vit": 3},
@@ -27,14 +26,14 @@ async def test_alloc_points_validation_and_stats(ws, world):
     assert st["hp_max"] == st["derived"]["hp"] == p.hp_max and p.alloc["str"] == 2
 
 
-async def test_respec_only_in_city_refunds_allocated(ws, world):
+async def test_respec_only_in_city_refunds_allocated(ws, realm):
     await ws_join(ws, "alice", "Hero")
-    p = next(iter(world.players.values()))
+    p = realm.all_players()[0]
     p.free_points, p.alloc = 1, {"str": 2, "dex": 0, "int": 0, "vit": 3}
-    place(world, p, 0.0, 0.0)
+    move_to(realm, p, "greenvale", 0.0, 0.0)
     assert (await send(ws, "respec", {}))["d"]["code"] == "NOT_IN_CITY"
     assert p.free_points == 1
-    place(world, p, *world.region.spawn)
+    move_to(realm, p, "haelion_city", 0.0, 0.0)
     ev = await send(ws, "respec", {})
     st = next(e for e in ev["d"]["list"] if e["k"] == "stats")
     assert st["free_points"] == 6 and st["attributes"] == attributes(DATA, "warrior", 1)

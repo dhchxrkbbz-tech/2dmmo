@@ -100,11 +100,11 @@ def test_collision_circle_box_bounds_and_slide(world):
     run(world, p, (1.0, -1.0), 10)
     assert p.x > 28 + 1.0 and p.z >= -29.1
 
-    s, p, _ = join(world, 4, pos=(59, 0))
+    s, p, _ = join(world, 4, pos=(99, 0))
     run(world, p, (1.0, 0.0), 10)
-    assert p.x == pytest.approx(60 - PLAYER_RADIUS)
+    assert p.x == pytest.approx(100 - PLAYER_RADIUS)
     run(world, p, (-1.0, 0.0), 1, seq0=100)
-    assert p.x < 60 - PLAYER_RADIUS
+    assert p.x < 100 - PLAYER_RADIUS
 
 
 def test_cannot_tunnel_through_wall_at_full_speed(world):

@@ -1,4 +1,5 @@
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -503,6 +504,41 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             if sc.num(sp, "count", positive=True) != int(sp["count"]):
                 sc.fail("'count' must be an integer")
             sc.num(sp, "radius", min_=0)
+        if not isinstance(reg.get("safe", False), bool):
+            c.fail("'safe' must be true or false")
+        if reg.get("safe") and spawns:
+            c.fail("a safe region cannot have mob_spawns")
+        for key, fields in (("exits", ("id", "to_region", "to_exit")), ("waypoints", ("id",))):
+            items = reg.get(key, [])
+            if not isinstance(items, list):
+                c.fail(f"'{key}' must be a list")
+            for i, it in enumerate(items):
+                ic = _Checker("regions", f"{rid}: {key}[{i}]")
+                if not isinstance(it, dict):
+                    ic.fail("must be an object")
+                for f in fields:
+                    ic.text(it, f)
+                if not inside(_pair(ic, it, "pos")):
+                    ic.fail("'pos' must be inside bounds")
+                ic.num(it, "radius", positive=True)
+                if key == "exits":
+                    arrive = _pair(ic, it, "arrive")
+                    if not inside(arrive):
+                        ic.fail("'arrive' must be inside bounds")
+                    if math.hypot(arrive[0] - it["pos"][0], arrive[1] - it["pos"][1]) <= it["radius"]:
+                        ic.fail("'arrive' must lie outside the exit's own radius")
+            if len({it["id"] for it in items}) != len(items):
+                c.fail(f"duplicate {key} id")
+    wp_ids = [w["id"] for reg in regions.values() for w in reg.get("waypoints", [])]
+    if len(set(wp_ids)) != len(wp_ids):
+        raise DataError("regions: waypoint ids must be unique across all regions")
+    for rid, reg in regions.items():
+        for ex in reg.get("exits", []):
+            target = regions.get(ex["to_region"])
+            if target is None or ex["to_exit"] not in {e["id"] for e in target.get("exits", [])}:
+                raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to unknown {ex['to_region']}/{ex['to_exit']}")
+    if "haelion_city" not in regions:
+        raise DataError("regions: 'haelion_city' (the default entry region) is required")
 
 
 def load_game_data(data_dir: str | Path) -> GameData:

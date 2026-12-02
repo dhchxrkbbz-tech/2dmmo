@@ -13,12 +13,13 @@ async def send_inputs(ws, move, start_seq, n=6):
         await asyncio.sleep(0.05)
 
 
-async def test_enter_world_payload(ws, world):
+async def test_enter_world_payload(ws, realm):
     msg = await join(ws, "alice", "Hero", "ranger")
     d = msg["d"]
-    assert msg["t"] == "world_enter" and d["region"] == "start" and isinstance(d["tick"], int)
+    assert msg["t"] == "world_enter" and d["region"] == "haelion_city" and isinstance(d["tick"], int)
     assert d["self"]["class"] == "ranger" and d["self"]["name"] == "Hero" and d["self"]["abilities"]
-    assert d["you"] in world.players
+    assert d["self"]["waypoints"] == []
+    assert d["you"] in realm.worlds["haelion_city"].players
 
 
 async def test_enter_world_errors(url):

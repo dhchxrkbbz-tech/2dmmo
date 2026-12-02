@@ -5,7 +5,7 @@ from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
 from ..world import enhance, inventory, loot, progression
-from ..world.world import World
+from ..world.realm import Realm, TravelError
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
@@ -20,7 +20,7 @@ def _number(v: Any) -> float:
     return float(v)
 
 
-def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) -> None:
+def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) -> None:
     async def enter_world(session: Session, env: Envelope) -> None:
         if session.account_id is None:
             raise ProtocolError("NOT_AUTHENTICATED", "login required")
@@ -30,15 +30,15 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
         char = await db.run(repo.get_character, char_id)
         if char is None or char["account_id"] != session.account_id:
             raise ProtocolError("INVALID_INPUT", "no such character")
-        if session.player is not None or world.has_char(char_id):
+        if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         char["items"] = await db.run(repo.load_items, char_id)
-        if session.player is not None or world.has_char(char_id):
+        if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
-        player, state = world.enter(session, char)
+        player, state = realm.enter(session, char)
         session.send_nowait(
             "world_enter",
-            {"you": player.id, "region": world.region.id, "tick": world.tick_no, "self": state},
+            {"you": player.id, "region": player.region, "tick": realm.tick_no, "self": state},
             env.rid,
         )
         session.send_nowait("inventory", inventory.full_view(player))
@@ -62,7 +62,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             if not isinstance(target, list) or len(target) != 2:
                 raise ProtocolError("INVALID_INPUT", "target must be [x, z]")
             target = (_number(target[0]), _number(target[1]))
-        if not world.queue_input(player, seq, mv, yaw, act, target):
+        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target):
             await session.ws.close(1008, "input flood")
 
     async def alloc_points(session: Session, env: Envelope) -> None:
@@ -77,15 +77,25 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             raise ProtocolError("INVALID_INPUT", "points must be non-negative integers")
         if sum(wanted.values()) > player.free_points:
             raise ProtocolError("INVALID_INPUT", "not enough free points")
-        progression.alloc_points(world, player, wanted)
+        progression.alloc_points(realm.of(player), player, wanted)
 
     async def respec(session: Session, env: Envelope) -> None:
         player = session.player
         if player is None:
             raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        world = realm.of(player)
         if not world.in_city(player):
             raise ProtocolError("NOT_IN_CITY", "respec is only possible in the city")
         progression.respec(world, player)
+
+    async def teleport(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        try:
+            realm.teleport(player, env.d.get("id"))
+        except TravelError as e:
+            raise ProtocolError(e.code, e.msg) from None
 
     def inv_handler(fn: Any, *keys: str) -> Any:
         async def handler(session: Session, env: Envelope) -> None:
@@ -94,6 +104,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
                 raise ProtocolError("NOT_IN_WORLD", "enter the world first")
             async with player.lock:
                 try:
+                    world = realm.of(player)
                     ops = fn(world, player, *(env.d.get(k) for k in keys))
                 except inventory.InvError as e:
                     raise ProtocolError(e.code, e.msg) from None
@@ -123,3 +134,4 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
     dispatcher.register("input", player_input)
     dispatcher.register("alloc_points", alloc_points)
     dispatcher.register("respec", respec)
+    dispatcher.register("teleport", teleport)

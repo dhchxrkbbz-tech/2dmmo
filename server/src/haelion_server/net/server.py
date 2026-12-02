@@ -7,7 +7,7 @@ from websockets.exceptions import ConnectionClosed
 from ..config import Config
 from ..db import Database
 from ..persist import Persistence
-from ..world.world import World
+from ..world.realm import Realm
 from .auth import register_auth_handlers
 from .codec import Codec, CodecError, JsonCodec
 from .dispatcher import Dispatcher
@@ -19,14 +19,14 @@ log = logging.getLogger(__name__)
 
 
 async def start_server(
-    config: Config, db: Database, world: World, codec: Codec | None = None, persistence: Persistence | None = None
+    config: Config, db: Database, realm: Realm, codec: Codec | None = None, persistence: Persistence | None = None
 ) -> Server:
     codec = codec or JsonCodec()
-    persistence = persistence or Persistence(db, world)
+    persistence = persistence or Persistence(db, realm)
     dispatcher = Dispatcher()
     register_handlers(dispatcher, config)
-    register_auth_handlers(dispatcher, db, data=world.data)
-    register_world_handlers(dispatcher, db, world)
+    register_auth_handlers(dispatcher, db, data=realm.data)
+    register_world_handlers(dispatcher, db, realm)
 
     async def on_connection(ws: ServerConnection) -> None:
         session = Session(ws, codec)
@@ -45,7 +45,7 @@ async def start_server(
             log.exception("session failed")
             await ws.close(1011)
         finally:
-            player = world.leave(session)
+            player = realm.leave(session)
             if player is not None:
                 await persistence.save([player])
             pump.cancel()
