@@ -21,6 +21,7 @@ var hud: Hud
 var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
+var npc_panel: NpcPanel
 
 var _region := {}
 var _level: Node3D
@@ -40,11 +41,13 @@ var _own_hp := 0
 var _own_hp_max := 1
 var _level_seen := 0
 var _loot_pos := {}  ## loot entity id -> Vector2
+var _npc_pos := {}  ## npc entity id -> Vector2
 var _hover_loot := -1
 var _suppress_attack := false  ## LMB was spent on a loot click; no auto-attack until released
 var _pickup_ms := -ERROR_WINDOW_MS
 
 const ERROR_WINDOW_MS := 1500
+const NPC_LEAVE_MARGIN := 1.5
 
 
 func setup(data: Dictionary) -> void:
@@ -83,7 +86,12 @@ func _ready() -> void:
 	inventory_panel = InventoryPanel.new()
 	hud.add_child(inventory_panel)
 	inventory_panel.setup(state, net)
+	npc_panel = NpcPanel.new()
+	hud.add_child(npc_panel)
+	npc_panel.setup(state, net)
+	inventory_panel.pick_hook = npc_panel.pick
 	state.xp_changed.connect(_refresh_xp)
+	state.enhance_done.connect(_on_enhance_done)
 	state.level_changed.connect(_on_level_changed)
 	state.attach(net)
 	state.apply_enter(enter_data)
@@ -91,6 +99,7 @@ func _ready() -> void:
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
 	net.on("region_change", _on_region_change)
+	net.on("npc_dialog", _on_npc_dialog)
 
 
 func _exit_tree() -> void:
@@ -99,6 +108,7 @@ func _exit_tree() -> void:
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
 	net.off("region_change", _on_region_change)
+	net.off("npc_dialog", _on_npc_dialog)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -111,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if camera != null:
 					camera.zoom(1)
 			MOUSE_BUTTON_LEFT:
-				if not click_pickup():
+				if not click_pickup() and not click_npc():
 					press_act("attack")
 			MOUSE_BUTTON_RIGHT:
 				press_act("ab1")
@@ -133,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				inventory_panel.toggle()
 			KEY_Z:
 				pickup_nearest()
+			KEY_T:
+				talk_nearest()
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
@@ -168,6 +180,39 @@ func pickup(id: int) -> void:
 	net.send("pickup", {"id": id})
 
 
+## NPC entity id under the mouse ground point, or -1.
+func hovered_npc() -> int:
+	return -1 if _aim_point == null else NpcDialog.hover_id(_npc_pos, _aim_point)
+
+
+## LMB on an NPC opens its dialog instead of attacking. Returns true when the click was consumed.
+func click_npc() -> bool:
+	var id := hovered_npc()
+	if id < 0:
+		return false
+	_suppress_attack = true
+	talk(id)
+	return true
+
+
+## T: talks to the nearest NPC within its interaction radius.
+func talk_nearest() -> void:
+	var best := -1
+	var best_d := INF
+	for id in _npc_pos:
+		var d: float = (_npc_pos[id] as Vector2).distance_to(predictor.pos)
+		if d <= NpcDialog.radius_of(views[id].proto) and d < best_d:
+			best_d = d
+			best = id
+	if best >= 0:
+		talk(best)
+
+
+func talk(id: int) -> void:
+	net.request_errors("npc_interact", {"id": id}, func(e: Dictionary) -> void:
+		hud.show_message(ErrorText.readable(str(e.get("code", "")), str(e.get("msg", "")))))
+
+
 ## Aims at a ground point (the mouse does this every frame in a windowed run).
 func set_aim(point: Vector2) -> void:
 	_aim_point = point
@@ -195,7 +240,15 @@ func _process(delta: float) -> void:
 			sent += 1
 	_update_views(delta)
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
-	char_panel.set_in_city(RegionData.in_city(_region, predictor.pos))
+	_close_far_npc_panel()
+
+
+func _close_far_npc_panel() -> void:
+	if not npc_panel.is_open():
+		return
+	var id := npc_panel.npc_id
+	if not _npc_pos.has(id) or (_npc_pos[id] as Vector2).distance_to(predictor.pos) > NpcDialog.radius_of(views[id].proto) + NPC_LEAVE_MARGIN:
+		npc_panel.close()
 
 
 func _send_input() -> void:
@@ -270,6 +323,8 @@ func _on_region_change(d: Dictionary) -> void:
 	_own_hp = int(me.get("hp", _own_hp))
 	_own_hp_max = int(me.get("hp_max", _own_hp_max))
 	_hover_loot = -1
+	_npc_pos.clear()
+	npc_panel.close()
 	predictor.reset(MoveStep.build(region), float(start[0]), float(start[1]))
 	state.apply_enter(enter_data)
 	_set_region(region, start)
@@ -292,11 +347,16 @@ func _apply_ent(e: Dictionary) -> void:
 			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
 			_loot_pos[id] = Vector2(e.pos[0], e.pos[1])
 		return
+	if _npc_pos.has(id):
+		return
 	if not views.has(id):
 		if not e.has("kind"):
 			return
 		if str(e.kind) == "loot":
 			_add_loot(id, e)
+			return
+		if str(e.kind) == "npc":
+			_add_npc(id, e)
 			return
 		var v := EntityView.new()
 		add_child(v)
@@ -337,6 +397,34 @@ func _add_loot(id: int, e: Dictionary) -> void:
 	v.position = Vector3(info.pos.x, 0, info.pos.y)
 	loots[id] = v
 	_loot_pos[id] = info.pos
+
+
+func _add_npc(id: int, e: Dictionary) -> void:
+	if not e.has("pos"):
+		return
+	var v := EntityView.new()
+	add_child(v)
+	v.setup("npc", str(e.get("proto", "")))
+	v.position = Vector3(e.pos[0], 0, e.pos[1])
+	v.rotation.y = float(e.get("yaw", 0.0))
+	views[id] = v
+	_npc_pos[id] = Vector2(e.pos[0], e.pos[1])
+
+
+func _on_npc_dialog(d: Dictionary) -> void:
+	npc_panel.open(NpcDialog.parse(d))
+	if npc_panel.has_item_services() or npc_panel.services().has("buy"):
+		inventory_panel.visible = true
+
+
+func _on_enhance_done(_uid: String, ok: bool, level: int) -> void:
+	if not views.has(my_id):
+		return
+	var at: Vector3 = views[my_id].position + Vector3(0, 2.2, 0)
+	if ok:
+		Vfx.floating_text(self, at, "+%d!" % level, Vfx.COLOR_CRIT, true)
+	else:
+		Vfx.floating_text(self, at, "Failed", Vfx.COLOR_HURT, false)
 
 
 func _on_error(d: Dictionary) -> void:
@@ -414,6 +502,7 @@ func _remove(id: int) -> void:
 		loots[id].queue_free()
 		loots.erase(id)
 		_loot_pos.erase(id)
+	_npc_pos.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

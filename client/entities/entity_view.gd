@@ -5,6 +5,13 @@ extends Node3D
 
 const MODEL := "res://assets/generated/characters/humanoid_base.glb"
 const MOB_MODEL := "res://assets/generated/mobs/mob_%s.glb"
+const NPC_MODEL := "res://assets/generated/npcs/%s.glb"
+const NPC_TINTS := {
+	"npc_merchant": Color(0.95, 0.8, 0.45), "npc_blacksmith": Color(0.75, 0.6, 0.55), "npc_mage": Color(0.6, 0.65, 1.0),
+	"npc_guard": Color(0.65, 0.75, 0.85), "npc_elder": Color(0.85, 0.85, 0.85),
+}
+const NAME_Y := 2.3
+const NPC_NAME_COLOR := Color(0.55, 0.9, 1.0)
 const WEAPON_MODEL := "res://assets/generated/weapons/weapon_%s.glb"
 const WEAPONS := {  ## classes.json "weapon" -> socket bone -> weapon model
 	"sword_shield": {"Socket_WeaponR": "sword_iron", "Socket_ShieldL": "shield_wood"},
@@ -39,7 +46,16 @@ func setup(kind: String, proto_id: String = "") -> void:
 	proto = proto_id
 	var scene: PackedScene = null
 	var tint := false
-	if kind == "mob":
+	var tint_color := MOB_TINT
+	if kind == "npc":
+		var model_id := str(GameData.npcs().get(proto_id, {}).get("model", ""))
+		var npc_path := NPC_MODEL % model_id
+		scene = load(npc_path) as PackedScene if ResourceLoader.exists(npc_path) else null
+		if scene == null:
+			scene = load(MODEL) as PackedScene
+			tint_color = NPC_TINTS.get(model_id, Color.WHITE)
+			tint = true
+	elif kind == "mob":
 		var path := MOB_MODEL % proto_id
 		scene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		if scene == null:
@@ -57,12 +73,15 @@ func setup(kind: String, proto_id: String = "") -> void:
 			if _short(n) in LOOPED:
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	if tint:
-		model.scale = Vector3.ONE * 0.9
-		_tint(model, MOB_TINT)
+		model.scale = Vector3.ONE * (1.0 if kind == "npc" else 0.9)
+		_tint(model, tint_color)
 	if kind == "player":
 		_equip(model, str(GameData.classes().get(proto_id, {}).get("weapon", "")))
 	_collect_meshes(model)
-	_build_bar()
+	if kind == "npc":
+		_build_name(NpcDialog.display_name(proto_id))
+	else:
+		_build_bar()
 	set_state("idle")
 
 
@@ -143,6 +162,19 @@ func _build_bar() -> void:
 	_bar.add_child(bg)
 	_fill = _bar_quad(Color(0.8, 0.15, 0.12), 1)
 	_bar.add_child(_fill)
+
+
+func _build_name(text: String) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.006
+	l.font_size = 48
+	l.outline_size = 10
+	l.modulate = NPC_NAME_COLOR
+	l.position.y = NAME_Y
+	add_child(l)
 
 
 func _bar_quad(c: Color, prio: int) -> MeshInstance3D:

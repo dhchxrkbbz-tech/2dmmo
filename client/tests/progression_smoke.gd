@@ -104,10 +104,6 @@ func _run() -> void:
 	_key(KEY_C)
 	await process_frame
 	_check(panel.visible, "C opens the character panel")
-	panel._on_respec()
-	await _wait(0.5)
-	_check(panel._msg.text == ErrorText.readable("NOT_IN_CITY"), "respec outside the city shows readable error: '%s'" % panel._msg.text)
-	_check(panel._respec.disabled, "respec button disabled outside the city")
 	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 360000
 	while Time.get_ticks_msec() < deadline and leveled.is_empty():

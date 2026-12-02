@@ -1,16 +1,14 @@
 class_name CharacterPanel
 extends PanelContainer
-## Character sheet (toggle with C): attributes, derived stats, point allocation, respec.
+## Character sheet (toggle with C): attributes, derived stats, point allocation.
 
 const ATTRS := ["str", "dex", "int", "vit"]
 const DERIVED := ["attack", "defense", "crit", "atk_speed", "hp", "resist"]
 const MSG_SECONDS := 3.0
-const ERROR_WINDOW_MS := 2000
 
 var _state: PlayerState
 var _net: Node
 var _pending := {"str": 0, "dex": 0, "int": 0, "vit": 0}
-var _in_city := false
 var _title: Label
 var _free: Label
 var _attr_vals := {}
@@ -18,10 +16,8 @@ var _plus := {}
 var _minus := {}
 var _derived_vals := {}
 var _apply: Button
-var _respec: Button
 var _msg: Label
 var _msg_left := 0.0
-var _last_send_ms := -ERROR_WINDOW_MS
 
 
 func setup(state: PlayerState, net: Node) -> void:
@@ -54,34 +50,18 @@ func setup(state: PlayerState, net: Node) -> void:
 	_apply.text = "Apply"
 	_apply.pressed.connect(_on_apply)
 	buttons.add_child(_apply)
-	_respec = Button.new()
-	_respec.text = "Respec"
-	_respec.pressed.connect(_on_respec)
-	buttons.add_child(_respec)
 	box.add_child(buttons)
 	_msg = Label.new()
 	_msg.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 	box.add_child(_msg)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 16)
-	net.on("error", _on_error)
 	state.stats_changed.connect(_on_stats)
 	state.level_changed.connect(func(_l: int) -> void: _refresh())
 	_refresh()
 
 
-func _exit_tree() -> void:
-	if _net != null:
-		_net.off("error", _on_error)
-
-
 func toggle() -> void:
 	visible = not visible
-
-
-func set_in_city(v: bool) -> void:
-	if v != _in_city:
-		_in_city = v
-		_refresh()
 
 
 func show_message(text: String) -> void:
@@ -147,8 +127,6 @@ func _refresh() -> void:
 	for d in DERIVED:
 		_derived_vals[d].text = _format(_state.derived.get(d, 0))
 	_apply.disabled = _pending_total() == 0
-	_respec.disabled = not _in_city
-	_respec.tooltip_text = "" if _in_city else "Only available in the city."
 
 
 func _format(v: Variant) -> String:
@@ -165,17 +143,6 @@ func _on_apply() -> void:
 	_send("alloc_points", d)
 
 
-func _on_respec() -> void:
-	_send("respec", {})
-
-
 func _send(t: String, d: Dictionary) -> void:
-	_last_send_ms = Time.get_ticks_msec()
-	_net.send(t, d)
-
-
-## Success has no reply (a `stats` event follows); an error right after our own send is ours.
-func _on_error(d: Dictionary) -> void:
-	if Time.get_ticks_msec() - _last_send_ms <= ERROR_WINDOW_MS:
-		_last_send_ms = -ERROR_WINDOW_MS
-		show_message(ErrorText.readable(str(d.get("code", "")), str(d.get("msg", ""))))
+	_net.request_errors(t, d, func(e: Dictionary) -> void:
+		show_message(ErrorText.readable(str(e.get("code", "")), str(e.get("msg", "")))))

@@ -5,10 +5,10 @@ extends PanelContainer
 
 const COLUMNS := 6
 const MSG_SECONDS := 3.0
-const ERROR_WINDOW_MS := 2000
 
 var _state: PlayerState
 var _net: Node
+var pick_hook: Callable  ## (item, "bag"|"equip") -> bool: true when another panel took the double click
 var _bag_slots: Array = []
 var _equip_slots := {}
 var _trash: ItemSlot
@@ -18,7 +18,6 @@ var _msg_left := 0.0
 var _confirm_row: HBoxContainer
 var _confirm_label: Label
 var _destroy_uid: Variant = null
-var _last_send_ms := -ERROR_WINDOW_MS
 
 
 func setup(state: PlayerState, net: Node) -> void:
@@ -65,14 +64,8 @@ func setup(state: PlayerState, net: Node) -> void:
 	state.inventory_changed.connect(_refresh)
 	state.gold_changed.connect(_refresh_gold)
 	state.stats_changed.connect(_refresh)
-	net.on("error", _on_error)
 	_refresh()
 	_refresh_gold()
-
-
-func _exit_tree() -> void:
-	if _net != null:
-		_net.off("error", _on_error)
 
 
 func toggle() -> void:
@@ -124,12 +117,20 @@ func drop(data: Dictionary, target: Dictionary) -> void:
 func activate(slot_ref: Dictionary) -> void:
 	if slot_ref.kind == "equip":
 		var it: Dictionary = _equip_slots[slot_ref.slot].item
+		if _picked(it, "equip"):
+			return
 		drop({"ref": slot_ref, "item": it}, {"kind": "bag", "idx": 0})
 	elif slot_ref.kind == "bag":
 		var it: Dictionary = _bag_slots[int(slot_ref.idx)].item
+		if _picked(it, "bag"):
+			return
 		var slot := ItemInfo.slot_of(it)
 		if slot != "":
 			drop({"ref": slot_ref, "item": it}, {"kind": "equip", "slot": slot})
+
+
+func _picked(it: Dictionary, where: String) -> bool:
+	return pick_hook.is_valid() and bool(pick_hook.call(it, where))
 
 
 func confirm_destroy() -> void:
@@ -150,14 +151,8 @@ func _ask_destroy(it: Dictionary) -> void:
 
 
 func _send(plan: Dictionary) -> void:
-	_last_send_ms = Time.get_ticks_msec()
-	_net.send(plan.t, plan.d)
-
-
-func _on_error(d: Dictionary) -> void:
-	if Time.get_ticks_msec() - _last_send_ms <= ERROR_WINDOW_MS:
-		_last_send_ms = -ERROR_WINDOW_MS
-		show_message(ErrorText.readable(str(d.get("code", "")), str(d.get("msg", ""))))
+	_net.request_errors(plan.t, plan.d, func(e: Dictionary) -> void:
+		show_message(ErrorText.readable(str(e.get("code", "")), str(e.get("msg", "")))))
 
 
 func _make_slot(slot_ref: Dictionary) -> ItemSlot:

@@ -8,6 +8,7 @@ signal server_error(code: String, msg: String, rid: int)
 
 const PROTO := 0
 const CLIENT_ID := "haelion/0.1"
+const ERROR_TTL_MS := 5000
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 
 var tick_rate := 20
@@ -18,6 +19,7 @@ var _state := WebSocketPeer.STATE_CLOSED
 var _ready := false
 var _next_rid := 1
 var _pending := {}  ## rid -> Callable(t: String, d: Dictionary)
+var _expiry := {}  ## rid -> tick (msec) after which an error-only request is forgotten
 var _handlers := {}  ## t -> Array[Callable(d: Dictionary)]
 
 
@@ -63,6 +65,18 @@ func request(t: String, d: Dictionary, callback: Callable) -> void:
 	_send_raw(t, d, rid)
 
 
+## Sends with a rid for actions whose success arrives as events: only an `error` reply reaches
+## `on_error(d)`; the registration is dropped after `ttl_ms`.
+func request_errors(t: String, d: Dictionary, on_error: Callable, ttl_ms: int = ERROR_TTL_MS) -> void:
+	var rid := _next_rid
+	_next_rid += 1
+	_pending[rid] = func(rt: String, rd: Dictionary) -> void:
+		if rt == "error":
+			on_error.call(rd)
+	_expiry[rid] = Time.get_ticks_msec() + ttl_ms
+	_send_raw(t, d, rid)
+
+
 func _send_raw(t: String, d: Dictionary, rid: int) -> void:
 	if _state != WebSocketPeer.STATE_OPEN:
 		push_warning("Net: send '%s' while not connected" % t)
@@ -71,6 +85,7 @@ func _send_raw(t: String, d: Dictionary, rid: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	_expire_requests()
 	if _state == WebSocketPeer.STATE_CLOSED:
 		return
 	_ws.poll()
@@ -82,10 +97,21 @@ func _process(_delta: float) -> void:
 		elif s == WebSocketPeer.STATE_CLOSED:
 			_ready = false
 			_pending.clear()
+			_expiry.clear()
 			disconnected.emit(_ws.get_close_code(), _ws.get_close_reason())
 			return
 	while _state == WebSocketPeer.STATE_OPEN and _ws.get_available_packet_count() > 0:
 		_dispatch(_ws.get_packet().get_string_from_utf8())
+
+
+func _expire_requests() -> void:
+	if _expiry.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	for rid in _expiry.keys():
+		if now >= _expiry[rid]:
+			_expiry.erase(rid)
+			_pending.erase(rid)
 
 
 func _dispatch(text: String) -> void:
@@ -105,6 +131,7 @@ func _dispatch(text: String) -> void:
 	if rid >= 0 and _pending.has(rid):
 		var cb: Callable = _pending[rid]
 		_pending.erase(rid)
+		_expiry.erase(rid)
 		cb.call(t, d)
 	for h in _handlers.get(t, []):
 		h.call(d)

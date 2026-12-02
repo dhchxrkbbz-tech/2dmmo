@@ -14,7 +14,7 @@ const TEXTS := {
 	"BAD_MESSAGE": "The server could not understand the request.",
 	"UNKNOWN_TYPE": "The server could not understand the request.",
 	"NOT_IN_WORLD": "You are not in the world.",
-	"NOT_IN_CITY": "This only works inside the city.",
+	"NOT_NEAR_NPC": "You need to be next to the right NPC for that.",
 	"LEVEL_TOO_LOW": "Your level is too low.",
 	"WRONG_CLASS": "Your class cannot use that.",
 	"BAG_FULL": "Your bag is full.",
