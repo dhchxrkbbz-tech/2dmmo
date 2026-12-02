@@ -47,9 +47,14 @@ func label_visible() -> bool:
 	return _label != null and _label.visible
 
 
+## Gold → coin pile; items with a ground prop → that prop; everything else (e.g. gear) → loot bag.
 static func model_path(proto_id: String) -> String:
+	if proto_id == GOLD:
+		return PROP_MODEL % "prop_gold_pile"
 	var model := str(GameData.items().get("bases", {}).get(proto_id, {}).get("model", ""))
-	return PROP_MODEL % model if model != "" else ""
+	if model != "" and ResourceLoader.exists(PROP_MODEL % model):
+		return PROP_MODEL % model
+	return PROP_MODEL % "prop_loot_bag"
 
 
 func _add_body() -> void:
