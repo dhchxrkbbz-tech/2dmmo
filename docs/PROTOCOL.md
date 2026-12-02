@@ -37,7 +37,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
 - `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
 - `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
-- `NOT_IN_CITY` (a `respec` városzónán kívül).
+- `NOT_IN_CITY` (a `respec` városzónán kívül);
+- `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -126,6 +127,32 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - Ha a játékos több mint 2 szinttel magasabb a mobnál, minden további szintkülönbség 10%-kal csökkenti az XP-t, legfeljebb 10%-ig.
   - Szintlépéskor a karakter teljes HP-t kap és +2 szabad pontot.
 
+**Itemek és inventory (S-012, S-013):**
+
+| Irány | t | d |
+|---|---|---|
+| S→C | `inventory` | `{"gold", "bag": [Item\|null ×30], "equip": {slot: Item}}` (közvetlenül a `world_enter` után) |
+| C→S | `equip` | `{"uid"}` |
+| C→S | `unequip` | `{"slot"}` |
+| C→S | `move_item` | `{"uid", "to": 0..29}` |
+| C→S | `drop_item` | `{"uid"}` (az item megsemmisül) |
+
+- **Item:** `{"uid","base","rarity","ilvl","affixes":[[stat,value]],"enhance","bound"}`.
+  - A kliens a `base` mező alapján a `shared/data/items.json`-ból olvassa ki a `model` mezőt, az alapstatokat, a slotot és a típust.
+  - Slotok: `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots`, `ring`.
+- **`move_item`:** ha a cél táskahelyen van item, a kettő helyet cserél. Felvett itemet csak üres helyre lehet áthelyezni, egyébként `BAG_FULL` hiba jön.
+- **`unequip`:** ha nincs szabad táskahely, `BAG_FULL` hiba jön.
+- **`INVALID_INPUT` hiba jön, ha:** a uid ismeretlen, a slot hibás vagy üres, a `to` index hibás, vagy `equip` esetén az item már fel van véve.
+- Előbb mindegyik üzenet `enter_world`-öt igényel, enélkül `NOT_IN_WORLD` hiba jön.
+- **Az `inv` esemény** (csak a saját játékosnak): `{"k":"inv","bag":{"<idx>": Item|null},"equip":{"<slot>": Item|null}}`. Csak a megváltozott elemeket tartalmazza. Felszerelésváltáskor egy `stats` esemény is jön.
+- **Az EntState `eq` mezője:** `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves` és `boots` slotra. A gyűrű nem látszik.
+  - Az entitás első megjelenésekor mindig benne van (mobnál és üres felszerelésnél `{}`).
+  - Ha változik, a teljes dict újra elküldésre kerül.
+- **Kezdőfelszerelés:** minden új karakter megkapja az osztályának megfelelő common tier 1 fegyvert és offhandet, felvéve:
+  - warrior: `sword_t1` és `shield_t1`;
+  - ranger: `bow_t1` és `quiver_t1`;
+  - cleric: `mace_t1` és `tome_t1`.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -135,3 +162,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): CharState, input-ütemezés, snapshot-szabályok, régió-formátum (S-005).
 - v0 (2026-12-02): harc, a `heal` esemény, dodge cd, yaw-konvenció (S-006).
 - v0 (2026-12-02): progression: `alloc_points`, `respec`, az `xp`, `stats` és `level` esemény, CharState-bővítés (S-010, S-011).
+- v0 (2026-12-02): itemek, inventory, felszerelés, az EntState `eq` mezője (S-012, S-013).
