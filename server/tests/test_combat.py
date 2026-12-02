@@ -338,7 +338,8 @@ def test_events_only_within_aoi(cw):
 async def test_ws_invalid_act_rejected(ws):
     await ws_join(ws, "alice", "Hero")
     for bad in ({"act": "nuke"}, {"act": 5}, {"target": [1]}, {"target": "x"}):
-        assert (await rpc(ws, "input", {"seq": 1, "move": [0, 0], "yaw": 0, **bad}))["d"]["code"] == "INVALID_INPUT"
+        await ws.send(json.dumps({"t": "input", "d": {"seq": 1, "move": [0, 0], "yaw": 0, **bad}}))
+        assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT"
 
 
 async def test_ws_player_kills_skeleton(url, world):

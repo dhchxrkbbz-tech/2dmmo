@@ -11,6 +11,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 from ..db import Database
 from ..db import repository as repo
+from ..world.inventory import starter_kit
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
@@ -59,7 +60,8 @@ def _char_view(c: dict[str, Any]) -> dict[str, Any]:
     return {"id": c["id"], "name": c["name"], "class": c["class"], "level": c["level"]}
 
 
-def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginRateLimiter | None = None) -> None:
+def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginRateLimiter | None = None,
+                           data: Any = None) -> None:
     hasher = PasswordHasher()
     limiter = limiter or LoginRateLimiter()
     dummy_hash = hasher.hash("dummy-password")
@@ -123,6 +125,9 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
             raise ProtocolError("NAME_TAKEN", "character name already taken") from None
         except repo.CharLimit:
             raise ProtocolError("CHAR_LIMIT", f"max {MAX_CHARS_PER_ACCOUNT} characters per account") from None
+        if data is not None:
+            kit = starter_kit(data, char_class)
+            await db.run(repo.insert_items, char["id"], [(it.to_row(), idx, slot) for it, idx, slot in kit])
         await session.send("char_create_ok", {"char": _char_view(char)}, env.rid)
 
     dispatcher.register("register", register)

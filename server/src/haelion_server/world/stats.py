@@ -25,6 +25,29 @@ def attributes(data: GameData, class_id: str, level: int, alloc: dict[str, int] 
     return {a: cls["base_attributes"][a] + gained[a] + (alloc[a] if alloc else 0) for a in ATTRS}
 
 
+def item_stats(data: GameData, item: Any) -> dict[str, float]:
+    out = dict(data.items["bases"][item.base]["stats"])
+    for stat, v in item.affixes:
+        out[stat] = out.get(stat, 0) + v
+    return out
+
+
+def stats_for(data: GameData, class_id: str, level: int, alloc: dict[str, int],
+              equip: dict[str, Any]) -> tuple[dict[str, int], dict[str, float]]:
+    """Attributes and derived stats including equipped items (flat bonuses; attribute bonuses feed the formulas)."""
+    bonus: dict[str, float] = {}
+    for it in equip.values():
+        for stat, v in item_stats(data, it).items():
+            bonus[stat] = bonus.get(stat, 0) + v
+    attrs = attributes(data, class_id, level, alloc)
+    attrs = {a: attrs[a] + round(bonus.get(a, 0)) for a in ATTRS}
+    out = derived(data, class_id, attrs)
+    for name in out:
+        out[name] = round(out[name] + bonus.get(name, 0), 4)
+    out["hp"] = round(out["hp"])
+    return attrs, out
+
+
 def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, float]:
     main = attrs[data.classes[class_id]["attack_attribute"]]
     out: dict[str, float] = {}
@@ -37,11 +60,11 @@ def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, f
 
 
 def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, Any]:
-    attrs = attributes(data, char["class"], char["level"], entity.alloc)
+    attrs, stats = stats_for(data, char["class"], char["level"], entity.alloc, entity.equip)
     return {
         "id": char["id"], "name": char["name"], "class": char["class"], "level": char["level"],
         "hp": entity.hp, "hp_max": entity.hp_max, "pos": [entity.x, entity.z], "yaw": entity.yaw,
-        "attributes": attrs, "derived": derived(data, char["class"], attrs),
+        "attributes": attrs, "derived": stats,
         "abilities": list(data.classes[char["class"]]["abilities"]),
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
     }

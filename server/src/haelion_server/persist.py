@@ -33,7 +33,7 @@ class Persistence:
             if sig != p.saved_sig:
                 rows.append({"char_id": p.char_id, "level": p.level, "xp": p.xp, "region": sig[0], "pos_x": p.x,
                              "pos_z": p.z, "yaw": p.yaw, "hp": p.hp, "last_city": p.last_city,
-                             "free_points": p.free_points, **{f"alloc_{a}": v for a, v in p.alloc.items()}})
+                             "free_points": p.free_points, "gold": p.gold, **{f"alloc_{a}": v for a, v in p.alloc.items()}})
                 sigs.append((p, sig))
         if not rows:
             return

@@ -25,7 +25,7 @@ async def start_server(
     persistence = persistence or Persistence(db, world)
     dispatcher = Dispatcher()
     register_handlers(dispatcher, config)
-    register_auth_handlers(dispatcher, db)
+    register_auth_handlers(dispatcher, db, data=world.data)
     register_world_handlers(dispatcher, db, world)
 
     async def on_connection(ws: ServerConnection) -> None:

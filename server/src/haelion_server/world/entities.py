@@ -6,7 +6,7 @@ PLAYER_RADIUS = 0.4
 MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
-Sig = tuple[tuple[float, float], float, int, int, str]
+Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...]]
 
 
 @dataclass
@@ -20,7 +20,8 @@ class Entity:
     hp: int
     hp_max: int
     state: str = "idle"
-    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle")
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", ())
+    eq: tuple[tuple[str, str], ...] = ()
     level: int = 1
     atk: float = 0.0
     defense: float = 0.0
@@ -43,7 +44,7 @@ class Entity:
         return PLAYER_RADIUS if self.kind == "player" else MOB_RADIUS
 
     def refresh_sig(self) -> None:
-        self.sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state)
+        self.sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq)
 
 
 @dataclass
@@ -62,6 +63,9 @@ class Player(Entity):
     cd: dict[str, int] = field(default_factory=dict)
     xp: int = 0
     free_points: int = 0
+    gold: int = 0
+    bag: list = field(default_factory=list)
+    equip: dict = field(default_factory=dict)
     alloc: dict[str, int] = field(default_factory=lambda: {"str": 0, "dex": 0, "int": 0, "vit": 0})
     last_city: str = "start"
     saved_sig: tuple | None = None

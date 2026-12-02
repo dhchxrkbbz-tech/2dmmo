@@ -1,0 +1,144 @@
+from typing import Any
+
+from ..data import SLOTS, GameData
+from ..items import Item
+from .progression import refresh_stats
+
+BAG_SIZE = 30
+VISIBLE_SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots")
+
+# (uid, bag_idx, equip_slot) moves an item; (uid,) deletes it. Persisted by the caller on the DB thread.
+Op = tuple
+
+
+class InvError(Exception):
+    def __init__(self, code: str, msg: str) -> None:
+        super().__init__(msg)
+        self.code, self.msg = code, msg
+
+
+def load(data: GameData, rows: Any) -> tuple[list[Item | None], dict[str, Item]]:
+    bag: list[Item | None] = [None] * BAG_SIZE
+    equip: dict[str, Item] = {}
+    for r in rows:
+        if r["base"] not in data.items["bases"]:
+            continue
+        it = Item.from_row(r)
+        if r["equip_slot"] is not None:
+            equip[r["equip_slot"]] = it
+        elif r["bag_idx"] is not None and 0 <= r["bag_idx"] < BAG_SIZE:
+            bag[r["bag_idx"]] = it
+    return bag, equip
+
+
+def visible(data: GameData, equip: dict[str, Item]) -> tuple[tuple[str, str], ...]:
+    return tuple((s, data.items["bases"][equip[s].base]["model"]) for s in VISIBLE_SLOTS if s in equip)
+
+
+def view(it: Item | None) -> dict[str, Any] | None:
+    if it is None:
+        return None
+    return {"uid": it.uid, "base": it.base, "rarity": it.rarity, "ilvl": it.ilvl,
+            "affixes": [[s, v] for s, v in it.affixes], "enhance": it.enhance, "bound": it.bound}
+
+
+def full_view(p: Any) -> dict[str, Any]:
+    return {"gold": p.gold, "bag": [view(i) for i in p.bag], "equip": {s: view(i) for s, i in p.equip.items()}}
+
+
+def starter_kit(data: GameData, class_id: str) -> list[tuple[Item, int | None, str]]:
+    kit = []
+    for slot in ("weapon", "offhand"):
+        for bid, b in sorted(data.items["bases"].items()):
+            if b["slot"] == slot and b["tier"] == 1 and b["req_level"] == 1 \
+                    and data.items["types"][b["type"]].get("class") == class_id:
+                kit.append((Item(0, bid, "common", 1), None, slot))
+                break
+    return kit
+
+
+def _find(p: Any, uid: Any) -> tuple[str, Any]:
+    if isinstance(uid, bool) or not isinstance(uid, int):
+        raise InvError("INVALID_INPUT", "uid must be an integer")
+    for i, it in enumerate(p.bag):
+        if it is not None and it.uid == uid:
+            return "bag", i
+    for s, it in p.equip.items():
+        if it.uid == uid:
+            return "equip", s
+    raise InvError("INVALID_INPUT", "no such item")
+
+
+def _free(p: Any) -> int:
+    for i, it in enumerate(p.bag):
+        if it is None:
+            return i
+    raise InvError("BAG_FULL", "bag is full")
+
+
+def _done(world: Any, p: Any, bag: set[int], slots: set[str]) -> None:
+    ev: dict[str, Any] = {"k": "inv", "bag": {str(i): view(p.bag[i]) for i in sorted(bag)},
+                          "equip": {s: view(p.equip.get(s)) for s in sorted(slots)}}
+    world.combat._emit_own(p, ev)
+    if slots:
+        p.eq = visible(world.data, p.equip)
+        refresh_stats(world, world.combat, p)
+
+
+def equip(world: Any, p: Any, uid: Any) -> list[Op]:
+    where, idx = _find(p, uid)
+    if where != "bag":
+        raise InvError("INVALID_INPUT", "item is already equipped")
+    it = p.bag[idx]
+    base = world.data.items["bases"][it.base]
+    cls = world.data.items["types"][base["type"]].get("class")
+    if cls is not None and cls != p.proto:
+        raise InvError("WRONG_CLASS", "item is for another class")
+    if p.level < base["req_level"]:
+        raise InvError("LEVEL_TOO_LOW", f"requires level {base['req_level']}")
+    slot = base["slot"]
+    old = p.equip.get(slot)
+    p.equip[slot], p.bag[idx] = it, old
+    ops: list[Op] = [(it.uid, None, slot)] + ([(old.uid, idx, None)] if old else [])
+    _done(world, p, {idx}, {slot})
+    return ops
+
+
+def unequip(world: Any, p: Any, slot: Any) -> list[Op]:
+    if slot not in SLOTS or slot not in p.equip:
+        raise InvError("INVALID_INPUT", "nothing equipped in that slot")
+    idx = _free(p)
+    it = p.equip.pop(slot)
+    p.bag[idx] = it
+    _done(world, p, {idx}, {slot})
+    return [(it.uid, idx, None)]
+
+
+def move_item(world: Any, p: Any, uid: Any, to: Any) -> list[Op]:
+    if isinstance(to, bool) or not isinstance(to, int) or not 0 <= to < BAG_SIZE:
+        raise InvError("INVALID_INPUT", f"'to' must be a bag index 0..{BAG_SIZE - 1}")
+    where, src = _find(p, uid)
+    if where == "bag":
+        if src == to:
+            return []
+        p.bag[src], p.bag[to] = p.bag[to], p.bag[src]
+        ops = [(p.bag[to].uid, to, None)] + ([(p.bag[src].uid, src, None)] if p.bag[src] else [])
+        _done(world, p, {src, to}, set())
+        return ops
+    if p.bag[to] is not None:
+        raise InvError("BAG_FULL", "target bag slot is occupied")
+    it = p.equip.pop(src)
+    p.bag[to] = it
+    _done(world, p, {to}, {src})
+    return [(it.uid, to, None)]
+
+
+def drop_item(world: Any, p: Any, uid: Any) -> list[Op]:
+    where, key = _find(p, uid)
+    if where == "bag":
+        it, p.bag[key] = p.bag[key], None
+        _done(world, p, {key}, set())
+    else:
+        it = p.equip.pop(key)
+        _done(world, p, set(), {key})
+    return [(it.uid,)]

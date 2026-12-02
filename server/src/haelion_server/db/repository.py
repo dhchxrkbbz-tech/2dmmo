@@ -71,12 +71,43 @@ def save_character_state(
         )
 
 
+def load_items(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute("SELECT * FROM items WHERE char_id = ? ORDER BY uid", (char_id,))]
+
+
+def insert_items(conn: sqlite3.Connection, char_id: int, entries: list[tuple[dict[str, Any], int | None, str | None]]) -> list[int]:
+    """Insert (item row, bag_idx, equip_slot) entries; returns the new uids."""
+    uids = []
+    with conn:
+        for row, bag_idx, slot in entries:
+            cur = conn.execute(
+                "INSERT INTO items (char_id, base, rarity, ilvl, affixes, enhance, bound, bag_idx, equip_slot) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (char_id, row["base"], row["rarity"], row["ilvl"], row["affixes"], row["enhance"], row["bound"],
+                 bag_idx, slot))
+            uids.append(cur.lastrowid)
+    return uids
+
+
+def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple]) -> None:
+    """Atomically move (uid, bag_idx, equip_slot) or delete (uid,) items; moves are vacated first so swaps never collide."""
+    with conn:
+        for op in ops:
+            if len(op) == 3:
+                conn.execute("UPDATE items SET bag_idx=NULL, equip_slot=NULL WHERE uid=?", (op[0],))
+        for op in ops:
+            if len(op) == 3:
+                conn.execute("UPDATE items SET bag_idx=?, equip_slot=? WHERE uid=?", (op[1], op[2], op[0]))
+            else:
+                conn.execute("DELETE FROM items WHERE uid=?", (op[0],))
+
+
 def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     """Persist several characters in one transaction."""
     with conn:
         conn.executemany(
             "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, "
-            "yaw=:yaw, hp=:hp, last_city=:last_city, free_points=:free_points, alloc_str=:alloc_str, "
+            "yaw=:yaw, hp=:hp, last_city=:last_city, free_points=:free_points, gold=:gold, alloc_str=:alloc_str, "
             "alloc_dex=:alloc_dex, alloc_int=:alloc_int, alloc_vit=:alloc_vit, entered=1 WHERE id=:char_id",
             rows,
         )

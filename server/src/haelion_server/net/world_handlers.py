@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import progression
+from ..world import inventory, progression
 from ..world.world import World
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -32,12 +32,16 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             raise ProtocolError("INVALID_INPUT", "no such character")
         if session.player is not None or world.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
+        char["items"] = await db.run(repo.load_items, char_id)
+        if session.player is not None or world.has_char(char_id):
+            raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         player, state = world.enter(session, char)
         session.send_nowait(
             "world_enter",
             {"you": player.id, "region": world.region.id, "tick": world.tick_no, "self": state},
             env.rid,
         )
+        session.send_nowait("inventory", inventory.full_view(player))
 
     async def player_input(session: Session, env: Envelope) -> None:
         player = session.player
@@ -83,6 +87,23 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             raise ProtocolError("NOT_IN_CITY", "respec is only possible in the city")
         progression.respec(world, player)
 
+    def inv_handler(fn: Any, *keys: str) -> Any:
+        async def handler(session: Session, env: Envelope) -> None:
+            player = session.player
+            if player is None:
+                raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+            try:
+                ops = fn(world, player, *(env.d.get(k) for k in keys))
+            except inventory.InvError as e:
+                raise ProtocolError(e.code, e.msg) from None
+            if ops:
+                await db.run(repo.apply_item_ops, ops)
+        return handler
+
+    dispatcher.register("equip", inv_handler(inventory.equip, "uid"))
+    dispatcher.register("unequip", inv_handler(inventory.unequip, "slot"))
+    dispatcher.register("move_item", inv_handler(inventory.move_item, "uid", "to"))
+    dispatcher.register("drop_item", inv_handler(inventory.drop_item, "uid"))
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)
     dispatcher.register("alloc_points", alloc_points)

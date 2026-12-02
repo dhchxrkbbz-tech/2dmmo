@@ -1,3 +1,4 @@
+import json
 import random
 from dataclasses import dataclass
 from typing import Any
@@ -14,6 +15,16 @@ class Item:
     affixes: tuple[tuple[str, float], ...] = ()
     enhance: int = 0
     bound: bool = False
+
+    def to_row(self) -> dict[str, Any]:
+        return {"base": self.base, "rarity": self.rarity, "ilvl": self.ilvl,
+                "affixes": json.dumps([list(a) for a in self.affixes]), "enhance": self.enhance,
+                "bound": int(self.bound)}
+
+    @classmethod
+    def from_row(cls, r: Any) -> "Item":
+        return cls(r["uid"], r["base"], r["rarity"], r["ilvl"], tuple((s, v) for s, v in json.loads(r["affixes"])),
+                   r["enhance"], bool(r["bound"]))
 
 
 def roll_rarity(data: GameData, rng: Any) -> str:

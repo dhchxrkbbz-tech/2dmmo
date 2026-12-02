@@ -3,7 +3,11 @@ from typing import Any
 from .entities import Entity, Player
 from .spatial import SpatialGrid
 
-FIELDS = ("pos", "yaw", "hp", "hp_max", "state")
+FIELDS = ("pos", "yaw", "hp", "hp_max", "state", "eq")
+
+
+def _val(f: str, v: Any) -> Any:
+    return dict(v) if f == "eq" else v
 
 
 def build_snapshot(
@@ -23,9 +27,9 @@ def build_snapshot(
     for eid, e in visible.items():
         old = known.get(eid)
         if old is None:
-            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **dict(zip(FIELDS, e.sig))})
+            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)}})
         elif old != e.sig:
-            ents.append({"id": eid, **{f: n for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
+            ents.append({"id": eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
         else:
             continue
         known[eid] = e.sig
@@ -41,4 +45,4 @@ def build_snapshot(
 
 def save_sig(p: Player, region_id: str) -> tuple:
     """Persistent character state; equal signatures mean nothing needs saving."""
-    return (region_id, round(p.x, 2), round(p.z, 2), round(p.yaw, 2), p.hp, p.last_city, p.level, p.xp, p.free_points, tuple(p.alloc.values()))
+    return (region_id, round(p.x, 2), round(p.z, 2), round(p.yaw, 2), p.hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()))

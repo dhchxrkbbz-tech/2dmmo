@@ -10,7 +10,8 @@ from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
-from .stats import attributes, char_state, derived
+from . import inventory
+from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
 
@@ -76,8 +77,8 @@ class World:
 
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         alloc = {a: char.get(f"alloc_{a}", 0) for a in ATTRS}
-        attrs = attributes(self.data, char["class"], char["level"], alloc)
-        stats = derived(self.data, char["class"], attrs)
+        bag, equip = inventory.load(self.data, char.get("items", ()))
+        _, stats = stats_for(self.data, char["class"], char["level"], alloc, equip)
         hp_max = stats["hp"]
         x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
         if char.get("entered"):
@@ -88,7 +89,8 @@ class World:
             if hp <= 0:
                 (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
-                   xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
+                   xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, gold=char.get("gold", 0), bag=bag, equip=equip,
+                   eq=inventory.visible(self.data, equip), last_city=char.get("last_city", self.region.id), session=session, char_id=char["id"],
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
