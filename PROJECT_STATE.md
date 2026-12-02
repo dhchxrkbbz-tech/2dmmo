@@ -8,6 +8,17 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+**Backlog (M4 – multiplayer tartalom):**
+- [ ] S-026 Chat: `say` (közelség), `party`, `global` és `whisper` csatorna. Rate limit, hossz-korlát, alap szűrés (vezérlőkarakterek). Rendszerüzenetek.
+- [ ] S-027 Party (3 fő): meghívás, elfogadás, kilépés, kirúgás, vezetőváltás. A tagok HP-ja és pozíciója a party-ban. XP-megosztás közelségre, quest-kill kredit a közeli tagoknak, személyes loot marad (D-19). Offline tag kezelése.
+- [ ] S-028 Barátlista: hozzáadás, elfogadás, törlés, online-státusz, perzisztencia.
+- [ ] S-029 Trade (D-15): közvetlen trade ablak két játékos között (ajánlat, zárolás, megerősítés), atomikus csere, a kötött itemek tiltása, távolság-ellenőrzés, naplózás.
+- [ ] S-030 Csoportos dungeon: az instance-rendszer party-ra bővítése (egy instance a partynak, belépés csak tagoknak), új dungeon 15–20. szintre bossszal, a boss skálázása a létszámmal.
+- [ ] S-031 Raid (5–10 fő): raid-csoport (a party bővítése), raid-instance, egy raid encounter többfázisú bossszal és csapatmechanikákkal (szétválás, összeállás, célpont-kijelölés), heti lockout.
+- [ ] S-032 PvP aréna (D-22): 1v1 és 3v3 sorba állás, matchmaking rating alapján, aréna-instance, normalizált statok, kör-szabályok (visszaszámlálás, időkorlát, győzelem), Elo-szerű rating, perzisztencia.
+- [ ] S-033 Nyílt PvP zóna (D-22): flagelt zóna a Greenvale-ben vagy külön régióban, saját felszereléssel, PvP-sebzés a játékosok között, safe zone szabályok, halál ugyanúgy D-18 szerint.
+- [ ] S-034 M4 terhelés és integráció: bot-forgatókönyvek partyval, dungeonnal és arénával; 50 egyidejű játékos teszt; hibajavítás.
+
 **Backlog (M3 – világ és PvE):**
 - [x] S-017 Több régió: régiónként külön szimuláció, régióváltás kijárati zónán át (`region_change`). Új régiók: főváros (`haelion_city`, safe zone, ahol nincs harc) és `greenvale` (1–20. szint, a mostani `start` régió helyett).
 - [x] S-018 Teleportpontok (D-21): felfedezés közelségre, `teleport` üzenet a felfedezett pontok között (városból és pontról), perzisztencia.
@@ -59,6 +70,14 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-015 Crafting UI: receptlista, anyagszükséglet, craftolás.
 - [ ] C-016 Telegrafált támadások és boss UI: AoE-előjelzés a talajon, boss HP-sáv és fázisjelzés, enrage-jelzés, dungeon belépés és kilépés.
 - [ ] C-017 Minimap és világtérkép: régió-elrendezés, waypointok, questcélok, saját pozíció.
+
+**Backlog (M4)** (a felhasználó kérésére az A session írta; az M3 után következik; a protokoll az S-026–S-033 elkészültével kerül a `docs/PROTOCOL.md`-be):
+- [ ] C-018 Chat UI: csatornák, whisper, rendszerüzenetek, buborék a fej felett (`say`).
+- [ ] C-019 Party UI: meghívás (jobb klikk a játékosra vagy név alapján), party-keretek (HP, név), vezetői funkciók, tagok jelölése a minimapon.
+- [ ] C-020 Barátlista és trade ablak (két oldal, zárolás, megerősítés).
+- [ ] C-021 Csoportos dungeon és raid UI: belépés party-val, raid-keretek (5–10 fő), csapatmechanikák jelzése (célpont-jelölő, szétválás vagy összeállás jelzés), lockout-kijelzés.
+- [ ] C-022 PvP: aréna sorba állás, visszaszámlálás, eredményképernyő, rating; PvP-zóna jelzése és ellenséges játékosok megkülönböztetése.
+- [ ] ART-012 Csoportos dungeon- és raid-assetek: új tileset, csoportos dungeon-boss, raid-boss, aréna-pálya, PvP-zóna kellékek.
 
 **Backlog (M0–M1):**
 - [x] ART-004 M1 asset-csomag: `humanoid_base` testesebb (6372 tri); `mobs/mob_skeleton_warrior` (5312 tri, humanoid rig + 7 anim); `weapons/` sword 452, mace 604, shield 572, bow 480 tri (origó = fogás, él/arc +Z Blenderben = Godot +Y = socket +Y; pajzs előlapja +Y, íj húrja Godot -Z); `props/` tree_oak 1376 (törzs r 0,6), ruin_wall 432 (6×1 m), rock_large 320 (r 1,5); `terrain/terrain_grass_01` 4×4 m csempe. Az animációk közös forrása: `hae/humanoid.py` `animate()`.
