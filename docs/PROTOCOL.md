@@ -20,8 +20,22 @@ Tulajdonos: A session. Módosítást a B session a `PROJECT_STATE.md` → Reques
 | C→S | `char_list` | `{}` |
 | S→C | `char_list_ok` | `{"chars": [{"id", "name", "class", "level"}]}` |
 | C→S | `char_create` | `{"name": str, "class": "warrior"|"ranger"|"cleric"}` |
+| S→C | `char_create_ok` | `{"char": {"id", "name", "class", "level"}}` |
 | C→S | `enter_world` | `{"char_id": int}` |
 | S→C | `world_enter` | `{"you": <entity_id>, "region": str, "tick": int, "self": <CharState>}` |
+
+A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login` ugyanazon a kapcsolaton lecseréli a fiókot és a tokent. A válasz mindig visszaküldi a kérés `rid`-jét.
+
+**Megkötések:**
+- felhasználónév: 3–20 karakter, `[A-Za-z0-9_]`;
+- jelszó: 8–128 karakter;
+- karakternév: 3–16 karakter, `[A-Za-z][A-Za-z0-9]*`; kis- és nagybetűtől függetlenül egyedi;
+- legfeljebb 4 karakter fiókonként;
+- hibás belépésből legfeljebb 5 lehet felhasználónevenként 60 másodperc alatt.
+
+**Hibakódok:**
+- `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
+- `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`.
 
 ## Játékmenet
 | Irány | t | d |
@@ -41,3 +55,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 
 ### Változásnapló
 - v0 (2026-12-02): első vázlat.
+- v0 (2026-12-02): `char_create_ok`, a megkötések és a hibakódok rögzítése (nem törő változás).
