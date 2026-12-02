@@ -35,6 +35,10 @@ def build_snapshot(
                 ents[-1]["rarity"] = e.rarity
             elif e.boss:
                 ents[-1]["boss"] = True
+            elif e.pvp:
+                ents[-1]["pvp"] = True
+                if (arena := getattr(e, "arena", None)) is not None:
+                    ents[-1]["team"] = arena.team
         elif old != e.sig:
             ents.append({"id": eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
         else:
@@ -50,6 +54,15 @@ def build_snapshot(
     return {"tick": tick, "ack": player.ack, "ents": ents, "gone": gone}
 
 
+def save_at(p: Player, region_id: str) -> tuple[str, float, float, float, int]:
+    """Where and with what HP a character is saved: inside an arena match, at the spot it queued from."""
+    if p.arena is not None:
+        return p.arena.origin
+    return region_id, p.x, p.z, p.yaw, p.hp
+
+
 def save_sig(p: Player, region_id: str) -> tuple:
     """Persistent character state; equal signatures mean nothing needs saving."""
-    return (region_id, round(p.x, 2), round(p.z, 2), round(p.yaw, 2), p.hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()), tuple(sorted(p.waypoints)))
+    rid, x, z, yaw, hp = save_at(p, region_id)
+    return (rid, round(x, 2), round(z, 2), round(yaw, 2), hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()),
+            p.pvp_kills, tuple(sorted(p.arena_rating.items())), tuple(sorted(p.waypoints)))

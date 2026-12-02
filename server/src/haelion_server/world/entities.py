@@ -46,6 +46,8 @@ class Entity:
     speed_mult: float = 1.0
     cd_mult: float = 1.0
     scripted: bool = False  # moved by a boss mechanic (fixate add), skipped by MobAI
+    pvp: bool = False  # stands in a region where players can hurt each other (pvp zone or arena)
+    duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
 
     @property
     def radius(self) -> float:
@@ -88,6 +90,10 @@ class Player(Entity):
     loot: dict[int, "Loot"] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     chat_times: deque = field(default_factory=deque)
+    arena: Any = None  # PlayerArena while in an arena match
+    arena_rating: dict[str, int] = field(default_factory=dict)  # mode -> Elo rating
+    pvp_kills: int = 0
+    pvp_recent: dict[int, float] = field(default_factory=dict)  # victim char id -> time of the last rewarded kill
 
 
 @dataclass

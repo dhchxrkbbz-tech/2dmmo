@@ -32,6 +32,7 @@ class World:
         self.dungeon_id = next((k for k, d in data.dungeons.items() if d["region"] == region_id), None) \
             if instance_id else None
         self.cleared = False
+        self.arena: Any = None  # the running arena Duel when this world is an arena instance
         self.clock = (lambda: realm.utc()) if realm is not None else time.time
         self._ids = ids if ids is not None else itertools.count(1)
         self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
@@ -168,13 +169,17 @@ class World:
                    waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
-                   atk_speed=stats["atk_speed"])
+                   atk_speed=stats["atk_speed"], pvp=self.region.pvp, pvp_kills=char.get("pvp_kills", 0),
+                   arena_rating={m: char.get(f"arena_{m}", self.data.balance["arena"]["start_rating"])
+                                 for m in self.data.balance["arena"]["modes"]})
         p.quests = quests.load(self, char.get("quests", ()))
         now = self.clock()
         p.lockouts = {r["raid"]: r["until"] for r in char.get("lockouts", ()) if r["until"] > now}
         self._add(p)
         self.players[p.id] = p
         session.player = p
+        if self.region.pvp:
+            self.combat._emit_own(p, {"k": "pvp_zone", "on": True})
         p.saved_sig = save_sig(p, self.region.id) if char.get("entered") else None
         return p, char_state(self.data, char, p)
 
@@ -200,8 +205,11 @@ class World:
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
         p.state, p.stun_until, p.iframe_until, p.sent_ack = "idle", 0, 0, None
+        p.pvp = self.region.pvp or self.arena is not None
         self._add(p)
         self.players[p.id] = p
+        if self.region.pvp:
+            self.combat._emit_own(p, {"k": "pvp_zone", "on": True})
 
     def teleport_to(self, p: Player, x: float, z: float) -> None:
         p.x, p.z = x, z

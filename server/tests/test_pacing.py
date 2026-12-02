@@ -86,7 +86,7 @@ def test_quest_levels_fit_their_targets():
 
 def test_quest_mix_and_counts():
     by_type = {t: [d for d in DATA.quests.values() if d["type"] == t] for t in ("main", "side", "daily")}
-    assert len(by_type["side"]) >= 6 and len(by_type["daily"]) == 2
+    assert len(by_type["side"]) >= 6 and len(by_type["daily"]) == 3
     kinds = {o["type"] for q in by_type["side"] for o in q["objectives"]}
     assert {"kill", "collect", "explore", "talk"} <= kinds
     assert sum(1 for q in DATA.quests.values() if q["rewards"].get("choices")) >= 3

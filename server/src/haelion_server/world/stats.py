@@ -55,13 +55,30 @@ def stats_for(data: GameData, class_id: str, level: int, alloc: dict[str, int],
         for n in st["active"]:
             for stat, v in data.sets[st["id"]]["bonuses"][str(n)].items():
                 bonus[stat] = bonus.get(stat, 0) + v
-    attrs = attributes(data, class_id, level, alloc)
+    return _with_bonus(data, class_id, attributes(data, class_id, level, alloc), bonus)
+
+
+def _with_bonus(data: GameData, class_id: str, attrs: dict[str, int],
+                bonus: dict[str, float]) -> tuple[dict[str, int], dict[str, float]]:
     attrs = {a: attrs[a] + round(bonus.get(a, 0)) for a in ATTRS}
     out = derived(data, class_id, attrs)
     for name in out:
         out[name] = round(out[name] + bonus.get(name, 0), 4)
     out["hp"] = round(out["hp"])
     return attrs, out
+
+
+def arena_stats(data: GameData, class_id: str) -> tuple[dict[str, int], dict[str, float]]:
+    """Normalized arena stats (D-22): class baseline at the arena level, no allocation, one fixed gear profile."""
+    cfg = data.balance["arena"]
+    return _with_bonus(data, class_id, attributes(data, class_id, cfg["level"]), dict(cfg["gear"]))
+
+
+def player_stats(data: GameData, p: Any) -> tuple[dict[str, int], dict[str, float]]:
+    """The stats a player fights with: normalized inside an arena match, otherwise from level, points and gear."""
+    if p.arena is not None:
+        return arena_stats(data, p.proto)
+    return stats_for(data, p.proto, p.level, p.alloc, p.equip)
 
 
 def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, float]:
@@ -76,7 +93,7 @@ def derived(data: GameData, class_id: str, attrs: dict[str, int]) -> dict[str, f
 
 
 def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, Any]:
-    attrs, stats = stats_for(data, char["class"], char["level"], entity.alloc, entity.equip)
+    attrs, stats = player_stats(data, entity)
     return {
         "id": char["id"], "name": char["name"], "class": char["class"], "level": char["level"],
         "hp": entity.hp, "hp_max": entity.hp_max, "pos": [entity.x, entity.z], "yaw": entity.yaw,
@@ -85,6 +102,7 @@ def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, A
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
         "sets": active_sets(data, entity.equip), "waypoints": sorted(entity.waypoints),
         "lockouts": [{"raid": r, "until": u} for r, u in sorted(entity.lockouts.items())],
+        "arena": dict(entity.arena_rating),
     }
 
 

@@ -97,6 +97,10 @@ def on_dungeon_clear(world: Any, p: Player, dungeon: str) -> None:
     _advance(world, p, "clear_dungeon", lambda o: o["dungeon"] == dungeon)
 
 
+def on_pvp_kill(world: Any, p: Player) -> None:
+    _advance(world, p, "pvp_kill", lambda o: o["region"] == world.region.id)
+
+
 def on_tick(world: Any, p: Player) -> None:
     rid = world.region.id
     _advance(world, p, "explore", lambda o: o["region"] == rid and math.hypot(p.x - o["pos"][0], p.z - o["pos"][1]) <= o["radius"])

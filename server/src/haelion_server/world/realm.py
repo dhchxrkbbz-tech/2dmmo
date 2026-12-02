@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..data import GameData
+from .arena import Arena
 from .entities import Player
 from .party import Parties
 from .region import Waypoint
@@ -29,6 +30,7 @@ class Instance:
     world: World
     empty_since: float | None = None
     party: int | None = None  # group dungeons: the party that owns the instance
+    arena: Any = None  # arena matches: the Duel (dungeon_id is empty then)
 
 
 class Realm:
@@ -52,6 +54,7 @@ class Realm:
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
         self.parties = Parties(self)
         self.trades = Trades(self)
+        self.arena = Arena(self)
         self.waypoints: dict[str, tuple[str, Waypoint]] = {
             wp.id: (rid, wp) for rid, w in self.worlds.items() for wp in w.region.waypoints}
 
@@ -106,13 +109,16 @@ class Realm:
         if p is None:
             return None
         self.expel.pop(p.char_id, None)
-        left = self.of(p).leave(session)
+        world = self.of(p)
+        left = world.leave(session)
+        self.arena.on_leave(p, world)
         self.parties.on_leave(p)
         self.trades.cancel_for(p, "disconnect")
         return left
 
     def tick(self, tick: int) -> None:
         self.tick_no = tick
+        self.arena.tick()
         worlds = [*self.worlds.values(), *(i.world for i in self.instances.values() if i.world.players)]
         for w in worlds:
             w.tick(tick)
@@ -134,6 +140,8 @@ class Realm:
     def _reap_instances(self) -> None:
         now = self.clock()
         for inst in list(self.instances.values()):
+            if inst.arena is not None:
+                continue
             if inst.world.players:
                 inst.empty_since = None
             elif inst.empty_since is None:
@@ -221,7 +229,7 @@ class Realm:
 
     def dungeon_leave(self, p: Player) -> None:
         """Back to the portal in the entrance region; a cleared, now empty instance is destroyed on the spot."""
-        if p.instance is None or p.state == "dead":
+        if p.instance is None or p.state == "dead" or self.instances[p.instance].arena is not None:
             raise TravelError("INVALID_INPUT", "not in a dungeon, or dead")
         inst = self.instances[p.instance]
         ent = self.data.dungeons[inst.dungeon_id]["entrance"]
@@ -229,6 +237,14 @@ class Realm:
         self._relocate(p, self.worlds[ent["region"]], x, z, math.atan2(x - px, z - pz))
         if inst.world.cleared and not inst.world.players:
             self._destroy(inst)
+
+    def open_arena(self, duel: Any) -> Instance:
+        iid = f"arena#{next(self._serial)}"
+        world = World(self.data, self.data.balance["arena"]["region"], self.tick_rate, self._rng, realm=self,
+                      ids=self._ids, instance_id=iid)
+        world.arena = duel
+        inst = self.instances[iid] = Instance(iid, "", 0, world, arena=duel)
+        return inst
 
     def transfer(self, p: Player, rid: str, exit_id: str | None) -> None:
         """Move a player to another region: arrive at the target exit (facing away), or respawn when exit_id is None."""
@@ -251,6 +267,8 @@ class Realm:
         self.trades.cancel_for(p, "region")
         self.expel.pop(p.char_id, None)
         src = self.of(p)
+        if src.region.pvp and not dst.region.pvp:
+            p.session.send_nowait("ev", {"tick": self.tick_no, "list": [{"k": "pvp_zone", "on": False}]})
         src.release(p)
         src.combat.projectiles = [pr for pr in src.combat.projectiles if pr.owner is not p]
         src.combat.dead.pop(p.id, None)
@@ -260,6 +278,8 @@ class Realm:
         msg = {"region": p.region, "you": p.id, "self": char_state(self.data, char, p)}
         if p.instance:
             msg["instance"] = p.instance
+        if p.arena is not None:
+            msg["arena"] = {"mode": p.arena.duel.mode, "team": p.arena.team}
         p.session.send_nowait("region_change", msg)
 
     def teleport(self, p: Player, wp_id: Any) -> None:

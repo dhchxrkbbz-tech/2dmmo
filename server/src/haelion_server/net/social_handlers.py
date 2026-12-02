@@ -19,6 +19,10 @@ def register_social_handlers(dispatcher: Dispatcher, db: Database, realm: Realm)
         return handler
 
     dispatcher.register("chat", social_handler(lambda r, p, d: social.chat(r, p, d.get("ch"), d.get("text"), d.get("to"))))
+    dispatcher.register("arena_queue", social_handler(lambda r, p, d: r.arena.join(p, d.get("mode"))))
+    dispatcher.register("arena_leave_queue", social_handler(lambda r, p, d: r.arena.leave_queue(p)))
+    dispatcher.register("arena_accept", social_handler(lambda r, p, d: r.arena.accept(p, d.get("match"))))
+    dispatcher.register("arena_decline", social_handler(lambda r, p, d: r.arena.decline(p, d.get("match"))))
     dispatcher.register("party_invite", social_handler(lambda r, p, d: r.parties.invite(p, d.get("name"))))
     dispatcher.register("party_accept", social_handler(lambda r, p, d: r.parties.accept(p, d.get("party"))))
     dispatcher.register("party_decline", social_handler(lambda r, p, d: r.parties.decline(p, d.get("party"))))

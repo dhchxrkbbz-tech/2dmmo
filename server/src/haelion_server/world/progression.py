@@ -2,12 +2,12 @@ from typing import Any
 
 from ..data import ATTRS
 from .entities import Entity, Player
-from .stats import active_sets, stats_for, xp_next
+from .stats import active_sets, player_stats, xp_next
 
 
 def refresh_stats(world: Any, combat: Any, p: Player, heal: bool = False) -> None:
     """Recompute derived stats from level and attributes, then tell the owner."""
-    attrs, stats = stats_for(world.data, p.proto, p.level, p.alloc, p.equip)
+    attrs, stats = player_stats(world.data, p)
     p.hp_max, p.atk, p.defense, p.crit, p.atk_speed = (
         stats["hp"], stats["attack"], stats["defense"], stats["crit"], stats["atk_speed"])
     p.hp = p.hp_max if heal and p.state != "dead" else min(p.hp, p.hp_max)

@@ -1,0 +1,354 @@
+{
+  "_note": "Open PvP zone (S-033, D-22): pvp true = players can damage non-party players (own gear counts), safe_zones = no damage dealt or taken inside (the arrival area). Mobs reuse the 14-18 content. Entered through wastes_gate (greenvale far side, wastes_gate pair). Props ember_obelisk/ember_brazier/ember_gate are new; rock_large/ruin_wall exist.",
+  "id": "ember_wastes",
+  "bounds": {
+    "min": [
+      -60,
+      -60
+    ],
+    "max": [
+      60,
+      60
+    ]
+  },
+  "spawn": [
+    0,
+    -49
+  ],
+  "respawn": [
+    0,
+    -49
+  ],
+  "city": false,
+  "pvp": true,
+  "ground": "terrain_dirt_road_01",
+  "safe_zones": [
+    {
+      "pos": [
+        0,
+        -49
+      ],
+      "radius": 10
+    }
+  ],
+  "exits": [
+    {
+      "id": "wastes_gate",
+      "pos": [
+        0,
+        -57
+      ],
+      "radius": 2.5,
+      "to_region": "greenvale",
+      "to_exit": "wastes_gate",
+      "arrive": [
+        0,
+        -49
+      ]
+    }
+  ],
+  "decor": [
+    {
+      "prop": "ember_gate",
+      "pos": [
+        0,
+        -57
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_brazier",
+      "pos": [
+        -6,
+        -52
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_brazier",
+      "pos": [
+        6,
+        -52
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "obstacles": [
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        -35,
+        -20
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        30,
+        -25
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        -25,
+        25
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        40,
+        30
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        -45,
+        -45
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        45,
+        -45
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "rock_large",
+      "shape": "circle",
+      "pos": [
+        0,
+        10
+      ],
+      "radius": 1.5,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ruin_wall",
+      "shape": "box",
+      "pos": [
+        -20,
+        -5
+      ],
+      "size": [
+        6,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ruin_wall",
+      "shape": "box",
+      "pos": [
+        18,
+        12
+      ],
+      "size": [
+        6,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ruin_wall",
+      "shape": "box",
+      "pos": [
+        -8,
+        35
+      ],
+      "size": [
+        6,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ruin_wall",
+      "shape": "box",
+      "pos": [
+        10,
+        -30
+      ],
+      "size": [
+        6,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        -15,
+        20
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        22,
+        -12
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        -38,
+        5
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        35,
+        8
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        0,
+        35
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "ember_obelisk",
+      "shape": "circle",
+      "pos": [
+        0,
+        -20
+      ],
+      "radius": 0.8,
+      "yaw": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "mob_spawns": [
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        -30,
+        10
+      ],
+      "count": 8,
+      "radius": 4
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        30,
+        15
+      ],
+      "count": 8,
+      "radius": 4
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        -35,
+        -35
+      ],
+      "count": 8,
+      "radius": 4
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        35,
+        -35
+      ],
+      "count": 8,
+      "radius": 4
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        -10,
+        40
+      ],
+      "count": 5,
+      "radius": 4
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        15,
+        45
+      ],
+      "count": 5,
+      "radius": 4
+    },
+    {
+      "mob": "bandit_chieftain",
+      "pos": [
+        0,
+        50
+      ],
+      "count": 1,
+      "radius": 3
+    },
+    {
+      "mob": "grave_knight",
+      "pos": [
+        -45,
+        35
+      ],
+      "count": 2,
+      "radius": 5
+    }
+  ]
+}

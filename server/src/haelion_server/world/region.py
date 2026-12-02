@@ -42,6 +42,11 @@ class Region:
     boss_spawn: Mapping[str, Any] | None = None
     exits: tuple[Exit, ...] = ()
     waypoints: tuple[Waypoint, ...] = ()
+    pvp: bool = False
+    safe_zones: tuple[tuple[float, float, float], ...] = ()
+
+    def in_safe_zone(self, x: float, z: float) -> bool:
+        return any(math.hypot(x - cx, z - cz) <= r for cx, cz, r in self.safe_zones)
 
     def exit(self, exit_id: str) -> Exit:
         return next(e for e in self.exits if e.id == exit_id)
@@ -69,6 +74,8 @@ class Region:
                              tuple(e.get("arrive", (0.0, 0.0))))
                         for e in d.get("exits", ())),
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
+            pvp=d.get("pvp", False),
+            safe_zones=tuple((*z["pos"], z["radius"]) for z in d.get("safe_zones", ())),
         )
 
     def resolve(self, x: float, z: float, r: float) -> tuple[float, float]:

@@ -1,0 +1,171 @@
+{
+  "_note": "PvP arena template (S-032). Instance template used by arena matches only (no dungeon, no mobs, no exits; players are returned by the match). Pillars are circle obstacles, arena_wall boxes frame the ring. arena.team_starts[team] = start points (1v1 uses the first); teams face each other.",
+  "id": "arena_ring",
+  "instance": true,
+  "arena": {
+    "team_starts": [
+      [
+        [
+          -11,
+          0
+        ],
+        [
+          -11,
+          -4
+        ],
+        [
+          -11,
+          4
+        ]
+      ],
+      [
+        [
+          11,
+          0
+        ],
+        [
+          11,
+          -4
+        ],
+        [
+          11,
+          4
+        ]
+      ]
+    ]
+  },
+  "bounds": {
+    "min": [
+      -15,
+      -15
+    ],
+    "max": [
+      15,
+      15
+    ]
+  },
+  "spawn": [
+    -11,
+    0
+  ],
+  "respawn": [
+    -11,
+    0
+  ],
+  "city": false,
+  "obstacles": [
+    {
+      "prop": "arena_wall",
+      "shape": "box",
+      "pos": [
+        0,
+        -14.5
+      ],
+      "size": [
+        30,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_wall",
+      "shape": "box",
+      "pos": [
+        0,
+        14.5
+      ],
+      "size": [
+        30,
+        1
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_wall",
+      "shape": "box",
+      "pos": [
+        -14.5,
+        0
+      ],
+      "size": [
+        1,
+        28
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_wall",
+      "shape": "box",
+      "pos": [
+        14.5,
+        0
+      ],
+      "size": [
+        1,
+        28
+      ],
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_pillar",
+      "shape": "circle",
+      "pos": [
+        -4,
+        -6
+      ],
+      "radius": 1.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_pillar",
+      "shape": "circle",
+      "pos": [
+        4,
+        6
+      ],
+      "radius": 1.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_pillar",
+      "shape": "circle",
+      "pos": [
+        -4,
+        6
+      ],
+      "radius": 1.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_pillar",
+      "shape": "circle",
+      "pos": [
+        4,
+        -6
+      ],
+      "radius": 1.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    },
+    {
+      "prop": "arena_pillar",
+      "shape": "circle",
+      "pos": [
+        0,
+        0
+      ],
+      "radius": 1.0,
+      "yaw": 0.0,
+      "scale": 1.0
+    }
+  ],
+  "mob_spawns": [],
+  "ground": "terrain_cobble_01"
+}

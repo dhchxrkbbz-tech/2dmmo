@@ -161,7 +161,9 @@ def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "
     while level < target and t < limit_h * 3600:
         for qid, q in quests:
             if q["min_level"] > level or any(
-                    o["type"] == "clear_dungeon" and data.dungeons[o["dungeon"]]["max_players"] > 1 for o in q["objectives"]):
+                    o["type"] == "pvp_kill"
+                    or o["type"] == "clear_dungeon" and data.dungeons[o["dungeon"]]["max_players"] > 1
+                    for o in q["objectives"]):
                 continue
             if q["type"] == "daily":
                 if next_daily.get(qid, 0.0) > t:

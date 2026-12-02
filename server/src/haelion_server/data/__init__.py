@@ -150,6 +150,22 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.num(tr, k, positive=True)
     if tr["cancel_range_m"] < tr["request_range_m"]:
         c.fail("trade.cancel_range_m must be >= request_range_m")
+    pv = c.obj(b, "pvp")
+    c.num(pv, "damage_mult", positive=True)
+    c.num(pv, "kill_gold", min_=0)
+    c.num(pv, "same_victim_cooldown_s", min_=0)
+    c.num(pv, "max_level_diff", min_=0)
+    ar = c.obj(b, "arena")
+    c.text(ar, "region")
+    modes = c.obj(ar, "modes")
+    if not modes or any(isinstance(v, bool) or not isinstance(v, int) or v < 1 for v in modes.values()):
+        c.fail("arena.modes must map mode names to team sizes >= 1")
+    for k in ("start_rating", "k", "level", "window_start", "window_max", "window_grow_s", "accept_s", "countdown_s",
+              "round_s", "return_s"):
+        c.num(ar, k, positive=True)
+    if ar["window_max"] < ar["window_start"]:
+        c.fail("arena.window_max must be >= window_start")
+    c.obj(ar, "gear")
     c.num(b, "aoi_radius_m", positive=True)
 
 
@@ -588,8 +604,13 @@ def _check_quest_objective(c: _Checker, o: Any, npcs: dict[str, Any], mobs: dict
         c.num(o, "radius", positive=True)
     elif t == "clear_dungeon":
         c.text(o, "dungeon")
+    elif t == "pvp_kill":
+        reg = regions.get(c.text(o, "region"))
+        if reg is None or not reg.get("pvp"):
+            c.fail("'region' must be a pvp region")
+        _int(c, o, "count", min_=1)
     else:
-        c.fail("objective 'type' must be kill, collect, talk, explore or clear_dungeon")
+        c.fail("objective 'type' must be kill, collect, talk, explore, clear_dungeon or pvp_kill")
 
 
 def _check_reward_items(c: _Checker, lst: Any, key: str, items: dict[str, Any]) -> None:
@@ -853,7 +874,27 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.fail("'instance' must be true or false")
         if inst and (reg["city"] or reg.get("safe") or reg.get("waypoints")):
             c.fail("an instance template cannot be a city, a safe region or have waypoints")
-        if inst and not reg.get("exits"):
+        if not isinstance(reg.get("pvp", False), bool):
+            c.fail("'pvp' must be true or false")
+        zones = reg.get("safe_zones", [])
+        if not isinstance(zones, list):
+            c.fail("'safe_zones' must be a list")
+        for i, z in enumerate(zones):
+            zc = _Checker("regions", f"{rid}: safe_zones[{i}]")
+            if not isinstance(z, dict) or not inside(_pair(zc, z, "pos")):
+                zc.fail("must be an object with 'pos' inside bounds")
+            zc.num(z, "radius", positive=True)
+        if "arena" in reg:
+            if not inst or reg.get("pvp") or spawns:
+                c.fail("an arena template must be an instance without 'pvp' and mob_spawns")
+            starts = c.obj(reg, "arena").get("team_starts")
+            if not isinstance(starts, list) or len(starts) != 2 or len(starts[0]) != len(starts[1]) or not starts[0]:
+                c.fail("arena.team_starts must be two equally long, non-empty lists of [x, z]")
+            for team in starts:
+                for st in team:
+                    if not inside(_pair(c, {"s": st}, "s")):
+                        c.fail("arena start points must be inside bounds")
+        if inst and not reg.get("exits") and "arena" not in reg:
             c.fail("an instance template needs at least one exit (leaving the dungeon)")
         for key, fields in (("exits", ("id",) if inst else ("id", "to_region", "to_exit")), ("waypoints", ("id",))):
             items = reg.get(key, [])
@@ -1007,7 +1048,7 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
             c.fail(f"'boss' ({d.get('boss')}) must match the template's boss_spawn ({spawned})")
         if "boss" in d and d["boss"] not in bosses:
             c.fail(f"unknown boss '{d['boss']}'")
-    unused = {rid for rid, r in regions.items() if r.get("instance")} - used
+    unused = {rid for rid, r in regions.items() if r.get("instance") and "arena" not in r} - used
     if unused:
         raise DataError(f"regions: instance template(s) {sorted(unused)} are not used by any dungeon")
 

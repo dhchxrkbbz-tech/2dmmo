@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..world import loot, progression, quests
+from ..world import loot, progression, pvp, quests
 from ..world.entities import Entity, Player
 from .damage import Rng, roll_damage
 
@@ -196,9 +196,23 @@ class Combat:
         self.w.grid.update(e.id, e.x, e.z)
         self._touch(e)
 
-    @staticmethod
-    def _valid(src: Entity, e: Entity, heal: bool) -> bool:
-        return e.state != "dead" and e.kind != "npc" and (e.kind == src.kind if heal else e.kind != src.kind)
+    def hostile(self, a: Entity, b: Entity) -> bool:
+        """Can player `a` hurt player `b`? Only opposing arena teams during the fight, or non-party players in a
+        pvp region outside its safe zones."""
+        if a is b or a.kind != "player" or b.kind != "player":
+            return False
+        if (duel := self.w.arena) is not None:
+            return duel.phase == "fight" and a.arena.team != b.arena.team
+        if not self.w.region.pvp or self.w.realm is None or self.w.realm.parties.same(a, b):
+            return False
+        return not self.w.region.in_safe_zone(a.x, a.z) and not self.w.region.in_safe_zone(b.x, b.z)
+
+    def _valid(self, src: Entity, e: Entity, heal: bool) -> bool:
+        if e.state == "dead" or e.kind == "npc":
+            return False
+        if e.kind != src.kind:
+            return not heal
+        return not self.hostile(src, e) if heal else self.hostile(src, e)
 
     def _resolve(self, p: Entity, spec: Any, aim: tuple[float, float, float, float]) -> None:
         shape, heal = spec["shape"], "heal_pct" in spec
@@ -236,15 +250,20 @@ class Combat:
             return
         if self.w.realm is not None and self.w.realm.parties.same(src, dst):
             return
-        amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.level, src.crit,
+        if self.w.region.safe_zones and (self.w.region.in_safe_zone(src.x, src.z)
+                                         or self.w.region.in_safe_zone(dst.x, dst.z)):
+            return
+        amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.duel_level or src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
+        if src.kind == dst.kind == "player":
+            amt = max(1, round(amt * self.w.data.balance["pvp"]["damage_mult"]))
         dst.hp = max(0, dst.hp - amt)
         src.combat_tick = dst.combat_tick = tick
         self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit})
         if dst.kind == "mob" and src.kind == "player":
             dst.threat[src.id] = dst.threat.get(src.id, 0.0) + amt
         if dst.hp == 0:
-            self._die(dst)
+            self._die(dst, src)
             return
         for fx in spec.get("effects", ()):
             if fx["type"] == "stun":
@@ -259,12 +278,14 @@ class Combat:
                 self._move(dst, kx, kz, fx["distance_m"])
         self._touch(dst)
 
-    def _die(self, e: Entity) -> None:
+    def _die(self, e: Entity, killer: Entity | None = None) -> None:
         e.hp, e.state, e.cast, e.dodge = 0, "dead", None, None
         self.dead[e.id] = self.w.tick_no
         if isinstance(e, Player):
             e.inputs.clear()
         self._emit(e.x, e.z, {"k": "death", "id": e.id})
+        if e.kind == "player" and killer is not None and killer.kind == "player":
+            pvp.on_kill(self.w, killer, e)
         if e.kind == "mob":
             loot.drop(self.w, e)
             quests.on_kill(self.w, e)
@@ -328,7 +349,7 @@ class Combat:
             if e is None or e.state != "dead":
                 del self.dead[eid]
             elif e.kind == "player":
-                if tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
+                if self.w.arena is None and tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
                     if self.w.realm is not None and self.w.instance_id is None \
                             and e.last_city != self.w.region.id and e.last_city in self.w.realm.worlds:
                         self.w.transfers.append((e, e.last_city, None))

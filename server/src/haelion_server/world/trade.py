@@ -74,7 +74,8 @@ class Trades:
         return next((p for p in self.realm.all_players() if p.char_id == char_id), None)
 
     def _pair_ok(self, p: Player, q: Player) -> None:
-        if p.char_id in self.sessions or q.char_id in self.sessions or p.state == "dead" or q.state == "dead":
+        if (p.char_id in self.sessions or q.char_id in self.sessions or p.state == "dead" or q.state == "dead"
+                or p.arena is not None or q.arena is not None):
             raise SocialError("BUSY", "one of the players is busy")
         if self.realm.in_combat(p) or self.realm.in_combat(q):
             raise SocialError("IN_COMBAT", "cannot trade while in combat")
