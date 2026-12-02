@@ -57,6 +57,8 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - Az akadály `radius` vagy `size` mezője a méterben megadott ütközési kiterjedés.
 - A `scale` és a `yaw` csak a megjelenítést befolyásolja.
 - A box akadályok tengelyhez igazítottak.
+- Opcionális mező: `city_zone: {"pos": [x, z], "radius"}`. A játékos ebben a zónában frissíti a `last_city` értékét, vagyis az újraéledési várost.
+- A `world_enter.self` mentett `pos`, `yaw` és `hp` értékeket tartalmaz (S-008). Új karakter, érvénytelen mentett pozíció és 0 HP esetén a spawnponton jelenik meg, teli HP-val.
 
 ## Játékmenet
 | Irány | t | d |

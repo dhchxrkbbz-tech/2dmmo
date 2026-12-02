@@ -3,7 +3,7 @@
 Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a prioritás. Állapotjelölők: `[ ]` nyitott, `[~]` folyamatban, `[x]` kész.
 
 ## Blokkolók
-- **B:** a Godot 4.x nincs telepítve a gépen. A felhasználó telepíti, vagy a B session tölti le (godotengine.org, standard build).
+- –
 
 ## A — szerver (main ág)
 **Folyamatban:** –
