@@ -5,6 +5,7 @@ extends PanelContainer
 const ATTRS := ["str", "dex", "int", "vit"]
 const DERIVED := ["attack", "defense", "crit", "atk_speed", "hp", "resist"]
 const MSG_SECONDS := 3.0
+const ERROR_WINDOW_MS := 2000
 
 var _state: PlayerState
 var _net: Node
@@ -20,6 +21,7 @@ var _apply: Button
 var _respec: Button
 var _msg: Label
 var _msg_left := 0.0
+var _last_send_ms := -ERROR_WINDOW_MS
 
 
 func setup(state: PlayerState, net: Node) -> void:
@@ -61,9 +63,15 @@ func setup(state: PlayerState, net: Node) -> void:
 	_msg.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
 	box.add_child(_msg)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	net.on("error", _on_error)
 	state.stats_changed.connect(_on_stats)
 	state.level_changed.connect(func(_l: int) -> void: _refresh())
 	_refresh()
+
+
+func _exit_tree() -> void:
+	if _net != null:
+		_net.off("error", _on_error)
 
 
 func toggle() -> void:
@@ -154,13 +162,20 @@ func _on_apply() -> void:
 	for a in ATTRS:
 		if _pending[a] > 0:
 			d[a] = _pending[a]
-	_net.request("alloc_points", d, _on_reply)
+	_send("alloc_points", d)
 
 
 func _on_respec() -> void:
-	_net.request("respec", {}, _on_reply)
+	_send("respec", {})
 
 
-func _on_reply(t: String, d: Dictionary) -> void:
-	if t == "error":
+func _send(t: String, d: Dictionary) -> void:
+	_last_send_ms = Time.get_ticks_msec()
+	_net.send(t, d)
+
+
+## Success has no reply (a `stats` event follows); an error right after our own send is ours.
+func _on_error(d: Dictionary) -> void:
+	if Time.get_ticks_msec() - _last_send_ms <= ERROR_WINDOW_MS:
+		_last_send_ms = -ERROR_WINDOW_MS
 		show_message(ErrorText.readable(str(d.get("code", "")), str(d.get("msg", ""))))

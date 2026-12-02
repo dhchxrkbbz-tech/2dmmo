@@ -23,6 +23,14 @@ static func balance() -> Dictionary:
 	return _load("balance")
 
 
+static func items() -> Dictionary:
+	return _load("items")
+
+
+static func sets() -> Dictionary:
+	return _load("sets")
+
+
 ## Display name for an ability id ("shield_bash" -> "Shield Bash").
 static func ability_name(id: String) -> String:
 	return id.replace("_", " ").capitalize()

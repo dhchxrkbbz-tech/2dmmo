@@ -101,14 +101,20 @@ func xp_fraction() -> float:
 
 
 ## Item dict by uid in the bag or equipment, or {} if unknown.
-func find_item(uid: String) -> Dictionary:
+func find_item(uid: Variant) -> Dictionary:
+	var key := _uid_key(uid)
 	for it in bag:
-		if it != null and str(it.get("uid", "")) == uid:
+		if it != null and _uid_key(it.get("uid", "")) == key:
 			return it
 	for slot in equip:
-		if str(equip[slot].get("uid", "")) == uid:
+		if _uid_key(equip[slot].get("uid", "")) == key:
 			return equip[slot]
 	return {}
+
+
+## JSON numbers arrive as floats; "5" and 5.0 name the same uid.
+func _uid_key(uid: Variant) -> String:
+	return str(int(uid)) if typeof(uid) in [TYPE_INT, TYPE_FLOAT] else str(uid)
 
 
 func _apply_stats(d: Dictionary) -> void:

@@ -19,6 +19,7 @@ var actions := ActionBuffer.new()
 var hud: Hud
 var state := PlayerState.new()
 var char_panel: CharacterPanel
+var inventory_panel: InventoryPanel
 
 var _region := {}
 var _interp := {}  ## entity id -> EntityInterp
@@ -75,6 +76,9 @@ func _ready() -> void:
 	char_panel = CharacterPanel.new()
 	hud.add_child(char_panel)
 	char_panel.setup(state, net)
+	inventory_panel = InventoryPanel.new()
+	hud.add_child(inventory_panel)
+	inventory_panel.setup(state, net)
 	state.xp_changed.connect(_refresh_xp)
 	state.level_changed.connect(_on_level_changed)
 	state.attach(net)
@@ -116,6 +120,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				press_act("dodge")
 			KEY_C:
 				char_panel.toggle()
+			KEY_I:
+				inventory_panel.toggle()
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
