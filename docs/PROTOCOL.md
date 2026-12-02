@@ -491,6 +491,7 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 | C→S és S→C | `dev_stats` | C→S: `{"reset"?}`; S→C: tick-költség, `players`, `instances` | `rid`-del válaszol |
 | C→S | `dev_warp` | `{"id", "entrance"?}` | teleport egy dungeon bejáratához; `INVALID_INPUT` ismeretlen dungeonra, instance-ban vagy halottként |
 | C→S | `dev_goto` | `{"region","x","z"}` | teleport egy nem-instance régió pontjára |
+| C→S és S→C | `dev_spawn` | C→S: `{"mob","count"}` (normál vagy elit mob, boss nem); S→C: `{"count"}` | mobok idézése a játékos köré terheléses teszthez; `rid`-del válaszol |
 | C→S és S→C | `dev_loot` | C→S: `{"gold"}` vagy `{"base","rarity"?,"qty"?}`; S→C: `{"id"}` | személyes ground loot a lábánál; a válasz a loot entity id |
 
 ## Változásnapló
