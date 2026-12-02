@@ -8,6 +8,17 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+**Backlog (M3 – világ és PvE):**
+- [ ] S-017 Több régió: régiónként külön szimuláció, régióváltás kijárati zónán át (`region_change`). Új régiók: főváros (`haelion_city`, safe zone, ahol nincs harc) és `greenvale` (1–20. szint, a mostani `start` régió helyett).
+- [ ] S-018 Teleportpontok (D-21): felfedezés közelségre, `teleport` üzenet a felfedezett pontok között (városból és pontról), perzisztencia.
+- [ ] S-019 NPC-k: adatvezérelt NPC-k (`npcs.json`) szerepekkel (vendor, crafter, enhancer, trainer/respec, quest giver), interakció közelségre. A városzóna-szabályt (sell, enhance, respec) NPC-közelség váltja fel. Vásárlás vendortól.
+- [ ] S-020 Questrendszer: `quests.json`, céltípusok (kill, collect, talk, explore, dungeon clear), fő-, mellék- és ismételhető (napi reset) questek, előfeltételek, jutalmak (XP, arany, item), perzisztencia, üzenetek.
+- [ ] S-021 Crafting (D-23): `recipes.json`, craftolás a crafter NPC-nél, anyagok mobdropból, valamint a salvage-ből.
+- [ ] S-022 Mobtartalom: 4 mobtípus és 2 elit az 1–20. szinthez, elit módosítók, adatvezérelt mob-képességek telegrafált AoE-vel (előjelzés-esemény a kliensnek).
+- [ ] S-023 Instance-rendszer: instanced solo dungeon, belépőportál, instance életciklus és takarítás, halálkor újraéledés a bejáratnál (D-18), reset.
+- [ ] S-024 Boss-mechanika: adatvezérelt fázisok (HP-küszöb), telegrafált támadások, addok, enrage időzítő, boss-unique loot (kötött, D-15). Az első boss a solo dungeon végén.
+- [ ] S-025 M3 tartalom és hangolás: főquest-lánc (~10 quest), 6–8 mellékquest, 2 napi quest, régiófájlok. Pacing-ellenőrzés bottal: az 1–20. szint tempója a D-29 szerint.
+
 **Backlog (M2):**
 - [x] S-010 XP és szintlépés: XP mobölésért, a D-29 görbe, automatikus attribútumnövekedés, szabad pontok, perzisztencia.
 - [x] S-011 Attribútumpont-kiosztás, respec csak a városzónában (D-11).
