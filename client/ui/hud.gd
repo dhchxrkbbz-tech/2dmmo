@@ -17,6 +17,10 @@ var _xp_text: Label
 var _combat: CombatState
 var _msg: Label
 var _msg_tween: Tween
+var _loading: ColorRect
+var _banner: Label
+var _banner_tween: Tween
+var _zone: Label
 
 
 func setup(combat: CombatState) -> void:
@@ -44,6 +48,36 @@ func setup(combat: CombatState) -> void:
 	_msg.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_msg.modulate.a = 0.0
 	root.add_child(_msg)
+	_banner = Label.new()
+	_banner.add_theme_font_size_override("font_size", 34)
+	_banner.add_theme_color_override("font_color", Color("#F0DDA0"))
+	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.add_theme_constant_override("outline_size", 8)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.offset_top = 140.0
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.modulate.a = 0.0
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_banner)
+	_zone = Label.new()
+	_zone.add_theme_font_size_override("font_size", 16)
+	_zone.add_theme_color_override("font_outline_color", Color.BLACK)
+	_zone.add_theme_constant_override("outline_size", 5)
+	_zone.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	_zone.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_zone)
+	_loading = ColorRect.new()
+	_loading.color = Color(0, 0, 0, 0.85)
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.visible = false
+	var loading_l := Label.new()
+	loading_l.text = "Loading..."
+	loading_l.add_theme_font_size_override("font_size", 28)
+	loading_l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	loading_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_loading.add_child(loading_l)
+	root.add_child(_loading)
 
 
 func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
@@ -74,6 +108,40 @@ func show_message(text: String) -> void:
 	_msg_tween = create_tween()
 	_msg_tween.tween_interval(1.5)
 	_msg_tween.tween_property(_msg, "modulate:a", 0.0, 0.5)
+
+
+## Full-screen overlay while a region swap is in progress; it swallows mouse input.
+func set_loading(on: bool) -> void:
+	_loading.visible = on
+
+
+func is_loading() -> bool:
+	return _loading.visible
+
+
+## Region name banner: fades in, holds, fades out.
+func show_banner(text: String) -> void:
+	_banner.text = text
+	_banner.modulate.a = 1.0
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.tween_interval(2.5)
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 1.0)
+
+
+func banner_text() -> String:
+	return _banner.text if _banner.modulate.a > 0.0 else ""
+
+
+## Safe-zone / PvP indicator; an empty text hides it.
+func set_zone(text: String, danger: bool) -> void:
+	_zone.text = text
+	_zone.add_theme_color_override("font_color", Color(1, 0.35, 0.3) if danger else Color(0.5, 0.9, 0.5))
+
+
+func zone_text() -> String:
+	return _zone.text
 
 
 func message_text() -> String:

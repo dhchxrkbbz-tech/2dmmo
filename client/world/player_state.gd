@@ -9,6 +9,8 @@ signal level_changed(level: int)
 signal inventory_changed
 signal gold_changed
 signal enhance_done(uid: String, ok: bool, level: int)
+signal waypoints_changed
+signal waypoint_discovered(id: String)
 
 const BAG_SIZE := 30
 
@@ -21,6 +23,7 @@ var attributes := {"str": 0, "dex": 0, "int": 0, "vit": 0}
 var derived := {}
 var hp_max := 1
 var sets: Array = []
+var waypoints: Array = []  ## discovered waypoint ids
 var gold := 0
 var bag: Array = []
 var equip := {}
@@ -55,7 +58,9 @@ func apply_enter(data: Dictionary) -> void:
 	xp = int(me.get("xp", 0))
 	xp_next = int(me.get("xp_next", 0))
 	hp_max = int(me.get("hp_max", 1))
+	waypoints = me.get("waypoints", []).duplicate()
 	_apply_stats(me)
+	waypoints_changed.emit()
 	xp_changed.emit()
 	level_changed.emit(level)
 
@@ -92,6 +97,12 @@ func apply_event(ev: Dictionary) -> void:
 			if int(ev.get("id", -1)) == my_id:
 				level = int(ev.level)
 				level_changed.emit(level)
+		"waypoint":
+			var wid := str(ev.get("id", ""))
+			if wid != "" and not waypoints.has(wid):
+				waypoints.append(wid)
+				waypoints_changed.emit()
+				waypoint_discovered.emit(wid)
 		"enhance":
 			enhance_done.emit(str(ev.get("uid", "")), bool(ev.get("ok", false)), int(ev.get("level", 0)))
 

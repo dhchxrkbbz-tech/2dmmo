@@ -22,6 +22,7 @@ var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
 var npc_panel: NpcPanel
+var teleport_panel: TeleportPanel
 var _talk_id := -1
 
 var _region := {}
@@ -91,11 +92,17 @@ func _ready() -> void:
 	hud.add_child(npc_panel)
 	npc_panel.setup(state, net)
 	inventory_panel.pick_hook = npc_panel.pick
+	teleport_panel = TeleportPanel.new()
+	hud.add_child(teleport_panel)
+	teleport_panel.setup(state, net)
+	teleport_panel.failed.connect(hud.show_message)
+	state.waypoint_discovered.connect(func(id: String) -> void: hud.show_message("Waypoint discovered: %s" % Travel.pretty(id)))
 	state.xp_changed.connect(_refresh_xp)
 	state.enhance_done.connect(_on_enhance_done)
 	state.level_changed.connect(_on_level_changed)
 	state.attach(net)
 	state.apply_enter(enter_data)
+	hud.show_banner(Travel.banner_text(region))
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
@@ -142,6 +149,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				char_panel.toggle()
 			KEY_I:
 				inventory_panel.toggle()
+			KEY_M:
+				teleport_panel.toggle()
 			KEY_Z:
 				pickup_nearest()
 			KEY_T:
@@ -228,7 +237,7 @@ func now_tick() -> float:
 
 
 func _process(delta: float) -> void:
-	if predictor == null:
+	if predictor == null or hud.is_loading():
 		return
 	_clock += delta
 	_update_aim()
@@ -241,6 +250,8 @@ func _process(delta: float) -> void:
 			sent += 1
 	_update_views(delta)
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
+	var zone := Travel.zone_label(_region, _vis_pos)
+	hud.set_zone(zone, zone.begins_with("PvP"))
 	_close_far_npc_panel()
 	_sync_talk()
 
@@ -315,9 +326,12 @@ func _set_region(region: Dictionary, start: Array) -> void:
 
 
 func _on_region_change(d: Dictionary) -> void:
+	hud.set_loading(true)
+	await get_tree().process_frame
 	var region := RegionData.load_region(str(d.get("region", "")))
 	if region.is_empty():
 		push_error("World: region data missing for '%s' (run client/sync_data.bat)" % d.get("region", "?"))
+		hud.set_loading(false)
 		return
 	for id in views.keys() + loots.keys():
 		_remove(id)
@@ -338,12 +352,17 @@ func _on_region_change(d: Dictionary) -> void:
 	_hover_loot = -1
 	_npc_pos.clear()
 	npc_panel.close()
+	teleport_panel.close()
 	predictor.reset(MoveStep.build(region), float(start[0]), float(start[1]))
 	state.apply_enter(enter_data)
 	_set_region(region, start)
+	hud.show_banner(Travel.banner_text(region))
+	hud.set_loading(false)
 
 
 func _on_snap(d: Dictionary) -> void:
+	if hud.is_loading():
+		return
 	_server_tick = int(d.get("tick", _server_tick))
 	_tick_clock = _clock
 	for e in d.get("ents", []):
