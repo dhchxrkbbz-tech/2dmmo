@@ -22,6 +22,7 @@ var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
 var npc_panel: NpcPanel
+var _talk_id := -1
 
 var _region := {}
 var _level: Node3D
@@ -241,6 +242,18 @@ func _process(delta: float) -> void:
 	_update_views(delta)
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
 	_close_far_npc_panel()
+	_sync_talk()
+
+
+func _sync_talk() -> void:
+	var want := npc_panel.npc_id if npc_panel.is_open() else -1
+	if want == _talk_id:
+		return
+	if views.has(_talk_id):
+		views[_talk_id].set_talking(false)
+	_talk_id = want
+	if views.has(want):
+		views[want].set_talking(true)
 
 
 func _close_far_npc_panel() -> void:
@@ -479,6 +492,7 @@ func _on_hit(ev: Dictionary) -> void:
 		return
 	var v: EntityView = views[dst]
 	v.flash()
+	v.hit()
 	var crit := bool(ev.get("crit", false))
 	var color := Vfx.COLOR_CRIT if crit else (Vfx.COLOR_HURT if dst == my_id else Vfx.COLOR_DAMAGE)
 	Vfx.floating_text(self, v.position + Vector3(0, 2.2, 0), "%d%s" % [int(ev.amt), "!" if crit else ""], color, crit)

@@ -23,6 +23,7 @@ const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death",
 }
 const LOOPED := ["idle", "run", "talk"]
+const HIT_BLOCKED := ["attack", "cast", "dodge", "dead"]
 const MOB_TINT := Color(0.62, 0.78, 0.55)
 const BAR_W := 1.0
 const BAR_H := 0.12
@@ -35,6 +36,8 @@ var state := "idle"
 var show_bar := true
 
 var _anim: AnimationPlayer
+var _talking := false
+var _hit := false
 var _current := ""
 var _meshes: Array = []
 var _flash_mat: StandardMaterial3D
@@ -82,6 +85,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 		for n in _anim.get_animation_list():
 			if _short(n) in LOOPED:
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_anim.animation_finished.connect(_on_anim_finished)
 	if tint:
 		model.scale = Vector3.ONE * (1.0 if kind == "npc" else 0.9) * scale_factor
 		_tint(model, tint_color)
@@ -99,12 +103,53 @@ func setup(kind: String, proto_id: String = "") -> void:
 
 func set_state(s: String) -> void:
 	state = s
+	if s in HIT_BLOCKED:
+		_hit = false
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
+	_refresh_clip()
+
+
+## Clip for a state; a hit reaction and the NPC talk loop only override idle-like states.
+static func clip_for(s: String, talking: bool, hit: bool) -> String:
+	if hit and not s in HIT_BLOCKED:
+		return "hit"
+	if talking and s == "idle":
+		return "talk"
+	return ANIM_FOR_STATE.get(s, "idle")
+
+
+## One-shot hit reaction, then back to the state clip.
+func hit() -> void:
+	if _anim == null or state in HIT_BLOCKED or not _has_clip("hit"):
+		return
+	_hit = true
+	_current = ""
+	_refresh_clip()
+
+
+func set_talking(on: bool) -> void:
+	_talking = on
+	_refresh_clip()
+
+
+func _has_clip(clip: String) -> bool:
+	for n in _anim.get_animation_list():
+		if _short(n) == clip:
+			return true
+	return false
+
+
+func _on_anim_finished(n: StringName) -> void:
+	if _short(str(n)) == "hit":
+		_hit = false
+		_refresh_clip()
+
+
+func _refresh_clip() -> void:
 	if _anim == null:
 		return
-	var want: String = ANIM_FOR_STATE.get(s, "idle")
-	for name in [want, "idle"]:
+	for name in [clip_for(state, _talking, _hit), "idle"]:
 		if name == _current:
 			return
 		for n in _anim.get_animation_list():

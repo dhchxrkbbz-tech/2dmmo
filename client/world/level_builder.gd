@@ -12,6 +12,8 @@ const GROUND_COLOR := Color(0.36, 0.5, 0.28)
 const FALLBACK_COLORS := {
 	"tree_oak": Color(0.3, 0.42, 0.2), "rock_large": Color(0.5, 0.48, 0.45), "ruin_wall": Color(0.55, 0.5, 0.42),
 }
+const WALL_TILES := ["crypt_wall", "bastion_wall", "sanctum_wall", "arena_wall"]
+const WALL_TILE_LEN := 4.0
 const FALLBACK_HEIGHT := {"tree_oak": 3.5, "rock_large": 1.8, "ruin_wall": 2.4}
 
 static var _scenes: Dictionary = {}
@@ -116,6 +118,9 @@ static func _prop(ob: Dictionary) -> Node3D:
 	var node := Node3D.new()
 	node.position = Vector3(ob.pos[0], 0, ob.pos[1])
 	var scene := _scene(PROP_DIR % id)
+	if scene != null and id in WALL_TILES and ob.get("shape", "box") == "box":
+		node.add_child(_wall_run(scene, ob))
+		return node
 	if scene != null:
 		var model := scene.instantiate() as Node3D
 		model.rotation.y = float(ob.get("yaw", 0.0))
@@ -141,6 +146,26 @@ static func _prop(ob: Dictionary) -> Node3D:
 	mi.position.y = h / 2
 	node.add_child(mi)
 	return node
+
+
+static func wall_tile_count(length: float) -> int:
+	return maxi(1, roundi(length / WALL_TILE_LEN))
+
+
+## Repeats a fixed-length wall GLB along the long axis of a box obstacle; tiles are stretched to cover it exactly.
+static func _wall_run(scene: PackedScene, ob: Dictionary) -> Node3D:
+	var sz: Array = ob.size
+	var along_z: bool = float(sz[1]) > float(sz[0])
+	var length := maxf(float(sz[0]), float(sz[1]))
+	var n := wall_tile_count(length)
+	var run := Node3D.new()
+	run.rotation.y = float(ob.get("yaw", 0.0)) + (PI / 2 if along_z else 0.0)
+	for i in n:
+		var tile := scene.instantiate() as Node3D
+		tile.position.x = -length / 2 + (i + 0.5) * length / n
+		tile.scale.x = length / (n * WALL_TILE_LEN)
+		run.add_child(tile)
+	return run
 
 
 static func _mat(c: Color) -> StandardMaterial3D:

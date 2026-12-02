@@ -64,6 +64,7 @@
   },
   "loot": {
     "despawn_s": 60,
+    "max_piles": 100,
     "pickup_range_m": 3
   },
   "chat": {
