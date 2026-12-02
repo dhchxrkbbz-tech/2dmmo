@@ -3,6 +3,8 @@ from typing import Any
 
 from ..db import Database
 from ..db import repository as repo
+from ..data import ATTRS
+from ..world import progression
 from ..world.world import World
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -59,5 +61,29 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
         if not world.queue_input(player, seq, mv, yaw, act, target):
             await session.ws.close(1008, "input flood")
 
+    async def alloc_points(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        d = env.d
+        if set(d) - set(ATTRS):
+            raise ProtocolError("INVALID_INPUT", "unknown attribute")
+        wanted = {a: d.get(a, 0) for a in ATTRS}
+        if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in wanted.values()):
+            raise ProtocolError("INVALID_INPUT", "points must be non-negative integers")
+        if sum(wanted.values()) > player.free_points:
+            raise ProtocolError("INVALID_INPUT", "not enough free points")
+        progression.alloc_points(world, player, wanted)
+
+    async def respec(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        if not world.in_city(player):
+            raise ProtocolError("NOT_IN_CITY", "respec is only possible in the city")
+        progression.respec(world, player)
+
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)
+    dispatcher.register("alloc_points", alloc_points)
+    dispatcher.register("respec", respec)
