@@ -25,13 +25,13 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M0–M1):**
-- [ ] C-003 Login, regisztráció, karakterválasztás és -létrehozás UI.
 - [ ] ART-003 Alap humanoid: mesh, rig, animációk (idle, run, attack, cast, roll, hit, death), csatlakozási pontok (fegyver, pajzs, sisak).
 - [ ] C-004 Izometrikus kamera, WASD, egérrel célzás, predikció és korrekció, más entitások interpolációja.
 - [ ] ART-004 M1-es tartalom: 1 mob (rigged, animált), kard, pajzs, íj, buzogány, alap terep és kellékek.
 - [ ] C-005 Harci UI és input: hotbar (LMB/RMB/QERF), dodge, HP-sávok, sebzésszámok, alap VFX.
 
 **Kész:**
+- [x] C-003 Login/regisztráció/karakterválasztó UI (`client/ui/`, folyamat: `main.gd` Login→CharSelect→World; a `world/world.tscn` helyőrző a C-004-ig); hibakódok olvasható szövege: `ui/error_text.gd`. Teszt: `client/tests/flow_smoke.gd` (szerverrel).
 - [x] C-002 Hálózati kliens: autoload `Net` (`client/net/`), hello/rid/dispatch; füstteszt: `client/tests/net_smoke.gd` (szerverrel: hello→register→login→char→enter_world→snap). `localhost` helyett `127.0.0.1` (Godot IPv6-ra oldja fel, a szerver IPv4).
 - [x] ART-001 `docs/ART_GUIDE.md` v0.1 (mértékegység, méretek, paletta, anyagok, poligonkeret, rig, fájlnevek).
 - [x] C-001 Godot-váz a `client/` alatt + `start_client.bat`. Rögzített verzió (D-04): **Godot 4.7.2 stable, standard build** (winget `GodotEngine.GodotEngine`; a `GODOT` env változóval felülírható).

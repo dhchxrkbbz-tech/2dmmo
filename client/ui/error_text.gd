@@ -1,0 +1,25 @@
+class_name ErrorText
+extends RefCounted
+## Maps server error codes (docs/PROTOCOL.md) to player-facing English text.
+
+const TEXTS := {
+	"BAD_CREDENTIALS": "Wrong username or password.",
+	"NAME_TAKEN": "That name is already taken.",
+	"INVALID_INPUT": "Invalid input. Check the values and try again.",
+	"CHAR_LIMIT": "You have reached the maximum number of characters (4).",
+	"RATE_LIMITED": "Too many failed attempts. Please wait a minute and try again.",
+	"NOT_AUTHENTICATED": "Please log in first.",
+	"ALREADY_IN_WORLD": "This account is already in the world.",
+	"PROTO_MISMATCH": "This client version is not compatible with the server.",
+	"BAD_MESSAGE": "The server could not understand the request.",
+	"UNKNOWN_TYPE": "The server could not understand the request.",
+}
+
+
+static func readable(code: String, msg: String = "") -> String:
+	if TEXTS.has(code):
+		var text: String = TEXTS[code]
+		if (code == "INVALID_INPUT" or code == "NAME_TAKEN") and msg != "":
+			return "%s (%s)" % [text, msg]
+		return text
+	return msg if msg != "" else "Unexpected server error (%s)." % code
