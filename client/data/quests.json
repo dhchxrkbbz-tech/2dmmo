@@ -1,0 +1,74 @@
+{
+  "_note": "Quests (S-020). type: main/side/daily (daily: repeatable once per UTC day). giver/turn_in are npc ids with the quest_giver role (turn_in defaults to giver). objectives: kill {mob,count}, collect {item,count,from:[{mob,chance}]} (item is a quest_item base; drops as personal ground loot, taken on turn-in), talk {npc}, explore {region,pos,radius}, clear_dungeon {dungeon}. rewards: xp, gold, items (all given) and/or choices (pick one via quest_turn_in 'choice'); rarity is fixed, ilvl = base req_level.",
+  "main_road_warning": {
+    "name": "A Word at the Gate",
+    "type": "main",
+    "giver": "elder_maren",
+    "turn_in": "scout_tavian",
+    "min_level": 1,
+    "objectives": [{"type": "talk", "npc": "scout_tavian"}],
+    "rewards": {"xp": 30, "gold": 10},
+    "dialog": {
+      "offer": "The road south is troubled. Speak to Guard Tavian at the Greenvale gate.",
+      "progress": "Guard Tavian waits at the gate, south of the city.",
+      "complete": "Maren sent you? Good. We could use a steady blade."
+    }
+  },
+  "main_bones_in_the_grass": {
+    "name": "Bones in the Grass",
+    "type": "main",
+    "giver": "scout_tavian",
+    "min_level": 1,
+    "prerequisites": ["main_road_warning"],
+    "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 5}],
+    "rewards": {"xp": 120, "gold": 25},
+    "dialog": {
+      "offer": "Skeletons keep crawling out of the old ruins. Cut down five of them.",
+      "progress": "Five skeletons, no fewer.",
+      "complete": "Well fought. The road is a little safer."
+    }
+  },
+  "main_bone_charms": {
+    "name": "Charms of the Dead",
+    "type": "main",
+    "giver": "scout_tavian",
+    "turn_in": "elder_maren",
+    "min_level": 2,
+    "prerequisites": ["main_bones_in_the_grass"],
+    "objectives": [{"type": "collect", "item": "skeleton_charm", "count": 3,
+                    "from": [{"mob": "skeleton_warrior", "chance": 0.5}]}],
+    "rewards": {"xp": 200, "gold": 50,
+                "choices": [{"base": "chest_t1_b", "rarity": "rare"}, {"base": "helmet_t1_b", "rarity": "rare"}]},
+    "dialog": {
+      "offer": "Something binds these skeletons. Bring three bone charms to Elder Maren.",
+      "progress": "Three charms. Skeletons carry them.",
+      "complete": "These charms are old magic. You have done Haelion a service."
+    }
+  },
+  "side_ruins_scouting": {
+    "name": "Eyes on the Ruins",
+    "type": "side",
+    "giver": "scout_tavian",
+    "min_level": 2,
+    "objectives": [{"type": "explore", "region": "greenvale", "pos": [-34, -52], "radius": 10}],
+    "rewards": {"xp": 150, "gold": 30},
+    "dialog": {
+      "offer": "Scout the ruins in the north-west and report back.",
+      "progress": "The ruins lie far to the north-west.",
+      "complete": "So the ruins are as bad as I feared."
+    }
+  },
+  "daily_skeleton_patrol": {
+    "name": "Skeleton Patrol",
+    "type": "daily",
+    "giver": "scout_tavian",
+    "min_level": 1,
+    "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 8}],
+    "rewards": {"xp": 80, "gold": 40},
+    "dialog": {
+      "offer": "Patrol duty again: thin out the skeletons, eight of them.",
+      "progress": "Keep at it. Eight skeletons.",
+      "complete": "Patrol done. See you tomorrow."
+    }
+  }
+}

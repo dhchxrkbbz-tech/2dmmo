@@ -1,10 +1,10 @@
 class_name EntityView
 extends Node3D
 ## Visual for a player or mob: rigged GLB + class weapons on sockets, animation from server
-## state, HP bar, hit flash. Mobs use mob_<proto>.glb (fallback: tinted humanoid_base).
+## state, HP bar, hit flash. Mobs use the mobs.json `model` GLB and `scale` (fallback: tinted humanoid_base).
 
 const MODEL := "res://assets/generated/characters/humanoid_base.glb"
-const MOB_MODEL := "res://assets/generated/mobs/mob_%s.glb"
+const MOB_MODEL := "res://assets/generated/mobs/%s.glb"
 const NPC_MODEL := "res://assets/generated/npcs/%s.glb"
 const NPC_TINTS := {
 	"npc_merchant": Color(0.95, 0.8, 0.45), "npc_blacksmith": Color(0.75, 0.6, 0.55), "npc_mage": Color(0.6, 0.65, 1.0),
@@ -47,6 +47,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 	var scene: PackedScene = null
 	var tint := false
 	var tint_color := MOB_TINT
+	var scale_factor := 1.0
 	if kind == "npc":
 		var model_id := str(GameData.npcs().get(proto_id, {}).get("model", ""))
 		var npc_path := NPC_MODEL % model_id
@@ -56,7 +57,9 @@ func setup(kind: String, proto_id: String = "") -> void:
 			tint_color = NPC_TINTS.get(model_id, Color.WHITE)
 			tint = true
 	elif kind == "mob":
-		var path := MOB_MODEL % proto_id
+		var spec: Dictionary = GameData.mobs().get(proto_id, {})
+		var path := MOB_MODEL % str(spec.get("model", "mob_%s" % proto_id))
+		scale_factor = float(spec.get("scale", 1.0))
 		scene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		if scene == null:
 			scene = load(MODEL) as PackedScene
@@ -73,8 +76,10 @@ func setup(kind: String, proto_id: String = "") -> void:
 			if _short(n) in LOOPED:
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	if tint:
-		model.scale = Vector3.ONE * (1.0 if kind == "npc" else 0.9)
+		model.scale = Vector3.ONE * (1.0 if kind == "npc" else 0.9) * scale_factor
 		_tint(model, tint_color)
+	else:
+		model.scale = Vector3.ONE * scale_factor
 	if kind == "player":
 		_equip(model, str(GameData.classes().get(proto_id, {}).get("weapon", "")))
 	_collect_meshes(model)

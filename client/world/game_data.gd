@@ -31,6 +31,10 @@ static func sets() -> Dictionary:
 	return _load("sets")
 
 
+static func mobs() -> Dictionary:
+	return _load("mobs")
+
+
 static func npcs() -> Dictionary:
 	return _load("npcs")
 

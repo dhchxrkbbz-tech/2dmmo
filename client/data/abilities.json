@@ -28,5 +28,37 @@
     "class": "cleric", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
     "range": 10, "shape": "circle", "radius": 5.0, "heal_pct": 0.25,
     "effects": []
+  },
+  "cutthroat_slash": {
+    "owner": "mob", "cooldown_s": 7.0, "range": 3.0, "shape": "cone", "angle_deg": 100,
+    "telegraph_s": 0.8, "skill_pct": 1.8, "effects": []
+  },
+  "wolf_pounce": {
+    "owner": "mob", "cooldown_s": 8.0, "range": 6.0, "shape": "line", "width": 1.6,
+    "telegraph_s": 0.7, "skill_pct": 1.6, "effects": [{ "type": "knockback", "distance_m": 1.5 }]
+  },
+  "acolyte_bolt": {
+    "owner": "mob", "cooldown_s": 3.5, "range": 14, "shape": "projectile", "speed": 18,
+    "cast_time_s": 0.5, "skill_pct": 1.3, "effects": []
+  },
+  "profane_circle": {
+    "owner": "mob", "cooldown_s": 9.0, "range": 12, "shape": "circle", "center": "target", "radius": 3.5,
+    "telegraph_s": 1.4, "skill_pct": 2.2, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
+  },
+  "knight_cleave": {
+    "owner": "mob", "cooldown_s": 6.0, "range": 3.5, "shape": "cone", "angle_deg": 120,
+    "telegraph_s": 0.9, "skill_pct": 1.8, "effects": []
+  },
+  "grave_slam": {
+    "owner": "mob", "cooldown_s": 11.0, "range": 4.0, "shape": "circle", "center": "self", "radius": 4.5,
+    "telegraph_s": 1.2, "skill_pct": 2.5, "effects": [{ "type": "stun", "duration_s": 1.0 }]
+  },
+  "chieftain_charge": {
+    "owner": "mob", "cooldown_s": 9.0, "range": 9.0, "shape": "line", "width": 2.0,
+    "telegraph_s": 1.0, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 3.0 }]
+  },
+  "chieftain_cleave": {
+    "owner": "mob", "cooldown_s": 5.0, "range": 3.5, "shape": "cone", "angle_deg": 140,
+    "telegraph_s": 0.8, "skill_pct": 1.8, "effects": []
   }
 }
