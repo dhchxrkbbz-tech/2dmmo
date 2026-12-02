@@ -6,9 +6,18 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** –
+**Folyamatban:** S-010
 
-**Backlog (M0–M1):**
+**Backlog (M2):**
+- [~] S-010 XP és szintlépés: XP mobölésért, a D-29 görbe, automatikus attribútumnövekedés, szabad pontok, perzisztencia.
+- [ ] S-011 Attribútumpont-kiosztás, respec csak a városzónában (D-11).
+- [ ] S-012 Item-adatmodell: 7 slot (D-12), 4 ritkaság (D-13), fix alapstatok és random bónuszstatok, item tierek; `shared/data/items.json`.
+- [ ] S-013 Inventory és felszerelés (DB, üzenetek), a statok újraszámolása.
+- [ ] S-014 Loot: droptáblák, személyes drop (D-19), felvétel, pénz.
+- [ ] S-015 Enhancement +10-ig törés nélkül (D-14), salvage (D-23).
+- [ ] S-016 Set bónuszok.
+
+**Kész (M0–M1):**
 - [x] S-001 Szervervázat összerakni: `server/` csomag, asyncio WS szerver, 20 Hz-es tick loop, config, Dockerfile és `docker-compose.yml`, pytest.
 - [x] S-002 SQLite séma és migrációk (accounts, characters), repository réteg.
 - [x] S-003 Auth: register és login (argon2id), session token, karakterlista és -létrehozás.
