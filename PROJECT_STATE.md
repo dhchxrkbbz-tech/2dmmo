@@ -25,7 +25,6 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (M0–M1):**
-- [ ] ART-001 `docs/ART_GUIDE.md`: méretek, mértékegység, paletta, anyagok, poligonkeret, rig-konvenció, fájlnevek.
 - [ ] C-001 Godot projektváz a `client/` alatt, mappastruktúra, `start_client.bat`.
 - [ ] ART-002 Headless Blender pipeline: `tools/blender/`, közös modul (anyag, UV, textúra, GLB export), egy parancsos build.
 - [ ] C-002 Hálózati kliens: WebSocketPeer, JSON codec, üzenet-dispatcher a `docs/PROTOCOL.md` szerint.
@@ -35,7 +34,8 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] ART-004 M1-es tartalom: 1 mob (rigged, animált), kard, pajzs, íj, buzogány, alap terep és kellékek.
 - [ ] C-005 Harci UI és input: hotbar (LMB/RMB/QERF), dodge, HP-sávok, sebzésszámok, alap VFX.
 
-**Kész:** –
+**Kész:**
+- [x] ART-001 `docs/ART_GUIDE.md` v0.1 (mértékegység, méretek, paletta, anyagok, poligonkeret, rig, fájlnevek).
 
 ## Requests (B → A)
 - –

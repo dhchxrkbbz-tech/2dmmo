@@ -1,0 +1,84 @@
+# Haelion – Art Guide (v0.1)
+
+Kötelező konvenciók minden generált assetre (`tools/blender/` → `client/assets/generated/`). Stílus: D-30 (Torchlight/WoW-szerű, túlzó arányok, telt meleg színek, vastag formák). A kamera fix izometrikus 3/4 (D-01), ezért a sziluett és a felülnézeti olvashatóság fontosabb a részleteknél.
+
+## 1. Mértékegység és tengelyek
+- 1 Blender unit = 1 méter = 1 Godot unit. A Scene Unit Scale értéke 1.0.
+- Blenderben Z-felfelé, előre a −Y irány. A glTF exporter Godotba Y-felfelé, előre −Z irányba konvertál (`export_yup=True`).
+- Az origó a talpak között, a talaj szintjén (Z=0) van. Fegyvernél és kelléknél az origó a fogási vagy csatolási pont.
+- Exportálás előtt minden transzformációt alkalmazni kell (location 0, rotation 0, scale 1).
+
+## 2. Méretek
+| Asset | Méret |
+|---|---|
+| Humanoid (játékos/NPC) | 1,85 m magas, ~6 fej magas arány, széles váll, nagy kéz és lábfej |
+| Kis mob | 0,6–1,2 m |
+| Közepes mob | 1,2–2,2 m |
+| Elit | a mob alapméretének 1,25×-ese |
+| Boss | 3–6 m |
+| Egykezes kard | 1,0 m |
+| Buzogány | 0,8 m |
+| Íj | 1,3 m |
+| Pajzs | 0,7 m átmérő |
+| Ajtó | 1,2 × 2,6 m |
+| Terepcsempe | 4 × 4 m, a kellékek ehhez a rácshoz igazodnak |
+
+Ütközőformák: humanoid kapszula, r = 0,4 m, h = 1,85 m. Az ütközés a szerveren dől el, a kliensoldali kapszula csak vizuális segédlet.
+
+## 3. Paletta
+Telt, meleg, enyhén deszaturált árnyalatok. Tiszta fekete és tiszta fehér nem használható (a legsötétebb `#1E1A22`, a legvilágosabb `#F4EAD5`).
+
+| Szerep | Szín |
+|---|---|
+| Bőr (3 árnyalat) | `#F1C8A0`, `#C98E63`, `#7A4E35` |
+| Fém (vas/acél) | `#8A8F99`, árnyék `#4B4F5C` |
+| Arany díszítés | `#D9A441` |
+| Bőranyag | `#7B4A2A` |
+| Szövet, alap | `#A6402F` (vörös), `#2F5D8A` (kék), `#4E7A3A` (zöld) |
+| Fa | `#8B5A2B` |
+| Kő | `#9C9182` |
+| Fű és terep | `#6E9A3D`, `#A7B54A` |
+| Warrior akcentus | `#B33A2E` |
+| Ranger akcentus | `#3F7D3A` |
+| Cleric akcentus | `#E0C060` |
+
+Ritkasági színkód (UI és item-ragyogás): Common `#C8C8C8`, Rare `#3D7EDB`, Epic `#9B4FD6`, Legendary `#E08A1E`.
+
+## 4. Anyagok és textúrák
+- Kézzel festett hatás: a textúra hordozza a fényt. Albedóba sütött ambient occlusion és felülről érkező meleg fény, finom gradiens felfelé világosodva.
+- Shader: Principled BSDF, Roughness 0,8–1,0, Metallic 0 (a fém is festett, nem PBR-fém). Normal map nincs. Godotban unshaded helyett a standard shader fut, az erős albedo dominál.
+- Textúrák procedurálisan készülnek Blenderben, majd egy 2048-as atlaszba sütjük őket karakterenként vagy kellékcsoportonként. Méret: karakter 1024², fegyver 512², kellék 512–1024², terep 1024² csempézhető.
+- Egy mesh egy anyagot használ (atlasz), a cél egy draw call / asset.
+- A textúrák PNG-k, beágyazva a GLB-be.
+- Opcionális körvonal: Godot oldali inverted-hull pass, Blenderben nem modellezzük.
+
+## 5. Poligonkeret (háromszög)
+| Asset | Keret |
+|---|---|
+| Humanoid alaptest | 6 000–8 000 |
+| Páncél- és sisakmodul | ≤ 1 500 / db |
+| Fegyver, pajzs | 300–800 |
+| Mob | 3 000–6 000 |
+| Boss | ≤ 15 000 |
+| Kellék | 50–1 500 |
+| Terepcsempe | ≤ 500 |
+
+LOD az MVP-ben nincs. Shading: alapból flat, a lekerekített formáknál auto smooth 40°-kal.
+
+## 6. Rig-konvenció
+- Egy közös humanoid armature, a neve `Armature`. A mesh-ek bone weighttel kötődnek, vertexenként legfeljebb 4 influence-szel.
+- Csontnevek (Godot SkeletonProfileHumanoid-kompatibilis): `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftShoulder`, `LeftUpperArm`, `LeftLowerArm`, `LeftHand`, `RightShoulder`, `RightUpperArm`, `RightLowerArm`, `RightHand`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `LeftToes`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `RightToes`. Az ujjak az MVP-ben nincsenek riggelve.
+- Rest pose: A-póz (karok 45°-ban lefelé).
+- Csatolási pontok csontként, deform nélkül: `Socket_WeaponR` (jobb kéz, fegyver), `Socket_ShieldL` (bal alkar, pajzs vagy off-hand), `Socket_Helmet` (fej), `Socket_Back` (hát, elrakott fegyver). Godotban `BoneAttachment3D` csatlakozik rájuk.
+- A páncél- és sisakmodulok ugyanarra az `Armature`-ra súlyozva, külön GLB-ben készülnek, csontváz nélkül. Betöltéskor az alap skeletonhoz kötjük őket.
+- Animációk: 30 fps, NLA action-önként, exportnál külön animációként. Kötelező nevek: `idle`, `run`, `attack`, `cast`, `roll`, `hit`, `death`. A loopolók (`idle`, `run`) első és utolsó frame-je megegyezik. Root motion nincs, a mozgást a szerver adja. Hossz: `roll` 0,5 s (a sérthetetlenség 0,3 s, D-17), `attack` 0,6 s, `hit` 0,3 s.
+- Mobok saját armature-t kapnak, de ugyanazokkal az animációnevekkel (`cast` opcionális).
+
+## 7. Fájlnevek és mappák
+- Forrás: `tools/blender/<kategória>/<név>.py`, egy script egy assetet épít a közös modulra támaszkodva.
+- Kimenet: `client/assets/generated/<kategória>/<név>.glb`. A kimenet build-termék, kézzel nem szerkesztjük.
+- Kategóriák: `characters`, `armor`, `weapons`, `mobs`, `props`, `terrain`.
+- Név: `snake_case`, angolul, a típus elöl: `humanoid_base`, `weapon_sword_iron`, `armor_chest_leather`, `helmet_plate_basic`, `mob_boar`, `prop_crate`, `terrain_grass_01`.
+- Az objektumok és az anyagok neve a fájlnevet követi (`weapon_sword_iron`, `mat_weapon_sword_iron`).
+- A textúravariáció utótagot kap: `_v01`, `_v02`.
+- Blender cache-t és `.blend1`-et nem commitolunk.
