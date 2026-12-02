@@ -22,7 +22,8 @@ POSE = {
     "gloves": (-35, 0, 78), "boots": (-18, 0, 35),
 }
 RING = {"ring_t1_a": ("#B87333", None), "ring_t1_b": ("#C9CED6", None), "ring_t2_a": ("#D9A441", "#E04040"),
-        "ring_t2_b": ("#D9A441", "#3FB37F"), "ring_whisper_phylactery": ("#4B3575", "#9EE6D8")}
+        "ring_t2_b": ("#D9A441", "#3FB37F"), "ring_whisper_phylactery": ("#4B3575", "#9EE6D8"),
+        "bandit_signet": ("#D9A441", "#A6402F")}
 
 
 def scene_setup():
@@ -85,6 +86,13 @@ def shape_mesh(kind):
             for sy in (-1, 1):
                 mb.ellipsoid((sx * .3, sy * .16, 0), (.09, .06, .04), 8, 3, B, "#8A8F99")
         mb.ellipsoid((0, -.28, .01), (.1, .12, .05), 8, 4, B, "#6B6F78")
+    elif kind == "wolf_fang":
+        mb.tube((-.12, 0, -.3), (.12, 0, .32), [(0, .11, .08), (.45, .075, .06), (1, 0, 0)], 10, B, "#EFE6D0", 2)
+        mb.tube((-.12, 0, -.3), (-.12, 0, -.36), [(0, .12, .09), (1, .12, .09)], 10, B, "#C9BD9F")
+    elif kind == "cult_sigil":
+        mb.tube((0, 0, 0), (0, -.05, 0), [(0, .3, .3), (1, .3, .3)], 18, B, "#3B2A5C")
+        mb.tube((0, -.05, 0), (0, -.08, 0), [(0, .22, .22), (1, .22, .22)], 18, B, "#8E6BD1")
+        mb.ellipsoid((0, -.1, 0), (.09, .04, .09), 8, 5, B, "#9EE6D8")
     elif kind == "bandit_cloth":
         for i, col in enumerate(("#A6402F", "#7E2F23", "#C0583F")):
             mb.box((0, 0, i * .07), (.5 - i * .04, .4, .06), col, yaw=i * 12 - 10)

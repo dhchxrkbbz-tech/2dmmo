@@ -21,18 +21,18 @@ mb.tube((0, 0, 1.50), (0, 0, 1.64), [(0, .08, .08), (1, .075, .075)], 10,
         [(0.0, "UpperChest"), (0.4, "Neck")], SKIN, 2)
 
 # Head.
-mb.ellipsoid((0, 0, 1.70), (.16, .17, .17), 24, 14, [(0, "Head")], SKIN)
+mb.ellipsoid(h.HEAD_C, h.HEAD_R, 24, 14, [(0, "Head")], SKIN)
 mb.tube(*h.HAIR_P, h.HAIR_ROWS, 24, [(0, "Head")], HAIR, 2)
 for s in (1, -1):
-    mb.ellipsoid((s * .066, -.157, 1.71), (.026, .022, .032), 8, 4, [(0, "Head")], "darkest")
-    mb.ellipsoid((s * .162, 0, 1.70), (.022, .033, .045), 8, 4, [(0, "Head")], SKIN)
-mb.ellipsoid((0, -.17, 1.67), (.03, .035, .04), 8, 4, [(0, "Head")], SKIN)
+    mb.ellipsoid((s * .07, -.168, 1.70), (.03, .024, .036), 8, 4, [(0, "Head")], "darkest")
+    mb.ellipsoid((s * .173, 0, 1.69), (.024, .036, .048), 8, 4, [(0, "Head")], SKIN)
+mb.ellipsoid((0, -.182, 1.66), (.034, .038, .044), 8, 4, [(0, "Head")], SKIN)
 
 for side, s in (("Left", 1), ("Right", -1)):
     # Arm: shoulder to wrist as one tube so the elbow bends smoothly.
-    mb.ellipsoid((s * 0.23, 0, 1.47), (.14, .13, .14), 16, 8, [(0, f"{side}UpperArm")], TUNIC)
+    mb.ellipsoid((s * h.SHOULDER_C[0], 0, h.SHOULDER_C[1]), h.SHOULDER_R, 16, 8, [(0, f"{side}UpperArm")], TUNIC)
     mb.tube(*h.arm_p(s), h.ARM_ROWS, N, h.arm_bones(side), [(0.3, TUNIC), (1.0, SKIN)], 3)
-    mb.tube(*h.hand_p(s), h.HAND_ROWS, 16, [(0, f"{side}Hand")], SKIN, 2)
+    mb.tube(*h.hand_p(s), h.HAND_ROWS, 18, [(0, f"{side}Hand")], SKIN, 2)
     # Leg: hip to ankle, pants above a leather boot cuff.
     lt = lambda z: (0.97 - z) / 0.89
     mb.tube(*h.leg_p(s), h.LEG_ROWS, N, h.leg_bones(side), [(lt(0.29), PANTS), (1.0, BOOT)], 2)

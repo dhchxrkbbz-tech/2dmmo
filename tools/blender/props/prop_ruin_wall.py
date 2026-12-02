@@ -6,6 +6,7 @@ from hae import common as c
 c.reset_scene()
 rng = random.Random(7)
 mb = c.MeshBuilder()
+mb.bevel_boxes = False
 LEN, DEPTH = 6.0, 0.94
 ROWS = [(0.0, 0.5), (0.5, 0.5), (1.0, 0.5), (1.5, 0.5), (2.0, 0.5)]
 HEIGHT = [2.5, 2.5, 2.0, 1.5, 1.0, 1.0, 2.0, 2.5, 1.5, 0.5, 0.5, 1.0]

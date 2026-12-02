@@ -30,7 +30,7 @@ def surface(rows, t, off=0.0):
     return (rx + off, ry + off) if rx > 0 else (0.0, 0.0)
 
 
-def shell(mb, p, rows, t0, t1, off, bones, colors, n=22, subdiv=1, flare=None):
+def shell(mb, p, rows, t0, t1, off, bones, colors, n=22, subdiv=1, flare=None, cap_start=True):
     """Body tube section t0..t1 inflated by `off` (flare(t) adds extra radius)."""
     p0, p1 = (tuple(a + (b - a) * t for a, b in zip(*p)) for t in (t0, t1))
     ts = [t0] + [r[0] for r in rows if t0 + 1e-6 < r[0] < t1 - 1e-6] + [t1]
@@ -40,10 +40,10 @@ def shell(mb, p, rows, t0, t1, off, bones, colors, n=22, subdiv=1, flare=None):
         prof.append(((t - t0) / (t1 - t0), rx, ry))
     span = t1 - t0
     mb.tube(p0, p1, prof, n, [((t - t0) / span, b) for t, b in bones],
-            [((t - t0) / span, col) for t, col in colors] if isinstance(colors, list) else colors, subdiv)
+            [((t - t0) / span, col) for t, col in colors] if isinstance(colors, list) else colors, subdiv, cap_start)
 
 
-def torso(mb, z0, z1, off, colors, n=22, flare=None):
+def torso(mb, z0, z1, off, colors, n=16, flare=None):
     t = lambda z: (z - 0.90) / 0.70
     shell(mb, h.TORSO_P, h.TORSO_ROWS, t(z0), t(z1), off, h.TORSO_BONES,
           [(t(z), col) for z, col in colors], n, 1, flare and (lambda tt: flare(0.90 + 0.70 * tt)))
@@ -55,18 +55,35 @@ def torso_front(z, x, off):
     return (x, -ry * math.sqrt(max(0.0, 1 - (x / max(rx, 1e-3)) ** 2)), z)
 
 
-def sleeve(mb, side, s, t0, t1, off, colors, n=16):
-    shell(mb, h.arm_p(s), h.ARM_ROWS, t0, t1, off, h.arm_bones(side), colors, n)
+def sleeve(mb, side, s, t0, t1, off, colors, n=14):
+    shell(mb, h.arm_p(s), h.ARM_ROWS, t0, t1, off, h.arm_bones(side), colors, n, cap_start=t0 > 0)
 
 
 def pauldron(mb, side, s, rad, dx, dz, color, trim=None):
+    """Shoulder plate large enough to hide the body's shoulder ball in every pose."""
     cx, cz = s * (0.235 + dx), 1.5 + dz
     bone = [(0, f"{side}UpperArm")]
     mb.ellipsoid((cx, 0, cz), rad, 14, 7, bone, color)
     if trim:
-        z = cz - rad[2] * 0.5
-        mb.tube((cx, 0, z), (cx, 0, z + 0.02), [(0, rad[0] * .9 + .01, rad[1] * .9 + .01),
-                (1, rad[0] * .9 + .01, rad[1] * .9 + .01)], 14, bone, trim)
+        z = cz - rad[2] * 0.55
+        r = (rad[0] * .85 + .012, rad[1] * .85 + .012)
+        mb.tube((cx, 0, z), (cx, 0, z + 0.025), [(0, *r), (1, *r)], 14, bone, trim)
+
+
+def shoulder_cap(mb, side, s, color):
+    """Cloth/leather cap over the body shoulder ball where a style has no pauldron."""
+    r = tuple(a + 0.022 for a in h.SHOULDER_R)
+    mb.ellipsoid((s * h.SHOULDER_C[0], 0, h.SHOULDER_C[1]), r, 14, 7, [(0, f"{side}UpperArm")], color)
+
+
+def tassets(mb, hem_z, off, color, hem_color, flare_k=0.0, n=14):
+    """Per-leg thigh cover (skirt/tassets) from the hip down to hem_z, skinned like the leg."""
+    t1 = (0.97 - hem_z) / 0.89
+    flare = (lambda t: flare_k * (t / t1) ** 2) if flare_k else None
+    for side, s in SIDES:
+        shell(mb, h.leg_p(s), h.LEG_ROWS, 0.0, t1, off, h.leg_bones(side), color, n, 1, flare, cap_start=False)
+        shell(mb, h.leg_p(s), h.LEG_ROWS, t1 - 0.045, t1, off + 0.012, h.leg_bones(side), hem_color, n, 1,
+              flare)
 
 
 def chest(mb, style):
@@ -74,33 +91,40 @@ def chest(mb, style):
     if style == "leather":
         torso(mb, 0.97, 1.57, 0.016, [(1.06, "leather"), (1.60, "#8A5A34")])
         for side, s in SIDES:
-            pauldron(mb, side, s, (.15, .14, .14), 0, -0.02, "#8A5A34")
+            sleeve(mb, side, s, 0.0, 0.5, 0.016, [(1, "leather")])
+            pauldron(mb, side, s, (.19, .17, .17), 0, -0.02, "#8A5A34")
+        tassets(mb, 0.64, 0.026, "leather", DARK_LEATHER, 0.02)
         mb.box(torso_front(1.03, 0, .008), (.07, .02, .06), GOLD)
     elif style == "iron":
         torso(mb, 0.92, 1.57, 0.02, [(1.60, "#8A8F99")], flare=lambda z: 0.03 * max(0.0, (1.1 - z) / 0.18))
         for side, s in SIDES:
-            sleeve(mb, side, s, 0.0, 0.42, 0.018, [(1, "#8A8F99")])
-            pauldron(mb, side, s, (.165, .15, .15), 0, -0.02, SHADOW)
+            sleeve(mb, side, s, 0.0, 0.5, 0.02, [(1, "#8A8F99")])
+            pauldron(mb, side, s, (.205, .18, .17), 0, -0.02, SHADOW)
+        tassets(mb, 0.58, 0.03, "#8A8F99", SHADOW, 0.025)
         mb.box(torso_front(1.03, 0, .01), (.07, .02, .06), GOLD)
     elif style == "knight":
         torso(mb, 0.92, 1.58, 0.03, [(1.0, SHADOW), (1.56, STEEL), (1.60, GOLD)],
               flare=lambda z: 0.045 * max(0.0, (1.12 - z) / 0.2))
         for side, s in SIDES:
-            pauldron(mb, side, s, (.2, .18, .15), 0.02, 0.02, STEEL, GOLD)
-            sleeve(mb, side, s, 0.2, 0.46, 0.025, [(1, SHADOW)])
+            pauldron(mb, side, s, (.235, .2, .18), 0.02, -0.015, STEEL, GOLD)
+            sleeve(mb, side, s, 0.0, 0.5, 0.03, [(1, SHADOW)])
+        tassets(mb, 0.48, 0.042, STEEL, GOLD, 0.04, 12)
         mb.ellipsoid(torso_front(1.36, 0, .02), (.07, .025, .08), 10, 5, [(0, "UpperChest")], GOLD)
     elif style == "whisper":
         torso(mb, 0.90, 1.58, 0.025, [(1.0, "#241B33"), (1.35, "#3B2A5C"), (1.60, "#4B3575")],
               flare=lambda z: 0.07 * max(0.0, (1.15 - z) / 0.25))
         for side, s in SIDES:
             sleeve(mb, side, s, 0.0, 0.5, 0.03, [(1, "#3B2A5C")])
-            pauldron(mb, side, s, (.17, .15, .13), 0.0, 0.0, "#241B33", "#8E6BD1")
+            pauldron(mb, side, s, (.205, .18, .16), 0.0, -0.01, "#241B33", "#8E6BD1")
+        tassets(mb, 0.32, 0.04, "#241B33", "#8E6BD1", 0.1)
         mb.ellipsoid(torso_front(1.36, 0, .02), (.045, .02, .06), 8, 4, [(0, "UpperChest")], "#9EE6D8")
     else:
         torso(mb, 0.94, 1.56, 0.02, [(1.15, GREEN), (1.60, "#4E7A3A")], flare=lambda z: 0.02 * max(0.0, (1.1 - z) / 0.16))
         for side, s in SIDES:
-            sleeve(mb, side, s, 0.0, 0.3, 0.02, [(1, GREEN)])
-        pauldron(mb, "Left", 1, (.16, .15, .12), 0.01, 0.0, "leather", GOLD)
+            sleeve(mb, side, s, 0.0, 0.5, 0.02, [(1, GREEN)])
+        pauldron(mb, "Left", 1, (.195, .17, .16), 0.01, -0.01, "leather", GOLD)
+        shoulder_cap(mb, "Right", -1, GREEN)
+        tassets(mb, 0.5, 0.03, GREEN, DARK_GREEN, 0.035)
         pts = [torso_front(1.52, 0.12, .012), torso_front(1.3, 0.04, .012), torso_front(1.1, -0.06, .012),
                torso_front(1.0, -0.12, .012)]
         for a, b in zip(pts, pts[1:]):
@@ -114,44 +138,44 @@ def _belt(mb, color, style):
 
 
 def _dome(mb, off, t0, color):
-    shell(mb, h.HAIR_P, h.HAIR_ROWS, t0, 1.0, off, [(0, "Head")], color, 22)
+    shell(mb, h.HAIR_P, h.HAIR_ROWS, t0, 1.0, off, [(0, "Head")], color, 24)
 
 
-FULL_HELM_ROWS = [(0.0, .15, .17), (.1, .185, .205), (.3, .2, .22), (.55, .195, .215), (.8, .14, .16),
-                  (.95, .07, .08), (1.0, 0, 0)]
-FULL_HELM_P = ((0, .02, 1.58), (0, .02, 1.93))
+FULL_HELM_ROWS = [(0.0, .162, .184), (.1, .2, .221), (.3, .216, .238), (.55, .21, .232), (.8, .151, .173),
+                  (.95, .076, .086), (1.0, 0, 0)]
+FULL_HELM_P = ((0, .02, 1.575), (0, .02, 1.955))
 
 
 def helmet(mb, style):
     head = [(0, "Head")]
     if style == "leather":
         _dome(mb, 0.02, 0.375, "leather")
-        mb.tube((0, .03, 1.745), (0, .03, 1.765), [(0, .205, .225), (1, .205, .225)], 22, head, DARK_LEATHER)
+        mb.tube((0, .03, 1.745), (0, .03, 1.765), [(0, .22, .243), (1, .22, .243)], 22, head, DARK_LEATHER)
     elif style == "iron":
         _dome(mb, 0.025, 0.375, "#8A8F99")
-        mb.tube((0, .03, 1.73), (0, .03, 1.76), [(0, .2, .22), (1, .2, .22)], 22, head, SHADOW)
-        mb.box((0, -.2, 1.69), (.03, .03, .13), SHADOW)
+        mb.tube((0, .03, 1.73), (0, .03, 1.76), [(0, .215, .238), (1, .215, .238)], 22, head, SHADOW)
+        mb.box((0, -.218, 1.69), (.03, .03, .13), SHADOW)
         for s in (1, -1):
-            mb.box((s * .185, -.005, 1.68), (.02, .1, .13), "#8A8F99")
+            mb.box((s * .2, -.005, 1.68), (.02, .1, .13), "#8A8F99")
         mb.tube((0, .03, 1.87), (0, .03, 1.95), [(0, .025, .025), (1, 0, 0)], 6, head, GOLD)
     elif style == "knight":
         mb.tube(*FULL_HELM_P, FULL_HELM_ROWS, 24, head, [(0.3, STEEL), (1.0, STEEL)], 2)
-        mb.tube((0, .02, 1.72), (0, .02, 1.76), [(0, .207, .227), (1, .207, .227)], 24, head, GOLD)
-        mb.box((0, -.212, 1.705), (.2, .03, .035), "darkest")
-        mb.box((0, -.212, 1.64), (.05, .03, .06), "darkest")
+        mb.tube((0, .02, 1.72), (0, .02, 1.76), [(0, .224, .245), (1, .224, .245)], 24, head, GOLD)
+        mb.box((0, -.232, 1.705), (.2, .03, .035), "darkest")
+        mb.box((0, -.232, 1.64), (.05, .03, .06), "darkest")
         mb.tube((0, -.1, 1.93), (0, .22, 1.9), [(0, .0, .0), (.15, .025, .04), (.7, .03, .06), (1, 0, 0)], 8, head, "#B33A2E")
         mb.tube((0, -.14, 1.915), (0, .2, 1.885), [(0, .018, .018), (1, .018, .018)], 6, head, GOLD)
     elif style == "whisper":
         mb.tube(*FULL_HELM_P, FULL_HELM_ROWS, 24, head, [(0.5, "#241B33"), (1.0, "#3B2A5C")], 2)
-        mb.tube((0, .02, 1.74), (0, .02, 1.78), [(0, .207, .227), (1, .207, .227)], 24, head, "#8E6BD1")
-        mb.box((0, -.212, 1.705), (.17, .03, .04), "darkest")
+        mb.tube((0, .02, 1.74), (0, .02, 1.78), [(0, .224, .245), (1, .224, .245)], 24, head, "#8E6BD1")
+        mb.box((0, -.232, 1.705), (.17, .03, .04), "darkest")
         for sx in (-1, 1):
-            mb.ellipsoid((sx * .05, -.222, 1.705), (.022, .01, .014), 6, 4, head, "#9EE6D8")
-        mb.tube((0, .2, 1.8), (0, .42, 1.5), [(0, .11, .11), (.6, .06, .06), (1, 0, 0)], 8, head, "#241B33")
+            mb.ellipsoid((sx * .05, -.242, 1.705), (.022, .01, .014), 6, 4, head, "#9EE6D8")
+        mb.tube((0, .22, 1.8), (0, .44, 1.5), [(0, .11, .11), (.6, .06, .06), (1, 0, 0)], 8, head, "#241B33")
     else:
         _dome(mb, 0.03, 0.375, GREEN)
-        mb.tube((0, .03, 1.745), (0, .03, 1.775), [(0, .21, .23), (1, .21, .23)], 22, head, DARK_GREEN)
-        mb.ellipsoid((0, .13, 1.67), (.19, .16, .21), 14, 7, head, GREEN)
+        mb.tube((0, .03, 1.745), (0, .03, 1.775), [(0, .225, .247), (1, .225, .247)], 22, head, DARK_GREEN)
+        mb.ellipsoid((0, .13, 1.67), (.205, .17, .225), 16, 8, head, GREEN)
         mb.tube((0, .2, 1.74), (0, .42, 1.56), [(0, .1, .1), (.6, .05, .05), (1, 0, 0)], 8, head, DARK_GREEN)
 
 
@@ -181,7 +205,7 @@ def boots(mb, style):
         shell(mb, h.foot_p(s), h.FOOT_ROWS, 0.0, 1.0, off + 0.004, h.foot_bones(side), col, 16)
         if style in ("iron", "knight"):
             fp = h.foot_p(s)
-            mb.ellipsoid((fp[0][0], -0.27, 0.06), (.075, .09, .055), 10, 5, [(0, f"{side}Toes")], SHADOW if style == "iron" else GOLD)
+            mb.ellipsoid((fp[0][0], -0.27, 0.06), (.09, .1, .065), 10, 5, [(0, f"{side}Toes")], SHADOW if style == "iron" else GOLD)
 
 
 PIECES = {"helmet": helmet, "chest": chest, "gloves": gloves, "boots": boots}

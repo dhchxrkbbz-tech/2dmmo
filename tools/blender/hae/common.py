@@ -79,39 +79,110 @@ def smart_uv(obj) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def bake_albedo(obj, size: int = 512) -> None:
-    """Bake the procedural material into one packed image and rewire it as the only input."""
-    mat = obj.active_material
-    img = bpy.data.images.new(f"{obj.name}_albedo", size, size)
-    nt = mat.node_tree
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = img
+def _bake_pass(obj, nt, tex, bake_type, size):
     nt.nodes.active = tex
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 8
-    scene.render.bake.use_pass_direct = False
-    scene.render.bake.use_pass_indirect = False
-    scene.render.bake.margin = 4
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
-    img.pack()
+    bpy.ops.object.bake(type=bake_type, pass_filter={"COLOR"} if bake_type == "DIFFUSE" else set())
+
+
+def _data_image(name, size):
+    img = bpy.data.images.new(name, size, size)
+    img.colorspace_settings.name = "Non-Color"
+    return img
+
+
+def _pixels(img):
+    import numpy as np
+    a = np.empty(len(img.pixels), dtype=np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(-1, 4)
+
+
+def bake_albedo(obj, size: int = 512, ao: float = 0.75, wear: float = 0.3, cavity: float = 0.4) -> None:
+    """Bake a hand-painted albedo into one packed image: base colour, ambient occlusion, warm top-down
+    light, edge highlight/wear and cavity darkening, then rewire it as the only input."""
+    import numpy as np
+    mat = obj.active_material
+    nt = mat.node_tree
+    out = nt.nodes["Material Output"]
     bsdf = nt.nodes["Principled BSDF"]
-    for n in [n for n in nt.nodes if n not in (bsdf, tex, nt.nodes["Material Output"])]:
+    surface = out.inputs["Surface"].links[0].from_socket
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 24
+    scene.render.bake.use_pass_direct = False
+    scene.render.bake.use_pass_indirect = False
+    scene.render.bake.margin = 6
+    scene.render.bake.margin_type = "EXTEND"
+
+    img = bpy.data.images.new(f"{obj.name}_albedo", size, size)
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    _bake_pass(obj, nt, tex, "DIFFUSE", size)
+
+    ao_img = _data_image("tmp_ao", size)
+    tex.image = ao_img
+    _bake_pass(obj, nt, tex, "AO", size)
+
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    bevel = nt.nodes.new("ShaderNodeBevel")
+    bevel.inputs["Radius"].default_value = 0.012
+    bevel.samples = 8
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    comb = nt.nodes.new("ShaderNodeCombineColor")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(geo.outputs["Normal"], dot.inputs[0])
+    nt.links.new(bevel.outputs["Normal"], dot.inputs[1])
+    nt.links.new(geo.outputs["Normal"], sep.inputs[0])
+    nt.links.new(geo.outputs["Pointiness"], comb.inputs[0])
+    nt.links.new(dot.outputs["Value"], comb.inputs[1])
+    nt.links.new(sep.outputs["Z"], comb.inputs[2])
+    nt.links.new(comb.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    geo_img = _data_image("tmp_geo", size)
+    tex.image = geo_img
+    _bake_pass(obj, nt, tex, "EMIT", size)
+
+    col = _pixels(img)
+    aop = _pixels(ao_img)[:, 0]
+    g = _pixels(geo_img)
+    point, edge, nz = g[:, 0] - 0.5, g[:, 1], g[:, 2]
+    rgb = col[:, :3]
+    rgb *= (1.0 - ao + ao * np.clip(aop, 0, 1))[:, None]
+    up = np.clip(nz, 0, 1)
+    light = (0.84 + 0.30 * up)[:, None] * (np.array([0.97, 1.0, 1.04]) + up[:, None] * np.array([0.08, 0.02, -0.12]))
+    rgb *= light
+    rgb *= (1.0 - cavity * np.clip(-point * 5.0, 0, 1))[:, None]
+    edge_w = np.clip((1.0 - edge) * 14.0, 0, 1) * 0.6 + np.clip(point * 5.0, 0, 1) * 0.4
+    rgb[:] = rgb + (np.clip(rgb * 1.25 + 0.06, 0, 1) - rgb) * (wear * edge_w)[:, None]
+    rgb += (np.random.default_rng(7).random(len(rgb)).astype(np.float32) - 0.5)[:, None] * (1.5 / 255)
+    col[:, :3] = np.clip(rgb, 0, 1)
+    img.pixels.foreach_set(col.ravel())
+    img.update()
+    img.pack()
+    bpy.data.images.remove(ao_img)
+    bpy.data.images.remove(geo_img)
+
+    nt.links.new(surface, out.inputs["Surface"])
+    for n in [n for n in nt.nodes if n not in (bsdf, tex, out)]:
         nt.nodes.remove(n)
+    tex.image = img
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 
 
-def finalize(obj, smooth_angle: float = 0.698) -> None:
-    """Apply transforms and auto-smooth (40 degrees) per the art guide."""
+def finalize(obj, smooth_angle: float = 0.87) -> None:
+    """Apply transforms and smooth by angle (50 degrees) as mesh data, so the glTF export of skinned
+    meshes (which ignores modifiers) keeps the split normals."""
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    bpy.ops.object.shade_auto_smooth(angle=smooth_angle)
+    bpy.ops.object.shade_smooth_by_angle(angle=smooth_angle)
 
 
 def export_glb(path: str, animation_mode: str = "ACTIONS") -> None:
@@ -149,10 +220,21 @@ def painted_vertex_material(name: str, attribute: str = "Col", noise_scale: floa
     shade = nt.nodes.new("ShaderNodeMix")
     mul = nt.nodes.new("ShaderNodeMix")
     noise.inputs["Scale"].default_value = noise_scale
-    rng.inputs["To Min"].default_value = 0.72
-    rng.inputs["To Max"].default_value = 1.0
+    rng.inputs["To Min"].default_value = 0.95
+    rng.inputs["To Max"].default_value = 1.25
     shade.data_type = "FLOAT"
-    shade.inputs["Factor"].default_value = 0.12
+    shade.inputs["Factor"].default_value = 0.2
+    noise.inputs["Detail"].default_value = 5.0
+    stroke = nt.nodes.new("ShaderNodeTexNoise")
+    smap = nt.nodes.new("ShaderNodeMapping")
+    smap.inputs["Scale"].default_value = (2.5, 2.5, 0.35)
+    stroke.inputs["Scale"].default_value = noise_scale * 1.6
+    stroke.inputs["Detail"].default_value = 3.0
+    brush = nt.nodes.new("ShaderNodeMix")
+    brush.data_type = "FLOAT"
+    brush.inputs["Factor"].default_value = 0.22
+    nt.links.new(coord.outputs["Object"], smap.inputs["Vector"])
+    nt.links.new(smap.outputs["Vector"], stroke.inputs["Vector"])
     mul.data_type = "RGBA"
     mul.blend_type = "MULTIPLY"
     mul.inputs["Factor"].default_value = 1.0
@@ -162,7 +244,9 @@ def painted_vertex_material(name: str, attribute: str = "Col", noise_scale: floa
     nt.links.new(rng.outputs["Result"], shade.inputs["A"])
     nt.links.new(noise.outputs["Fac"], shade.inputs["B"])
     nt.links.new(col.outputs["Color"], mul.inputs[6])
-    nt.links.new(shade.outputs["Result"], mul.inputs[7])
+    nt.links.new(shade.outputs["Result"], brush.inputs["A"])
+    nt.links.new(stroke.outputs["Fac"], brush.inputs["B"])
+    nt.links.new(brush.outputs["Result"], mul.inputs[7])
     nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     return mat
 
@@ -175,6 +259,7 @@ class MeshBuilder:
         self.deform = self.bm.verts.layers.deform.verify()
         self.groups = []
         self.colors = {}
+        self.bevel_boxes = True
 
     def _group(self, bone):
         if bone not in self.groups:
@@ -207,7 +292,7 @@ class MeshBuilder:
         self.colors[v] = rgba(self._pick(colors, t))
         return v
 
-    def tube(self, p0, p1, profile, n, bones, colors, subdiv=1):
+    def tube(self, p0, p1, profile, n, bones, colors, subdiv=1, cap_start=True):
         """Elliptical-section tube p0 to p1. profile: [(t, rx, ry)], zero radius makes a pole; a ring
         with radius at either end is capped. bones: [(t, bone)] blended along t. colors: hex or
         [(upto_t, color)] stops. subdiv inserts interpolated rings between profile points."""
@@ -231,7 +316,7 @@ class MeshBuilder:
                 rings.append([self._vert(
                     centre + u * (rx * math.cos(2 * math.pi * i / n)) + v * (ry * math.sin(2 * math.pi * i / n)),
                     bones, colors, t) for i in range(n)])
-        if len(rings[0]) > 1:
+        if len(rings[0]) > 1 and cap_start:
             rings.insert(0, [self._vert(p0 + d * (length * profile[0][0]), bones, colors, profile[0][0])])
         if len(rings[-1]) > 1:
             rings.append([self._vert(p0 + d * (length * profile[-1][0]), bones, colors, profile[-1][0])])
@@ -273,11 +358,17 @@ class MeshBuilder:
                 self.colors[v] = rgba(color)
                 verts.append(v)
         new = self.bm.faces.new
-        new(verts[0:4])
-        new(verts[4:8][::-1])
+        faces = [new(verts[0:4]), new(verts[4:8][::-1])]
         for i in range(4):
             j = (i + 1) % 4
-            new((verts[i], verts[j], verts[4 + j], verts[4 + i]))
+            faces.append(new((verts[i], verts[j], verts[4 + j], verts[4 + i])))
+        if not self.bevel_boxes:
+            return
+        edges = {e for f in faces for e in f.edges}
+        width = min(0.012, min(size) * 0.18)
+        res = bmesh.ops.bevel(self.bm, geom=list(edges), offset=width, segments=1, profile=0.5, affect="EDGES")
+        for v in res["verts"]:
+            self.colors[v] = rgba(color)
 
     def to_object(self, name, color_attribute="Col", skinned=True):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
