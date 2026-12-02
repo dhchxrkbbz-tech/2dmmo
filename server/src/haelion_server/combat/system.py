@@ -1,0 +1,267 @@
+import math
+import random
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from ..world.entities import Entity, Player
+from .damage import Rng, roll_damage
+
+STEP_M = 0.25
+PROJECTILE_RADIUS = 0.3
+DESPAWN_S = 2.0
+PLAYER_RESPAWN_S = 5.0
+ACT_ABILITY = re.compile(r"ab([1-5])")
+
+
+@dataclass
+class Projectile:
+    owner: Entity
+    spec: Any
+    x: float
+    z: float
+    dx: float
+    dz: float
+    left: float
+
+
+class Combat:
+    """Server-side combat: act handling, casts, dodge, projectiles, damage, death and respawn."""
+
+    def __init__(self, world: Any, rng: Rng | None = None) -> None:
+        self.w = world
+        self.rng: Rng = rng or random.Random()
+        self.projectiles: list[Projectile] = []
+        self.dead: dict[int, int] = {}
+        self._despawned: set[int] = set()
+        self._events: list[tuple[float, float, dict[str, Any]]] = []
+        self._own: dict[int, list[dict[str, Any]]] = {}
+        self._touched: dict[int, Entity] = {}
+
+    def ticks(self, seconds: float) -> int:
+        return round(seconds * self.w.tick_rate)
+
+    def locked(self, e: Entity) -> bool:
+        return e.state == "dead" or e.cast is not None or e.dodge is not None or self.w.tick_no < e.stun_until
+
+    def _emit(self, x: float, z: float, ev: dict[str, Any]) -> None:
+        self._events.append((x, z, ev))
+
+    def _emit_own(self, p: Player, ev: dict[str, Any]) -> None:
+        self._own.setdefault(p.id, []).append(ev)
+
+    def _touch(self, e: Entity) -> None:
+        self._touched[e.id] = e
+
+    def flush(self) -> None:
+        r2 = self.w.aoi ** 2
+        for p in self.w.players.values():
+            lst = [ev for x, z, ev in self._events if (x - p.x) ** 2 + (z - p.z) ** 2 <= r2]
+            lst += self._own.get(p.id, [])
+            if lst:
+                p.session.send_nowait("ev", {"tick": self.w.tick_no, "list": lst})
+        self._events.clear()
+        self._own.clear()
+
+    def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float]) -> None:
+        if self.locked(p):
+            return
+        tick = self.w.tick_no
+        if act == "dodge":
+            self._dodge(p, move)
+        elif act == "attack":
+            spec = self.w.data.classes[p.proto]["basic_attack"]
+            if tick >= p.next_attack:
+                p.next_attack = tick + max(1, round(self.ticks(spec["interval_s"]) / p.atk_speed))
+                self._start(p, "attack", spec, target)
+        elif (m := ACT_ABILITY.fullmatch(act)):
+            ids = self.w.data.classes[p.proto]["abilities"]
+            idx = int(m[1]) - 1
+            if idx < len(ids) and tick >= p.cd.get(ids[idx], 0):
+                spec = self.w.data.abilities[ids[idx]]
+                ready = tick + self.ticks(spec["cooldown_s"])
+                p.cd[ids[idx]] = ready
+                self._emit_own(p, {"k": "cd", "ab": ids[idx], "ready_tick": ready})
+                self._start(p, ids[idx], spec, target)
+
+    def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None) -> None:
+        reach = float(spec.get("range", 0))
+        dx, dz = (target[0] - p.x, target[1] - p.z) if target else (0.0, 0.0)
+        d = math.hypot(dx, dz)
+        if d < 1e-6:
+            dx, dz, d, aim_d = math.sin(p.yaw), math.cos(p.yaw), 1.0, reach
+        else:
+            aim_d = min(d, reach)
+        dx, dz = dx / d, dz / d
+        aim = (p.x + dx * aim_d, p.z + dz * aim_d, dx, dz)
+        p.yaw = math.atan2(dx, dz)
+        self._emit(p.x, p.z, {"k": "cast", "src": p.id, "ab": key, "target": [round(aim[0], 2), round(aim[1], 2)]})
+        n = self.ticks(spec.get("cast_time_s", 0))
+        if n > 0:
+            p.cast = (self.w.tick_no + n, spec, aim)
+            p.state = "cast"
+        else:
+            p.state = "attack"
+            self._resolve(p, spec, aim)
+        self._touch(p)
+
+    def _dodge(self, p: Player, move: tuple[float, float]) -> None:
+        cfg = self.w.data.balance["dodge"]
+        tick = self.w.tick_no
+        p.dodge_used = [t for t in p.dodge_used if t > tick]
+        if len(p.dodge_used) >= cfg["charges"]:
+            return
+        length = math.hypot(*move)
+        dx, dz = (move[0] / length, move[1] / length) if length > 1e-6 else (math.sin(p.yaw), math.cos(p.yaw))
+        steps = max(1, self.ticks(cfg["duration_s"]))
+        p.dodge = (steps, dx, dz, cfg["distance_m"] / steps)
+        p.iframe_until = tick + self.ticks(cfg["iframe_s"])
+        p.dodge_used.append(tick + self.ticks(cfg["recharge_s"]))
+        p.yaw = math.atan2(dx, dz)
+        p.state = "dodge"
+        left = cfg["charges"] - len(p.dodge_used)
+        self._emit_own(p, {"k": "cd", "ab": "dodge", "charges": left,
+                           "ready_tick": tick if left else min(p.dodge_used)})
+        self._touch(p)
+
+    def _move(self, e: Entity, dx: float, dz: float, dist: float) -> None:
+        n = max(1, math.ceil(dist / STEP_M))
+        for _ in range(n):
+            e.x, e.z = self.w.region.resolve(e.x + dx * dist / n, e.z + dz * dist / n, e.radius)
+        self.w.grid.update(e.id, e.x, e.z)
+        self._touch(e)
+
+    @staticmethod
+    def _valid(src: Entity, e: Entity, heal: bool) -> bool:
+        return e.state != "dead" and (e.kind == src.kind if heal else e.kind != src.kind)
+
+    def _resolve(self, p: Entity, spec: Any, aim: tuple[float, float, float, float]) -> None:
+        shape, heal = spec["shape"], "heal_pct" in spec
+        ax, az, dx, dz = aim
+        if shape == "projectile":
+            self.projectiles.append(Projectile(p, spec, p.x, p.z, dx, dz, float(spec["range"])))
+            return
+        hits: list[Entity] = []
+        if shape == "self":
+            hits = [p] if heal else []
+        else:
+            cx, cz, r = (p.x, p.z, spec["range"]) if shape == "melee_arc" else (ax, az, spec["radius"])
+            half = math.radians(spec.get("angle_deg", 360)) / 2
+            for eid in sorted(self.w.grid.candidates(cx, cz, r + 1)):
+                e = self.w.entities[eid]
+                ex, ez = e.x - cx, e.z - cz
+                d = math.hypot(ex, ez)
+                if not self._valid(p, e, heal) or d > r + e.radius:
+                    continue
+                if shape == "melee_arc" and d > 1e-6 and math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > half:
+                    continue
+                hits.append(e)
+        for e in hits:
+            self._apply(p, e, spec)
+
+    def _apply(self, src: Entity, dst: Entity, spec: Any) -> None:
+        tick = self.w.tick_no
+        if "heal_pct" in spec:
+            amt = min(dst.hp_max - dst.hp, round(dst.hp_max * spec["heal_pct"]))
+            dst.hp += amt
+            self._emit(dst.x, dst.z, {"k": "heal", "src": src.id, "dst": dst.id, "amt": amt})
+            self._touch(dst)
+            return
+        if tick < dst.iframe_until:
+            return
+        amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.level, src.crit,
+                                self.w.data.balance["damage"], self.rng)
+        dst.hp = max(0, dst.hp - amt)
+        self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit})
+        if dst.hp == 0:
+            self._die(dst)
+            return
+        for fx in spec.get("effects", ()):
+            if fx["type"] == "stun":
+                dst.stun_until = max(dst.stun_until, tick + self.ticks(fx["duration_s"]))
+                dst.cast = None
+                if dst.dodge is None:
+                    dst.state = "idle"
+            else:
+                kx, kz = dst.x - src.x, dst.z - src.z
+                d = math.hypot(kx, kz)
+                kx, kz = (kx / d, kz / d) if d > 1e-6 else (math.sin(src.yaw), math.cos(src.yaw))
+                self._move(dst, kx, kz, fx["distance_m"])
+        self._touch(dst)
+
+    def _die(self, e: Entity) -> None:
+        e.hp, e.state, e.cast, e.dodge = 0, "dead", None, None
+        self.dead[e.id] = self.w.tick_no
+        if isinstance(e, Player):
+            e.inputs.clear()
+        self._emit(e.x, e.z, {"k": "death", "id": e.id})
+        self._touch(e)
+
+    def tick(self, tick: int) -> None:
+        for p in self.w.players.values():
+            if p.cast is not None and tick >= p.cast[0]:
+                _, spec, aim = p.cast
+                p.cast, p.state = None, "attack"
+                self._resolve(p, spec, aim)
+                self._touch(p)
+            if p.dodge is not None:
+                steps, dx, dz, length = p.dodge
+                self._move(p, dx, dz, length)
+                p.dodge = (steps - 1, dx, dz, length) if steps > 1 else None
+                if p.dodge is None:
+                    p.state = "idle"
+        self._projectiles()
+        self._respawns(tick)
+        for e in self._touched.values():
+            e.refresh_sig()
+        self._touched.clear()
+
+    def _projectiles(self) -> None:
+        alive = []
+        for pr in self.projectiles:
+            heal = "heal_pct" in pr.spec
+            length = min(pr.spec["speed"] / self.w.tick_rate, pr.left)
+            n = max(1, math.ceil(length / STEP_M))
+            hit = False
+            for _ in range(n):
+                pr.x += pr.dx * length / n
+                pr.z += pr.dz * length / n
+                if self.w.region.blocked(pr.x, pr.z, 0.05):
+                    hit = True
+                    break
+                for eid in sorted(self.w.grid.candidates(pr.x, pr.z, 2.0)):
+                    e = self.w.entities[eid]
+                    if e is not pr.owner and self._valid(pr.owner, e, heal) \
+                            and math.hypot(e.x - pr.x, e.z - pr.z) <= PROJECTILE_RADIUS + e.radius:
+                        self._apply(pr.owner, e, pr.spec)
+                        hit = True
+                        break
+                if hit:
+                    break
+            pr.left -= length
+            if not hit and pr.left > 1e-9:
+                alive.append(pr)
+        self.projectiles = alive
+
+    def _respawns(self, tick: int) -> None:
+        for eid, t0 in list(self.dead.items()):
+            e = self.w.entities.get(eid)
+            if e is None or e.state != "dead":
+                del self.dead[eid]
+            elif e.kind == "player":
+                if tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
+                    self._respawn(e, *self.w.region.respawn)
+            elif tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
+                self._respawn(e, *self.w.spawn_pos(e.spawn))
+            elif tick >= t0 + self.ticks(DESPAWN_S) and eid not in self._despawned:
+                self._despawned.add(eid)
+                self.w.grid.remove(eid)
+
+    def _respawn(self, e: Entity, x: float, z: float) -> None:
+        del self.dead[e.id]
+        self._despawned.discard(e.id)
+        e.x, e.z, e.hp, e.state = x, z, e.hp_max, "idle"
+        e.stun_until = e.iframe_until = 0
+        self.w.grid.update(e.id, x, z)
+        self._emit(x, z, {"k": "respawn", "id": e.id, "pos": [round(x, 2), round(z, 2)]})
+        self._touch(e)

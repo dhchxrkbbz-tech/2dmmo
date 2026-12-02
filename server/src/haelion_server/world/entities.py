@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 PLAYER_RADIUS = 0.4
+MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
 Sig = tuple[tuple[float, float], float, int, int, str]
@@ -20,6 +21,19 @@ class Entity:
     hp_max: int
     state: str = "idle"
     sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle")
+    level: int = 1
+    atk: float = 0.0
+    defense: float = 0.0
+    crit: float = 0.0
+    stun_until: int = 0
+    iframe_until: int = 0
+    cast: Any = None
+    dodge: Any = None
+    spawn: Any = None
+
+    @property
+    def radius(self) -> float:
+        return PLAYER_RADIUS if self.kind == "player" else MOB_RADIUS
 
     def refresh_sig(self) -> None:
         self.sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state)
@@ -37,3 +51,7 @@ class Player(Entity):
     window_start: float = 0.0
     window_count: int = 0
     known: dict[int, Sig] = field(default_factory=dict)
+    atk_speed: float = 1.0
+    cd: dict[str, int] = field(default_factory=dict)
+    next_attack: int = 0
+    dodge_used: list[int] = field(default_factory=list)

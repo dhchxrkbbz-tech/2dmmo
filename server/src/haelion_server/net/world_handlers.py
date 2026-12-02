@@ -9,6 +9,9 @@ from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
 
 
+ACTS = ("attack", "dodge", "ab1", "ab2", "ab3", "ab4", "ab5")
+
+
 def _number(v: Any) -> float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
         raise ProtocolError("INVALID_INPUT", "expected a finite number")
@@ -46,7 +49,14 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             raise ProtocolError("INVALID_INPUT", "move must be [x, z]")
         mv = (_number(move[0]), _number(move[1]))
         yaw = _number(env.d.get("yaw", 0))
-        if not world.queue_input(player, seq, mv, yaw):
+        act, target = env.d.get("act"), env.d.get("target")
+        if act is not None and act not in ACTS:
+            raise ProtocolError("INVALID_INPUT", "unknown act")
+        if target is not None:
+            if not isinstance(target, list) or len(target) != 2:
+                raise ProtocolError("INVALID_INPUT", "target must be [x, z]")
+            target = (_number(target[0]), _number(target[1]))
+        if not world.queue_input(player, seq, mv, yaw, act, target):
             await session.ws.close(1008, "input flood")
 
     dispatcher.register("enter_world", enter_world)

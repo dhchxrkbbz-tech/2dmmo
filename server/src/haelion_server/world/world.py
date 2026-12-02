@@ -3,6 +3,7 @@ import random
 import time
 from typing import Any
 
+from ..combat.system import Combat
 from ..data import GameData
 from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
@@ -14,8 +15,9 @@ INPUT_RATE_FACTOR = 3
 
 
 class World:
-    def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20) -> None:
+    def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20, rng: Any = None) -> None:
         self.data = data
+        self.combat = Combat(self, rng)
         self.region = Region.from_data(data.regions[region_id])
         self.tick_rate = tick_rate
         self.aoi = float(data.balance["aoi_radius_m"])
@@ -37,30 +39,38 @@ class World:
         self.grid.update(e.id, e.x, e.z)
 
     def _spawn_mobs(self) -> None:
-        rng = random.Random(self.region.id)
+        self._rng = random.Random(self.region.id)
         for sp in self.region.mob_spawns:
             mob = self.data.mobs[sp["mob"]]
-            cx, cz = sp["pos"]
             for _ in range(int(sp["count"])):
-                x, z = cx, cz
-                for _ in range(20):
-                    a, d = rng.uniform(0, math.tau), sp["radius"] * math.sqrt(rng.random())
-                    x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
-                    if not self.region.blocked(x, z, 0.5):
-                        break
-                self._add(Entity(self._new_id(), "mob", sp["mob"], x, z, rng.uniform(-math.pi, math.pi),
-                                 mob["hp"], mob["hp"]))
+                x, z = self.spawn_pos(sp)
+                self._add(Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
+                                 mob["hp"], mob["hp"], level=mob["level"], atk=mob["attack"],
+                                 defense=mob["defense"], spawn=sp))
+
+    def spawn_pos(self, sp: Any) -> tuple[float, float]:
+        cx, cz = sp["pos"]
+        x, z = cx, cz
+        for _ in range(20):
+            a, d = self._rng.uniform(0, math.tau), sp["radius"] * math.sqrt(self._rng.random())
+            x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
+            if not self.region.blocked(x, z, 0.5):
+                break
+        return x, z
 
     def has_char(self, char_id: int) -> bool:
         return any(p.char_id == char_id for p in self.players.values())
 
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         attrs = attributes(self.data, char["class"], char["level"])
-        hp_max = derived(self.data, char["class"], attrs)["hp"]
+        stats = derived(self.data, char["class"], attrs)
+        hp_max = stats["hp"]
         x, z = self.region.spawn
         p = Player(self._new_id(), "player", char["class"], x, z, 0.0, hp_max, hp_max,
                    session=session, char_id=char["id"],
-                   speed=float(self.data.balance["player"]["move_speed_mps"]))
+                   speed=float(self.data.balance["player"]["move_speed_mps"]),
+                   level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
+                   atk_speed=stats["atk_speed"])
         self._add(p)
         self.players[p.id] = p
         session.player = p
@@ -75,7 +85,8 @@ class World:
         self.entities.pop(p.id, None)
         self.grid.remove(p.id)
 
-    def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float) -> bool:
+    def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
+                    act: str | None = None, target: tuple[float, float] | None = None) -> bool:
         """Queue one input; False means the client is flooding and should be dropped."""
         now = time.monotonic()
         if now - p.window_start >= 1.0:
@@ -85,30 +96,39 @@ class World:
             return False
         if seq > p.last_queued_seq:
             p.last_queued_seq = seq
-            p.inputs.append((seq, move, yaw))
+            p.inputs.append((seq, move, yaw, act, target))
         return True
 
     def _step(self, p: Player) -> None:
         dt = 1.0 / self.tick_rate
         if not p.inputs:
             return
-        seq, (mx, mz), yaw = p.inputs.popleft()
+        seq, (mx, mz), yaw, act, target = p.inputs.popleft()
         p.ack = seq
+        if self.combat.locked(p):
+            return
         length = math.hypot(mx, mz)
         if length > 1.0:
             mx, mz = mx / length, mz / length
         p.yaw = math.remainder(yaw, math.tau)
-        if length > 0:
-            p.x, p.z = self.region.resolve(p.x + mx * p.speed * dt, p.z + mz * p.speed * dt, PLAYER_RADIUS)
-            self.grid.update(p.id, p.x, p.z)
-        p.state = "move" if length > 0 else "idle"
+        if act == "dodge":
+            self.combat.act(p, act, target, (mx, mz))
+        if p.dodge is None:
+            if length > 0:
+                p.x, p.z = self.region.resolve(p.x + mx * p.speed * dt, p.z + mz * p.speed * dt, PLAYER_RADIUS)
+                self.grid.update(p.id, p.x, p.z)
+            p.state = "move" if length > 0 else "idle"
+            if act and act != "dodge":
+                self.combat.act(p, act, target, (mx, mz))
         p.refresh_sig()
 
     def tick(self, tick: int) -> None:
         self.tick_no = tick
         for p in self.players.values():
             self._step(p)
+        self.combat.tick(tick)
         for p in self.players.values():
             snap = build_snapshot(p, self.grid, self.entities, self.aoi, tick)
             if snap is not None:
                 p.session.send_nowait("snap", snap)
+        self.combat.flush()
