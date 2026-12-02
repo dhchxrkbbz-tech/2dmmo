@@ -85,6 +85,19 @@ def _done(world: Any, p: Any, bag: set[int], slots: set[str]) -> None:
         refresh_stats(world, world.combat, p)
 
 
+def add(p: Any, item: Item) -> list[Op]:
+    """Put a new item into the first free bag slot. Its uid exists only after the DB insert: `announce` tells the owner then."""
+    idx = _free(p)
+    p.bag[idx] = item
+    return [("new", item, idx)]
+
+
+def announce(world: Any, p: Any, ops: list[Op]) -> None:
+    idxs = {op[2] for op in ops if op[0] == "new"}
+    if idxs:
+        _done(world, p, idxs, set())
+
+
 def equip(world: Any, p: Any, uid: Any) -> list[Op]:
     where, idx = _find(p, uid)
     if where != "bag":

@@ -1,0 +1,8 @@
+{
+  "_note": "Drop tables, referenced by mobs.json 'loot_table'. Each eligible player rolls independently (D-19). Item pool: non-unique gear whose tier covers the mob level and req_level <= mob level, optionally limited to 'slots'. 'rarity_weights' overrides the weights in items.json.",
+  "skeleton": {
+    "gold": [2, 6],
+    "item_chance": 0.35,
+    "rarity_weights": { "common": 60, "rare": 28, "epic": 10, "legendary": 2 }
+  }
+}

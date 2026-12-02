@@ -1,3 +1,4 @@
+import asyncio
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -70,3 +71,14 @@ class Player(Entity):
     last_city: str = "start"
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
+    loot: dict[int, "Loot"] = field(default_factory=dict)
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+@dataclass
+class Loot(Entity):
+    """Ground loot, stored on its owner only (D-19): never in the shared grid, never seen by anyone else."""
+    rarity: str = "common"
+    item: Any = None
+    gold: int = 0
+    expires: int = 0

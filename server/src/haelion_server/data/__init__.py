@@ -26,6 +26,7 @@ class GameData:
     mobs: Mapping[str, Any]
     regions: Mapping[str, Any]
     items: Mapping[str, Any]
+    loot: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -120,6 +121,9 @@ def _check_balance(b: dict[str, Any]) -> None:
     if d["iframe_s"] > d["duration_s"]:
         c.fail("dodge.iframe_s must be <= duration_s")
     c.num(c.obj(b, "player"), "move_speed_mps", positive=True)
+    lc = c.obj(b, "loot")
+    c.num(lc, "despawn_s", positive=True)
+    c.num(lc, "pickup_range_m", positive=True)
     c.num(b, "aoi_radius_m", positive=True)
 
 
@@ -200,6 +204,8 @@ def _check_mobs(mobs: dict[str, Any]) -> None:
             c.num(mob, k, positive=True)
         c.num(mob, "defense", min_=0)
         c.num(mob, "xp_reward", min_=0)
+        if "loot_table" in mob:
+            c.text(mob, "loot_table")
         if mob["leash_radius_m"] < mob["aggro_radius_m"]:
             c.fail("'leash_radius_m' must be >= 'aggro_radius_m'")
 
@@ -239,6 +245,7 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
         if rc.num(r, "affixes", min_=0) != i:
             rc.fail(f"'affixes' must be {i}")
         rc.num(r, "weight", min_=0)
+        rc.num(r, "sell_mult", positive=True)
         if not isinstance(r.get("color"), str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", r["color"]):
             rc.fail("'color' must be '#rrggbb'")
     if not any(r["weight"] > 0 for r in rarities.values()):
@@ -294,6 +301,43 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
                 bc.num(fx, "value", positive=True)
         elif "unique" in b or "affixes" in b:
             bc.fail("'unique' must be true and is required for fixed 'affixes'")
+
+
+def drop_pool(items: Mapping[str, Any], level: int, slots: Any = None) -> list[str]:
+    """Gear bases a mob of `level` can drop: non-unique, tier covers the level, req_level <= level, optional slot filter."""
+    return sorted(
+        bid for bid, b in items["bases"].items()
+        if b.get("kind") != "material" and not b.get("unique") and b["req_level"] <= level
+        and items["tiers"][str(b["tier"])]["levels"][0] <= level <= items["tiers"][str(b["tier"])]["levels"][1]
+        and (not slots or b["slot"] in slots))
+
+
+def _check_loot(loot: dict[str, Any], mobs: dict[str, Any], items: dict[str, Any]) -> None:
+    for tid, t in loot.items():
+        c = _Checker("loot.json", tid)
+        if not isinstance(t, dict):
+            c.fail("must be an object")
+        if "gold" in t:
+            _span(c, t["gold"], "'gold'")
+        if "item_chance" in t and not 0 <= c.num(t, "item_chance", min_=0) <= 1:
+            c.fail("'item_chance' must be in [0, 1]")
+        w = t.get("rarity_weights")
+        if w is not None:
+            if not isinstance(w, dict) or not set(w) <= set(RARITIES) or any(
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in w.values()) or not any(w.values()):
+                c.fail(f"'rarity_weights' must map rarities {list(RARITIES)} to non-negative numbers, at least one positive")
+        slots = t.get("slots")
+        if slots is not None and (not isinstance(slots, list) or not set(slots) <= set(SLOTS)):
+            c.fail(f"'slots' must be a list of {list(SLOTS)}")
+    for mid, mob in mobs.items():
+        t = mob.get("loot_table")
+        if t is None:
+            continue
+        c = _Checker("mobs.json", mid)
+        if t not in loot:
+            c.fail(f"unknown loot_table '{t}'")
+        if loot[t].get("item_chance", 0) > 0 and not drop_pool(items, mob["level"], loot[t].get("slots")):
+            c.fail(f"loot_table '{t}' has no eligible items for level {mob['level']}")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -380,8 +424,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items = (
-        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items")
+    balance, classes, abilities, mobs, items, loot = (
+        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items", "loot")
     )
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
@@ -392,4 +436,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_mobs(mobs)
     _check_regions(regions, mobs)
     _check_items(items, classes)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items)))
+    _check_loot(loot, mobs, items)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot)))

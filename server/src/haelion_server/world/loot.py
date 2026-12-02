@@ -1,0 +1,77 @@
+import math
+from typing import Any
+
+from ..data import RARITIES, drop_pool
+from ..items import roll_item
+from . import inventory
+from .entities import Loot, Player
+from .inventory import InvError, Op
+
+SCATTER_MIN_M, SCATTER_MAX_M = 0.5, 1.5
+
+
+def _spawn(world: Any, p: Player, mob: Any, proto: str, **kw: Any) -> None:
+    rng = world.loot_rng
+    a, d = rng.uniform(0, math.tau), rng.uniform(SCATTER_MIN_M, SCATTER_MAX_M)
+    e = Loot(world._new_id(), "loot", proto, mob.x + math.cos(a) * d, mob.z + math.sin(a) * d, 0.0, 1, 1,
+             expires=world.tick_no + round(world.data.balance["loot"]["despawn_s"] * world.tick_rate), **kw)
+    e.refresh_sig()
+    p.loot[e.id] = e
+
+
+def drop(world: Any, mob: Any) -> None:
+    """Every player in the mob's threat map gets an independent roll; the drops are visible to that player only."""
+    table_id = world.data.mobs[mob.proto].get("loot_table")
+    if table_id is None:
+        return
+    table, rng, items = world.data.loot[table_id], world.loot_rng, world.data.items
+    pool = drop_pool(items, mob.level, table.get("slots"))
+    weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
+    for pid in mob.threat:
+        p = world.players.get(pid)
+        if p is None:
+            continue
+        gold = rng.randint(*table["gold"]) if "gold" in table else 0
+        if gold > 0:
+            _spawn(world, p, mob, "gold", gold=gold)
+        if pool and rng.random() < table.get("item_chance", 0):
+            base = rng.choice(pool)
+            rarity = rng.choices(RARITIES, [weights.get(r, 0) for r in RARITIES])[0]
+            item = roll_item(world.data, base, mob.level, rarity, rng)
+            _spawn(world, p, mob, base, item=item, rarity=item.rarity)
+
+
+def expire(world: Any, p: Player) -> None:
+    for eid in [i for i, e in p.loot.items() if world.tick_no >= e.expires]:
+        del p.loot[eid]
+
+
+def pickup(world: Any, p: Player, eid: Any) -> list[Op]:
+    if isinstance(eid, bool) or not isinstance(eid, int) or eid not in p.loot:
+        raise InvError("INVALID_INPUT", "no such loot")
+    e = p.loot[eid]
+    if math.hypot(e.x - p.x, e.z - p.z) > world.data.balance["loot"]["pickup_range_m"]:
+        raise InvError("TOO_FAR", "loot is out of reach")
+    ops: list[Op] = inventory.add(p, e.item) if e.item is not None else []
+    del p.loot[eid]
+    if e.item is None:
+        p.gold += e.gold
+        world.combat._emit_own(p, {"k": "gold", "gold": p.gold})
+    return ops
+
+
+def sell(world: Any, p: Player, uid: Any) -> list[Op]:
+    where, idx = inventory._find(p, uid)
+    if where != "bag":
+        raise InvError("INVALID_INPUT", "equipped items cannot be sold")
+    if not world.in_city(p):
+        raise InvError("NOT_IN_CITY", "selling is only possible in the city")
+    it = p.bag[idx]
+    if it.bound:
+        raise InvError("INVALID_INPUT", "bound items cannot be sold")
+    items = world.data.items
+    p.gold += round(items["bases"][it.base]["sell_value"] * items["rarities"][it.rarity]["sell_mult"])
+    p.bag[idx] = None
+    world.combat._emit_own(p, {"k": "gold", "gold": p.gold})
+    inventory._done(world, p, {idx}, set())
+    return [(it.uid,)]

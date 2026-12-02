@@ -10,7 +10,7 @@ from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
-from . import inventory
+from . import inventory, loot
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
@@ -20,6 +20,7 @@ class World:
     def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20, rng: Any = None) -> None:
         self.data = data
         self.combat = Combat(self, rng)
+        self.loot_rng = random.Random()
         self.ai = MobAI(self, random.Random("ai"))
         self.region = Region.from_data(data.regions[region_id])
         self.tick_rate = tick_rate
@@ -152,6 +153,7 @@ class World:
         for p in self.players.values():
             self._step(p)
         for p in self.players.values():
+            loot.expire(self, p)
             if p.last_city != self.region.id and self.in_city(p):
                 p.last_city = self.region.id
         self.ai.tick(tick)

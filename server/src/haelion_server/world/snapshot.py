@@ -21,6 +21,9 @@ def build_snapshot(
         dx, dz = e.x - player.x, e.z - player.z
         if dx * dx + dz * dz <= r2:
             visible[eid] = e
+    for eid, e in player.loot.items():
+        if (e.x - player.x) ** 2 + (e.z - player.z) ** 2 <= r2:
+            visible[eid] = e
 
     ents: list[dict[str, Any]] = []
     known = player.known
@@ -28,6 +31,8 @@ def build_snapshot(
         old = known.get(eid)
         if old is None:
             ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)}})
+            if e.kind == "loot":
+                ents[-1]["rarity"] = e.rarity
         elif old != e.sig:
             ents.append({"id": eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
         else:

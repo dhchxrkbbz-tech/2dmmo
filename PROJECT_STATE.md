@@ -6,15 +6,15 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** S-014
+**Folyamatban:** S-015
 
 **Backlog (M2):**
 - [x] S-010 XP és szintlépés: XP mobölésért, a D-29 görbe, automatikus attribútumnövekedés, szabad pontok, perzisztencia.
 - [x] S-011 Attribútumpont-kiosztás, respec csak a városzónában (D-11).
 - [x] S-012 Item-adatmodell: 7 slot (D-12), 4 ritkaság (D-13), fix alapstatok és random bónuszstatok, item tierek; `shared/data/items.json`.
 - [x] S-013 Inventory és felszerelés (DB, üzenetek), a statok újraszámolása.
-- [~] S-014 Loot: droptáblák, személyes drop (D-19), felvétel, pénz.
-- [ ] S-015 Enhancement +10-ig törés nélkül (D-14), salvage (D-23).
+- [x] S-014 Loot: droptáblák, személyes drop (D-19), felvétel, pénz.
+- [~] S-015 Enhancement +10-ig törés nélkül (D-14), salvage (D-23).
 - [ ] S-016 Set bónuszok.
 
 **Kész (M0–M1):**

@@ -36,5 +36,9 @@
   "player": {
     "move_speed_mps": 5.0
   },
+  "loot": {
+    "despawn_s": 60,
+    "pickup_range_m": 3
+  },
   "aoi_radius_m": 40
 }

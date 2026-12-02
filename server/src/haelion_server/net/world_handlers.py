@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import inventory, progression
+from ..world import inventory, loot, progression
 from ..world.world import World
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -92,18 +92,31 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
             player = session.player
             if player is None:
                 raise ProtocolError("NOT_IN_WORLD", "enter the world first")
-            try:
-                ops = fn(world, player, *(env.d.get(k) for k in keys))
-            except inventory.InvError as e:
-                raise ProtocolError(e.code, e.msg) from None
-            if ops:
-                await db.run(repo.apply_item_ops, ops)
+            async with player.lock:
+                try:
+                    ops = fn(world, player, *(env.d.get(k) for k in keys))
+                except inventory.InvError as e:
+                    raise ProtocolError(e.code, e.msg) from None
+                if not ops:
+                    return
+                new = [op for op in ops if op[0] == "new"]
+                try:
+                    uids = await db.run(repo.apply_item_ops, ops, player.char_id)
+                except Exception:
+                    for _, _, idx in new:
+                        player.bag[idx] = None
+                    raise
+                for (_, item, _), uid in zip(new, uids):
+                    item.uid = uid
+                inventory.announce(world, player, ops)
         return handler
 
     dispatcher.register("equip", inv_handler(inventory.equip, "uid"))
     dispatcher.register("unequip", inv_handler(inventory.unequip, "slot"))
     dispatcher.register("move_item", inv_handler(inventory.move_item, "uid", "to"))
     dispatcher.register("drop_item", inv_handler(inventory.drop_item, "uid"))
+    dispatcher.register("pickup", inv_handler(loot.pickup, "id"))
+    dispatcher.register("sell", inv_handler(loot.sell, "uid"))
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)
     dispatcher.register("alloc_points", alloc_points)

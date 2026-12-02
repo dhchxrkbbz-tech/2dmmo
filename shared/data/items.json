@@ -64,21 +64,25 @@
     "common": {
       "affixes": 0,
       "weight": 70,
+      "sell_mult": 1,
       "color": "#ffffff"
     },
     "rare": {
       "affixes": 1,
       "weight": 22,
+      "sell_mult": 2,
       "color": "#4a90e2"
     },
     "epic": {
       "affixes": 2,
       "weight": 7,
+      "sell_mult": 5,
       "color": "#a335ee"
     },
     "legendary": {
       "affixes": 3,
       "weight": 1,
+      "sell_mult": 12,
       "color": "#ff8000"
     }
   },

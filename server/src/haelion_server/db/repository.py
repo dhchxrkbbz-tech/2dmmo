@@ -77,29 +77,37 @@ def load_items(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
 
 def insert_items(conn: sqlite3.Connection, char_id: int, entries: list[tuple[dict[str, Any], int | None, str | None]]) -> list[int]:
     """Insert (item row, bag_idx, equip_slot) entries; returns the new uids."""
+    with conn:
+        return [_insert_item(conn, char_id, row, bag_idx, slot) for row, bag_idx, slot in entries]
+
+
+def _insert_item(conn: sqlite3.Connection, char_id: int, row: dict[str, Any], bag_idx: int | None, slot: str | None) -> int:
+    return conn.execute(
+        "INSERT INTO items (char_id, base, rarity, ilvl, affixes, enhance, bound, bag_idx, equip_slot) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (char_id, row["base"], row["rarity"], row["ilvl"], row["affixes"], row["enhance"], row["bound"],
+         bag_idx, slot)).lastrowid
+
+
+def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple], char_id: int = 0) -> list[int]:
+    """Atomically apply item ops: move (uid, bag_idx, equip_slot), delete (uid,) or insert ("new", Item, bag_idx).
+    Moves are vacated first so swaps never collide; returns the uids of the inserted items in order."""
     uids = []
     with conn:
-        for row, bag_idx, slot in entries:
-            cur = conn.execute(
-                "INSERT INTO items (char_id, base, rarity, ilvl, affixes, enhance, bound, bag_idx, equip_slot) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (char_id, row["base"], row["rarity"], row["ilvl"], row["affixes"], row["enhance"], row["bound"],
-                 bag_idx, slot))
-            uids.append(cur.lastrowid)
-    return uids
-
-
-def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple]) -> None:
-    """Atomically move (uid, bag_idx, equip_slot) or delete (uid,) items; moves are vacated first so swaps never collide."""
-    with conn:
         for op in ops:
-            if len(op) == 3:
+            if len(op) == 3 and op[0] != "new":
                 conn.execute("UPDATE items SET bag_idx=NULL, equip_slot=NULL WHERE uid=?", (op[0],))
         for op in ops:
+            if op[0] == "new":
+                continue
             if len(op) == 3:
                 conn.execute("UPDATE items SET bag_idx=?, equip_slot=? WHERE uid=?", (op[1], op[2], op[0]))
             else:
                 conn.execute("DELETE FROM items WHERE uid=?", (op[0],))
+        for op in ops:
+            if op[0] == "new":
+                uids.append(_insert_item(conn, char_id, op[1].to_row(), op[2], None))
+    return uids
 
 
 def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
