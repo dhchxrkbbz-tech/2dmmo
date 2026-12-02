@@ -1,0 +1,28 @@
+class_name GameData
+extends RefCounted
+## Cached game data copied from shared/data into res://data (see sync_data.bat).
+
+static var _cache := {}
+
+
+static func _load(name: String) -> Dictionary:
+	if not _cache.has(name):
+		_cache[name] = RegionData.read_json("res://data/%s.json" % name)
+	return _cache[name]
+
+
+static func classes() -> Dictionary:
+	return _load("classes")
+
+
+static func abilities() -> Dictionary:
+	return _load("abilities")
+
+
+static func balance() -> Dictionary:
+	return _load("balance")
+
+
+## Display name for an ability id ("shield_bash" -> "Shield Bash").
+static func ability_name(id: String) -> String:
+	return id.replace("_", " ").capitalize()

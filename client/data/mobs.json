@@ -1,0 +1,16 @@
+{
+  "skeleton_warrior": {
+    "rig": "humanoid",
+    "level": 3,
+    "hp": 120,
+    "attack": 12,
+    "defense": 8,
+    "move_speed_mps": 3.5,
+    "aggro_radius_m": 12,
+    "leash_radius_m": 30,
+    "attack_range_m": 2.0,
+    "attack_interval_s": 1.4,
+    "respawn_s": 30,
+    "xp_reward": 20
+  }
+}

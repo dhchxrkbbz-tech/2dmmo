@@ -1,0 +1,138 @@
+class_name Hud
+extends CanvasLayer
+## In-world HUD: hotbar with cooldown wipes, dodge charges, own HP bar. Purely display.
+
+const SLOT := 56.0
+const KEY_LABELS := ["LMB", "RMB", "Q", "E", "R", "F"]
+const PIP_W := 22.0
+
+var _slots: Array = []  ## {act, cd, time}
+var _pips: Array = []  ## ColorRect fills
+var _hp_fill: ColorRect
+var _hp_text: Label
+var _dead: Label
+var _combat: CombatState
+
+
+func setup(combat: CombatState) -> void:
+	_combat = combat
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_build_hotbar(root)
+	_build_hp(root)
+	_dead = Label.new()
+	_dead.text = "You died. Respawning..."
+	_dead.add_theme_font_size_override("font_size", 28)
+	_dead.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_dead.visible = false
+	root.add_child(_dead)
+
+
+func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
+	for s in _slots:
+		var ab: String = s.ab
+		var frac := _combat.cooldown_fraction(ab, now_tick) if ab != "" else 0.0
+		s.cd.size.y = SLOT * frac
+		s.cd.position.y = SLOT - s.cd.size.y
+		s.time.text = "%.1f" % (_combat.remaining_ticks(ab, now_tick) / CombatState.TICK_RATE) if frac > 0.0 else ""
+	var charges := _combat.dodge_charges(now_tick)
+	var prog := _combat.dodge_progress(now_tick)
+	for i in _pips.size():
+		var f := 1.0 if i < charges else (prog if i == charges else 0.0)
+		_pips[i].size.y = SLOT * f
+		_pips[i].position.y = SLOT - _pips[i].size.y
+	var frac_hp := clampf(float(hp) / float(maxi(hp_max, 1)), 0.0, 1.0)
+	_hp_fill.size.x = 240.0 * frac_hp
+	_hp_text.text = "%d / %d" % [hp, hp_max]
+	_dead.visible = dead
+
+
+func _build_hotbar(root: Control) -> void:
+	var bar := HBoxContainer.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_constant_override("separation", 6)
+	root.add_child(bar)
+	for i in KEY_LABELS.size():
+		var act := "attack" if i == 0 else "ab%d" % i
+		var ab := "" if i == 0 else _combat.ability_id(act)
+		var title := "Attack" if i == 0 else (GameData.ability_name(ab) if ab != "" else "")
+		bar.add_child(_slot(KEY_LABELS[i], title, ab))
+	var dodge := VBoxContainer.new()
+	dodge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pips := HBoxContainer.new()
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for i in _combat.max_charges():
+		var p := _panel(Vector2(PIP_W, SLOT))
+		var fill := ColorRect.new()
+		fill.color = Color(0.45, 0.8, 1.0)
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fill.size = Vector2(PIP_W, SLOT)
+		p.add_child(fill)
+		_pips.append(fill)
+		pips.add_child(p)
+	dodge.add_child(pips)
+	var l := Label.new()
+	l.text = "Dodge [Space]"
+	l.add_theme_font_size_override("font_size", 10)
+	dodge.add_child(l)
+	bar.add_child(dodge)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
+
+
+func _slot(key: String, title: String, ab: String) -> Panel:
+	var p := _panel(Vector2(SLOT, SLOT))
+	var name_l := Label.new()
+	name_l.text = title
+	name_l.size = Vector2(SLOT, SLOT)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.add_theme_font_size_override("font_size", 10)
+	p.add_child(name_l)
+	var cd := ColorRect.new()
+	cd.color = Color(0, 0, 0, 0.65)
+	cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cd.size = Vector2(SLOT, 0)
+	p.add_child(cd)
+	var key_l := Label.new()
+	key_l.text = key
+	key_l.position = Vector2(3, 0)
+	key_l.add_theme_font_size_override("font_size", 11)
+	key_l.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	p.add_child(key_l)
+	var time := Label.new()
+	time.size = Vector2(SLOT, SLOT)
+	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	time.add_theme_font_size_override("font_size", 16)
+	p.add_child(time)
+	_slots.append({"ab": ab, "cd": cd, "time": time})
+	return p
+
+
+func _panel(size: Vector2) -> Panel:
+	var p := Panel.new()
+	p.custom_minimum_size = size
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _build_hp(root: Control) -> void:
+	var back := ColorRect.new()
+	back.color = Color(0.1, 0.1, 0.1, 0.85)
+	back.custom_minimum_size = Vector2(240, 22)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(back)
+	_hp_fill = ColorRect.new()
+	_hp_fill.color = Color(0.75, 0.12, 0.1)
+	_hp_fill.size = Vector2(240, 22)
+	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_hp_fill)
+	_hp_text = Label.new()
+	_hp_text.size = Vector2(240, 22)
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.add_theme_font_size_override("font_size", 13)
+	back.add_child(_hp_text)
+	back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)

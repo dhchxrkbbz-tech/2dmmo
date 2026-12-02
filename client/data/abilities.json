@@ -1,0 +1,32 @@
+{
+  "shield_bash": {
+    "class": "warrior", "slot_hint": "ab1", "cooldown_s": 8.0, "cast_time_s": 0.2,
+    "range": 2.5, "shape": "melee_arc", "angle_deg": 90, "skill_pct": 1.2,
+    "effects": [{ "type": "stun", "duration_s": 1.5 }]
+  },
+  "cleave": {
+    "class": "warrior", "slot_hint": "ab2", "cooldown_s": 6.0, "cast_time_s": 0.3,
+    "range": 3.0, "shape": "melee_arc", "angle_deg": 160, "skill_pct": 1.6,
+    "effects": []
+  },
+  "piercing_shot": {
+    "class": "ranger", "slot_hint": "ab1", "cooldown_s": 7.0, "cast_time_s": 0.4,
+    "range": 22, "shape": "projectile", "speed": 30, "skill_pct": 2.0,
+    "effects": []
+  },
+  "arrow_rain": {
+    "class": "ranger", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
+    "range": 15, "shape": "circle", "radius": 4.0, "skill_pct": 1.8,
+    "effects": [{ "type": "knockback", "distance_m": 1.5 }]
+  },
+  "smite": {
+    "class": "cleric", "slot_hint": "ab1", "cooldown_s": 5.0, "cast_time_s": 0.4,
+    "range": 14, "shape": "projectile", "speed": 25, "skill_pct": 1.5,
+    "effects": []
+  },
+  "heal_circle": {
+    "class": "cleric", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
+    "range": 10, "shape": "circle", "radius": 5.0, "heal_pct": 0.25,
+    "effects": []
+  }
+}

@@ -9,7 +9,10 @@
   "xp": {
     "base": 100,
     "g": 1.1,
-    "max_level": 60
+    "max_level": 60,
+    "level_diff_free": 2,
+    "level_diff_penalty": 0.1,
+    "min_factor": 0.1
   },
   "derived": {
     "attack": { "base": 5, "main": 2.0 },
