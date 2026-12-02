@@ -41,7 +41,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
 - `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
 - `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport);
-- `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek).
+- `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek);
+- `NOT_AT_ENTRANCE` (dungeon).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -185,6 +186,30 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
   - Az értékek a `balance.json`-ban hangolhatók.
 
+**Dungeon és boss (S-023, S-024):**
+
+| Irány | t | d | Hibák |
+|---|---|---|---|
+| C→S | `dungeon_enter` | `{"id"}` (a portál sugarán belül) | `LEVEL_TOO_LOW`, `NOT_AT_ENTRANCE`, `IN_COMBAT`, `INVALID_INPUT` (ismeretlen id, halott karakter, már dungeonban van, vagy megtelt az instance) |
+| C→S | `dungeon_leave` | `{}` | `INVALID_INPUT` (nincs dungeonban, vagy halott) |
+
+- **Belépéskor és bejelentkezéskor** a `region_change` és a `world_enter` egy `instance` mezőt is kap (például `crypt_of_whispers#3`).
+  - A `region` ilyenkor a template id-je (`crypt_of_whispers`), a kliens ez alapján tölti be a régiót.
+  - Az `instance` mező csak instance-on belül szerepel.
+- **Bejelentkezés:** ha a karakter élő instance-ban volt, oda tér vissza. Ha az instance már nem létezik, a portálnál jelenik meg.
+- **Kilépés:** a `dungeon_leave` üzenettel vagy az instance kijárati zónájába lépve. Mindkét esetben a portál `arrive` pontjára kerül a karakter.
+- **Halál** instance-on belül: a karakter a bejáratnál éled újra. A mobok nem éledek újra.
+- **Életciklus:** az üres instance 300 s múlva megszűnik. A teljesített instance akkor szűnik meg, amikor a játékos kilép belőle.
+- **Események:**
+  - `{"k":"dungeon","id","status":"cleared"}`: az instance játékosainak.
+  - `{"k":"boss","id":<entity id>,"phase":1..3,"enrage_tick"}`: pullkor és fázisváltáskor. `phase:0` azt jelenti, hogy a boss resetelt.
+- **A boss EntState-je:** `kind:"mob"`, és az első megjelenéskor `boss:true`.
+- **Boss-mechanika:**
+  - Fázisok 100%, 60% és 30% HP-nál; a 2. fázisban addok jönnek.
+  - 180 s után enrage: 3× sebzés.
+  - Nem húzható ki a helyéről. Ha minden játékos meghal vagy kilép, a boss reseteli magát.
+- **Egyedi boss-loot:** legendary és kötött, nem adható el.
+
 **Crafting és mob-képességek (S-021, S-022):**
 
 | Irány | t | d | Megkötés és hibák |
@@ -275,3 +300,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): NPC-k: `npc_interact`, `npc_dialog`, `buy`, `kind:"npc"` entity, `NOT_NEAR_NPC` a `NOT_IN_CITY` helyett (S-019).
 - v0 (2026-12-02): questek: `quest_log`, `quest_accept`, `quest_turn_in`, `quest_abandon`, `quest` esemény, az `npc_dialog` bővítése `quests` mezővel (S-020).
 - v0 (2026-12-02): `craft`, `npc_dialog.recipes`, `telegraph` esemény, mob `cast` állapot (S-021, S-022).
+- v0 (2026-12-02): `dungeon_enter`, `dungeon_leave`, az `instance` mező, a `dungeon` és a `boss` esemény, az EntState `boss` mezője (S-023, S-024).
