@@ -634,6 +634,13 @@
       "stack": 99,
       "model": "material_arcane_dust", "name": "Arcane Dust",
       "sell_value": 3
+    },
+    "skeleton_charm": {
+      "kind": "material",
+      "quest_item": true,
+      "stack": 99,
+      "model": "quest_skeleton_charm", "name": "Bone Charm",
+      "sell_value": 0
     }
   }
 }

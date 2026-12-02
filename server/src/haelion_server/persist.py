@@ -36,15 +36,22 @@ class Persistence:
                              "pos_z": p.z, "yaw": p.yaw, "hp": p.hp, "last_city": p.last_city,
                              "free_points": p.free_points, "gold": p.gold, "waypoints": json.dumps(sig[-1]), **{f"alloc_{a}": v for a, v in p.alloc.items()}})
                 sigs.append((p, sig))
-        if not rows:
+        quest_rows = [(p, ids, [(p.char_id, q, p.quests.get(q)) for q in ids])
+                      for p in players if (ids := set(p.quest_dirty))]
+        if not rows and not quest_rows:
             return
         try:
-            await self.db.run(repo.save_characters, rows)
+            if rows:
+                await self.db.run(repo.save_characters, rows)
+            if quest_rows:
+                await self.db.run(repo.save_quests, [e for _, _, es in quest_rows for e in es])
         except Exception:
             log.exception("saving %d characters failed", len(rows))
             return
         for p, sig in sigs:
             p.saved_sig = sig
+        for p, ids, _ in quest_rows:
+            p.quest_dirty -= ids
 
     async def flush_all(self) -> None:
         """Graceful shutdown: wait for in-flight saves, then save every player still in the world."""

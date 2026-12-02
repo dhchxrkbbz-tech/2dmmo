@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import enhance, inventory, loot, npcs, progression
+from ..world import enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -33,6 +33,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         char["items"] = await db.run(repo.load_items, char_id)
+        char["quests"] = await db.run(repo.load_quests, char_id)
         if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         player, state = realm.enter(session, char)
@@ -42,6 +43,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             env.rid,
         )
         session.send_nowait("inventory", inventory.full_view(player))
+        session.send_nowait("quest_log", quests.log_view(realm.of(player), player))
 
     async def player_input(session: Session, env: Envelope) -> None:
         player = session.player
@@ -142,7 +144,10 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
     dispatcher.register("sell", inv_handler(loot.sell, "uid"))
     dispatcher.register("salvage", inv_handler(enhance.salvage, "uid"))
     dispatcher.register("enhance", inv_handler(enhance.enhance, "uid"))
-    dispatcher.register("buy", inv_handler(npcs.buy, "npc", "index", "qty"))
+    dispatcher.register("quest_accept", inv_handler(quests.accept, "quest"))
+    dispatcher.register("quest_turn_in", inv_handler(quests.turn_in, "quest", "choice"))
+    dispatcher.register("quest_abandon", inv_handler(quests.abandon, "quest"))
+    dispatcher.register("buy",inv_handler(npcs.buy, "npc", "index", "qty"))
     dispatcher.register("npc_interact", npc_interact)
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)

@@ -73,6 +73,8 @@ class Player(Entity):
     region: str = ""
     name: str = ""
     waypoints: set[str] = field(default_factory=set)
+    quests: dict[str, dict] = field(default_factory=dict)
+    quest_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
     loot: dict[int, "Loot"] = field(default_factory=dict)

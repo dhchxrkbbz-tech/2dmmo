@@ -30,6 +30,7 @@ class GameData:
     loot: Mapping[str, Any]
     sets: Mapping[str, Any]
     npcs: Mapping[str, Any]
+    quests: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -283,6 +284,8 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
                 bc.fail("'stack' must be an integer >= 2")
             bc.text(b, "model")
             bc.num(b, "sell_value", min_=0)
+            if b.get("quest_item", True) is not True:
+                bc.fail("'quest_item' must be true")
             continue
         slot, typ = bc.text(b, "slot"), bc.text(b, "type")
         if slot not in SLOTS:
@@ -436,6 +439,109 @@ def _check_npcs(npcs: dict[str, Any], regions: dict[str, Any], items: dict[str, 
                 sc.fail("unique items cannot be sold")
             if sc.num(s, "price", positive=True) != int(s["price"]):
                 sc.fail("'price' must be an integer")
+
+
+QUEST_TYPES = ("main", "side", "daily")
+
+
+def _int(c: _Checker, d: dict[str, Any], key: str, *, min_: int) -> int:
+    if c.num(d, key, min_=min_) != int(d[key]):
+        c.fail(f"'{key}' must be an integer")
+    return d[key]
+
+
+def _check_quest_objective(c: _Checker, o: Any, npcs: dict[str, Any], mobs: dict[str, Any],
+                           regions: dict[str, Any], items: dict[str, Any]) -> None:
+    if not isinstance(o, dict):
+        c.fail("must be an object")
+    t = o.get("type")
+    if t == "kill":
+        if c.text(o, "mob") not in mobs:
+            c.fail(f"unknown mob '{o['mob']}'")
+        _int(c, o, "count", min_=1)
+    elif t == "collect":
+        base = items["bases"].get(c.text(o, "item"))
+        if base is None or not base.get("quest_item"):
+            c.fail(f"'{o['item']}' is not a quest item base")
+        _int(c, o, "count", min_=1)
+        sources = o.get("from")
+        if not isinstance(sources, list) or not sources:
+            c.fail("'from' must be a non-empty list of {mob, chance}")
+        for s in sources:
+            if not isinstance(s, dict) or s.get("mob") not in mobs:
+                c.fail("'from' entries need a known 'mob'")
+            if not 0 < c.num(s, "chance") <= 1:
+                c.fail("'chance' must be in (0, 1]")
+    elif t == "talk":
+        if c.text(o, "npc") not in npcs:
+            c.fail(f"unknown npc '{o['npc']}'")
+    elif t == "explore":
+        reg = regions.get(c.text(o, "region"))
+        if reg is None:
+            c.fail(f"unknown region '{o['region']}'")
+        x, z = _pair(c, o, "pos")
+        (x0, z0), (x1, z1) = reg["bounds"]["min"], reg["bounds"]["max"]
+        if not (x0 <= x <= x1 and z0 <= z <= z1):
+            c.fail("'pos' must be inside the region bounds")
+        c.num(o, "radius", positive=True)
+    elif t == "clear_dungeon":
+        c.text(o, "dungeon")
+    else:
+        c.fail("objective 'type' must be kill, collect, talk, explore or clear_dungeon")
+
+
+def _check_reward_items(c: _Checker, lst: Any, key: str, items: dict[str, Any]) -> None:
+    if not isinstance(lst, list):
+        c.fail(f"'{key}' must be a list")
+    for it in lst:
+        base = items["bases"].get(it.get("base")) if isinstance(it, dict) else None
+        if base is None or base.get("kind") == "material":
+            c.fail(f"'{key}' entries need a known gear 'base'")
+        if it.get("rarity") not in items["rarities"]:
+            c.fail(f"'{key}' entries need a known 'rarity'")
+
+
+def _check_quests(quests: dict[str, Any], npcs: dict[str, Any], mobs: dict[str, Any],
+                  regions: dict[str, Any], items: dict[str, Any]) -> None:
+    for qid, q in quests.items():
+        c = _Checker("quests.json", qid)
+        if not isinstance(q, dict):
+            c.fail("must be an object")
+        c.text(q, "name")
+        if q.get("type") not in QUEST_TYPES:
+            c.fail(f"'type' must be one of {list(QUEST_TYPES)}")
+        for key in ("giver", "turn_in"):
+            if key in q or key == "giver":
+                n = npcs.get(c.text(q, key))
+                if n is None or "quest_giver" not in n["roles"]:
+                    c.fail(f"'{key}' must be a quest_giver npc")
+        _int(c, q, "min_level", min_=1)
+        pre = q.get("prerequisites", [])
+        if not isinstance(pre, list) or any(p not in quests or p == qid for p in pre):
+            c.fail("'prerequisites' must list other known quest ids")
+        objs = q.get("objectives")
+        if not isinstance(objs, list) or not objs:
+            c.fail("'objectives' must be a non-empty list")
+        for i, o in enumerate(objs):
+            _check_quest_objective(_Checker("quests.json", f"{qid}: objectives[{i}]"), o, npcs, mobs, regions, items)
+        rw = c.obj(q, "rewards")
+        c.num(rw, "xp", min_=0)
+        c.num(rw, "gold", min_=0)
+        _check_reward_items(c, rw.get("items", []), "items", items)
+        _check_reward_items(c, rw.get("choices", []), "choices", items)
+        d = c.obj(q, "dialog")
+        for k in ("offer", "progress", "complete"):
+            c.text(d, k)
+    for qid in quests:
+        seen, stack = set(), [qid]
+        while stack:
+            cur = stack.pop()
+            for p in quests[cur].get("prerequisites", []):
+                if p == qid:
+                    raise DataError(f"quests.json: {qid}: prerequisite cycle")
+                if p not in seen:
+                    seen.add(p)
+                    stack.append(p)
 
 
 def _check_sets(sets: dict[str, Any], items: dict[str, Any]) -> None:
@@ -592,9 +698,9 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot, sets, npcs = (
+    balance, classes, abilities, mobs, items, loot, sets, npcs, quests = (
         _load_json(root / f"{n}.json")
-        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs"))
+        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests"))
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
@@ -608,4 +714,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_economy(balance, items)
     _check_sets(sets, items)
     _check_npcs(npcs, regions, items)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs)))
+    _check_quests(quests, npcs, mobs, regions, items)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests)))

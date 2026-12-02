@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import time
 from typing import Any
@@ -111,6 +112,24 @@ def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple], char_id: int = 0)
             if op[0] == "new":
                 uids.append(_insert_item(conn, char_id, op[1].to_row(), op[2], None))
     return uids
+
+
+def load_quests(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute("SELECT * FROM quests WHERE char_id = ?", (char_id,))]
+
+
+def save_quests(conn: sqlite3.Connection, entries: list[tuple[int, str, dict[str, Any] | None]]) -> None:
+    """Upsert (char_id, quest, state) entries; a None state deletes the row (abandoned quest)."""
+    with conn:
+        for char_id, quest, s in entries:
+            if s is None:
+                conn.execute("DELETE FROM quests WHERE char_id=? AND quest=?", (char_id, quest))
+            else:
+                conn.execute(
+                    "INSERT INTO quests (char_id, quest, status, progress, completed_at) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(char_id, quest) DO UPDATE SET status=excluded.status, progress=excluded.progress, "
+                    "completed_at=excluded.completed_at",
+                    (char_id, quest, s["status"], json.dumps(s["progress"]), s["completed_at"]))
 
 
 def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:

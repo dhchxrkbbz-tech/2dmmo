@@ -2,7 +2,7 @@ import math
 from typing import Any
 
 from ..items import Item, roll_item
-from . import inventory
+from . import inventory, quests
 from .entities import Entity, Player
 from .inventory import InvError, Op
 
@@ -33,6 +33,10 @@ def near(world: Any, p: Player, role: str, npc_id: Any = None) -> Any:
     return None
 
 
+def near_npc(world: Any, p: Player, npc_id: str) -> bool:
+    return any(e.proto == npc_id and _reach(world, p, e) for e in world.npc_ents)
+
+
 def require(world: Any, p: Player, role: str, what: str) -> Any:
     d = near(world, p, role)
     if d is None:
@@ -52,7 +56,9 @@ def _npc(world: Any, p: Player, eid: Any) -> Entity:
 def dialog(world: Any, p: Player, eid: Any) -> dict[str, Any]:
     e = _npc(world, p, eid)
     d = world.npc_defs[e.proto]
-    out: dict[str, Any] = {"id": e.id, "name": d["name"], "roles": list(d["roles"]), "dialog": d.get("dialog", "")}
+    quests.on_talk(world, p, e.proto)
+    out: dict[str, Any] = {"id": e.id, "name": d["name"], "roles": list(d["roles"]), "dialog": d.get("dialog", ""),
+                           "quests": quests.npc_lists(world, p, e.proto)}
     if "vendor" in d["roles"]:
         out["stock"] = [{"base": s["base"], "rarity": s["rarity"], "price": s["price"]} for s in d.get("stock", ())]
     return out

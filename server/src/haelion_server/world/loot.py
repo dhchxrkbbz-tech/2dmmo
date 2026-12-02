@@ -2,8 +2,8 @@ import math
 from typing import Any
 
 from ..data import RARITIES, drop_pool
-from ..items import roll_item
-from . import inventory, npcs
+from ..items import Item, roll_item
+from . import inventory, npcs, quests
 from .entities import Loot, Player
 from .inventory import InvError, Op
 
@@ -41,6 +41,14 @@ def drop(world: Any, mob: Any) -> None:
             _spawn(world, p, mob, base, item=item, rarity=item.rarity)
 
 
+def drop_quest_items(world: Any, mob: Any) -> None:
+    """Quest items the credited players still need drop as personal ground loot, like any other drop."""
+    for pid in mob.threat:
+        p = world.players.get(pid)
+        for base in quests.quest_drops(world, p, mob.proto) if p is not None and p.quests else ():
+            _spawn(world, p, mob, base, item=Item(0, base, "common", 1, bound=True), rarity="common")
+
+
 def expire(world: Any, p: Player) -> None:
     for eid in [i for i, e in p.loot.items() if world.tick_no >= e.expires]:
         del p.loot[eid]
@@ -54,6 +62,8 @@ def pickup(world: Any, p: Player, eid: Any) -> list[Op]:
         raise InvError("TOO_FAR", "loot is out of reach")
     ops: list[Op] = inventory.add(world, p, e.item) if e.item is not None else []
     del p.loot[eid]
+    if e.item is not None and p.quests:
+        quests.on_item(world, p, e.item.base)
     if e.item is None:
         p.gold += e.gold
         world.combat._emit_own(p, {"k": "gold", "gold": p.gold})

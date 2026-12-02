@@ -13,7 +13,7 @@ from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
-from . import inventory, loot, npcs
+from . import inventory, loot, npcs, quests
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
@@ -27,6 +27,7 @@ class World:
                  realm: Any = None, ids: Iterator[int] | None = None) -> None:
         self.data = data
         self.realm = realm
+        self.clock = time.time
         self._ids = ids if ids is not None else itertools.count(1)
         self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
         self._wp_ids = {w["id"] for r in data.regions.values() for w in r.get("waypoints", ())}
@@ -116,6 +117,7 @@ class World:
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
+        p.quests = quests.load(self, char.get("quests", ()))
         self._add(p)
         self.players[p.id] = p
         session.player = p
@@ -212,6 +214,8 @@ class World:
                 p.last_city = self.region.id
             if p.state != "dead":
                 self._travel(p)
+                if p.quests:
+                    quests.on_tick(self, p)
         self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():

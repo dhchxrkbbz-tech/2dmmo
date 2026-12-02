@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from ..world import loot, progression
+from ..world import loot, progression, quests
 from ..world.entities import Entity, Player
 from .damage import Rng, roll_damage
 
@@ -208,6 +208,8 @@ class Combat:
         self._emit(e.x, e.z, {"k": "death", "id": e.id})
         if e.kind == "mob":
             loot.drop(self.w, e)
+            quests.on_kill(self.w, e)
+            loot.drop_quest_items(self.w, e)
             progression.award_xp(self.w, self, e)
         self._touch(e)
 
