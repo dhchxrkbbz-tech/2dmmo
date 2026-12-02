@@ -40,7 +40,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `NOT_NEAR_NPC` (`sell`, `enhance` vagy `respec`, ha nincs a közelben a megfelelő NPC);
 - `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
 - `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
-- `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport).
+- `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport);
+- `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -184,6 +185,28 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
   - Az értékek a `balance.json`-ban hangolhatók.
 
+**Questek (S-020):**
+
+| Irány | t | d | Megkötés és hibák |
+|---|---|---|---|
+| S→C | `quest_log` | `{"active":[{"id","progress":[n,...]}],"completed":[id]}` | közvetlenül az `inventory` után jön |
+| C→S | `quest_accept` | `{"quest"}` | a questadó NPC közelében. Hibák: `NOT_NEAR_NPC`; `QUEST_UNAVAILABLE` (ismeretlen quest, túl alacsony szint, nincs teljesítve az előfeltétel, már aktív vagy teljesített, a napit ma már teljesítette); `QUEST_LOG_FULL` (legfeljebb 20 aktív quest) |
+| C→S | `quest_turn_in` | `{"quest","choice"?}` | a leadó NPC közelében (alapból a questadó). Hibák: `QUEST_NOT_ACTIVE`, `NOT_NEAR_NPC`, `QUEST_INCOMPLETE`, `INVALID_INPUT` (választható jutalomnál hiányzik vagy hibás a `choice` index), `BAG_FULL` |
+| C→S | `quest_abandon` | `{"quest"}` | hiba: `QUEST_NOT_ACTIVE` |
+
+- **Quest-esemény** (csak a saját játékosnak): `{"k":"quest","id","status","progress":[n,...]}`.
+  - `status`: `active` (elfogadva, vagy haladt), `ready` (minden cél teljesült), `completed` vagy `abandoned` (ekkor a `progress` üres).
+- **Az `npc_dialog` válasz** mindig tartalmazza: `quests: {"available":[...], "turn_in":[...], "active":[...]}`.
+- **Céltípusok:**
+  - `kill`: a mobot sebző játékosok kapják meg, ugyanúgy, mint az XP-t.
+  - `talk`: az `npc_interact` teljesíti, még mielőtt a quest-listák elkészülnek.
+  - `explore`: a zónába lépve teljesül.
+  - `collect`: a haladás a táskában lévő darabszám.
+  - `clear_dungeon`: az S-023-mal érkezik.
+- **Quest-itemek** (`quest_item: true`, kötött): személyes ground lootként esnek, és `pickup`-pal lehet felvenni őket. Leadáskor eltűnnek a táskából.
+- **Jutalom:** csak akkor jár, ha minden elfér a táskában. Ha nem fér el, `BAG_FULL` hiba jön, és semmi nem változik.
+- **A napi questek** 00:00 UTC-kor nullázódnak.
+
 **Régiók és teleport (S-017, S-018):**
 
 | Irány | t | d |
@@ -230,3 +253,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): loot, eladás, salvage, enhance, setek, az Item `qty` mezője (S-014–S-016).
 - v0 (2026-12-02): több régió, `region_change`, `teleport`, waypointok; a `start` régió átnevezése `greenvale`-re (S-017, S-018).
 - v0 (2026-12-02): NPC-k: `npc_interact`, `npc_dialog`, `buy`, `kind:"npc"` entity, `NOT_NEAR_NPC` a `NOT_IN_CITY` helyett (S-019).
+- v0 (2026-12-02): questek: `quest_log`, `quest_accept`, `quest_turn_in`, `quest_abandon`, `quest` esemény, az `npc_dialog` bővítése `quests` mezővel (S-020).
