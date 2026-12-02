@@ -44,7 +44,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek);
 - `NOT_AT_ENTRANCE` (dungeon);
 - `PLAYER_OFFLINE`, `NOT_IN_PARTY`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `INVITE_EXPIRED` (chat, party);
-- `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok).
+- `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok);
+- `BUSY`, `ITEM_BOUND`, `NOT_IN_TRADE`, `INTERNAL_ERROR` (trade).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -228,6 +229,39 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - A `friends` lista a `quest_log` után jön.
 - **Események:** `{"k":"friend","char_id","name","class","level","online","status"}` (kérés vagy elfogadás), `{"k":"friend","char_id","status":"removed"}` (törlés) és `{"k":"friend","char_id","online"}` (be- vagy kilépés).
 
+**Trade (S-029):**
+
+| Irány | t | d |
+|---|---|---|
+| C→S | `trade_request` | `{"char_id"}` |
+| S→C | `trade_request` | `{"from_id","from"}` |
+| C→S | `trade_accept` / `trade_decline` | `{"from_id"}` |
+| C→S | `trade_offer` | `{"items":[{"uid","qty"?}],"gold"}` |
+| C→S | `trade_lock` / `trade_confirm` / `trade_cancel` | `{}` |
+| S→C | `trade` | `{"id","with_id","with","mine":{"items","gold","locked","confirmed"},"theirs":{...}}` |
+| S→C | `trade` (vége) | `{"id": null, "reason"}` |
+
+- **Kérés:**
+  - A két fél legfeljebb 10 m-re lehet egymástól, ugyanabban a régióban vagy instance-ban.
+  - A kérés 30 s után lejár, ekkor `INVITE_EXPIRED` hiba jön.
+  - Ha a másik fél épp tradel vagy halott, `BUSY` hiba jön. Harc közben `IN_COMBAT` hiba jön.
+- **Ajánlat:**
+  - Legfeljebb 8 tételt tartalmazhat.
+  - Csak táskában lévő, nem felvett, nem kötött és nem quest-itemet lehet felajánlani, különben `ITEM_BOUND` hiba jön.
+  - Ha bármelyik fél módosítja az ajánlatát, mindkét zárolás feloldódik.
+- **Csere:** csak akkor megy végbe, ha mindkét fél zárolt és megerősített.
+  - Egyetlen adatbázis-tranzakcióban történik, és a szerver közben mindent újraellenőriz.
+  - Ha valamelyik táska megtelik, a trade megszakad `bag_full` okkal.
+- **A `reason` mező lehetséges értékei:** `completed`, `cancelled`, `distance` (15 m-nél nagyobb távolság), `death`, `region`, `disconnect`, `bag_full`, `invalid`, `error`.
+
+**Csoportos dungeon (S-030):**
+- A `dungeon_enter` a party közös instance-át hozza létre, vagy ahhoz csatlakoztat.
+  - Ha a dungeon `max_players` értéke 1-nél nagyobb, csak party-taggal lehet belépni, különben `NOT_IN_PARTY` hiba jön.
+  - A solo kripta változatlanul solo maradt.
+- **Kizárás:** ha valaki bent kilép a partyból, kap egy `{"k":"dungeon","id","status":"expelled","in_s":30}` eseményt, és 30 s múlva kikerül az instance-ból.
+- Az instance-on belül is a party szabályai szerint jár a közös XP, a quest-jóváírás és a loot.
+- **Boss-skálázás:** minden további játékos után a boss +80% HP-t és +20% sebzést kap.
+
 **Dungeon és boss (S-023, S-024):**
 
 | Irány | t | d | Hibák |
@@ -344,3 +378,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): `craft`, `npc_dialog.recipes`, `telegraph` esemény, mob `cast` állapot (S-021, S-022).
 - v0 (2026-12-02): `dungeon_enter`, `dungeon_leave`, az `instance` mező, a `dungeon` és a `boss` esemény, az EntState `boss` mezője (S-023, S-024).
 - v0 (2026-12-02): chat, party, barátlista (S-026–S-028).
+- v0 (2026-12-02): trade és party-instance-ok; a `dungeon` eseménynek új `expelled` státusza van (S-029, S-030).
