@@ -439,6 +439,18 @@ A kapcsoló alapból ki van kapcsolva, és ilyenkor mindhárom üzenetre `UNKNOW
   - `exits: [{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`;
   - `waypoints: [{"id","pos","radius"}]`, az id-k globálisan egyediek.
 
+**Kapcsolati korlátok (S-036):**
+- **Kézfogás:** a `hello` üzenetnek a kapcsolódás után 10 s-on belül meg kell érkeznie, különben a szerver 1008-as kóddal bontja a kapcsolatot.
+- **Rate limit:** minden üzenettípusnak van korlátja (`balance.json` → `net.rate_limits`, `[darab, ablak_s]`, és egy közös `default`).
+  - A korlát túllépésére `RATE_LIMITED` hiba jön.
+  - 10 s alatt 50 elutasítás után a szerver 1008-as kóddal bont.
+  - Az `input` üzenetnek külön árvízvédelme van.
+- **Kapcsolatlimit:** IP-nként legfeljebb 8, összesen legfeljebb 200 kapcsolat. Túllépéskor 1013-as kóddal bont.
+  - Állítható: `HAELION_MAX_CONN_PER_IP`.
+  - A loopback alapból kivétel; a `HAELION_IP_LIMIT_LOOPBACK=1` beállítással ő is beleszámít.
+- **Üzenetméret:** a túl nagy üzenetre 1009-es kóddal bont.
+- **`INTERNAL_ERROR`:** általános hibakód. Kezeletlen szerverhiba esetén jön, és a kapcsolat ilyenkor megmarad.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -459,3 +471,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): trade és party-instance-ok; a `dungeon` eseménynek új `expelled` státusza van (S-029, S-030).
 - v0 (2026-12-02): raid (`raid_convert`, a `mark` és a `lockout` esemény, `lockouts`); a régió-JSON új mezői: `ground`, `roads`, `decor`, `visual` (S-031, B kérése).
 - v0 (2026-12-02): PvP aréna és nyílt PvP zóna; a régió-JSON új mezői: `pvp`, `safe_zones`, `arena` (S-032, S-033).
+- v0 (2026-12-02): kapcsolati korlátok, rate limit minden üzenetre, általános `INTERNAL_ERROR` (S-036).
