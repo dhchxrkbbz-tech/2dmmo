@@ -1,9 +1,9 @@
 class_name MobWalk
 extends RefCounted
 ## Test helper: a raw walker connection leaves haelion_city through the south gate and walks
-## to the northern skeleton spawn in greenvale (obeys the same collision as the server).
+## to the nearest skeleton spawn in greenvale (obeys the same collision as the server).
 
-const LEGS := [[0.0, -36.0], [0.0, 0.0], [-20.0, 0.0], [-26.0, -22.0]]  ## city gate, then greenvale
+const LEGS := [[0.0, -36.0], [-22.0, 64.0]]  ## city gate, then the greenvale skeleton spawn
 const CITY_LEGS := 1
 
 

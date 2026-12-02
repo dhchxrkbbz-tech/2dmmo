@@ -54,6 +54,32 @@ func _key(code: Key) -> void:
 		Input.parse_input_event(e)
 
 
+var _held := {}
+
+
+func _hold(code: Key, down: bool) -> void:
+	if _held.get(code, false) == down:
+		return
+	_held[code] = down
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+## Holds WASD so the player walks toward `target` (stops within `reach` metres).
+func _steer(world: World, target: Vector2, reach: float) -> void:
+	var d := target - world.predictor.pos
+	var axes := IsoCamera.ground_axes()
+	var go := d.length() > reach
+	var fwd: float = d.normalized().dot(axes[0])
+	var right: float = d.normalized().dot(axes[1])
+	_hold(KEY_W, go and fwd > 0.3)
+	_hold(KEY_S, go and fwd < -0.3)
+	_hold(KEY_D, go and right > 0.3)
+	_hold(KEY_A, go and right < -0.3)
+
+
 func _nearest_mob(world: World) -> EntityView:
 	var best: EntityView = null
 	for id in world.views:
@@ -91,7 +117,7 @@ func _run() -> void:
 	net.on("ev", func(d: Dictionary) -> void: evs.append_array(d.list))
 	await _wait(1.0)
 	var me: EntityView = world.views[world.my_id]
-	_check(float(enter.self.pos[1]) < -15.0 and str(enter.region) == "greenvale", "entered near skeleton spawn %s" % [enter.self.pos])
+	_check(float(enter.self.pos[1]) > 40.0 and str(enter.region) == "greenvale", "entered near skeleton spawn %s" % [enter.self.pos])
 	_check(me.get_child_count() >= 2, "own view has model + bar + weapons")
 	var mob := _nearest_mob(world)
 	_check(mob != null, "skeleton_warrior visible")
@@ -104,14 +130,24 @@ func _run() -> void:
 			mob_id = id
 	var hp_before := mob.hp
 	_check(hp_before == 120, "mob hp 120 (%d)" % hp_before)
+	var mine := func(e: Dictionary) -> bool: return e.k == "dmg" and int(e.src) == world.my_id
 	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 12000
-	while Time.get_ticks_msec() < deadline and mob.hp >= hp_before and mob.state != "dead":
-		world.set_aim(Vector2(mob.position.x, mob.position.z))
+	while Time.get_ticks_msec() < deadline and not evs.any(mine):
+		var target := _nearest_mob(world)
+		if target != null:
+			var at := Vector2(target.position.x, target.position.z)
+			world.set_aim(at)
+			_steer(world, at, 1.2)
 		await process_frame
+	_steer(world, world.predictor.pos, 1.2)
 	_mouse(MOUSE_BUTTON_LEFT, false)
-	var hits := evs.filter(func(e: Dictionary) -> bool: return e.k == "dmg" and int(e.src) == world.my_id and int(e.dst) == mob_id)
+	await _wait(0.3)
+	var hits := evs.filter(mine)
 	_check(not hits.is_empty(), "received dmg events for my attack (%d)" % hits.size())
+	if not hits.is_empty():
+		mob_id = int(hits[0].dst)
+		mob = world.views[mob_id]
 	_check(mob.hp < hp_before, "mob hp dropped %d -> %d" % [hp_before, mob.hp])
 	_check(evs.any(func(e: Dictionary) -> bool: return e.k == "cast" and int(e.src) == world.my_id), "cast event for my attack")
 
