@@ -33,6 +33,8 @@ def build_snapshot(
             ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)}})
             if e.kind == "loot":
                 ents[-1]["rarity"] = e.rarity
+            elif e.boss:
+                ents[-1]["boss"] = True
         elif old != e.sig:
             ents.append({"id": eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
         else:

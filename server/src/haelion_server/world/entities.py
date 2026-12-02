@@ -41,6 +41,10 @@ class Entity:
     wait_until: int = 0
     combat_tick: int = -10 ** 9
     cd: dict[str, int] = field(default_factory=dict)
+    boss: bool = False
+    abilities: tuple[str, ...] | None = None  # overrides the mob's ability list (boss phases)
+    speed_mult: float = 1.0
+    cd_mult: float = 1.0
 
     @property
     def radius(self) -> float:

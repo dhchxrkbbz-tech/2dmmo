@@ -659,6 +659,24 @@
       "stack": 99,
       "model": "material_bandit_cloth", "name": "Bandit Cloth",
       "sell_value": 3
+    },
+    "ring_whisper_phylactery": {
+      "slot": "ring", "type": "ring", "tier": 2, "req_level": 12, "unique": true,
+      "stats": { "crit": 0.03, "resist": 6 },
+      "affixes": [{ "stat": "crit", "value": 0.04 }, { "stat": "int", "value": 6 }, { "stat": "hp", "value": 40 }],
+      "model": "ring_whisper_phylactery", "name": "Whisper Phylactery", "sell_value": 150
+    },
+    "helmet_whisper_cowl": {
+      "slot": "helmet", "type": "helmet", "tier": 2, "req_level": 12, "unique": true,
+      "stats": { "defense": 10, "hp": 30 },
+      "affixes": [{ "stat": "defense", "value": 9 }, { "stat": "vit", "value": 6 }, { "stat": "resist", "value": 8 }],
+      "model": "helmet_whisper_cowl", "name": "Cowl of Whispers", "sell_value": 150
+    },
+    "chest_lich_shroud": {
+      "slot": "chest", "type": "chest", "tier": 2, "req_level": 12, "unique": true,
+      "stats": { "defense": 16, "hp": 55 },
+      "affixes": [{ "stat": "hp", "value": 70 }, { "stat": "str", "value": 5 }, { "stat": "dex", "value": 5 }],
+      "model": "chest_lich_shroud", "name": "Lich's Shroud", "sell_value": 150
     }
   }
 }

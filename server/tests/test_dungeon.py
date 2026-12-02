@@ -104,7 +104,7 @@ def test_enter_and_leave_with_protocol_fields():
     assert (p.x, p.z) == tuple(TPL["spawn"]) and r.owned[1].id == p.instance
     rc = msgs(s, "region_change")[-1]
     assert rc["region"] == D and rc["instance"] == p.instance and rc["you"] == p.id
-    assert len(w.mobs) == 12 and all(m.state != "dead" for m in w.mobs)
+    assert len(w.mobs) == 13 and w.mobs[-1].boss and all(m.state != "dead" for m in w.mobs)
     r.dungeon_leave(p)
     assert p.instance is None and p.region == "greenvale" and p.id in r.worlds["greenvale"].players
     assert (p.x, p.z) == tuple(ENT["arrive"])

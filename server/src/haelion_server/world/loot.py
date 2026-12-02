@@ -41,6 +41,16 @@ def drop(world: Any, mob: Any) -> None:
             rarity = rng.choices(RARITIES, [weights.get(r, 0) for r in RARITIES])[0]
             item = roll_item(world.data, base, mob.level, rarity, rng)
             _spawn(world, p, mob, base, item=item, rarity=item.rarity)
+        if (g := table.get("guaranteed")) is not None and pool:
+            for _ in range(g["count"]):
+                rarity = rng.choices(RARITIES, [g["rarity_weights"].get(r, 0) for r in RARITIES])[0]
+                base = rng.choice(pool)
+                item = roll_item(world.data, base, mob.level, rarity, rng)
+                _spawn(world, p, mob, base, item=item, rarity=item.rarity)
+        if (u := table.get("unique")) is not None and rng.random() < u["chance"]:
+            base = rng.choice(u["bases"])
+            item = roll_item(world.data, base, mob.level, "legendary", rng)
+            _spawn(world, p, mob, base, item=item, rarity=item.rarity)
         for m in table.get("materials", ()):
             if rng.random() < m["chance"] * mult:
                 _spawn(world, p, mob, m["base"], item=Item(0, m["base"], "common", 1, qty=rng.randint(*m["qty"])), rarity="common")

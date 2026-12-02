@@ -34,6 +34,7 @@ class GameData:
     quests: Mapping[str, Any]
     recipes: Mapping[str, Any]
     dungeons: Mapping[str, Any]
+    bosses: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -240,8 +241,8 @@ def _check_mobs(mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
             c.fail("must be an object")
         c.text(mob, "rig")
         c.text(mob, "model")
-        if mob.get("rank") not in ("normal", "elite"):
-            c.fail("'rank' must be 'normal' or 'elite'")
+        if mob.get("rank") not in ("normal", "elite", "boss"):
+            c.fail("'rank' must be 'normal', 'elite' or 'boss'")
         if "scale" in mob:
             c.num(mob, "scale", positive=True)
         for k in ("keep_range_m", "pack_radius_m"):
@@ -394,11 +395,24 @@ def _check_loot(loot: dict[str, Any], mobs: dict[str, Any], items: dict[str, Any
             _span(c, t["gold"], "'gold'")
         if "item_chance" in t and not 0 <= c.num(t, "item_chance", min_=0) <= 1:
             c.fail("'item_chance' must be in [0, 1]")
-        w = t.get("rarity_weights")
-        if w is not None:
-            if not isinstance(w, dict) or not set(w) <= set(RARITIES) or any(
-                    isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in w.values()) or not any(w.values()):
-                c.fail(f"'rarity_weights' must map rarities {list(RARITIES)} to non-negative numbers, at least one positive")
+        gr = t.get("guaranteed")
+        for w in (t.get("rarity_weights"), *([gr.get("rarity_weights")] if isinstance(gr, dict) else [])):
+            if w is not None:
+                if not isinstance(w, dict) or not set(w) <= set(RARITIES) or any(
+                        isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in w.values()) or not any(w.values()):
+                    c.fail(f"'rarity_weights' must map rarities {list(RARITIES)} to non-negative numbers, at least one positive")
+        if gr is not None:
+            if not isinstance(gr, dict) or "rarity_weights" not in gr:
+                c.fail("'guaranteed' needs 'rarity_weights'")
+            if c.num(gr, "count", positive=True) != int(gr["count"]):
+                c.fail("guaranteed 'count' must be an integer")
+        uq = t.get("unique")
+        if uq is not None:
+            if not isinstance(uq, dict) or not 0 < c.num(uq, "chance", positive=True) <= 1:
+                c.fail("unique 'chance' must be in (0, 1]")
+            ub = uq.get("bases")
+            if not isinstance(ub, list) or not ub or not all(items["bases"].get(b, {}).get("unique") is True for b in ub):
+                c.fail("unique 'bases' must be a non-empty list of unique item bases")
         slots = t.get("slots")
         if slots is not None and (not isinstance(slots, list) or not set(slots) <= set(SLOTS)):
             c.fail(f"'slots' must be a list of {list(SLOTS)}")
@@ -421,7 +435,7 @@ def _check_loot(loot: dict[str, Any], mobs: dict[str, Any], items: dict[str, Any
         c = _Checker("mobs.json", mid)
         if t not in loot:
             c.fail(f"unknown loot_table '{t}'")
-        if loot[t].get("item_chance", 0) > 0 and not drop_pool(items, mob["level"], loot[t].get("slots")):
+        if (loot[t].get("item_chance", 0) > 0 or "guaranteed" in loot[t]) and not drop_pool(items, mob["level"], loot[t].get("slots")):
             c.fail(f"loot_table '{t}' has no eligible items for level {mob['level']}")
 
 
@@ -776,6 +790,11 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             if sc.num(sp, "count", positive=True) != int(sp["count"]):
                 sc.fail("'count' must be an integer")
             sc.num(sp, "radius", min_=0)
+        if "boss_spawn" in reg:
+            bs = c.obj(reg, "boss_spawn")
+            c.text(bs, "boss")
+            if not reg.get("instance") or not inside(_pair(c, bs, "pos")):
+                c.fail("'boss_spawn' belongs in an instance template, with 'pos' inside bounds")
         if not isinstance(reg.get("safe", False), bool):
             c.fail("'safe' must be true or false")
         if reg.get("safe") and spawns:
@@ -820,7 +839,50 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
         raise DataError("regions: 'haelion_city' (the default entry region) is required")
 
 
-def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dict[str, Any]) -> None:
+def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
+    for bid, b in bosses.items():
+        c = _Checker("bosses.json", bid)
+        if not isinstance(b, dict):
+            c.fail("must be an object")
+        if mobs.get(bid, {}).get("rank") != "boss":
+            c.fail("needs a mob of the same id with rank 'boss'")
+        c.num(b, "enrage_s", positive=True)
+        if c.num(b, "enrage_dmg_mult", positive=True) < 1:
+            c.fail("'enrage_dmg_mult' must be >= 1")
+        phases = b.get("phases")
+        if not isinstance(phases, list) or not phases:
+            c.fail("'phases' must be a non-empty list")
+        prev = 101.0
+        for i, ph in enumerate(phases):
+            pc = _Checker("bosses.json", f"{bid}: phases[{i}]")
+            if not isinstance(ph, dict):
+                pc.fail("must be an object")
+            pct = pc.num(ph, "hp_pct", positive=True)
+            if pct > 100 or pct >= prev or (i == 0 and pct != 100):
+                pc.fail("'hp_pct' must start at 100 and strictly decrease")
+            prev = pct
+            ids = ph.get("abilities")
+            if not isinstance(ids, list) or not ids or any(abilities.get(a, {}).get("owner") != "mob" for a in ids):
+                pc.fail("'abilities' must be a non-empty list of mob abilities")
+            for k in ("speed_mult", "dmg_mult", "cooldown_mult"):
+                if k in ph:
+                    pc.num(ph, k, positive=True)
+            if "adds" in ph:
+                ac = _Checker("bosses.json", f"{bid}: phases[{i}].adds")
+                adds = ac.obj(ph, "adds")
+                if mobs.get(ac.text(adds, "mob"), {}).get("rank") != "normal":
+                    ac.fail("'mob' must be a known normal mob")
+                if ac.num(adds, "count", positive=True) != int(adds["count"]):
+                    ac.fail("'count' must be an integer")
+                pos = adds.get("positions")
+                if not isinstance(pos, list) or not pos:
+                    ac.fail("'positions' must be a non-empty list of [x, z]")
+                for p in pos:
+                    _pair(ac, {"p": p}, "p")
+
+
+def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dict[str, Any],
+                    bosses: dict[str, Any]) -> None:
     used: set[str] = set()
     for did, d in dungeons.items():
         c = _Checker("dungeons.json", did)
@@ -851,6 +913,11 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
             c.fail("entrance 'arrive' must lie outside the entrance radius")
         if not tpl["mob_spawns"] and "boss" not in d:
             c.fail("a dungeon needs mob spawns or a boss to be clearable")
+        spawned = tpl.get("boss_spawn", {}).get("boss")
+        if d.get("boss") != spawned:
+            c.fail(f"'boss' ({d.get('boss')}) must match the template's boss_spawn ({spawned})")
+        if "boss" in d and d["boss"] not in bosses:
+            c.fail(f"unknown boss '{d['boss']}'")
     unused = {rid for rid, r in regions.items() if r.get("instance")} - used
     if unused:
         raise DataError(f"regions: instance template(s) {sorted(unused)} are not used by any dungeon")
@@ -858,10 +925,10 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes, dungeons = (
+    balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes, dungeons, bosses = (
         _load_json(root / f"{n}.json")
         for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes",
-                  "dungeons"))
+                  "dungeons", "bosses"))
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
@@ -877,6 +944,7 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_npcs(npcs, regions, items)
     _check_quests(quests, npcs, mobs, regions, items)
     _check_recipes(recipes, items)
-    _check_dungeons(dungeons, regions, mobs)
+    _check_bosses(bosses, mobs, abilities)
+    _check_dungeons(dungeons, regions, mobs, bosses)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
-                                           recipes, dungeons)))
+                                           recipes, dungeons, bosses)))

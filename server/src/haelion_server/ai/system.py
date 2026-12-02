@@ -46,7 +46,8 @@ class MobAI:
                 del m.threat[pid]
             if m.threat and "pack_radius_m" in data:
                 self._call_pack(m, data["pack_radius_m"])
-            if math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"] or (m.ai == "chase" and not m.threat):
+            if not m.boss and (math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"]
+                               or (m.ai == "chase" and not m.threat)):
                 m.ai, m.target, m.wander_to = "leash", 0, None
                 m.threat.clear()
         if m.ai == "leash":
@@ -68,10 +69,10 @@ class MobAI:
                     o.threat.setdefault(pid, 0.0)
 
     def _use_ability(self, m: Entity, tick: int, data: Any, t: Entity, dist: float) -> bool:
-        for key in data["abilities"]:
+        for key in data["abilities"] if m.abilities is None else m.abilities:
             spec = self.w.data.abilities[key]
             if tick >= m.cd.get(key, 0) and dist <= spec["range"]:
-                m.cd[key] = tick + round(spec["cooldown_s"] * self.w.tick_rate)
+                m.cd[key] = tick + round(spec["cooldown_s"] * m.cd_mult * self.w.tick_rate)
                 self.w.combat.mob_ability(m, key, spec, t)
                 return True
         return False
@@ -110,7 +111,7 @@ class MobAI:
                 m.state = "idle"
             self._separate(m)
         else:
-            self._walk(m, t.x, t.z, data["move_speed_mps"], steer=True)
+            self._walk(m, t.x, t.z, data["move_speed_mps"] * m.speed_mult, steer=True)
             m.state = "move"
 
     def _wander(self, m: Entity, tick: int, data: Any) -> None:

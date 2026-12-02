@@ -9,6 +9,7 @@ from typing import Any
 from ..ai.system import MobAI
 from ..combat.system import Combat
 from ..data import ATTRS, GameData
+from .boss import BossFight
 from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
@@ -49,6 +50,10 @@ class World:
         self.npc_defs: dict[str, Any] = {}
         self.npc_ents: list[Entity] = []
         self._spawn_mobs()
+        self.boss_fight: BossFight | None = None
+        if (bs := self.region.boss_spawn) is not None:
+            self.boss_fight = BossFight(self, self.spawn_mob({"mob": bs["boss"], "pos": bs["pos"], "radius": 0}),
+                                        data.bosses[bs["boss"]])
         for nid, n in data.npcs.items():
             if n["region"] == region_id:
                 npcs.spawn(self, nid, n)
@@ -77,10 +82,20 @@ class World:
         hp = round(mob["hp"] * el.get("hp_mult", 1))
         m = Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
                    hp, hp, level=mob["level"], atk=mob["attack"] * el.get("dmg_mult", 1),
-                   defense=mob["defense"], spawn=sp, home=(x, z))
+                   defense=mob["defense"], spawn=sp, home=(x, z), boss=mob["rank"] == "boss")
         self._add(m)
         self.mobs.append(m)
         return m
+
+    def remove_mob(self, m: Entity) -> None:
+        """Take a mob out of the simulation for good (boss adds); clients see it as gone."""
+        self.mobs.remove(m)
+        self.entities.pop(m.id, None)
+        self.grid.remove(m.id)
+        self.combat.dead.pop(m.id, None)
+        self.combat._despawned.discard(m.id)
+        self.combat._touched.pop(m.id, None)
+        self.combat.projectiles = [pr for pr in self.combat.projectiles if pr.owner is not m]
 
     def spawn_pos(self, sp: Any) -> tuple[float, float]:
         cx, cz = sp["pos"]
@@ -155,6 +170,8 @@ class World:
         self.players.pop(p.id, None)
         self.entities.pop(p.id, None)
         self.grid.remove(p.id)
+        if self.boss_fight is not None:
+            self.boss_fight.check_wipe()
 
     def adopt(self, p: Player, x: float, z: float, yaw: float) -> None:
         """Take over a player coming from another region: new entity id, clean per-region state."""
@@ -235,6 +252,8 @@ class World:
                 self._travel(p)
                 if p.quests:
                     quests.on_tick(self, p)
+        if self.boss_fight is not None:
+            self.boss_fight.tick(tick)
         self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():

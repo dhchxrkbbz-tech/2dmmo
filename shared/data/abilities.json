@@ -60,5 +60,17 @@
   "chieftain_cleave": {
     "owner": "mob", "cooldown_s": 5.0, "range": 3.5, "shape": "cone", "angle_deg": 140,
     "telegraph_s": 0.8, "skill_pct": 1.8, "effects": []
+  },
+  "lich_cone": {
+    "owner": "mob", "cooldown_s": 5.0, "range": 8.0, "shape": "cone", "angle_deg": 80,
+    "telegraph_s": 1.2, "skill_pct": 2.0, "effects": []
+  },
+  "lich_circle": {
+    "owner": "mob", "cooldown_s": 8.0, "range": 14, "shape": "circle", "center": "target", "radius": 4.0,
+    "telegraph_s": 1.5, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
+  },
+  "lich_beam": {
+    "owner": "mob", "cooldown_s": 9.0, "range": 14.0, "shape": "line", "width": 2.5,
+    "telegraph_s": 1.4, "skill_pct": 2.6, "effects": []
   }
 }

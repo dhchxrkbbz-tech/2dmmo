@@ -115,5 +115,24 @@
     "xp_reward": 34,
     "pack_radius_m": 8,
     "loot_table": "skeleton"
+  },
+  "whisper_lich": {
+    "model": "boss_whisper_lich",
+    "rig": "humanoid",
+    "rank": "boss",
+    "scale": 1.4,
+    "abilities": ["lich_cone", "lich_circle", "lich_beam"],
+    "level": 12,
+    "hp": 2600,
+    "attack": 30,
+    "defense": 18,
+    "move_speed_mps": 3.2,
+    "aggro_radius_m": 14,
+    "leash_radius_m": 40,
+    "attack_range_m": 2.5,
+    "attack_interval_s": 1.8,
+    "respawn_s": 3600,
+    "xp_reward": 600,
+    "loot_table": "whisper_lich"
   }
 }

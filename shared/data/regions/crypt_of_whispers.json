@@ -45,6 +45,7 @@
     { "prop": "crypt_brazier", "shape": "circle", "pos": [-12, 68], "radius": 0.4, "yaw": 0.0, "scale": 1.0 },
     { "prop": "crypt_brazier", "shape": "circle", "pos": [12, 68], "radius": 0.4, "yaw": 0.0, "scale": 1.0 }
   ],
+  "boss_spawn": { "boss": "whisper_lich", "pos": [0, 82] },
   "mob_spawns": [
     { "mob": "crypt_skeleton", "pos": [0, 22], "count": 2, "radius": 1 },
     { "mob": "crypt_skeleton", "pos": [-5, 40], "count": 2, "radius": 3 },

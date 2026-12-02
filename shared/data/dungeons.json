@@ -6,6 +6,7 @@
     "min_level": 8,
     "max_players": 1,
     "empty_timeout_s": 300,
+    "boss": "whisper_lich",
     "entrance": { "region": "greenvale", "pos": [-34, -44], "radius": 4, "arrive": [-34, -38] }
   }
 }

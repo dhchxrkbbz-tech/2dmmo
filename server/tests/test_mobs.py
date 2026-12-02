@@ -290,7 +290,7 @@ def test_perf_fifty_bots_real_greenvale_mobs(capsys):
     ("abilities", lambda o: o["acolyte_bolt"].__setitem__("owner", "boss"), "'owner' must be 'mob'"),
     ("mobs", lambda o: o["forest_wolf"].__setitem__("abilities", ["cleave"]), "'cleave' is not a mob ability"),
     ("mobs", lambda o: o["forest_wolf"].__setitem__("abilities", ["nope"]), "'nope' is not a mob ability"),
-    ("mobs", lambda o: o["forest_wolf"].__setitem__("rank", "boss"), "'rank' must be"),
+    ("mobs", lambda o: o["forest_wolf"].__setitem__("rank", "king"), "'rank' must be"),
     ("mobs", lambda o: o["grave_knight"].pop("elite"), "exactly the elite rank carries"),
     ("mobs", lambda o: o["forest_wolf"].__setitem__("elite", {}), "exactly the elite rank carries"),
     ("mobs", lambda o: o["grave_knight"]["elite"].__setitem__("hp_mult", 0.5), "'hp_mult' must be >= 1"),

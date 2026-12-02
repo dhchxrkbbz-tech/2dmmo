@@ -39,6 +39,7 @@ class Region:
     city: bool = False
     safe: bool = False
     instance: bool = False
+    boss_spawn: Mapping[str, Any] | None = None
     exits: tuple[Exit, ...] = ()
     waypoints: tuple[Waypoint, ...] = ()
 
@@ -63,6 +64,7 @@ class Region:
             circles=tuple(circles), boxes=tuple(boxes), mob_spawns=tuple(d["mob_spawns"]),
             city_zone=(*zone["pos"], zone["radius"]) if (zone := d.get("city_zone")) else None,
             city=d["city"], safe=d.get("safe", False), instance=d.get("instance", False),
+            boss_spawn=d.get("boss_spawn"),
             exits=tuple(Exit(e["id"], *e["pos"], e["radius"], e.get("to_region", ""), e.get("to_exit", ""),
                              tuple(e.get("arrive", (0.0, 0.0))))
                         for e in d.get("exits", ())),
