@@ -135,6 +135,10 @@ def _check_balance(b: dict[str, Any]) -> None:
     ch = c.obj(b, "chat")
     for k in ("say_range_m", "max_len", "rate_count", "rate_window_s"):
         c.num(ch, k, positive=True)
+    pt = c.obj(b, "party")
+    for k in ("size", "invite_ttl_s", "offline_grace_s", "share_range_m", "update_hz"):
+        c.num(pt, k, positive=True)
+    c.num(pt, "xp_bonus_per_member", min_=0)
     c.num(b, "aoi_radius_m", positive=True)
 
 

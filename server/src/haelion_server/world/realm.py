@@ -6,6 +6,7 @@ from typing import Any
 
 from ..data import GameData
 from .entities import Player
+from .party import Parties
 from .region import Waypoint
 from .stats import char_state
 from .world import CITY, World
@@ -44,6 +45,7 @@ class Realm:
         self.instances: dict[str, Instance] = {}
         self.owned: dict[int, Instance] = {}  # char id -> the instance it owns (at most one)
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
+        self.parties = Parties(self)
         self.waypoints: dict[str, tuple[str, Waypoint]] = {
             wp.id: (rid, wp) for rid, w in self.worlds.items() for wp in w.region.waypoints}
 
@@ -60,6 +62,11 @@ class Realm:
         return any(w.has_char(char_id) for w in self._all_worlds())
 
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
+        player, state = self._enter(session, char)
+        self.parties.on_enter(player)
+        return player, state
+
+    def _enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         """Unknown or missing regions fall back to the capital; a dead character wakes up in its last city.
         A character saved inside a dungeon rejoins its instance if it still exists, else stands at the portal."""
         rid = CITY
@@ -82,7 +89,11 @@ class Realm:
 
     def leave(self, session: Any) -> Player | None:
         p = session.player
-        return self.of(p).leave(session) if p is not None else None
+        if p is None:
+            return None
+        left = self.of(p).leave(session)
+        self.parties.on_leave(p)
+        return left
 
     def tick(self, tick: int) -> None:
         self.tick_no = tick
@@ -100,6 +111,7 @@ class Realm:
                     except TravelError:
                         pass
         self._reap_instances()
+        self.parties.tick()
 
     def _reap_instances(self) -> None:
         now = self.clock()

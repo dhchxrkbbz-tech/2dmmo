@@ -38,13 +38,19 @@ def grant_xp(world: Any, combat: Any, p: Player, amount: int) -> None:
         refresh_stats(world, combat, p, heal=True)
 
 
+def credited(world: Any, mob: Entity) -> dict[int, float]:
+    """Entity id -> XP share of every player credited with this kill (threat map plus nearby party members)."""
+    if world.realm is None:
+        return {pid: 1.0 for pid in mob.threat if pid in world.players}
+    return world.realm.parties.credit(world, mob)
+
+
 def award_xp(world: Any, combat: Any, mob: Entity) -> None:
     d = world.data.mobs[mob.proto]
     reward = d["xp_reward"] * d.get("elite", {}).get("xp_mult", 1)
-    for pid in mob.threat:
-        p = world.players.get(pid)
-        if p is not None:
-            grant_xp(world, combat, p, round(reward * xp_factor(world, p.level, mob.level)))
+    for pid, share in credited(world, mob).items():
+        p = world.players[pid]
+        grant_xp(world, combat, p, round(reward * share * xp_factor(world, p.level, mob.level)))
     mob.threat.clear()
 
 

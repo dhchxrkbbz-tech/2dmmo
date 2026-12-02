@@ -57,7 +57,9 @@ def chat(realm: Any, p: Player, ch: Any, text: Any, to: Any = None) -> None:
         if target is p:
             raise SocialError("INVALID_INPUT", "cannot whisper yourself")
     elif ch == "party":
-        raise SocialError("NOT_IN_PARTY", "you are not in a party")
+        party = realm.parties.of(p)
+        if party is None:
+            raise SocialError("NOT_IN_PARTY", "you are not in a party")
     _rate_limit(realm, p, cfg)
     msg = {"ch": ch, "from": p.name, "from_id": p.char_id, "text": text}
     if ch == "say":
@@ -65,6 +67,8 @@ def chat(realm: Any, p: Player, ch: Any, text: Any, to: Any = None) -> None:
         recipients = [q for q in realm.of(p).players.values() if math.hypot(q.x - p.x, q.z - p.z) <= r]
     elif ch == "global":
         recipients = realm.all_players()
+    elif ch == "party":
+        recipients = realm.parties.online(party)
     else:
         recipients = [target]
         p.session.send_nowait("chat", {**msg, "to": target.name})

@@ -72,5 +72,13 @@
     "rate_count": 5,
     "rate_window_s": 5
   },
+  "party": {
+    "size": 3,
+    "invite_ttl_s": 60,
+    "offline_grace_s": 300,
+    "share_range_m": 50,
+    "xp_bonus_per_member": 0.1,
+    "update_hz": 2
+  },
   "aoi_radius_m": 40
 }

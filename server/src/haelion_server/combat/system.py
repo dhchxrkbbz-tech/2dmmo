@@ -234,6 +234,8 @@ class Combat:
             return
         if tick < dst.iframe_until:
             return
+        if self.w.realm is not None and self.w.realm.parties.same(src, dst):
+            return
         amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
         dst.hp = max(0, dst.hp - amt)

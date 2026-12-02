@@ -3,7 +3,7 @@ from typing import Any
 
 from ..data import RARITIES, drop_pool
 from ..items import Item, roll_item
-from . import inventory, npcs, quests
+from . import inventory, npcs, progression, quests
 from .entities import Loot, Player
 from .inventory import InvError, Op
 
@@ -29,10 +29,8 @@ def drop(world: Any, mob: Any) -> None:
     table, rng, items = world.data.loot[table_id], world.item_rng, world.data.items
     pool = drop_pool(items, mob.level, table.get("slots"))
     weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
-    for pid in mob.threat:
-        p = world.players.get(pid)
-        if p is None:
-            continue
+    for pid in progression.credited(world, mob):
+        p = world.players[pid]
         gold = round(rng.randint(*table["gold"]) * mult) if "gold" in table else 0
         if gold > 0:
             _spawn(world, p, mob, "gold", gold=gold)
@@ -58,9 +56,9 @@ def drop(world: Any, mob: Any) -> None:
 
 def drop_quest_items(world: Any, mob: Any) -> None:
     """Quest items the credited players still need drop as personal ground loot, like any other drop."""
-    for pid in mob.threat:
-        p = world.players.get(pid)
-        for base in quests.quest_drops(world, p, mob.proto) if p is not None and p.quests else ():
+    for pid in progression.credited(world, mob):
+        p = world.players[pid]
+        for base in quests.quest_drops(world, p, mob.proto) if p.quests else ():
             _spawn(world, p, mob, base, item=Item(0, base, "common", 1, bound=True), rarity="common")
 
 

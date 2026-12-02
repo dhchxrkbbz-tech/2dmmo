@@ -82,10 +82,10 @@ def _advance(world: Any, p: Player, kind: str, hit: Any) -> None:
 
 
 def on_kill(world: Any, mob: Entity) -> None:
-    """Credit every player in the mob's threat map (same set as XP)."""
-    for pid in mob.threat:
-        p = world.players.get(pid)
-        if p is not None and p.quests:
+    """Credit every player credited with the kill (same set as XP)."""
+    for pid in progression.credited(world, mob):
+        p = world.players[pid]
+        if p.quests:
             _advance(world, p, "kill", lambda o: o["mob"] == mob.proto)
 
 
