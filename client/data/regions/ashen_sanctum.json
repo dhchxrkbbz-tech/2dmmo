@@ -5,6 +5,7 @@
   "bounds": { "min": [-30, -10], "max": [30, 125] },
   "spawn": [0, 4],
   "respawn": [0, 4],
+  "ground": "terrain_cobble_01",
   "city": false,
   "exits": [
     { "id": "sanctum_exit", "pos": [0, -2], "radius": 2.5 }
