@@ -20,14 +20,14 @@ def periodic(octaves):
     return out / (1e-6 + sum(4 * a for _, a in octaves) / 2)
 
 
-base = np.clip(0.5 + periodic([(3, 1.0), (7, 0.7), (16, 0.5), (40, 0.3)]), 0, 1)
-dark, mid, light = (np.array(c.rgba(k)[:3]) for k in ("#4F7A2C", "grass", "grass_light"))
+base = np.clip(0.5 + periodic([(3, 0.3), (7, 0.4), (16, 0.5), (40, 0.3)]), 0, 1)
+dark, mid, light = (np.array(c.rgba(k)[:3]) for k in ("#5C8A33", "grass", "grass_light"))
 t = base[..., None]
 img = np.where(t < 0.5, dark + (mid - dark) * (t * 2), mid + (light - mid) * ((t - 0.5) * 2))
 for _ in range(9000):
     px, py = rng.integers(0, SIZE, 2)
     ln = rng.integers(5, 14)
-    shade = rng.choice([0.82, 1.15])
+    shade = rng.choice([0.92, 1.08])
     for k in range(ln):
         img[(py - k) % SIZE, (px + k // 4) % SIZE] = np.clip(img[(py - k) % SIZE, (px + k // 4) % SIZE] * shade, 0, 1)
 img = np.clip(img, 0, 1)
@@ -46,6 +46,7 @@ tex.image = image
 nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
 
 bm = bmesh.new()
+bm.loops.layers.uv.verify()
 bmesh.ops.create_grid(bm, x_segments=4, y_segments=4, size=2.0, calc_uvs=True)
 mesh = bpy.data.meshes.new("terrain_grass_01")
 bm.to_mesh(mesh)

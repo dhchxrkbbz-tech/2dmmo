@@ -1,0 +1,62 @@
+"""Shared helpers for 4 x 4 m tileable terrain tiles."""
+import bmesh
+import bpy
+import numpy as np
+
+from hae import common as c
+
+SIZE = 1024
+
+
+def grid():
+    return np.mgrid[0:SIZE, 0:SIZE] / SIZE
+
+
+def periodic_noise(rng, octaves):
+    ys, xs = grid()
+    out = np.zeros((SIZE, SIZE))
+    for freq, amp in octaves:
+        for _ in range(4):
+            fx, fy = rng.integers(1, freq + 1, 2) * rng.choice([-1, 1], 2)
+            out += amp * np.cos(2 * np.pi * (fx * xs + fy * ys) + rng.uniform(0, 6.28))
+    return out / (1e-6 + sum(4 * a for _, a in octaves) / 2)
+
+
+def ramp(t, colors):
+    """Piecewise-linear colour ramp over t in 0..1 from a list of hex colours."""
+    cols = [np.array(c.rgba(k)[:3]) for k in colors]
+    t = np.clip(t, 0, 1)[..., None] * (len(cols) - 1)
+    i = np.clip(t.astype(int), 0, len(cols) - 2)
+    f = t - i
+    stack = np.stack(cols)
+    return stack[i[..., 0]] * (1 - f) + stack[i[..., 0] + 1] * f
+
+
+def wrap_pixel(img, x, y, shade):
+    img[y % SIZE, x % SIZE] = np.clip(img[y % SIZE, x % SIZE] * shade, 0, 1)
+
+
+def write_tile(name: str, img) -> None:
+    rgba = np.dstack([np.clip(img, 0, 1), np.ones((SIZE, SIZE))])
+    image = bpy.data.images.new(f"{name}_albedo", SIZE, SIZE)
+    image.pixels = rgba.astype(np.float32).ravel()
+    image.pack()
+    mat = bpy.data.materials.new(f"mat_{name}")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 1.0
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = image
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bm = bmesh.new()
+    bm.loops.layers.uv.verify()
+    bmesh.ops.create_grid(bm, x_segments=4, y_segments=4, size=2.0, calc_uvs=True)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    print(f"[hae] tris={c.tri_count()}")
+    c.export_glb(c.parse_out())
