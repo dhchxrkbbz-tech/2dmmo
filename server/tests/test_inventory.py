@@ -70,6 +70,7 @@ def test_validation_errors(world):
         (inv.equip, (3,), "INVALID_INPUT"), (inv.unequip, ("ring",), "INVALID_INPUT"), (inv.unequip, ("hat",), "INVALID_INPUT"),
         (inv.move_item, (1, 30), "INVALID_INPUT"), (inv.move_item, (1, -1), "INVALID_INPUT"),
         (inv.move_item, (1, "2"), "INVALID_INPUT"), (inv.move_item, (3, 1), "BAG_FULL"), (inv.drop_item, (99,), "INVALID_INPUT"),
+        (inv.drop_item, (3,), "INVALID_INPUT"),
     ]:
         with pytest.raises(inv.InvError) as e:
             fn(world, p, *args)
@@ -125,7 +126,8 @@ async def test_persistence_round_trip(db):  # noqa: F811
     s, p, _ = enter(w, c["items"])
     p.char_id = c["id"]
     uids = {it.base: it.uid for it in [*p.bag, *p.equip.values()] if it}
-    ops = inv.equip(w, p, uids["helmet_t1_a"]) + inv.move_item(w, p, uids["boots_t1_a"], 7) + inv.drop_item(w, p, uids["sword_t1"])
+    ops = (inv.equip(w, p, uids["helmet_t1_a"]) + inv.unequip(w, p, "weapon")
+           + inv.move_item(w, p, uids["boots_t1_a"], 7) + inv.drop_item(w, p, uids["sword_t1"]))
     await db.run(repo.apply_item_ops, ops)
     bag, equip = inv.load(DATA, await db.run(repo.load_items, c["id"]))
     assert [i.base if i else None for i in bag].index("boots_t1_a") == 7

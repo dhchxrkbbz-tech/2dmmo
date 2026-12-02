@@ -227,7 +227,7 @@
       "stats": {
         "attack": 6
       },
-      "model": "weapon_sword_t1",
+      "model": "weapon_sword_t1", "name": "Worn Iron Sword",
       "sell_value": 10
     },
     "bow_t1": {
@@ -239,7 +239,7 @@
         "attack": 6,
         "atk_speed": 0.02
       },
-      "model": "weapon_bow_t1",
+      "model": "weapon_bow_t1", "name": "Oak Longbow",
       "sell_value": 10
     },
     "mace_t1": {
@@ -251,7 +251,7 @@
         "attack": 5,
         "hp": 8
       },
-      "model": "weapon_mace_t1",
+      "model": "weapon_mace_t1", "name": "Worn Iron Mace",
       "sell_value": 10
     },
     "staff_t1": {
@@ -262,7 +262,7 @@
       "stats": {
         "attack": 6
       },
-      "model": "weapon_staff_t1",
+      "model": "weapon_staff_t1", "name": "Apprentice Staff",
       "sell_value": 10
     },
     "shield_t1": {
@@ -274,7 +274,7 @@
         "defense": 4,
         "hp": 10
       },
-      "model": "offhand_shield_t1",
+      "model": "offhand_shield_t1", "name": "Wooden Shield",
       "sell_value": 8
     },
     "quiver_t1": {
@@ -286,7 +286,7 @@
         "crit": 0.01,
         "attack": 2
       },
-      "model": "offhand_quiver_t1",
+      "model": "offhand_quiver_t1", "name": "Leather Quiver",
       "sell_value": 8
     },
     "tome_t1": {
@@ -298,7 +298,7 @@
         "resist": 3,
         "attack": 2
       },
-      "model": "offhand_tome_t1",
+      "model": "offhand_tome_t1", "name": "Apprentice Tome",
       "sell_value": 8
     },
     "helmet_t1_a": {
@@ -310,7 +310,7 @@
         "defense": 2,
         "hp": 6
       },
-      "model": "helmet_t1_a",
+      "model": "helmet_t1_a", "name": "Leather Cap",
       "sell_value": 5
     },
     "chest_t1_a": {
@@ -322,7 +322,7 @@
         "defense": 4,
         "hp": 12
       },
-      "model": "chest_t1_a",
+      "model": "chest_t1_a", "name": "Leather Jerkin",
       "sell_value": 8
     },
     "gloves_t1_a": {
@@ -334,7 +334,7 @@
         "defense": 2,
         "attack": 1
       },
-      "model": "gloves_t1_a",
+      "model": "gloves_t1_a", "name": "Leather Gloves",
       "sell_value": 4
     },
     "boots_t1_a": {
@@ -346,7 +346,7 @@
         "defense": 2,
         "hp": 5
       },
-      "model": "boots_t1_a",
+      "model": "boots_t1_a", "name": "Leather Boots",
       "sell_value": 4
     },
     "ring_t1_a": {
@@ -358,7 +358,7 @@
         "crit": 0.008,
         "resist": 1
       },
-      "model": "ring_t1_a",
+      "model": "ring_t1_a", "name": "Copper Ring",
       "sell_value": 6
     },
     "helmet_t1_b": {
@@ -370,7 +370,7 @@
         "defense": 3,
         "hp": 9
       },
-      "model": "helmet_t1_b",
+      "model": "helmet_t1_b", "name": "Iron Helm",
       "sell_value": 8
     },
     "chest_t1_b": {
@@ -382,7 +382,7 @@
         "defense": 6,
         "hp": 18
       },
-      "model": "chest_t1_b",
+      "model": "chest_t1_b", "name": "Chainmail Vest",
       "sell_value": 12
     },
     "gloves_t1_b": {
@@ -394,7 +394,7 @@
         "defense": 2,
         "attack": 2
       },
-      "model": "gloves_t1_b",
+      "model": "gloves_t1_b", "name": "Iron Gauntlets",
       "sell_value": 6
     },
     "boots_t1_b": {
@@ -406,7 +406,7 @@
         "defense": 2,
         "hp": 8
       },
-      "model": "boots_t1_b",
+      "model": "boots_t1_b", "name": "Iron Greaves",
       "sell_value": 6
     },
     "ring_t1_b": {
@@ -418,7 +418,7 @@
         "crit": 0.012,
         "resist": 2
       },
-      "model": "ring_t1_b",
+      "model": "ring_t1_b", "name": "Silver Ring",
       "sell_value": 9
     },
     "sword_t2": {
@@ -429,7 +429,7 @@
       "stats": {
         "attack": 18
       },
-      "model": "weapon_sword_t2",
+      "model": "weapon_sword_t2", "name": "Steel Sword",
       "sell_value": 30
     },
     "bow_t2": {
@@ -441,7 +441,7 @@
         "attack": 18,
         "atk_speed": 0.06
       },
-      "model": "weapon_bow_t2",
+      "model": "weapon_bow_t2", "name": "Yew Longbow",
       "sell_value": 30
     },
     "mace_t2": {
@@ -453,7 +453,7 @@
         "attack": 15,
         "hp": 24
       },
-      "model": "weapon_mace_t2",
+      "model": "weapon_mace_t2", "name": "Steel Mace",
       "sell_value": 30
     },
     "staff_t2": {
@@ -464,7 +464,7 @@
       "stats": {
         "attack": 18
       },
-      "model": "weapon_staff_t2",
+      "model": "weapon_staff_t2", "name": "Runed Staff",
       "sell_value": 30
     },
     "shield_t2": {
@@ -476,7 +476,7 @@
         "defense": 12,
         "hp": 30
       },
-      "model": "offhand_shield_t2",
+      "model": "offhand_shield_t2", "name": "Steel Shield",
       "sell_value": 24
     },
     "quiver_t2": {
@@ -488,7 +488,7 @@
         "crit": 0.03,
         "attack": 6
       },
-      "model": "offhand_quiver_t2",
+      "model": "offhand_quiver_t2", "name": "Hunter's Quiver",
       "sell_value": 24
     },
     "tome_t2": {
@@ -500,7 +500,7 @@
         "resist": 9,
         "attack": 6
       },
-      "model": "offhand_tome_t2",
+      "model": "offhand_tome_t2", "name": "Runed Tome",
       "sell_value": 24
     },
     "helmet_t2_a": {
@@ -512,7 +512,7 @@
         "defense": 6,
         "hp": 18
       },
-      "model": "helmet_t2_a",
+      "model": "helmet_t2_a", "name": "Knight's Helm",
       "sell_value": 15
     },
     "chest_t2_a": {
@@ -524,7 +524,7 @@
         "defense": 12,
         "hp": 36
       },
-      "model": "chest_t2_a",
+      "model": "chest_t2_a", "name": "Knight's Cuirass",
       "sell_value": 24
     },
     "gloves_t2_a": {
@@ -536,7 +536,7 @@
         "defense": 4,
         "attack": 3
       },
-      "model": "gloves_t2_a",
+      "model": "gloves_t2_a", "name": "Knight's Gauntlets",
       "sell_value": 12
     },
     "boots_t2_a": {
@@ -548,7 +548,7 @@
         "defense": 4,
         "hp": 15
       },
-      "model": "boots_t2_a",
+      "model": "boots_t2_a", "name": "Knight's Greaves",
       "sell_value": 12
     },
     "ring_t2_a": {
@@ -560,7 +560,7 @@
         "crit": 0.024,
         "resist": 3
       },
-      "model": "ring_t2_a",
+      "model": "ring_t2_a", "name": "Gold Ring",
       "sell_value": 18
     },
     "helmet_t2_b": {
@@ -572,7 +572,7 @@
         "defense": 7,
         "hp": 21
       },
-      "model": "helmet_t2_b",
+      "model": "helmet_t2_b", "name": "Ranger's Hood",
       "sell_value": 18
     },
     "chest_t2_b": {
@@ -584,7 +584,7 @@
         "defense": 14,
         "hp": 42
       },
-      "model": "chest_t2_b",
+      "model": "chest_t2_b", "name": "Ranger's Jerkin",
       "sell_value": 28
     },
     "gloves_t2_b": {
@@ -596,7 +596,7 @@
         "defense": 5,
         "attack": 4
       },
-      "model": "gloves_t2_b",
+      "model": "gloves_t2_b", "name": "Ranger's Gloves",
       "sell_value": 14
     },
     "boots_t2_b": {
@@ -608,7 +608,7 @@
         "defense": 5,
         "hp": 18
       },
-      "model": "boots_t2_b",
+      "model": "boots_t2_b", "name": "Ranger's Boots",
       "sell_value": 14
     },
     "ring_t2_b": {
@@ -620,19 +620,19 @@
         "crit": 0.028,
         "resist": 4
       },
-      "model": "ring_t2_b",
+      "model": "ring_t2_b", "name": "Jade Ring",
       "sell_value": 21
     },
     "enhance_shard": {
       "kind": "material",
       "stack": 99,
-      "model": "material_enhance_shard",
+      "model": "material_enhance_shard", "name": "Enhance Shard",
       "sell_value": 1
     },
     "arcane_dust": {
       "kind": "material",
       "stack": 99,
-      "model": "material_arcane_dust",
+      "model": "material_arcane_dust", "name": "Arcane Dust",
       "sell_value": 3
     }
   }

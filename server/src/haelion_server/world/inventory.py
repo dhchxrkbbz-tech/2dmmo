@@ -209,10 +209,8 @@ def move_item(world: Any, p: Any, uid: Any, to: Any) -> list[Op]:
 
 def drop_item(world: Any, p: Any, uid: Any) -> list[Op]:
     where, key = _find(p, uid)
-    if where == "bag":
-        it, p.bag[key] = p.bag[key], None
-        _done(world, p, {key}, set())
-    else:
-        it = p.equip.pop(key)
-        _done(world, p, set(), {key})
+    if where != "bag":
+        raise InvError("INVALID_INPUT", "equipped items cannot be dropped")
+    it, p.bag[key] = p.bag[key], None
+    _done(world, p, {key}, set())
     return [(it.uid,)]

@@ -52,6 +52,9 @@ def test_xp_curve_monotonic_and_plausible_length():
     ("abilities", lambda o: o["smite"].__setitem__("shape", "cone"), "unknown shape 'cone'"),
     ("balance", lambda o: o["xp"].__setitem__("g", 1), "balance.json: xp.g must be > 1"),
     ("balance", lambda o: o["dodge"].__setitem__("iframe_s", 5), "iframe_s"),
+    ("items", lambda o: o["bases"]["sword_t1"].pop("name"), "items.json: bases.sword_t1: missing field 'name'"),
+    ("items", lambda o: o["bases"]["arcane_dust"].__setitem__("name", ""), "items.json: bases.arcane_dust: 'name' must be a non-empty string"),
+    ("sets", lambda o: o["vanguard_t2"].__setitem__("name", ""), "sets.json: vanguard_t2: 'name' must be a non-empty string"),
     ("classes", lambda o: o["ranger"]["growth_weights"].__setitem__("dex", 0.9), "classes.json: ranger: 'growth_weights' must sum to 1"),
 ])
 def test_broken_data_fails_with_clear_error(data_dir, name, fn, expect):

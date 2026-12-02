@@ -274,6 +274,7 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
         bc = _Checker("items.json", f"bases.{bid}")
         if not isinstance(b, dict):
             bc.fail("must be an object")
+        bc.text(b, "name")
         if "kind" in b:
             if b["kind"] != "material":
                 bc.fail("'kind' must be 'material'")
