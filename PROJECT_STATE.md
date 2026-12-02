@@ -8,6 +8,36 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+**Backlog (M5 – MVP-lezárás):**
+- [ ] S-035 Mentési megbízhatóság:
+  - SQLite WAL mód és tranzakciós határok átnézése;
+  - teszt arra, hogy a szerver hirtelen leállása (kill) után nincs adatvesztés vagy duplikáció (item, arany, quest);
+  - mentés és visszaállítás scripttel;
+  - migrációs teszt egy régi, v1-es adatbázisról.
+- [ ] S-036 Biztonsági audit és keményítés:
+  - review az összes handleren (inputvalidálás, jogosultság, versenyhelyzetek, duplikálási lehetőségek);
+  - üzenettípusonkénti rate limit, kapcsolatlimit IP-nként, a login- és tokenkezelés átnézése;
+  - a talált hibák javítása regressziós teszttel.
+- [ ] S-037 Protokoll-robusztusság és fagyasztás:
+  - fuzz teszt minden üzenettípusra (hibás típusok, hiányzó és extra mezők, határértékek), szerver-kivétel nem lehet;
+  - egységes hibakódok;
+  - `proto 1` és a `docs/PROTOCOL.md` letisztítása végleges spec-be (a változásnapló v1-re zárva).
+- [ ] S-038 Üzemeltetés:
+  - éles `docker-compose` (healthcheck, újraindítási policy, logrotáció, volume, env-konfig), backup-script, strukturált logok;
+  - admin parancsok (kick, ban, mute, announce) egy admin csatornán vagy CLI-n, naplózva.
+- [ ] S-039 Egyensúly-kör:
+  - a csoportos dungeon- és a raid-boss ölési idejének ellenőrzése felszerelt csapattal (szimulátor);
+  - gazdaság-szimuláció (arany forrásai és nyelői, droparányok, enhance-költség) 1–20. szintig;
+  - az értékek hangolása, és a tempó-tesztek frissítése.
+- [ ] S-040 Teljesítmény, legrosszabb eset:
+  - 50 játékos egy régióban, egy helyen harcolva, mobokkal;
+  - profilozás, és ha a tick-keret szűkül, célzott optimalizálás (snapshot-építés, AOI, JSON-kódolás);
+  - az eredmény a `docs/perf/m5.md`-be kerül.
+- [ ] S-041 MVP-átvétel (A + B közös):
+  - `docs/MVP_ACCEPTANCE.md` checklist a GAME_PLAN 3. pontja szerint (minden rendszer és tartalom végigjátszva, legalább 2 klienssel);
+  - a talált hibák szétosztása A és B között;
+  - kiadási jegyzet és verziószám (0.1.0).
+
 **Backlog (M4 – multiplayer tartalom):**
 - [x] S-026 Chat: `say` (közelség), `party`, `global` és `whisper` csatorna. Rate limit, hossz-korlát, alap szűrés (vezérlőkarakterek). Rendszerüzenetek. K→S `chat {ch:"say"|"party"|"global"|"whisper", text, to?}` (text 1–200 karakter trim és vezérlőkarakter-szűrés után, 5 üzenet / 5 s), S→K `chat {ch, from, from_id, text, to?}` (whisper: a küldő visszhangot kap `to`-val), rendszerüzenet `chat {ch:"system", text}`. Hibák: `NOT_IN_WORLD`, `INVALID_INPUT`, `RATE_LIMITED`, `PLAYER_OFFLINE`, `NOT_IN_PARTY`. Konstansok: `balance.json` `chat`. Protokoll-doksi frissítendő.
 - [x] S-027 Party (3 fő): meghívás, elfogadás, kilépés, kirúgás, vezetőváltás. A tagok HP-ja és pozíciója a party-ban. XP-megosztás közelségre, quest-kill kredit a közeli tagoknak, személyes loot marad (D-19). Offline tag kezelése. K→S `party_invite {name}`, `party_accept {party}`, `party_decline {party}`, `party_leave {}`, `party_kick {char_id}`, `party_promote {char_id}`. S→K `party_invite {party, from}` (meghívott), `party {id, leader, members:[{char_id,name,class,level,online,hp,hp_max,region,pos?}]}` teljes állapot minden változáskor (`pos` csak azonos régió/instance esetén), `party {id:null}` ha a címzett kikerült/a party megszűnt, `party_update {id, members:[{char_id,hp,hp_max,region,pos?}]}` 2 Hz-en (csak online tagok), rendszerüzenetek `chat {ch:"system"}`. Hibák: `PLAYER_OFFLINE`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `NOT_IN_PARTY`, `INVITE_EXPIRED`, `INVALID_INPUT`. A party memóriában él (nem perzisztens); meghíváskor jön létre (1 fős, meghívás nélkül megszűnik), 2 fő alatt feloszlik; a lecsatlakozott tag 5 percig offline-ként marad, utána kikerül; a vezető kilépésekor az első online tag lesz a vezető. Megosztott kredit (csak szabadtéren, instance-ben marad a szólószabály): a threat-map játékosok party-tagjai, akik életben vannak, azonos világban és a kredites tagtól ≤ 50 m-re vannak, szintén kapnak XP-t (mob XP × (1 + 0,1·(n−1)) / n), quest-kill kreditet és saját loot-gurítást. Party-tagok nem sebezhetik egymást. Konstansok: `balance.json` `party`. Protokoll-doksi frissítendő.
@@ -76,6 +106,25 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-021 Csoportos dungeon és raid UI: belépés party-val, raid-keretek (5–10 fő), csapatmechanikák jelzése (célpont-jelölő, szétválás vagy összeállás jelzés), lockout-kijelzés.
 - [ ] C-022 PvP: aréna sorba állás, visszaszámlálás, eredményképernyő, rating; PvP-zóna jelzése és ellenséges játékosok megkülönböztetése.
 - [ ] ART-012 Csoportos dungeon- és raid-assetek: új tileset, csoportos dungeon-boss, raid-boss, aréna-pálya, PvP-zóna kellékek.
+
+**Backlog (M5)** (a felhasználó kérésére az A session írta; az M4 után következik):
+- [ ] AUD-001 Hangok: procedurálisan (Pythonban) generált SFX-készlet:
+  - harc: ütés, találat, kritikus, dodge, cast, halál;
+  - UI: kattintás, loot, szintlépés, quest kész;
+  - környezet: tábortűz, szél, víz.
+
+  Mellé régiónként egy-egy egyszerű zenei loop. Közös hangerő-szabályozás.
+- [ ] C-023 Beállítások menü: grafika (felbontás, ablakmód, árnyék, élsimítás), hang (master, zene, SFX), billentyűkiosztás átállítása, beállítás-mentés.
+- [ ] C-024 Kliens-teljesítmény:
+  - legalább 60 FPS 50 játékossal és a városban (LOD vagy culling, MultiMesh a kellékekre, draw-call-keret);
+  - profilozás, az eredmény a `docs/perf/client_m5.md`-be kerül.
+- [ ] C-025 Onboarding: első belépéskor rövid tippek (mozgás, harc, dodge, quest, inventory), tooltipek, a billentyűk listája (F1).
+- [ ] C-026 Robusztusság:
+  - szerverkapcsolat megszakadásakor újracsatlakozás, és a felhasználó számára érthető hibaüzenetek;
+  - kliens crash-log fájlba;
+  - ismeretlen üzenet esetén ne legyen hiba.
+- [ ] C-027 Kiadási build: Windows export (exe), indító (`start_game.bat` vagy launcher szerver-címmel), verziószám a menüben, csomagolás zipbe.
+- [ ] ART-013 Az art-fejlesztés lezárása: az `ART_UPGRADE_GUIDE` P2–P6 befejezése. Az átvételi feltétel kategóriánként legalább 7 pont.
 
 **Backlog (M0–M1):**
 - [x] ART-004 M1 asset-csomag: `humanoid_base` testesebb (6372 tri); `mobs/mob_skeleton_warrior` (5312 tri, humanoid rig + 7 anim); `weapons/` sword 452, mace 604, shield 572, bow 480 tri (origó = fogás, él/arc +Z Blenderben = Godot +Y = socket +Y; pajzs előlapja +Y, íj húrja Godot -Z); `props/` tree_oak 1376 (törzs r 0,6), ruin_wall 432 (6×1 m), rock_large 320 (r 1,5); `terrain/terrain_grass_01` 4×4 m csempe. Az animációk közös forrása: `hae/humanoid.py` `animate()`.
