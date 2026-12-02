@@ -95,5 +95,25 @@
     "respawn_s": 150,
     "xp_reward": 79,
     "loot_table": "bandit_chieftain"
+  },
+  "crypt_skeleton": {
+    "model": "mob_skeleton_warrior",
+    "rig": "humanoid",
+    "rank": "normal",
+    "scale": 1.05,
+    "abilities": [],
+    "level": 9,
+    "hp": 200,
+    "attack": 24,
+    "defense": 12,
+    "move_speed_mps": 3.6,
+    "aggro_radius_m": 10,
+    "leash_radius_m": 30,
+    "attack_range_m": 2.0,
+    "attack_interval_s": 1.3,
+    "respawn_s": 30,
+    "xp_reward": 34,
+    "pack_radius_m": 8,
+    "loot_table": "skeleton"
   }
 }
