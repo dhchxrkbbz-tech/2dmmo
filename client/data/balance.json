@@ -7,7 +7,7 @@
     "variance_max": 1.1
   },
   "xp": {
-    "base": 100,
+    "base": 1000,
     "g": 1.1,
     "max_level": 60,
     "level_diff_free": 2,

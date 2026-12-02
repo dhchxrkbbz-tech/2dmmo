@@ -1,5 +1,5 @@
 {
-  "_note": "Quests (S-020). type: main/side/daily (daily: repeatable once per UTC day). giver/turn_in are npc ids with the quest_giver role (turn_in defaults to giver). objectives: kill {mob,count}, collect {item,count,from:[{mob,chance}]} (item is a quest_item base; drops as personal ground loot, taken on turn-in), talk {npc}, explore {region,pos,radius}, clear_dungeon {dungeon}. rewards: xp, gold, items (all given) and/or choices (pick one via quest_turn_in 'choice'); rarity is fixed, ilvl = base req_level.",
+  "_note": "Quests (S-020, content S-025). type: main/side/daily (daily: repeatable once per UTC day). giver/turn_in are npc ids with the quest_giver role (turn_in defaults to giver). objectives: kill {mob,count}, collect {item,count,from:[{mob,chance}]} (item is a quest_item base; drops as personal ground loot, taken on turn-in), talk {npc}, explore {region,pos,radius}, clear_dungeon {dungeon}. rewards: xp, gold, items (all given) and/or choices (pick one via quest_turn_in 'choice'); rarity is fixed, ilvl = base req_level. The main chain (type main) is linear: each main quest lists the previous one as its only prerequisite and min_level never decreases along it. Reward xp is tuned against balance.xp with server/tools/pacing.py.",
   "main_road_warning": {
     "name": "A Word at the Gate",
     "type": "main",
@@ -7,7 +7,7 @@
     "turn_in": "scout_tavian",
     "min_level": 1,
     "objectives": [{"type": "talk", "npc": "scout_tavian"}],
-    "rewards": {"xp": 30, "gold": 10},
+    "rewards": {"xp": 75, "gold": 10},
     "dialog": {
       "offer": "The road south is troubled. Speak to Guard Tavian at the Greenvale gate.",
       "progress": "Guard Tavian waits at the gate, south of the city.",
@@ -21,7 +21,7 @@
     "min_level": 1,
     "prerequisites": ["main_road_warning"],
     "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 5}],
-    "rewards": {"xp": 120, "gold": 25},
+    "rewards": {"xp": 110, "gold": 25},
     "dialog": {
       "offer": "Skeletons keep crawling out of the old ruins. Cut down five of them.",
       "progress": "Five skeletons, no fewer.",
@@ -37,12 +37,120 @@
     "prerequisites": ["main_bones_in_the_grass"],
     "objectives": [{"type": "collect", "item": "skeleton_charm", "count": 3,
                     "from": [{"mob": "skeleton_warrior", "chance": 0.5}]}],
-    "rewards": {"xp": 200, "gold": 50,
+    "rewards": {"xp": 150, "gold": 50,
                 "choices": [{"base": "chest_t1_b", "rarity": "rare"}, {"base": "helmet_t1_b", "rarity": "rare"}]},
     "dialog": {
       "offer": "Something binds these skeletons. Bring three bone charms to Elder Maren.",
       "progress": "Three charms. Skeletons carry them.",
       "complete": "These charms are old magic. You have done Haelion a service."
+    }
+  },
+  "main_bandits_on_the_road": {
+    "name": "Toll of Blood",
+    "type": "main",
+    "giver": "scout_tavian",
+    "min_level": 5,
+    "prerequisites": ["main_bone_charms"],
+    "objectives": [{"type": "kill", "mob": "bandit_cutthroat", "count": 8}],
+    "rewards": {"xp": 200, "gold": 70},
+    "dialog": {
+      "offer": "Cutthroats prey on every caravan north of the gate. Put down eight of them.",
+      "progress": "Eight cutthroats. The caravans are waiting.",
+      "complete": "The merchants will sleep easier tonight. Haelion owes you."
+    }
+  },
+  "main_wolf_fangs": {
+    "name": "Fangs of the Pack",
+    "type": "main",
+    "giver": "scout_tavian",
+    "turn_in": "warden_corvin",
+    "min_level": 7,
+    "prerequisites": ["main_bandits_on_the_road"],
+    "objectives": [{"type": "collect", "item": "wolf_fang", "count": 6,
+                    "from": [{"mob": "forest_wolf", "chance": 0.5}]}],
+    "rewards": {"xp": 250, "gold": 90},
+    "dialog": {
+      "offer": "Warden Corvin holds the crossroads and needs proof the wolves can be thinned. Bring him six fangs.",
+      "progress": "Six wolf fangs for Warden Corvin, at the crossroads.",
+      "complete": "Fresh fangs. So the pack can be beaten. Good, we have work for you."
+    }
+  },
+  "main_cult_at_the_crossroads": {
+    "name": "Robes in the Dark",
+    "type": "main",
+    "giver": "warden_corvin",
+    "min_level": 9,
+    "prerequisites": ["main_wolf_fangs"],
+    "objectives": [{"type": "kill", "mob": "cultist_acolyte", "count": 8}],
+    "rewards": {"xp": 275, "gold": 120},
+    "dialog": {
+      "offer": "Hooded cultists gather east and west of the crossroads. Cut down eight acolytes.",
+      "progress": "Eight acolytes. They chant in the dark, both sides of the road.",
+      "complete": "The chanting has faded. For now."
+    }
+  },
+  "main_cult_sigils": {
+    "name": "Sigils of Whispers",
+    "type": "main",
+    "giver": "warden_corvin",
+    "turn_in": "sister_aldara",
+    "min_level": 10,
+    "prerequisites": ["main_cult_at_the_crossroads"],
+    "objectives": [{"type": "collect", "item": "cult_sigil", "count": 5,
+                    "from": [{"mob": "cultist_acolyte", "chance": 0.4}]}],
+    "rewards": {"xp": 300, "gold": 140},
+    "dialog": {
+      "offer": "The acolytes carry sigils. Bring five to Sister Aldara at the northern ruins, she can read them.",
+      "progress": "Five sigils for Sister Aldara, north at the ruins.",
+      "complete": "These sigils name a crypt below the ruins. I fear what whispers there."
+    }
+  },
+  "main_crypt_of_whispers": {
+    "name": "The Crypt of Whispers",
+    "type": "main",
+    "giver": "sister_aldara",
+    "min_level": 10,
+    "prerequisites": ["main_cult_sigils"],
+    "objectives": [{"type": "clear_dungeon", "dungeon": "crypt_of_whispers"}],
+    "rewards": {"xp": 650, "gold": 250,
+                "choices": [{"base": "gloves_t2_a", "rarity": "rare"}, {"base": "boots_t2_a", "rarity": "rare"},
+                            {"base": "ring_t2_a", "rarity": "rare"}]},
+    "dialog": {
+      "offer": "Enter the crypt portal and silence the lich who whispers below. Go well armed.",
+      "progress": "The crypt portal lies just east of here. The lich waits at its end.",
+      "complete": "The whispers have stopped. Haelion is in your debt."
+    }
+  },
+  "main_knights_vigil": {
+    "name": "The Knights' Vigil",
+    "type": "main",
+    "giver": "sister_aldara",
+    "min_level": 13,
+    "prerequisites": ["main_crypt_of_whispers"],
+    "objectives": [{"type": "kill", "mob": "grave_knight", "count": 2}],
+    "rewards": {"xp": 375, "gold": 180,
+                "choices": [{"base": "chest_t2_a", "rarity": "epic"}, {"base": "helmet_t2_a", "rarity": "epic"}]},
+    "dialog": {
+      "offer": "The lich's death stirred the fallen knights of the ruins. Lay two of them to rest.",
+      "progress": "Two grave knights walk the ruins north-west of here.",
+      "complete": "They rest at last. Take this as thanks."
+    }
+  },
+  "main_chieftain": {
+    "name": "The Bandit King",
+    "type": "main",
+    "giver": "sister_aldara",
+    "turn_in": "elder_maren",
+    "min_level": 16,
+    "prerequisites": ["main_knights_vigil"],
+    "objectives": [{"type": "kill", "mob": "bandit_chieftain", "count": 1}],
+    "rewards": {"xp": 550, "gold": 500,
+                "choices": [{"base": "chest_t2_b", "rarity": "epic"}, {"base": "helmet_t2_b", "rarity": "epic"},
+                            {"base": "boots_t2_b", "rarity": "epic"}]},
+    "dialog": {
+      "offer": "The bandit chieftain in the far north-east rules the road. End him, then tell Elder Maren.",
+      "progress": "The chieftain camps in the far north-east of Greenvale.",
+      "complete": "The Bandit King is dead. Greenvale is free, and Haelion will remember your name."
     }
   },
   "side_ruins_scouting": {
@@ -51,11 +159,93 @@
     "giver": "scout_tavian",
     "min_level": 2,
     "objectives": [{"type": "explore", "region": "greenvale", "pos": [-34, -52], "radius": 10}],
-    "rewards": {"xp": 150, "gold": 30},
+    "rewards": {"xp": 75, "gold": 30},
     "dialog": {
       "offer": "Scout the ruins in the north-west and report back.",
       "progress": "The ruins lie far to the north-west.",
       "complete": "So the ruins are as bad as I feared."
+    }
+  },
+  "side_gate_supplies": {
+    "name": "Supplies for the Gate",
+    "type": "side",
+    "giver": "scout_tavian",
+    "min_level": 3,
+    "objectives": [{"type": "talk", "npc": "merchant_brenna"}],
+    "rewards": {"xp": 60, "gold": 30},
+    "dialog": {
+      "offer": "My garrison is short on supplies. Ask Brenna the Merchant in Haelion to send a cart.",
+      "progress": "Brenna the Merchant is in the city, near the plaza.",
+      "complete": "A cart is on its way? Fine work."
+    }
+  },
+  "side_bandit_ledger": {
+    "name": "The Bandit Ledger",
+    "type": "side",
+    "giver": "scout_tavian",
+    "min_level": 5,
+    "objectives": [{"type": "collect", "item": "bandit_signet", "count": 4,
+                    "from": [{"mob": "bandit_cutthroat", "chance": 0.35}]}],
+    "rewards": {"xp": 100, "gold": 60,
+                "choices": [{"base": "ring_t1_b", "rarity": "rare"}, {"base": "boots_t1_b", "rarity": "rare"}]},
+    "dialog": {
+      "offer": "Cutthroats wear signets that mark their gang. Bring me four.",
+      "progress": "Four signets from the cutthroats, no more, no less.",
+      "complete": "These signets will tell us who pays them. Take your pick of the spoils."
+    }
+  },
+  "side_howling_hills": {
+    "name": "Howling Hills",
+    "type": "side",
+    "giver": "warden_corvin",
+    "min_level": 7,
+    "objectives": [{"type": "kill", "mob": "forest_wolf", "count": 10}],
+    "rewards": {"xp": 110, "gold": 70},
+    "dialog": {
+      "offer": "The wolves howl all night and the patrols cannot sleep. Cull ten of them.",
+      "progress": "Ten wolves. Listen for the howling and follow it.",
+      "complete": "Quiet at last. My patrols thank you."
+    }
+  },
+  "side_eastern_watch": {
+    "name": "The Eastern Watch",
+    "type": "side",
+    "giver": "warden_corvin",
+    "min_level": 9,
+    "objectives": [{"type": "explore", "region": "greenvale", "pos": [45, -20], "radius": 8}],
+    "rewards": {"xp": 110, "gold": 70},
+    "dialog": {
+      "offer": "I have not heard from the eastern watch. Ride out and see what happened to it.",
+      "progress": "The watch post lies far to the east of the crossroads.",
+      "complete": "The post still stands. That is a relief."
+    }
+  },
+  "side_zealot_purge": {
+    "name": "Purging the Zealots",
+    "type": "side",
+    "giver": "sister_aldara",
+    "min_level": 12,
+    "objectives": [{"type": "kill", "mob": "cultist_zealot", "count": 10}],
+    "rewards": {"xp": 175, "gold": 110,
+                "choices": [{"base": "gloves_t2_a", "rarity": "rare"}, {"base": "ring_t2_a", "rarity": "rare"}]},
+    "dialog": {
+      "offer": "Zealots keep a vigil north of the crossroads. Drive out ten of them.",
+      "progress": "Ten zealots, to the north near the old road.",
+      "complete": "The vigil is broken. May they find peace."
+    }
+  },
+  "side_marauder_bounty": {
+    "name": "Marauder Bounty",
+    "type": "side",
+    "giver": "warden_corvin",
+    "min_level": 15,
+    "objectives": [{"type": "kill", "mob": "bandit_marauder", "count": 8}],
+    "rewards": {"xp": 225, "gold": 150,
+                "choices": [{"base": "helmet_t2_b", "rarity": "rare"}, {"base": "boots_t2_b", "rarity": "rare"}]},
+    "dialog": {
+      "offer": "Marauders raid the north-east. Haelion pays a bounty for eight of them.",
+      "progress": "Eight marauders in the north-east, near the chieftain's camp.",
+      "complete": "The bounty is yours. Spend it well."
     }
   },
   "daily_skeleton_patrol": {
@@ -64,11 +254,24 @@
     "giver": "scout_tavian",
     "min_level": 1,
     "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 8}],
-    "rewards": {"xp": 80, "gold": 40},
+    "rewards": {"xp": 50, "gold": 40},
     "dialog": {
       "offer": "Patrol duty again: thin out the skeletons, eight of them.",
       "progress": "Keep at it. Eight skeletons.",
       "complete": "Patrol done. See you tomorrow."
+    }
+  },
+  "daily_crossroads_sweep": {
+    "name": "Crossroads Sweep",
+    "type": "daily",
+    "giver": "warden_corvin",
+    "min_level": 9,
+    "objectives": [{"type": "kill", "mob": "cultist_acolyte", "count": 12}],
+    "rewards": {"xp": 110, "gold": 90},
+    "dialog": {
+      "offer": "The acolytes return every night. Sweep the crossroads again, twelve of them.",
+      "progress": "Twelve acolytes, east and west of the road.",
+      "complete": "Sweep done. They will be back tomorrow."
     }
   }
 }

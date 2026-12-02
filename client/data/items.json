@@ -642,6 +642,27 @@
       "model": "quest_skeleton_charm", "name": "Bone Charm",
       "sell_value": 0
     },
+    "wolf_fang": {
+      "kind": "material",
+      "quest_item": true,
+      "stack": 99,
+      "model": "material_wolf_pelt", "name": "Wolf Fang",
+      "sell_value": 0
+    },
+    "bandit_signet": {
+      "kind": "material",
+      "quest_item": true,
+      "stack": 99,
+      "model": "material_bandit_cloth", "name": "Bandit Signet",
+      "sell_value": 0
+    },
+    "cult_sigil": {
+      "kind": "material",
+      "quest_item": true,
+      "stack": 99,
+      "model": "quest_skeleton_charm", "name": "Cult Sigil",
+      "sell_value": 0
+    },
     "bone_dust": {
       "kind": "material",
       "stack": 99,
