@@ -1,0 +1,64 @@
+{
+  "_note": "NPCs (S-019). roles: vendor, crafter, enhancer, trainer (respec), quest_giver. 'radius' = interact range in metres (default 3). vendor 'stock' entries: base, rarity (fixed), price in gold; bought items get ilvl = base req_level.",
+  "merchant_brenna": {
+    "name": "Brenna the Merchant",
+    "region": "haelion_city",
+    "pos": [8, 6],
+    "yaw": 3.14,
+    "model": "npc_merchant",
+    "roles": ["vendor"],
+    "dialog": "Fine wares at fair prices, traveller.",
+    "stock": [
+      {"base": "sword_t1", "rarity": "common", "price": 40},
+      {"base": "bow_t1", "rarity": "common", "price": 40},
+      {"base": "mace_t1", "rarity": "common", "price": 40},
+      {"base": "staff_t1", "rarity": "common", "price": 40},
+      {"base": "shield_t1", "rarity": "common", "price": 30},
+      {"base": "helmet_t1_a", "rarity": "common", "price": 20},
+      {"base": "chest_t1_a", "rarity": "common", "price": 35},
+      {"base": "boots_t1_b", "rarity": "rare", "price": 120},
+      {"base": "chest_t1_b", "rarity": "rare", "price": 180},
+      {"base": "sword_t2", "rarity": "rare", "price": 400},
+      {"base": "helmet_t2_a", "rarity": "rare", "price": 260},
+      {"base": "enhance_shard", "rarity": "common", "price": 10},
+      {"base": "arcane_dust", "rarity": "common", "price": 25}
+    ]
+  },
+  "blacksmith_doran": {
+    "name": "Doran the Blacksmith",
+    "region": "haelion_city",
+    "pos": [-8, 6],
+    "yaw": 0.6,
+    "model": "npc_blacksmith",
+    "roles": ["enhancer", "crafter"],
+    "dialog": "Bring me iron and I will make it sing."
+  },
+  "trainer_selene": {
+    "name": "Selene the Mage",
+    "region": "haelion_city",
+    "pos": [0, 14],
+    "yaw": 3.14,
+    "model": "npc_mage",
+    "roles": ["trainer"],
+    "dialog": "Unlearn the old ways, and I shall guide your new path."
+  },
+  "elder_maren": {
+    "name": "Elder Maren",
+    "region": "haelion_city",
+    "pos": [-4, -4],
+    "yaw": 1.2,
+    "model": "npc_elder",
+    "roles": ["quest_giver"],
+    "dialog": "Haelion needs heroes. Will you help?"
+  },
+  "scout_tavian": {
+    "name": "Guard Tavian",
+    "region": "greenvale",
+    "pos": [6, 84],
+    "yaw": 3.14,
+    "model": "npc_guard",
+    "roles": ["quest_giver"],
+    "radius": 3.5,
+    "dialog": "The road beyond is dangerous. Stay sharp."
+  }
+}

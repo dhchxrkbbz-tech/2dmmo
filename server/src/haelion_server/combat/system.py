@@ -141,7 +141,7 @@ class Combat:
 
     @staticmethod
     def _valid(src: Entity, e: Entity, heal: bool) -> bool:
-        return e.state != "dead" and (e.kind == src.kind if heal else e.kind != src.kind)
+        return e.state != "dead" and e.kind != "npc" and (e.kind == src.kind if heal else e.kind != src.kind)
 
     def _resolve(self, p: Entity, spec: Any, aim: tuple[float, float, float, float]) -> None:
         shape, heal = spec["shape"], "heal_pct" in spec

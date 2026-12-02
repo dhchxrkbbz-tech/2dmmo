@@ -95,7 +95,7 @@ def test_exit_zone_transfers_player_with_new_id_and_clean_state():
     s.sent.clear()
     tick(r)
     assert p.region == "haelion_city" and p.id != old_id and p.session is s and s.player is p
-    assert old_id not in gv.entities and old_id not in gv.players and gv.grid.candidates(*GATE["pos"], 1) == []
+    assert old_id not in gv.entities and old_id not in gv.players and old_id not in gv.grid.candidates(*GATE["pos"], 1)
     assert city.players == {p.id: p} and city.entities[p.id] is p
     ex = CITY_GATE
     assert (p.x, p.z) == tuple(ex["arrive"]) and p.yaw == pytest.approx(math.atan2(0, 1))

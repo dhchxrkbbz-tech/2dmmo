@@ -128,7 +128,7 @@ def test_enhance_errors_and_order(world):
     p.bag[1].qty = 99
     with pytest.raises(inv.InvError) as e:
         enh.enhance(world, p, 1)
-    assert e.value.code == "NOT_IN_CITY" and p.gold == c["gold"] and p.bag[0].enhance == 0
+    assert e.value.code == "NOT_NEAR_NPC" and p.gold == c["gold"] and p.bag[0].enhance == 0
 
 
 def test_enhanced_stats_feed_derived_and_equipped_refresh(world):
@@ -201,10 +201,10 @@ async def test_ws_salvage_assigns_uid_and_persists(ws, realm):
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT"
     offhand = p.equip["offhand"].uid
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
-    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_ENOUGH_GOLD"
-    move_to(realm, p, "greenvale", 0.0, 0.0)
+    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_NEAR_NPC"
+    move_to(realm, p, "haelion_city", -8.0, 4.0)
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
-    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_IN_CITY"
+    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_ENOUGH_GOLD"
 
 
 @pytest.mark.parametrize("fn,expect", [

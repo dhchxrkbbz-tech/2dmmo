@@ -174,7 +174,7 @@ def test_sell_requires_city(lw):
     place(lw, p, 0.0, 0.0)
     with pytest.raises(inv.InvError) as e:
         loot.sell(lw, p, 1)
-    assert e.value.code == "NOT_IN_CITY" and p.bag[0] is not None and p.gold == 0
+    assert e.value.code == "NOT_NEAR_NPC" and p.bag[0] is not None and p.gold == 0
 
 
 async def test_ws_pickup_persists_and_sell(ws, realm):
@@ -189,8 +189,8 @@ async def test_ws_pickup_persists_and_sell(ws, realm):
     got = next(e for e in ev["d"]["list"] if e["k"] == "inv")["bag"]["0"]
     assert got["base"] == ent.item.base and got["uid"] > 0 and p.bag[0].uid == got["uid"]
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
-    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_IN_CITY"
-    world = move_to(realm, p, "haelion_city", 0.0, 0.0)
+    assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_NEAR_NPC"
+    world = move_to(realm, p, "haelion_city", 8.0, 4.0)
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "gold" for e in m["d"]["list"]))
     assert {"k": "inv", "bag": {"0": None}, "equip": {}} in ev["d"]["list"] and p.gold > 0

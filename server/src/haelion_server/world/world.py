@@ -13,7 +13,7 @@ from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
-from . import inventory, loot
+from . import inventory, loot, npcs
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
@@ -41,7 +41,12 @@ class World:
         self.players: dict[int, Player] = {}
         self.tick_no = 0
         self.mobs: list[Entity] = []
+        self.npc_defs: dict[str, Any] = {}
+        self.npc_ents: list[Entity] = []
         self._spawn_mobs()
+        for nid, n in data.npcs.items():
+            if n["region"] == region_id:
+                npcs.spawn(self, nid, n)
 
     def _new_id(self) -> int:
         return next(self._ids)

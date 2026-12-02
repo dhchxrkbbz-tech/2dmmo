@@ -29,6 +29,7 @@ class GameData:
     items: Mapping[str, Any]
     loot: Mapping[str, Any]
     sets: Mapping[str, Any]
+    npcs: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -390,6 +391,53 @@ def _check_economy(balance: dict[str, Any], items: dict[str, Any]) -> None:
                     mc.fail(f"'{key}.{k}' must be an integer")
 
 
+NPC_ROLES = ("vendor", "crafter", "enhancer", "trainer", "quest_giver")
+
+
+def _check_npcs(npcs: dict[str, Any], regions: dict[str, Any], items: dict[str, Any]) -> None:
+    for nid, n in npcs.items():
+        c = _Checker("npcs.json", nid)
+        if not isinstance(n, dict):
+            c.fail("must be an object")
+        c.text(n, "name")
+        c.text(n, "model")
+        reg = regions.get(c.text(n, "region"))
+        if reg is None:
+            c.fail(f"unknown region '{n['region']}'")
+        x, z = _pair(c, n, "pos")
+        (x0, z0), (x1, z1) = reg["bounds"]["min"], reg["bounds"]["max"]
+        if not (x0 <= x <= x1 and z0 <= z <= z1):
+            c.fail("'pos' must be inside the region bounds")
+        c.num(n, "yaw")
+        roles = n.get("roles")
+        if not isinstance(roles, list) or not roles or len(set(roles)) != len(roles) or not set(roles) <= set(NPC_ROLES):
+            c.fail(f"'roles' must be a non-empty list of distinct values from {list(NPC_ROLES)}")
+        if "radius" in n:
+            c.num(n, "radius", positive=True)
+        if "dialog" in n:
+            c.text(n, "dialog")
+        stock = n.get("stock", [])
+        if stock and "vendor" not in roles:
+            c.fail("only vendors can have 'stock'")
+        if not isinstance(stock, list):
+            c.fail("'stock' must be a list")
+        for i, s in enumerate(stock):
+            sc = _Checker("npcs.json", f"{nid}: stock[{i}]")
+            if not isinstance(s, dict):
+                sc.fail("must be an object")
+            base = items["bases"].get(sc.text(s, "base"))
+            if base is None:
+                sc.fail(f"unknown base '{s['base']}'")
+            if s.get("rarity") not in items["rarities"]:
+                sc.fail("unknown rarity")
+            if base.get("kind") == "material" and s["rarity"] != "common":
+                sc.fail("materials are sold as 'common'")
+            if base.get("unique"):
+                sc.fail("unique items cannot be sold")
+            if sc.num(s, "price", positive=True) != int(s["price"]):
+                sc.fail("'price' must be an integer")
+
+
 def _check_sets(sets: dict[str, Any], items: dict[str, Any]) -> None:
     owner: dict[str, str] = {}
     for sid, s in sets.items():
@@ -544,9 +592,9 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot, sets = (
-        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets")
-    )
+    balance, classes, abilities, mobs, items, loot, sets, npcs = (
+        _load_json(root / f"{n}.json")
+        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs"))
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
@@ -559,4 +607,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_loot(loot, mobs, items)
     _check_economy(balance, items)
     _check_sets(sets, items)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets)))
+    _check_npcs(npcs, regions, items)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs)))

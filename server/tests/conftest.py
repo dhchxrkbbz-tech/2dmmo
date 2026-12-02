@@ -12,6 +12,7 @@ from haelion_server.data import load_game_data
 from haelion_server.db import Database
 from haelion_server.game_loop import GameLoop
 from haelion_server.net.server import start_server
+from haelion_server.world import npcs
 from haelion_server.world.realm import Realm
 from haelion_server.world.world import World
 
@@ -34,8 +35,10 @@ def realm():
 
 
 def as_city(world):
-    """Turn a standalone greenvale World into a selling/enhancing spot around its spawn."""
+    """Turn a standalone greenvale World into a selling/enhancing spot: a test NPC with every service stands on its spawn."""
     world.region = dataclasses.replace(world.region, city_zone=(*world.region.spawn, 15.0))
+    npcs.spawn(world, "test_npc", {"name": "Test", "pos": world.region.spawn, "yaw": 0.0, "model": "npc_merchant",
+                                   "roles": ["vendor", "enhancer", "trainer"], "stock": []})
     return world
 
 

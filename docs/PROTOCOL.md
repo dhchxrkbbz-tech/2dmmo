@@ -160,9 +160,14 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 | Irány | t | d | Megkötés |
 |---|---|---|---|
 | C→S | `pickup` | `{"id"}` (loot entity id) | csak a saját loot; legfeljebb 3 m-ről, különben `TOO_FAR`; tele táskánál `BAG_FULL` |
-| C→S | `sell` | `{"uid"}` | csak városban (`NOT_IN_CITY`); felvett vagy kötött item nem adható el |
+| C→S | `sell` | `{"uid"}` | csak `vendor` NPC közelében (`NOT_NEAR_NPC`); felvett vagy kötött item nem adható el |
 | C→S | `salvage` | `{"uid"}` | bárhol, csak táskában lévő itemre |
-| C→S | `enhance` | `{"uid"}` | csak városban; táskában lévő vagy felvett itemre |
+| C→S | `enhance` | `{"uid"}` | csak `enhancer` NPC közelében (`NOT_NEAR_NPC`); táskában lévő vagy felvett itemre |
+| C→S | `npc_interact` | `{"id"}` (NPC entity id) | az NPC interakciós sugarán (alap 3 m) belül, különben `TOO_FAR`; válasz: `npc_dialog` |
+| S→C | `npc_dialog` | `{"id","name","roles":[...],"dialog","stock"?:[{"base","rarity","price"}]}` | `stock` csak vendornál |
+| C→S | `buy` | `{"npc","index","qty"?}` | `npc` = entity id, `index` = a `stock` indexe; `qty` (1–99, alap 1) csak anyagnál >1; `NOT_ENOUGH_GOLD`, `BAG_FULL`, `TOO_FAR`; siker: `gold` és `inv` esemény |
+
+- **NPC entity:** `kind:"npc"`, `proto` = az NPC id-ja (`npcs.json`); statikus. A `hp`/`hp_max` mindig 1, `state:"idle"`, `eq:{}`: tartalmatlan, a kliens hagyja figyelmen kívül. Nem támadható. A modell az `npcs.json` `model` mezője (`npc_merchant`, `npc_blacksmith`, `npc_mage`, `npc_guard`, `npc_elder`), a név az `npc_dialog`-ban jön.
 
 - **Ground loot:** csak a gazdája snapshotjában jelenik meg.
   - Mezői: `kind:"loot"`, a `proto` az item base id-je vagy `"gold"`, az első megjelenéskor pedig egy `rarity` mező is van.
@@ -224,3 +229,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): itemek, inventory, felszerelés, az EntState `eq` mezője (S-012, S-013).
 - v0 (2026-12-02): loot, eladás, salvage, enhance, setek, az Item `qty` mezője (S-014–S-016).
 - v0 (2026-12-02): több régió, `region_change`, `teleport`, waypointok; a `start` régió átnevezése `greenvale`-re (S-017, S-018).
+- v0 (2026-12-02): NPC-k: `npc_interact`, `npc_dialog`, `buy`, `kind:"npc"` entity, `NOT_NEAR_NPC` a `NOT_IN_CITY` helyett (S-019).

@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import enhance, inventory, loot, progression
+from ..world import enhance, inventory, loot, npcs, progression
 from ..world.realm import Realm, TravelError
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -84,9 +84,21 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         if player is None:
             raise ProtocolError("NOT_IN_WORLD", "enter the world first")
         world = realm.of(player)
-        if not world.in_city(player):
-            raise ProtocolError("NOT_IN_CITY", "respec is only possible in the city")
+        try:
+            npcs.require(world, player, "trainer", "respec")
+        except inventory.InvError as e:
+            raise ProtocolError(e.code, e.msg) from None
         progression.respec(world, player)
+
+    async def npc_interact(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        try:
+            out = npcs.dialog(realm.of(player), player, env.d.get("id"))
+        except inventory.InvError as e:
+            raise ProtocolError(e.code, e.msg) from None
+        session.send_nowait("npc_dialog", out, env.rid)
 
     async def teleport(session: Session, env: Envelope) -> None:
         player = session.player
@@ -130,6 +142,8 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
     dispatcher.register("sell", inv_handler(loot.sell, "uid"))
     dispatcher.register("salvage", inv_handler(enhance.salvage, "uid"))
     dispatcher.register("enhance", inv_handler(enhance.enhance, "uid"))
+    dispatcher.register("buy", inv_handler(npcs.buy, "npc", "index", "qty"))
+    dispatcher.register("npc_interact", npc_interact)
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)
     dispatcher.register("alloc_points", alloc_points)

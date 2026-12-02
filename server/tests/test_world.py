@@ -48,7 +48,7 @@ def test_enter_leave(world):
     assert state["hp"] == state["hp_max"] > 0 and state["pos"] == list(world.region.spawn)
     world.leave(s)
     assert p.id not in world.entities and not world.has_char(1) and s.player is None
-    assert world.grid.candidates(*world.region.spawn, 1) == []
+    assert p.id not in world.grid.candidates(*world.region.spawn, 1)
 
 
 def test_mobs_spawned_clear_of_obstacles(world):

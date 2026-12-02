@@ -3,7 +3,7 @@ from typing import Any
 
 from ..data import RARITIES, drop_pool
 from ..items import roll_item
-from . import inventory
+from . import inventory, npcs
 from .entities import Loot, Player
 from .inventory import InvError, Op
 
@@ -64,8 +64,7 @@ def sell(world: Any, p: Player, uid: Any) -> list[Op]:
     where, idx = inventory._find(p, uid)
     if where != "bag":
         raise InvError("INVALID_INPUT", "equipped items cannot be sold")
-    if not world.in_city(p):
-        raise InvError("NOT_IN_CITY", "selling is only possible in the city")
+    npcs.require(world, p, "vendor", "selling")
     it = p.bag[idx]
     if it.bound:
         raise InvError("INVALID_INPUT", "bound items cannot be sold")

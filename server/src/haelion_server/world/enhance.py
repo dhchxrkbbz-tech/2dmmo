@@ -1,7 +1,7 @@
 from typing import Any
 
 from ..items import Item
-from . import inventory
+from . import inventory, npcs
 from .inventory import InvError, Op
 
 
@@ -34,8 +34,7 @@ def salvage(world: Any, p: Any, uid: Any) -> list[Op]:
 
 def enhance(world: Any, p: Any, uid: Any) -> list[Op]:
     where, key, it = _gear(world, p, uid, ("bag", "equip"))
-    if not world.in_city(p):
-        raise InvError("NOT_IN_CITY", "enhancing is only possible in the city")
+    npcs.require(world, p, "enhancer", "enhancing")
     cfg = world.data.balance["enhance"]
     if it.enhance >= cfg["max_level"]:
         raise InvError("MAX_LEVEL", "item is at the maximum enhancement level")
