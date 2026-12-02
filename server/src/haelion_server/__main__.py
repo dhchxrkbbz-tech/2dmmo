@@ -3,6 +3,7 @@ import logging
 import signal
 
 from .config import Config
+from .db import Database
 from .game_loop import GameLoop
 from .net.server import start_server
 
@@ -14,7 +15,8 @@ async def main() -> None:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
 
-    server = await start_server(config)
+    db = Database(config.db_path)
+    server = await start_server(config, db)
     game = GameLoop(config.tick_rate)
     loop_task = asyncio.create_task(game.run())
     logging.info("listening on %s:%s, %s Hz", config.host, config.port, config.tick_rate)
@@ -25,6 +27,7 @@ async def main() -> None:
     await loop_task
     server.close()
     await server.wait_closed()
+    db.close()
 
 
 if __name__ == "__main__":

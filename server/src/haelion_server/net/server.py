@@ -4,6 +4,8 @@ from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
 from ..config import Config
+from ..db import Database
+from .auth import register_auth_handlers
 from .codec import Codec, CodecError, JsonCodec
 from .dispatcher import Dispatcher
 from .handlers import register_handlers
@@ -12,10 +14,11 @@ from .session import Session
 log = logging.getLogger(__name__)
 
 
-async def start_server(config: Config, codec: Codec | None = None) -> Server:
+async def start_server(config: Config, db: Database, codec: Codec | None = None) -> Server:
     codec = codec or JsonCodec()
     dispatcher = Dispatcher()
     register_handlers(dispatcher, config)
+    register_auth_handlers(dispatcher, db)
 
     async def on_connection(ws: ServerConnection) -> None:
         session = Session(ws, codec)
