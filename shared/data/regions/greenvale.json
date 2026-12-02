@@ -44,10 +44,10 @@
     {"mob": "forest_wolf", "pos": [45, 15], "count": 4, "radius": 10},
     {"mob": "cultist_acolyte", "pos": [-30, -12], "count": 3, "radius": 8},
     {"mob": "cultist_acolyte", "pos": [30, -12], "count": 3, "radius": 8},
-    {"mob": "forest_wolf", "pos": [-60, -25], "count": 4, "radius": 8},
-    {"mob": "cultist_acolyte", "pos": [0, -55], "count": 5, "radius": 12},
+    {"mob": "dire_wolf", "pos": [-60, -25], "count": 4, "radius": 8},
+    {"mob": "cultist_zealot", "pos": [0, -55], "count": 5, "radius": 12},
     {"mob": "grave_knight", "pos": [-36, -62], "count": 2, "radius": 6},
-    {"mob": "bandit_cutthroat", "pos": [40, -55], "count": 3, "radius": 6},
+    {"mob": "bandit_marauder", "pos": [40, -55], "count": 3, "radius": 6},
     {"mob": "bandit_chieftain", "pos": [45, -72], "count": 1, "radius": 3}
   ]
 }

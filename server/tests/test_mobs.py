@@ -255,7 +255,8 @@ def test_levels_rise_away_from_the_city_gate():
     near, far = pts[:4], pts[-4:]
     assert max(lv for _, lv in near) <= 6 and min(lv for _, lv in far) >= 6
     assert {sp["mob"] for sp in reg["mob_spawns"]} == {
-        "skeleton_warrior", "bandit_cutthroat", "forest_wolf", "cultist_acolyte", "grave_knight", "bandit_chieftain"}
+        "skeleton_warrior", "bandit_cutthroat", "forest_wolf", "cultist_acolyte", "grave_knight", "bandit_chieftain",
+        "dire_wolf", "cultist_zealot", "bandit_marauder"}
 
 
 def test_perf_fifty_bots_real_greenvale_mobs(capsys):

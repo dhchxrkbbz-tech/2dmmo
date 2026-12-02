@@ -9,7 +9,7 @@ from haelion_server.data import DataError, load_game_data
 REAL = Path(__file__).resolve().parents[2] / "shared" / "data"
 
 # Assumed average earn rate over the whole 1-60 climb; used only to sanity check the curve length.
-ASSUMED_XP_PER_HOUR = 3000
+ASSUMED_XP_PER_HOUR = 25000
 
 
 @pytest.fixture

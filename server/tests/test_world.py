@@ -153,7 +153,7 @@ def test_despawn_reports_gone(world):
 
 
 def test_aoi_includes_mobs_with_kind(world):
-    s, p, _ = join(world, pos=(-35, -20))
+    s, p, _ = join(world, pos=(50, 15))
     world.tick(1)
     kinds = {e["kind"] for e in s.snaps()[0]["ents"]}
     assert kinds == {"player", "mob"}

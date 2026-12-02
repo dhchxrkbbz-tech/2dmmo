@@ -60,5 +60,25 @@
     "roles": ["quest_giver"],
     "radius": 3.5,
     "dialog": "The road beyond is dangerous. Stay sharp."
+  },
+  "warden_corvin": {
+    "name": "Warden Corvin",
+    "region": "greenvale",
+    "pos": [5, 3],
+    "yaw": 3.14,
+    "model": "npc_guard",
+    "roles": ["quest_giver"],
+    "radius": 3.5,
+    "dialog": "The crossroads hold, for now."
+  },
+  "sister_aldara": {
+    "name": "Sister Aldara",
+    "region": "greenvale",
+    "pos": [-28, -45],
+    "yaw": 1.57,
+    "model": "npc_elder",
+    "roles": ["quest_giver"],
+    "radius": 3.5,
+    "dialog": "Something stirs beneath the old stones."
   }
 }

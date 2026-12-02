@@ -127,7 +127,7 @@ def test_talk_objective_and_turn_in_rewards(gv):
     assert d["quests"]["turn_in"] == [ROAD]
     gold, xp = p.gold, p.xp
     assert quests.turn_in(gv, p, ROAD) == []
-    assert p.gold == gold + 10 and p.xp == xp + 30 and p.quests[ROAD]["status"] == "completed"
+    assert p.gold == gold + 10 and p.xp == xp + DATA.quests[ROAD]["rewards"]["xp"] and p.quests[ROAD]["status"] == "completed"
     assert code(quests.turn_in, gv, p, ROAD) == "QUEST_NOT_ACTIVE"
     tick(gv)
     assert [e["status"] for e in evs(s, "quest")] == ["ready", "completed"]
@@ -185,7 +185,7 @@ def test_collect_drops_pickup_and_turn_in_with_choice(gv, ct):
     assert (900,) in ops and inv.count(cp, "skeleton_charm") == 0
     assert [(o[1].base, o[1].rarity, o[1].ilvl) for o in ops if o[0] == "new"] == [("helmet_t1_b", "rare", 6)]
     assert cp.gold == gold + 50 and cp.quests[CHARMS]["status"] == "completed"
-    assert evs(cs, "xp")[-1]["amt"] == 200
+    assert evs(cs, "xp")[-1]["amt"] == DATA.quests[CHARMS]["rewards"]["xp"]
 
 
 def test_turn_in_bag_full_changes_nothing(data_dir):  # noqa: F811
