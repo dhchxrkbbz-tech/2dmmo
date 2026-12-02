@@ -6,11 +6,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - **B:** a Godot 4.x nincs telepítve a gépen. A felhasználó telepíti, vagy a B session tölti le (godotengine.org, standard build).
 
 ## A — szerver (main ág)
-**Folyamatban:** S-001
+**Folyamatban:** S-002
 
 **Backlog (M0–M1):**
-- [~] S-001 Szervervázat összerakni: `server/` csomag, asyncio WS szerver, 20 Hz-es tick loop, config, Dockerfile és `docker-compose.yml`, pytest.
-- [ ] S-002 SQLite séma és migrációk (accounts, characters), repository réteg.
+- [x] S-001 Szervervázat összerakni: `server/` csomag, asyncio WS szerver, 20 Hz-es tick loop, config, Dockerfile és `docker-compose.yml`, pytest.
+- [~] S-002 SQLite séma és migrációk (accounts, characters), repository réteg.
 - [ ] S-003 Auth: register és login (argon2id), session token, karakterlista és -létrehozás.
 - [ ] S-004 `shared/data` v0: classes, abilities (M1-hez), mobs. JSON-séma és betöltő-validátor.
 - [ ] S-005 Világszimuláció: input feldolgozása, mozgásvalidálás, snapshotok, AOI, enter/leave world.

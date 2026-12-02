@@ -1,0 +1,11 @@
+services:
+  server:
+    build: ./server
+    ports:
+      - "7777:7777"
+    volumes:
+      - haelion-data:/data
+    restart: unless-stopped
+
+volumes:
+  haelion-data:
