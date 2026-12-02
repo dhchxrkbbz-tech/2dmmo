@@ -5,6 +5,7 @@
   "spawn": [0, 86],
   "city": false,
   "respawn": [0, 86],
+  "ground": "terrain_grass_01",
   "exits": [
     { "id": "city_gate", "pos": [0, 94], "radius": 3, "to_region": "haelion_city", "to_exit": "south_gate", "arrive": [0, 86] }
   ],

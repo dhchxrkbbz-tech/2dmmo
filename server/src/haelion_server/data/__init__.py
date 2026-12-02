@@ -747,6 +747,9 @@ def _pair(c: _Checker, d: dict[str, Any], key: str, *, positive: bool = False) -
     return v[0], v[1]
 
 
+GROUND_TILES = frozenset({"terrain_grass_01", "terrain_cobble_01", "terrain_dirt_road_01"})
+
+
 def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
     for rid, reg in regions.items():
         c = _Checker("regions", rid)
@@ -770,6 +773,32 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             if not inside(_pair(c, zone, "pos")):
                 c.fail("city_zone.pos must be inside bounds")
             c.num(zone, "radius", positive=True)
+        if "ground" in reg and reg["ground"] not in GROUND_TILES:
+            c.fail(f"'ground' must be one of {sorted(GROUND_TILES)}")
+        roads = reg.get("roads", [])
+        if not isinstance(roads, list):
+            c.fail("'roads' must be a list")
+        for i, rd in enumerate(roads):
+            rc = _Checker("regions", f"{rid}: roads[{i}]")
+            if not isinstance(rd, dict):
+                rc.fail("must be an object")
+            if rd.get("tile") not in GROUND_TILES:
+                rc.fail(f"'tile' must be one of {sorted(GROUND_TILES)}")
+            if not inside(_pair(rc, rd, "from")) or not inside(_pair(rc, rd, "to")):
+                rc.fail("'from' and 'to' must be inside bounds")
+            rc.num(rd, "width", positive=True)
+        decor = reg.get("decor", [])
+        if not isinstance(decor, list):
+            c.fail("'decor' must be a list")
+        for i, dc in enumerate(decor):
+            dcc = _Checker("regions", f"{rid}: decor[{i}]")
+            if not isinstance(dc, dict):
+                dcc.fail("must be an object")
+            dcc.text(dc, "prop")
+            dcc.num(dc, "yaw")
+            dcc.num(dc, "scale", positive=True)
+            if not inside(_pair(dcc, dc, "pos")):
+                dcc.fail("'pos' must be inside bounds")
         obstacles = reg.get("obstacles")
         if not isinstance(obstacles, list):
             c.fail("'obstacles' must be a list")
@@ -780,6 +809,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             oc.text(ob, "prop")
             oc.num(ob, "yaw")
             oc.num(ob, "scale", positive=True)
+            if not isinstance(ob.get("visual", True), bool):
+                oc.fail("'visual' must be true or false")
             if not inside(_pair(oc, ob, "pos")):
                 oc.fail("'pos' must be inside bounds")
             if ob.get("shape") == "circle":
