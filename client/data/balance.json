@@ -91,5 +91,26 @@
     "request_ttl_s": 30,
     "max_items": 8
   },
+  "pvp": {
+    "damage_mult": 0.6,
+    "kill_gold": 25,
+    "same_victim_cooldown_s": 600,
+    "max_level_diff": 5
+  },
+  "arena": {
+    "region": "arena_ring",
+    "modes": { "1v1": 1, "3v3": 3 },
+    "start_rating": 1500,
+    "k": 32,
+    "level": 20,
+    "gear": { "attack": 40, "defense": 30, "hp": 150, "crit": 0.05 },
+    "window_start": 100,
+    "window_max": 400,
+    "window_grow_s": 60,
+    "accept_s": 20,
+    "countdown_s": 5,
+    "round_s": 180,
+    "return_s": 5
+  },
   "aoi_radius_m": 40
 }

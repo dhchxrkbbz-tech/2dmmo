@@ -289,5 +289,18 @@
       "progress": "Twelve acolytes, east and west of the road.",
       "complete": "Sweep done. They will be back tomorrow."
     }
+  },
+  "daily_ember_hunt": {
+    "name": "Ember Hunt",
+    "type": "daily",
+    "giver": "warden_corvin",
+    "min_level": 18,
+    "objectives": [{"type": "pvp_kill", "region": "ember_wastes", "count": 3}],
+    "rewards": {"xp": 300, "gold": 200},
+    "dialog": {
+      "offer": "The Ember Wastes breed rivals. Bring down three other adventurers there, and I will pay for the proof.",
+      "progress": "Three rivals in the Ember Wastes. Watch your back.",
+      "complete": "Three rivals down. The wardens are in your debt, until tomorrow."
+    }
   }
 }
