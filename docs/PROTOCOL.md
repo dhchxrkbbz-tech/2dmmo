@@ -45,7 +45,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `NOT_AT_ENTRANCE` (dungeon);
 - `PLAYER_OFFLINE`, `NOT_IN_PARTY`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `INVITE_EXPIRED` (chat, party);
 - `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok);
-- `BUSY`, `ITEM_BOUND`, `NOT_IN_TRADE`, `INTERNAL_ERROR` (trade).
+- `BUSY`, `ITEM_BOUND`, `NOT_IN_TRADE`, `INTERNAL_ERROR` (trade);
+- `ALREADY_RAID`, `NOT_IN_RAID`, `NOT_ENOUGH_PLAYERS` (raid).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -262,6 +263,33 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - Az instance-on belül is a party szabályai szerint jár a közös XP, a quest-jóváírás és a loot.
 - **Boss-skálázás:** minden további játékos után a boss +80% HP-t és +20% sebzést kap.
 
+**Raid (S-031):**
+- **Átalakítás:** a party vezetője a `raid_convert {}` üzenettel alakítja raiddé. Hibák: `NOT_IN_PARTY`, `NOT_LEADER`, `ALREADY_RAID`.
+  - Raidben a `party_invite` legfeljebb 10 főig fogad el tagot.
+  - A `party` üzenetben ilyenkor `"raid": true` szerepel, és minden tagnál egy `"group": 1|2` mező (5 fős csoportok).
+- **Belépés** az `ashen_sanctum` raidbe, `dungeon_enter`-rel:
+  - csak raid lehet belépni, különben `NOT_IN_RAID` hiba jön;
+  - új instance-hoz legalább 5 online tag kell, különben `NOT_ENOUGH_PLAYERS` hiba jön;
+  - a 20. szint alatt `LEVEL_TOO_LOW` hiba jön.
+- **Csapatmechanikák:** a `{"k":"mark","src","kind":"spread"|"stack"|"fixate","targets":[entity id],"radius","resolve_tick"}` esemény jelzi őket.
+  - A kör a megjelölt játékost követi, külön `telegraph` esemény nincs.
+  - A feloldás egy `cast` esemény, amelynek `ab` mezője `raid_spread`, `raid_stack` vagy `fixate_blast`.
+  - `spread`: minden megjelölt játékos körül robbanás, ami a közelében álló szövetségeseket is eltalálja.
+  - `stack`: a sebzés megoszlik a körben állók között.
+  - `fixate`: egy add (`src`) üldözi a célpontot, és érintéskor felrobban. Ha a célpont meghal, az add új célpontot választ, és új `mark` esemény jön.
+- **Heti lockout:**
+  - Szerda 00:00 UTC-ig tart.
+  - A boss megölésekor a játékos kap egy `{"k":"lockout","raid","until"}` eseményt.
+  - A `world_enter.self` és a `region_change.self` egy `lockouts: [{"raid","until"}]` mezőt kap.
+  - Zárolt karakter beléphet és harcolhat, de boss-lootot nem kap.
+- **Skálázás:** a boss HP-ja és sebzése a pull pillanatában a létszám alapján rögzül.
+
+**Régió-JSON, megjelenítés:**
+- `ground`: a talajcsempe id-je. Ha hiányzik, a kliens a saját alapértelmezését használja.
+- `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
+- `decor`: `[{"prop","pos","yaw","scale"}]`, csak megjelenítés, ütközés nélkül.
+- `obstacles[].visual: false`: csak ütközés, modell nincs hozzá. A városkapu modellje például `decor`-ként szerepel, a két oldala pedig `visual:false` boxként.
+
 **Dungeon és boss (S-023, S-024):**
 
 | Irány | t | d | Hibák |
@@ -379,3 +407,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): `dungeon_enter`, `dungeon_leave`, az `instance` mező, a `dungeon` és a `boss` esemény, az EntState `boss` mezője (S-023, S-024).
 - v0 (2026-12-02): chat, party, barátlista (S-026–S-028).
 - v0 (2026-12-02): trade és party-instance-ok; a `dungeon` eseménynek új `expelled` státusza van (S-029, S-030).
+- v0 (2026-12-02): raid (`raid_convert`, a `mark` és a `lockout` esemény, `lockouts`); a régió-JSON új mezői: `ground`, `roads`, `decor`, `visual` (S-031, B kérése).
