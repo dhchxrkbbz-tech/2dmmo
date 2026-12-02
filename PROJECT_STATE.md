@@ -6,7 +6,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** S-016
+**Folyamatban:** –
 
 **Backlog (M2):**
 - [x] S-010 XP és szintlépés: XP mobölésért, a D-29 görbe, automatikus attribútumnövekedés, szabad pontok, perzisztencia.
@@ -15,7 +15,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [x] S-013 Inventory és felszerelés (DB, üzenetek), a statok újraszámolása.
 - [x] S-014 Loot: droptáblák, személyes drop (D-19), felvétel, pénz.
 - [x] S-015 Enhancement +10-ig törés nélkül (D-14), salvage (D-23).
-- [~] S-016 Set bónuszok.
+- [x] S-016 Set bónuszok.
 
 **Kész (M0–M1):**
 - [x] S-001 Szervervázat összerakni: `server/` csomag, asyncio WS szerver, 20 Hz-es tick loop, config, Dockerfile és `docker-compose.yml`, pytest.

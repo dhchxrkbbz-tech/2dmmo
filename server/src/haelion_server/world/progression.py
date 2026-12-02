@@ -2,7 +2,7 @@ from typing import Any
 
 from ..data import ATTRS
 from .entities import Entity, Player
-from .stats import stats_for, xp_next
+from .stats import active_sets, stats_for, xp_next
 
 
 def refresh_stats(world: Any, combat: Any, p: Player, heal: bool = False) -> None:
@@ -13,7 +13,7 @@ def refresh_stats(world: Any, combat: Any, p: Player, heal: bool = False) -> Non
     p.hp = p.hp_max if heal and p.state != "dead" else min(p.hp, p.hp_max)
     combat._touch(p)
     combat._emit_own(p, {"k": "stats", "attributes": attrs, "derived": stats, "hp_max": p.hp_max,
-                         "free_points": p.free_points})
+                         "free_points": p.free_points, "sets": active_sets(world.data, p.equip)})
 
 
 def xp_factor(world: Any, player_lvl: int, mob_lvl: int) -> float:

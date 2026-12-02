@@ -33,6 +33,17 @@ def item_stats(data: GameData, item: Any) -> dict[str, float]:
     return out
 
 
+def active_sets(data: GameData, equip: dict[str, Any]) -> list[dict[str, Any]]:
+    """Sets with at least one equipped piece: {"id", "count", "active": [reached thresholds]}."""
+    bases = {it.base for it in equip.values()}
+    out = []
+    for sid, s in data.sets.items():
+        count = len(bases.intersection(s["pieces"]))
+        if count:
+            out.append({"id": sid, "count": count, "active": sorted(int(n) for n in s["bonuses"] if int(n) <= count)})
+    return out
+
+
 def stats_for(data: GameData, class_id: str, level: int, alloc: dict[str, int],
               equip: dict[str, Any]) -> tuple[dict[str, int], dict[str, float]]:
     """Attributes and derived stats including equipped items (flat bonuses; attribute bonuses feed the formulas)."""
@@ -40,6 +51,10 @@ def stats_for(data: GameData, class_id: str, level: int, alloc: dict[str, int],
     for it in equip.values():
         for stat, v in item_stats(data, it).items():
             bonus[stat] = bonus.get(stat, 0) + v
+    for st in active_sets(data, equip):
+        for n in st["active"]:
+            for stat, v in data.sets[st["id"]]["bonuses"][str(n)].items():
+                bonus[stat] = bonus.get(stat, 0) + v
     attrs = attributes(data, class_id, level, alloc)
     attrs = {a: attrs[a] + round(bonus.get(a, 0)) for a in ATTRS}
     out = derived(data, class_id, attrs)
@@ -68,6 +83,7 @@ def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, A
         "attributes": attrs, "derived": stats,
         "abilities": list(data.classes[char["class"]]["abilities"]),
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
+        "sets": active_sets(data, entity.equip),
     }
 
 

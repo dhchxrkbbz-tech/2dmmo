@@ -1,0 +1,27 @@
+{
+  "_note": "Item sets. 'pieces' are base ids (distinct slots, each base in at most one set); 'bonuses' maps a piece count to flat stat bonuses, all reached thresholds stack.",
+  "vanguard_t2": {
+    "name": "Vanguard",
+    "pieces": ["sword_t2", "shield_t2", "helmet_t2_a", "chest_t2_a"],
+    "bonuses": {
+      "2": { "defense": 8, "hp": 30 },
+      "4": { "attack": 12, "str": 4 }
+    }
+  },
+  "windstalker_t2": {
+    "name": "Windstalker",
+    "pieces": ["bow_t2", "quiver_t2", "gloves_t2_a", "boots_t2_a"],
+    "bonuses": {
+      "2": { "crit": 0.03, "atk_speed": 0.05 },
+      "4": { "attack": 14, "dex": 5 }
+    }
+  },
+  "dawnwarden_t2": {
+    "name": "Dawnwarden",
+    "pieces": ["mace_t2", "tome_t2", "helmet_t2_b", "chest_t2_b"],
+    "bonuses": {
+      "2": { "resist": 6, "hp": 25 },
+      "4": { "attack": 10, "int": 5 }
+    }
+  }
+}

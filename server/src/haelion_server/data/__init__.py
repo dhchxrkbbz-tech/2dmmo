@@ -27,6 +27,7 @@ class GameData:
     regions: Mapping[str, Any]
     items: Mapping[str, Any]
     loot: Mapping[str, Any]
+    sets: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -387,6 +388,41 @@ def _check_economy(balance: dict[str, Any], items: dict[str, Any]) -> None:
                     mc.fail(f"'{key}.{k}' must be an integer")
 
 
+def _check_sets(sets: dict[str, Any], items: dict[str, Any]) -> None:
+    owner: dict[str, str] = {}
+    for sid, s in sets.items():
+        c = _Checker("sets.json", sid)
+        if not isinstance(s, dict):
+            c.fail("must be an object")
+        c.text(s, "name")
+        pieces = s.get("pieces")
+        if not isinstance(pieces, list) or len(pieces) < 2:
+            c.fail("'pieces' must be a list of at least 2 base ids")
+        slots = []
+        for bid in pieces:
+            b = items["bases"].get(bid) if isinstance(bid, str) else None
+            if b is None or "slot" not in b:
+                c.fail(f"unknown gear base '{bid}'")
+            if bid in owner:
+                c.fail(f"base '{bid}' is already in set '{owner[bid]}'")
+            owner[bid] = sid
+            slots.append(b["slot"])
+        if len(set(slots)) != len(slots):
+            c.fail("'pieces' must occupy distinct slots")
+        bonuses = c.obj(s, "bonuses")
+        if not bonuses:
+            c.fail("'bonuses' must not be empty")
+        for n, bonus in bonuses.items():
+            if not n.isdigit() or not 2 <= int(n) <= len(pieces):
+                c.fail(f"bonus threshold '{n}' must be an integer in [2, {len(pieces)}]")
+            if not isinstance(bonus, dict) or not bonus:
+                c.fail(f"bonus '{n}' must be a non-empty object")
+            for stat in bonus:
+                if stat not in ITEM_STATS:
+                    c.fail(f"bonus '{n}': unknown stat '{stat}'")
+                c.num(bonus, stat, positive=True)
+
+
 def _load_json(path: Path) -> dict[str, Any]:
     try:
         obj = json.loads(path.read_text(encoding="utf-8"))
@@ -471,8 +507,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
 
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot = (
-        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items", "loot")
+    balance, classes, abilities, mobs, items, loot, sets = (
+        _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets")
     )
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
@@ -485,4 +521,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_items(items, classes)
     _check_loot(loot, mobs, items)
     _check_economy(balance, items)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot)))
+    _check_sets(sets, items)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets)))
