@@ -1,0 +1,39 @@
+from typing import Any
+
+from .entities import Entity, Player
+from .spatial import SpatialGrid
+
+FIELDS = ("pos", "yaw", "hp", "hp_max", "state")
+
+
+def build_snapshot(
+    player: Player, grid: SpatialGrid, entities: dict[int, Entity], aoi: float, tick: int
+) -> dict[str, Any] | None:
+    """Delta snapshot for one recipient; None when there is nothing new to tell."""
+    r2 = aoi * aoi
+    visible: dict[int, Entity] = {}
+    for eid in grid.candidates(player.x, player.z, aoi):
+        e = entities[eid]
+        dx, dz = e.x - player.x, e.z - player.z
+        if dx * dx + dz * dz <= r2:
+            visible[eid] = e
+
+    ents: list[dict[str, Any]] = []
+    known = player.known
+    for eid, e in visible.items():
+        old = known.get(eid)
+        if old is None:
+            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **dict(zip(FIELDS, e.sig))})
+        elif old != e.sig:
+            ents.append({"id": eid, **{f: n for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
+        else:
+            continue
+        known[eid] = e.sig
+    gone = [eid for eid in known if eid not in visible]
+    for eid in gone:
+        del known[eid]
+
+    if not ents and not gone and player.sent_ack == player.ack:
+        return None
+    player.sent_ack = player.ack
+    return {"tick": tick, "ack": player.ack, "ents": ents, "gone": gone}

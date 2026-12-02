@@ -20,6 +20,7 @@ class GameData:
     classes: Mapping[str, Any]
     abilities: Mapping[str, Any]
     mobs: Mapping[str, Any]
+    regions: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -206,13 +207,82 @@ def _load_json(path: Path) -> dict[str, Any]:
     return {k: v for k, v in obj.items() if not k.startswith("_")}
 
 
+def _pair(c: _Checker, d: dict[str, Any], key: str, *, positive: bool = False) -> tuple[float, float]:
+    v = d.get(key)
+    if key not in d:
+        c.fail(f"missing field '{key}'")
+    ok = (
+        isinstance(v, list) and len(v) == 2
+        and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in v)
+    )
+    if not ok or (positive and min(v) <= 0):
+        c.fail(f"'{key}' must be a pair of {'positive ' if positive else ''}numbers")
+    return v[0], v[1]
+
+
+def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
+    for rid, reg in regions.items():
+        c = _Checker("regions", rid)
+        if reg.get("id") != rid:
+            c.fail(f"'id' must equal the file name '{rid}'")
+        b = c.obj(reg, "bounds")
+        (x0, z0), (x1, z1) = _pair(c, b, "min"), _pair(c, b, "max")
+        if x0 >= x1 or z0 >= z1:
+            c.fail("bounds.min must be below bounds.max")
+
+        def inside(p: tuple[float, float]) -> bool:
+            return x0 <= p[0] <= x1 and z0 <= p[1] <= z1
+
+        spawn, respawn = _pair(c, reg, "spawn"), _pair(c, reg, "respawn")
+        if not inside(spawn) or not inside(respawn):
+            c.fail("spawn and respawn must be inside bounds")
+        if not isinstance(reg.get("city"), bool):
+            c.fail("'city' must be true or false")
+        obstacles = reg.get("obstacles")
+        if not isinstance(obstacles, list):
+            c.fail("'obstacles' must be a list")
+        for i, ob in enumerate(obstacles):
+            oc = _Checker("regions", f"{rid}: obstacles[{i}]")
+            if not isinstance(ob, dict):
+                oc.fail("must be an object")
+            oc.text(ob, "prop")
+            oc.num(ob, "yaw")
+            oc.num(ob, "scale", positive=True)
+            if not inside(_pair(oc, ob, "pos")):
+                oc.fail("'pos' must be inside bounds")
+            if ob.get("shape") == "circle":
+                oc.num(ob, "radius", positive=True)
+            elif ob.get("shape") == "box":
+                _pair(oc, ob, "size", positive=True)
+            else:
+                oc.fail("'shape' must be 'circle' or 'box'")
+        spawns = reg.get("mob_spawns")
+        if not isinstance(spawns, list):
+            c.fail("'mob_spawns' must be a list")
+        for i, sp in enumerate(spawns):
+            sc = _Checker("regions", f"{rid}: mob_spawns[{i}]")
+            if not isinstance(sp, dict):
+                sc.fail("must be an object")
+            if sc.text(sp, "mob") not in mobs:
+                sc.fail(f"unknown mob '{sp['mob']}'")
+            if not inside(_pair(sc, sp, "pos")):
+                sc.fail("'pos' must be inside bounds")
+            if sc.num(sp, "count", positive=True) != int(sp["count"]):
+                sc.fail("'count' must be an integer")
+            sc.num(sp, "radius", min_=0)
+
+
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
     balance, classes, abilities, mobs = (
         _load_json(root / f"{n}.json") for n in ("balance", "classes", "abilities", "mobs")
     )
+    regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
+    if not regions:
+        raise DataError("regions: no region files found")
     _check_balance(balance)
     _check_abilities(abilities, classes)
     _check_classes(classes, abilities)
     _check_mobs(mobs)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs)))
+    _check_regions(regions, mobs)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions)))

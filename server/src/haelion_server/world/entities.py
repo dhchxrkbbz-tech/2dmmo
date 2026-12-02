@@ -1,0 +1,39 @@
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any
+
+PLAYER_RADIUS = 0.4
+INPUT_QUEUE_MAX = 3
+
+Sig = tuple[tuple[float, float], float, int, int, str]
+
+
+@dataclass
+class Entity:
+    id: int
+    kind: str
+    proto: str
+    x: float
+    z: float
+    yaw: float
+    hp: int
+    hp_max: int
+    state: str = "idle"
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle")
+
+    def refresh_sig(self) -> None:
+        self.sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state)
+
+
+@dataclass
+class Player(Entity):
+    session: Any = None
+    char_id: int = 0
+    speed: float = 0.0
+    inputs: deque = field(default_factory=lambda: deque(maxlen=INPUT_QUEUE_MAX))
+    last_queued_seq: int = -1
+    ack: int = 0
+    sent_ack: int | None = None
+    window_start: float = 0.0
+    window_count: int = 0
+    known: dict[int, Sig] = field(default_factory=dict)

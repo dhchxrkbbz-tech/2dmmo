@@ -7,6 +7,7 @@ from .data import load_game_data
 from .db import Database
 from .game_loop import GameLoop
 from .net.server import start_server
+from .world.world import World
 
 
 async def main() -> None:
@@ -18,8 +19,10 @@ async def main() -> None:
 
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
-    server = await start_server(config, db)
+    world = World(game_data, tick_rate=config.tick_rate)
+    server = await start_server(config, db, world)
     game = GameLoop(config.tick_rate)
+    game.add_system(world.tick)
     logging.info("loaded %d classes, %d abilities, %d mobs", len(game_data.classes), len(game_data.abilities), len(game_data.mobs))
     loop_task = asyncio.create_task(game.run())
     logging.info("listening on %s:%s, %s Hz", config.host, config.port, config.tick_rate)

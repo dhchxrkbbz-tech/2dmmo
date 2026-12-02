@@ -1,0 +1,53 @@
+import math
+from typing import Any
+
+from ..db import Database
+from ..db import repository as repo
+from ..world.world import World
+from .codec import Envelope
+from .dispatcher import Dispatcher, ProtocolError
+from .session import Session
+
+
+def _number(v: Any) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise ProtocolError("INVALID_INPUT", "expected a finite number")
+    return float(v)
+
+
+def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) -> None:
+    async def enter_world(session: Session, env: Envelope) -> None:
+        if session.account_id is None:
+            raise ProtocolError("NOT_AUTHENTICATED", "login required")
+        char_id = env.d.get("char_id")
+        if isinstance(char_id, bool) or not isinstance(char_id, int):
+            raise ProtocolError("INVALID_INPUT", "char_id must be an integer")
+        char = await db.run(repo.get_character, char_id)
+        if char is None or char["account_id"] != session.account_id:
+            raise ProtocolError("INVALID_INPUT", "no such character")
+        if session.player is not None or world.has_char(char_id):
+            raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
+        player, state = world.enter(session, char)
+        session.send_nowait(
+            "world_enter",
+            {"you": player.id, "region": world.region.id, "tick": world.tick_no, "self": state},
+            env.rid,
+        )
+
+    async def player_input(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        seq = env.d.get("seq")
+        move = env.d.get("move")
+        if isinstance(seq, bool) or not isinstance(seq, int) or seq < 0:
+            raise ProtocolError("INVALID_INPUT", "seq must be a non-negative integer")
+        if not isinstance(move, list) or len(move) != 2:
+            raise ProtocolError("INVALID_INPUT", "move must be [x, z]")
+        mv = (_number(move[0]), _number(move[1]))
+        yaw = _number(env.d.get("yaw", 0))
+        if not world.queue_input(player, seq, mv, yaw):
+            await session.ws.close(1008, "input flood")
+
+    dispatcher.register("enter_world", enter_world)
+    dispatcher.register("input", player_input)

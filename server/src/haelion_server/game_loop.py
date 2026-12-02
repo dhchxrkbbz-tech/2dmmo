@@ -1,8 +1,11 @@
 import asyncio
+import logging
 import time
 from collections.abc import Callable
 
 System = Callable[[int], None]
+
+log = logging.getLogger(__name__)
 
 
 class GameLoop:
@@ -23,7 +26,10 @@ class GameLoop:
         while not self._stop.is_set():
             self.tick += 1
             for system in self._systems:
-                system(self.tick)
+                try:
+                    system(self.tick)
+                except Exception:
+                    log.exception("system %s failed on tick %d", getattr(system, "__qualname__", system), self.tick)
             next_at += self.dt
             delay = next_at - time.monotonic()
             if delay < -1.0:
