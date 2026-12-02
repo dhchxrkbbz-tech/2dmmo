@@ -5,6 +5,7 @@ import time
 import pytest
 
 from conftest import DATA
+from haelion_server.combat.damage import roll_damage
 from haelion_server.world.world import World
 from test_combat import FixedRng, HIT, add_circle, evs, place, setup, tick
 from test_world import FakeSession, char
@@ -84,12 +85,13 @@ def test_attack_interval_and_damage(aw):
     s, p = player(aw, 0, 0)
     m = mob(aw, 1.5, 0)
     tick(aw)
-    assert p.hp == p.hp_max - 7 and m.state == "attack"
+    hit = roll_damage(MOB["attack"], 1.0, p.defense, MOB["level"], 0, DATA.balance["damage"], FixedRng())[0]
+    assert p.hp == p.hp_max - hit and m.state == "attack"
     assert evs(s, "cast")[0]["src"] == m.id
     tick(aw, 27)
-    assert p.hp == p.hp_max - 7
+    assert p.hp == p.hp_max - hit
     tick(aw)
-    assert p.hp == p.hp_max - 14
+    assert p.hp == p.hp_max - 2 * hit
     assert [e["dst"] for e in evs(s, "dmg")] == [p.id, p.id]
 
 

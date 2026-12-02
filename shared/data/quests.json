@@ -7,7 +7,7 @@
     "turn_in": "scout_tavian",
     "min_level": 1,
     "objectives": [{"type": "talk", "npc": "scout_tavian"}],
-    "rewards": {"xp": 300, "gold": 10},
+    "rewards": {"xp": 75, "gold": 10},
     "dialog": {
       "offer": "The road south is troubled. Speak to Guard Tavian at the Greenvale gate.",
       "progress": "Guard Tavian waits at the gate, south of the city.",
@@ -21,7 +21,7 @@
     "min_level": 1,
     "prerequisites": ["main_road_warning"],
     "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 5}],
-    "rewards": {"xp": 450, "gold": 25},
+    "rewards": {"xp": 110, "gold": 25},
     "dialog": {
       "offer": "Skeletons keep crawling out of the old ruins. Cut down five of them.",
       "progress": "Five skeletons, no fewer.",
@@ -37,7 +37,7 @@
     "prerequisites": ["main_bones_in_the_grass"],
     "objectives": [{"type": "collect", "item": "skeleton_charm", "count": 3,
                     "from": [{"mob": "skeleton_warrior", "chance": 0.5}]}],
-    "rewards": {"xp": 600, "gold": 50,
+    "rewards": {"xp": 150, "gold": 50,
                 "choices": [{"base": "chest_t1_b", "rarity": "rare"}, {"base": "helmet_t1_b", "rarity": "rare"}]},
     "dialog": {
       "offer": "Something binds these skeletons. Bring three bone charms to Elder Maren.",
@@ -52,7 +52,7 @@
     "min_level": 5,
     "prerequisites": ["main_bone_charms"],
     "objectives": [{"type": "kill", "mob": "bandit_cutthroat", "count": 8}],
-    "rewards": {"xp": 800, "gold": 70},
+    "rewards": {"xp": 200, "gold": 70},
     "dialog": {
       "offer": "Cutthroats prey on every caravan north of the gate. Put down eight of them.",
       "progress": "Eight cutthroats. The caravans are waiting.",
@@ -68,7 +68,7 @@
     "prerequisites": ["main_bandits_on_the_road"],
     "objectives": [{"type": "collect", "item": "wolf_fang", "count": 6,
                     "from": [{"mob": "forest_wolf", "chance": 0.5}]}],
-    "rewards": {"xp": 1000, "gold": 90},
+    "rewards": {"xp": 250, "gold": 90},
     "dialog": {
       "offer": "Warden Corvin holds the crossroads and needs proof the wolves can be thinned. Bring him six fangs.",
       "progress": "Six wolf fangs for Warden Corvin, at the crossroads.",
@@ -82,7 +82,7 @@
     "min_level": 9,
     "prerequisites": ["main_wolf_fangs"],
     "objectives": [{"type": "kill", "mob": "cultist_acolyte", "count": 8}],
-    "rewards": {"xp": 1100, "gold": 120},
+    "rewards": {"xp": 275, "gold": 120},
     "dialog": {
       "offer": "Hooded cultists gather east and west of the crossroads. Cut down eight acolytes.",
       "progress": "Eight acolytes. They chant in the dark, both sides of the road.",
@@ -98,7 +98,7 @@
     "prerequisites": ["main_cult_at_the_crossroads"],
     "objectives": [{"type": "collect", "item": "cult_sigil", "count": 5,
                     "from": [{"mob": "cultist_acolyte", "chance": 0.4}]}],
-    "rewards": {"xp": 1200, "gold": 140},
+    "rewards": {"xp": 300, "gold": 140},
     "dialog": {
       "offer": "The acolytes carry sigils. Bring five to Sister Aldara at the northern ruins, she can read them.",
       "progress": "Five sigils for Sister Aldara, north at the ruins.",
@@ -112,7 +112,7 @@
     "min_level": 10,
     "prerequisites": ["main_cult_sigils"],
     "objectives": [{"type": "clear_dungeon", "dungeon": "crypt_of_whispers"}],
-    "rewards": {"xp": 2500, "gold": 250,
+    "rewards": {"xp": 650, "gold": 250,
                 "choices": [{"base": "gloves_t2_a", "rarity": "rare"}, {"base": "boots_t2_a", "rarity": "rare"},
                             {"base": "ring_t2_a", "rarity": "rare"}]},
     "dialog": {
@@ -128,7 +128,7 @@
     "min_level": 13,
     "prerequisites": ["main_crypt_of_whispers"],
     "objectives": [{"type": "kill", "mob": "grave_knight", "count": 2}],
-    "rewards": {"xp": 1500, "gold": 180,
+    "rewards": {"xp": 375, "gold": 180,
                 "choices": [{"base": "chest_t2_a", "rarity": "epic"}, {"base": "helmet_t2_a", "rarity": "epic"}]},
     "dialog": {
       "offer": "The lich's death stirred the fallen knights of the ruins. Lay two of them to rest.",
@@ -144,7 +144,7 @@
     "min_level": 16,
     "prerequisites": ["main_knights_vigil"],
     "objectives": [{"type": "kill", "mob": "bandit_chieftain", "count": 1}],
-    "rewards": {"xp": 2200, "gold": 500,
+    "rewards": {"xp": 550, "gold": 500,
                 "choices": [{"base": "chest_t2_b", "rarity": "epic"}, {"base": "helmet_t2_b", "rarity": "epic"},
                             {"base": "boots_t2_b", "rarity": "epic"}]},
     "dialog": {
@@ -159,7 +159,7 @@
     "giver": "scout_tavian",
     "min_level": 2,
     "objectives": [{"type": "explore", "region": "greenvale", "pos": [-34, -52], "radius": 10}],
-    "rewards": {"xp": 300, "gold": 30},
+    "rewards": {"xp": 75, "gold": 30},
     "dialog": {
       "offer": "Scout the ruins in the north-west and report back.",
       "progress": "The ruins lie far to the north-west.",
@@ -172,7 +172,7 @@
     "giver": "scout_tavian",
     "min_level": 3,
     "objectives": [{"type": "talk", "npc": "merchant_brenna"}],
-    "rewards": {"xp": 250, "gold": 30},
+    "rewards": {"xp": 60, "gold": 30},
     "dialog": {
       "offer": "My garrison is short on supplies. Ask Brenna the Merchant in Haelion to send a cart.",
       "progress": "Brenna the Merchant is in the city, near the plaza.",
@@ -186,7 +186,7 @@
     "min_level": 5,
     "objectives": [{"type": "collect", "item": "bandit_signet", "count": 4,
                     "from": [{"mob": "bandit_cutthroat", "chance": 0.35}]}],
-    "rewards": {"xp": 400, "gold": 60,
+    "rewards": {"xp": 100, "gold": 60,
                 "choices": [{"base": "ring_t1_b", "rarity": "rare"}, {"base": "boots_t1_b", "rarity": "rare"}]},
     "dialog": {
       "offer": "Cutthroats wear signets that mark their gang. Bring me four.",
@@ -200,7 +200,7 @@
     "giver": "warden_corvin",
     "min_level": 7,
     "objectives": [{"type": "kill", "mob": "forest_wolf", "count": 10}],
-    "rewards": {"xp": 450, "gold": 70},
+    "rewards": {"xp": 110, "gold": 70},
     "dialog": {
       "offer": "The wolves howl all night and the patrols cannot sleep. Cull ten of them.",
       "progress": "Ten wolves. Listen for the howling and follow it.",
@@ -213,7 +213,7 @@
     "giver": "warden_corvin",
     "min_level": 9,
     "objectives": [{"type": "explore", "region": "greenvale", "pos": [45, -20], "radius": 8}],
-    "rewards": {"xp": 450, "gold": 70},
+    "rewards": {"xp": 110, "gold": 70},
     "dialog": {
       "offer": "I have not heard from the eastern watch. Ride out and see what happened to it.",
       "progress": "The watch post lies far to the east of the crossroads.",
@@ -226,7 +226,7 @@
     "giver": "sister_aldara",
     "min_level": 12,
     "objectives": [{"type": "kill", "mob": "cultist_zealot", "count": 10}],
-    "rewards": {"xp": 700, "gold": 110,
+    "rewards": {"xp": 175, "gold": 110,
                 "choices": [{"base": "gloves_t2_a", "rarity": "rare"}, {"base": "ring_t2_a", "rarity": "rare"}]},
     "dialog": {
       "offer": "Zealots keep a vigil north of the crossroads. Drive out ten of them.",
@@ -240,7 +240,7 @@
     "giver": "warden_corvin",
     "min_level": 15,
     "objectives": [{"type": "kill", "mob": "bandit_marauder", "count": 8}],
-    "rewards": {"xp": 900, "gold": 150,
+    "rewards": {"xp": 225, "gold": 150,
                 "choices": [{"base": "helmet_t2_b", "rarity": "rare"}, {"base": "boots_t2_b", "rarity": "rare"}]},
     "dialog": {
       "offer": "Marauders raid the north-east. Haelion pays a bounty for eight of them.",
@@ -254,7 +254,7 @@
     "giver": "scout_tavian",
     "min_level": 1,
     "objectives": [{"type": "kill", "mob": "skeleton_warrior", "count": 8}],
-    "rewards": {"xp": 200, "gold": 40},
+    "rewards": {"xp": 50, "gold": 40},
     "dialog": {
       "offer": "Patrol duty again: thin out the skeletons, eight of them.",
       "progress": "Keep at it. Eight skeletons.",
@@ -267,7 +267,7 @@
     "giver": "warden_corvin",
     "min_level": 9,
     "objectives": [{"type": "kill", "mob": "cultist_acolyte", "count": 12}],
-    "rewards": {"xp": 450, "gold": 90},
+    "rewards": {"xp": 110, "gold": 90},
     "dialog": {
       "offer": "The acolytes return every night. Sweep the crossroads again, twelve of them.",
       "progress": "Twelve acolytes, east and west of the road.",

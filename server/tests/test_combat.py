@@ -13,6 +13,7 @@ from test_world import FakeSession, char
 
 CFG = DATA.balance["damage"]
 HIT = {"skill_pct": 1.0, "effects": []}
+HP = DATA.mobs["skeleton_warrior"]["hp"]
 
 
 class FixedRng:
@@ -81,7 +82,7 @@ def test_basic_attack_hits_and_emits_events(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
     do(cw, p, "attack", [2, 0])
-    assert m.hp == 120 - 14 and p.state == "attack"
+    assert m.hp == HP - 14 and p.state == "attack"
     assert evs(s, "dmg") == [{"k": "dmg", "src": p.id, "dst": m.id, "amt": 14, "crit": False}]
     assert evs(s, "cast")[0]["ab"] == "attack" and evs(s, "cast")[0]["target"] == [2.0, 0.0]
 
@@ -100,16 +101,16 @@ def test_attack_interval(cw):
     do(cw, p, "attack", [2, 0])
     for _ in range(15):
         do(cw, p, "attack", [2, 0])
-    assert m.hp == 120 - 14
+    assert m.hp == HP - 14
     do(cw, p, "attack", [2, 0])
-    assert m.hp == 120 - 28
+    assert m.hp == HP - 28
 
 
 def test_range_clamp_melee_and_circle(cw):
     s, p = setup(cw)
     near, far = mob(cw, 1.5, 0), mob(cw, 3.2, 0, 1)
     do(cw, p, "attack", [50, 0])
-    assert near.hp < 120 and far.hp == 120
+    assert near.hp < HP and far.hp == HP
     assert evs(s, "cast")[0]["target"] == [2.5, 0.0]
 
     s2, r = setup(cw, "ranger", 2)
@@ -117,14 +118,14 @@ def test_range_clamp_melee_and_circle(cw):
     do(cw, r, "ab2", [30, 0])
     assert evs(s2, "cast")[0]["target"] == [15.0, 0.0]
     tick(cw, 12)
-    assert inside.hp < 120 and outside.hp == 120
+    assert inside.hp < HP and outside.hp == HP
 
 
 def test_no_target_uses_facing(cw):
     s, p = setup(cw)
     m = mob(cw, 0, 1.5)
     do(cw, p, "attack", None)
-    assert m.hp < 120
+    assert m.hp < HP
 
 
 def test_cooldown_enforced_and_reported(cw):
@@ -152,12 +153,12 @@ def test_cast_roots_then_resolves_and_stuns(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
     do(cw, p, "ab1", [2, 0])
-    assert p.state == "cast" and m.hp == 120
+    assert p.state == "cast" and m.hp == HP
     for _ in range(3):
         do(cw, p, None, None, (0, 1))
-    assert (p.x, p.z) == (0.0, 0.0) and m.hp == 120
+    assert (p.x, p.z) == (0.0, 0.0) and m.hp == HP
     do(cw, p, None, None, (0, 1))
-    assert m.hp == 120 - round(25 * 1.2 * 10 / 18) and cw.tick_no < m.stun_until
+    assert m.hp == HP - round(25 * 1.2 * 10 / 18) and cw.tick_no < m.stun_until
     do(cw, p, None, None, (0, 1))
     assert p.z > 0
 
@@ -167,7 +168,7 @@ def test_melee_arc_angle(cw):
     front, side, behind = mob(cw, 2.0, 1.0), mob(cw, 0.0, 2.4, 1), mob(cw, -1.0, 0.0, 2)
     do(cw, p, "ab2", [2, 0])
     tick(cw, 6)
-    assert front.hp < 120 and side.hp == 120 and behind.hp == 120
+    assert front.hp < HP and side.hp == HP and behind.hp == HP
 
 
 def test_heal_circle_heals_players_only(cw):
@@ -176,7 +177,7 @@ def test_heal_circle_heals_players_only(cw):
     m = mob(cw, 1.0, 0)
     do(cw, p, "ab2", [0.5, 0])
     tick(cw, 12)
-    assert p.hp == 10 + round(p.hp_max * 0.25) and m.hp == 120
+    assert p.hp == 10 + round(p.hp_max * 0.25) and m.hp == HP
     assert evs(s, "heal")[0]["amt"] == round(p.hp_max * 0.25)
 
 
@@ -193,16 +194,16 @@ def test_circle_knockback_displaces_with_collision(cw):
     add_circle(cw, 11.0, 0, 0.3)
     do(cw, r, "ab2", [10, 0])
     tick(cw, 12)
-    assert m.hp < 120 and 10 < m.x < 10.6
+    assert m.hp < HP and 10 < m.x < 10.6
 
 
 def test_projectile_hits_first_enemy_only(cw):
     s, r = setup(cw, "ranger")
     first, second = mob(cw, 10, 0), mob(cw, 12, 0, 1)
     do(cw, r, "attack", [10, 0])
-    assert first.hp == 120 and len(cw.combat.projectiles) == 1
+    assert first.hp == HP and len(cw.combat.projectiles) == 1
     tick(cw, 15)
-    assert first.hp < 120 and second.hp == 120 and not cw.combat.projectiles
+    assert first.hp < HP and second.hp == HP and not cw.combat.projectiles
 
 
 def test_projectile_range_and_miss(cw):
@@ -210,7 +211,7 @@ def test_projectile_range_and_miss(cw):
     m = mob(cw, 25, 0)
     do(cw, r, "attack", [25, 0])
     tick(cw, 30)
-    assert m.hp == 120 and not cw.combat.projectiles
+    assert m.hp == HP and not cw.combat.projectiles
 
 
 def test_projectile_blocked_by_obstacle(cw):
@@ -219,7 +220,7 @@ def test_projectile_blocked_by_obstacle(cw):
     add_circle(cw, 5, 0, 1.0)
     do(cw, r, "attack", [10, 0])
     tick(cw, 15)
-    assert m.hp == 120 and not cw.combat.projectiles
+    assert m.hp == HP and not cw.combat.projectiles
 
 
 def test_dodge_moves_with_iframes_and_state(cw):
@@ -279,9 +280,9 @@ def test_stun_blocks_move_and_actions(cw):
     cw.combat._apply(mob(cw, 20, 20, 1), p, {"skill_pct": 0.1, "effects": [{"type": "stun", "duration_s": 1.5}]})
     for _ in range(29):
         do(cw, p, "attack", [2, 0], (0, 1))
-    assert m.hp == 120 and (p.x, p.z) == (0.0, 0.0)
+    assert m.hp == HP and (p.x, p.z) == (0.0, 0.0)
     do(cw, p, "attack", [2, 0], (0, 1))
-    assert m.hp < 120 and p.z > 0
+    assert m.hp < HP and p.z > 0
 
 
 def test_player_death_and_respawn_timing(cw):
@@ -321,7 +322,7 @@ def test_mob_death_despawn_and_respawn(cw):
     assert m.state == "dead"
     place(cw, p, *m.spawn["pos"])
     tick(cw)
-    assert m.state == "idle" and m.hp == 120 and m.id in cw.grid._where
+    assert m.state == "idle" and m.hp == HP and m.id in cw.grid._where
     assert any(e["id"] == m.id for e in evs(s, "respawn"))
 
 
