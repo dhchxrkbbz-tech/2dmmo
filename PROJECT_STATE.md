@@ -53,6 +53,19 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] ART-005 Felszerelésmodellek: `weapon_{sword,mace,staff,bow}_t2`, `offhand_{shield,quiver,tome}_t1/_t2` (ami hiányzik), `{helmet,chest,gloves,boots}_t{1,2}_{a,b}` (páncélrészek a humanoid rigre), item-ikonok az inventoryhoz.
 - [ ] ART-006 Loot és anyagok: földön fekvő zsák/láda modell, arany-kupac, `material_enhance_shard`, `material_arcane_dust`.
 
+**Backlog (M3)** (a felhasználó kérésére az A session írta; az M2 után következik; a protokoll-részletek az S-017–S-024 szerveroldali elkészülte után kerülnek a `docs/PROTOCOL.md`-be, addig a vázlat elég):
+- [ ] ART-007 Főváros-készlet (`haelion_city`): moduláris épületek (fal, tető, ajtó, torony), piactér-kellékek (stand, hordó, láda, lámpás), kövezett és földút-csempe, kút, városkapu.
+- [ ] ART-008 Greenvale-bővítés: további fák és bokrok, sziklák, kerítés, híd, romok, és 2–3 terepcsempe-variáció (fű, föld, ösvény).
+- [ ] ART-009 NPC-k: a humanoid alapra öltözetvariációk (kereskedő, kovács, mágus, őr, questadó), idle és beszélő animáció.
+- [ ] ART-010 Új mobok: 4 mobtípus és 2 elit az 1–20. szinthez. Ahol lehet, humanoid rig (bandita, kultista); emellett egy négylábú rig (farkas) és egy nagy lény. A modelleket és az id-ket az S-022 rögzíti.
+- [ ] ART-011 Dungeon-készlet és boss: kripta-moduláris falak, padló, oszlopok, ajtók, fáklyák, sarkófág, kincsesláda, a dungeon belépőportálja, egy boss-modell egyedi animációkkal.
+- [ ] C-012 Régióváltás és teleport a kliensben: régió betöltése és cseréje (`region_change`), safe-zone jelzés, waypoint-felfedezés jelzése, teleport-térkép UI.
+- [ ] C-013 NPC-interakció: NPC-k megjelenítése, interakció közelségre (gomb vagy kattintás), dialógus-ablak, vendor vásárlás és eladás, crafter, enhancer, trainer panel (a C-010 ideiglenes panelje helyett).
+- [ ] C-014 Questrendszer UI: quest-elfogadás és -leadás a dialógusból, questnapló, követő HUD (célok és haladás), questjelölők NPC-k felett és a világban.
+- [ ] C-015 Crafting UI: receptlista, anyagszükséglet, craftolás.
+- [ ] C-016 Telegrafált támadások és boss UI: AoE-előjelzés a talajon, boss HP-sáv és fázisjelzés, enrage-jelzés, dungeon belépés és kilépés.
+- [ ] C-017 Minimap és világtérkép: régió-elrendezés, waypointok, questcélok, saját pozíció.
+
 **Backlog (M0–M1):**
 - [x] ART-004 M1 asset-csomag: `humanoid_base` testesebb (6372 tri); `mobs/mob_skeleton_warrior` (5312 tri, humanoid rig + 7 anim); `weapons/` sword 452, mace 604, shield 572, bow 480 tri (origó = fogás, él/arc +Z Blenderben = Godot +Y = socket +Y; pajzs előlapja +Y, íj húrja Godot -Z); `props/` tree_oak 1376 (törzs r 0,6), ruin_wall 432 (6×1 m), rock_large 320 (r 1,5); `terrain/terrain_grass_01` 4×4 m csempe. Az animációk közös forrása: `hae/humanoid.py` `animate()`.
 
