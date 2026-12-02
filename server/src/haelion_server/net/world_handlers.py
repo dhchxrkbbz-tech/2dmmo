@@ -4,8 +4,10 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
+from ..persist import char_row
 from ..world import crafting, enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
+from ..world.snapshot import save_sig
 from . import friends
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -137,20 +139,30 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             if player is None:
                 raise ProtocolError("NOT_IN_WORLD", "enter the world first")
             async with player.lock:
+                before = (player.gold, player.level, player.xp)
                 try:
                     world = realm.of(player)
                     ops = fn(world, player, *(env.d.get(k) for k in keys))
                 except inventory.InvError as e:
                     raise ProtocolError(e.code, e.msg) from None
-                if not ops:
+                # Gold, xp and quest state that changed with the items commit in the same transaction.
+                qids = set(player.quest_dirty)
+                sig = save_sig(player, player.region) if (player.gold, player.level, player.xp) != before else None
+                if not ops and sig is None and not qids:
                     return
                 new = [op for op in ops if op[0] == "new"]
                 try:
-                    uids = await db.run(repo.apply_item_ops, ops, player.char_id)
+                    uids = await db.run(
+                        repo.apply_item_ops, ops, player.char_id,
+                        char_row(player, sig) if sig is not None else None,
+                        [(player.char_id, q, player.quests.get(q)) for q in qids])
                 except Exception:
                     for _, _, idx in new:
                         player.bag[idx] = None
                     raise
+                if sig is not None:
+                    player.saved_sig = sig
+                player.quest_dirty -= qids
                 for (_, item, _), uid in zip(new, uids):
                     item.uid = uid
                 inventory.announce(world, player, ops)

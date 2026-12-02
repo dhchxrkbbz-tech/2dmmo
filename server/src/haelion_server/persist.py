@@ -12,6 +12,17 @@ from .world.world import World
 log = logging.getLogger(__name__)
 
 
+def char_row(p: Player, sig: tuple) -> dict:
+    """The `characters` row to persist for `p`, given its current save signature."""
+    _, x, z, yaw, hp = save_at(p, p.region)
+    return {"char_id": p.char_id, "level": p.level, "xp": p.xp, "region": sig[0], "pos_x": x,
+            "pos_z": z, "yaw": yaw, "hp": hp, "last_city": p.last_city,
+            "free_points": p.free_points, "gold": p.gold, "waypoints": json.dumps(sig[-1]),
+            "pvp_kills": p.pvp_kills, "arena_1v1": p.arena_rating["1v1"],
+            "arena_3v3": p.arena_rating["3v3"],
+            **{f"alloc_{a}": v for a, v in p.alloc.items()}}
+
+
 class Persistence:
     """Saves changed characters in one batched DB-thread transaction; never blocks the tick."""
 
@@ -29,16 +40,13 @@ class Persistence:
 
     async def save(self, players: list[Player]) -> None:
         rows, sigs = [], []
+        trades = getattr(self.world, "trades", None)
         for p in players:
+            if trades is not None and (t := trades.of(p)) is not None and t.committing:
+                continue  # memory still holds the pre-trade gold; saving it now would overwrite the trade's commit
             sig = save_sig(p, p.region)
             if sig != p.saved_sig:
-                _, x, z, yaw, hp = save_at(p, p.region)
-                rows.append({"char_id": p.char_id, "level": p.level, "xp": p.xp, "region": sig[0], "pos_x": x,
-                             "pos_z": z, "yaw": yaw, "hp": hp, "last_city": p.last_city,
-                             "free_points": p.free_points, "gold": p.gold, "waypoints": json.dumps(sig[-1]),
-                             "pvp_kills": p.pvp_kills, "arena_1v1": p.arena_rating["1v1"],
-                             "arena_3v3": p.arena_rating["3v3"],
-                             **{f"alloc_{a}": v for a, v in p.alloc.items()}})
+                rows.append(char_row(p, sig))
                 sigs.append((p, sig))
         quest_rows = [(p, ids, [(p.char_id, q, p.quests.get(q)) for q in ids])
                       for p in players if (ids := set(p.quest_dirty))]

@@ -90,12 +90,19 @@ def _insert_item(conn: sqlite3.Connection, char_id: int, row: dict[str, Any], ba
          row["qty"], bag_idx, slot)).lastrowid
 
 
-def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple], char_id: int = 0) -> list[int]:
+def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple], char_id: int = 0,
+                   char_row: dict[str, Any] | None = None,
+                   quest_entries: list[tuple[int, str, dict[str, Any] | None]] | None = None) -> list[int]:
     """Atomically apply item ops: move (uid, bag_idx, equip_slot), delete (uid,), insert ("new", Item, bag_idx),
     ("qty", uid, n) or ("enhance", uid, level). Moves are vacated first so swaps never collide; inserts run last
-    and their uids are returned in order."""
+    and their uids are returned in order. `char_row` (gold, xp...) and `quest_entries` commit in the same
+    transaction, so a value exchange is never half-persisted."""
     uids = []
     with conn:
+        if char_row is not None:
+            _save_characters(conn, [char_row])
+        if quest_entries:
+            _save_quests(conn, quest_entries)
         for op in ops:
             if len(op) == 3 and isinstance(op[0], int):
                 conn.execute("UPDATE items SET bag_idx=NULL, equip_slot=NULL WHERE uid=?", (op[0],))
@@ -121,15 +128,19 @@ def load_quests(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
 def save_quests(conn: sqlite3.Connection, entries: list[tuple[int, str, dict[str, Any] | None]]) -> None:
     """Upsert (char_id, quest, state) entries; a None state deletes the row (abandoned quest)."""
     with conn:
-        for char_id, quest, s in entries:
-            if s is None:
-                conn.execute("DELETE FROM quests WHERE char_id=? AND quest=?", (char_id, quest))
-            else:
-                conn.execute(
-                    "INSERT INTO quests (char_id, quest, status, progress, completed_at) VALUES (?, ?, ?, ?, ?) "
-                    "ON CONFLICT(char_id, quest) DO UPDATE SET status=excluded.status, progress=excluded.progress, "
-                    "completed_at=excluded.completed_at",
-                    (char_id, quest, s["status"], json.dumps(s["progress"]), s["completed_at"]))
+        _save_quests(conn, entries)
+
+
+def _save_quests(conn: sqlite3.Connection, entries: list[tuple[int, str, dict[str, Any] | None]]) -> None:
+    for char_id, quest, s in entries:
+        if s is None:
+            conn.execute("DELETE FROM quests WHERE char_id=? AND quest=?", (char_id, quest))
+        else:
+            conn.execute(
+                "INSERT INTO quests (char_id, quest, status, progress, completed_at) VALUES (?, ?, ?, ?, ?) "
+                "ON CONFLICT(char_id, quest) DO UPDATE SET status=excluded.status, progress=excluded.progress, "
+                "completed_at=excluded.completed_at",
+                (char_id, quest, s["status"], json.dumps(s["progress"]), s["completed_at"]))
 
 
 def load_lockouts(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
@@ -147,13 +158,17 @@ def save_lockouts(conn: sqlite3.Connection, entries: list[tuple[int, str, int]])
 def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     """Persist several characters in one transaction."""
     with conn:
-        conn.executemany(
-            "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, "
-            "yaw=:yaw, hp=:hp, last_city=:last_city, free_points=:free_points, gold=:gold, waypoints=:waypoints, alloc_str=:alloc_str, "
-            "alloc_dex=:alloc_dex, alloc_int=:alloc_int, alloc_vit=:alloc_vit, pvp_kills=:pvp_kills, "
-            "arena_1v1=:arena_1v1, arena_3v3=:arena_3v3, entered=1 WHERE id=:char_id",
-            rows,
-        )
+        _save_characters(conn, rows)
+
+
+def _save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
+    conn.executemany(
+        "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, "
+        "yaw=:yaw, hp=:hp, last_city=:last_city, free_points=:free_points, gold=:gold, waypoints=:waypoints, alloc_str=:alloc_str, "
+        "alloc_dex=:alloc_dex, alloc_int=:alloc_int, alloc_vit=:alloc_vit, pvp_kills=:pvp_kills, "
+        "arena_1v1=:arena_1v1, arena_3v3=:arena_3v3, entered=1 WHERE id=:char_id",
+        rows,
+    )
 
 
 def find_character_by_name(conn: sqlite3.Connection, name: str) -> dict[str, Any] | None:

@@ -22,6 +22,17 @@ def _migrate(conn: sqlite3.Connection) -> None:
                                f"INSERT INTO schema_version VALUES ({version});\nCOMMIT;")
 
 
+def configure(conn: sqlite3.Connection, path: str) -> None:
+    """WAL lets the online backup read while the server writes. synchronous=NORMAL in WAL mode never corrupts and
+    keeps every commit across a process kill; only an OS crash or power loss can drop the last few commits
+    (their fsync happens at checkpoint), a trade-off taken for the 20 Hz game thread's latency."""
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    if path != ":memory:":
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+
+
 class Database:
     """One SQLite connection served by a single worker thread, so DB calls never block the event loop."""
 
@@ -31,7 +42,7 @@ class Database:
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="db")
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._conn.execute("PRAGMA foreign_keys = ON")
+        configure(self._conn, path)
         _migrate(self._conn)
 
     async def run(self, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:

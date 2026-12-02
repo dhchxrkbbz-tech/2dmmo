@@ -5,6 +5,7 @@ import signal
 from .config import Config
 from .data import load_game_data
 from .db import Database
+from .db.lock import DbLock
 from .game_loop import GameLoop
 from .net.server import start_server
 from .persist import Persistence
@@ -18,6 +19,9 @@ async def main() -> None:
     for sig in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGBREAK", signal.SIGINT)):
         signal.signal(sig, lambda *_: loop.call_soon_threadsafe(stop.set))
 
+    dblock = DbLock(config.db_path)
+    if not dblock.acquire():
+        raise SystemExit(f"another server already uses {config.db_path}")
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
     realm = Realm(game_data, tick_rate=config.tick_rate)
@@ -38,6 +42,7 @@ async def main() -> None:
     server.close()
     await server.wait_closed()
     db.close()
+    dblock.release()
 
 
 if __name__ == "__main__":

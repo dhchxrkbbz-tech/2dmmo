@@ -3,7 +3,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from ..world import progression
+from ..items import Item, roll_item
+from ..world import loot, progression
 from ..world.realm import Realm
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -16,6 +17,12 @@ def _int(v: Any, lo: int, hi: int, what: str) -> int:
     if isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
         raise ProtocolError("INVALID_INPUT", f"{what} must be an integer in {lo}..{hi}")
     return v
+
+
+def _num(v: Any) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise ProtocolError("INVALID_INPUT", "expected a finite number")
+    return float(v)
 
 
 def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: LoopStats | None) -> None:
@@ -46,6 +53,34 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
         (x, z), (ax, az) = ent["pos"], ent["arrive"]
         realm._relocate(p, realm.worlds[ent["region"]], x, z, math.atan2(ax - x, az - z))
 
+    async def dev_goto(session: Session, env: Envelope) -> None:
+        """Stand at (x, z) in a non-instance region (crash and load tests walk between NPCs this way)."""
+        p = player_of(session)
+        rid, x, z = env.d.get("region"), _num(env.d.get("x")), _num(env.d.get("z"))
+        if not isinstance(rid, str) or rid not in realm.worlds or p.instance is not None or p.state == "dead":
+            raise ProtocolError("INVALID_INPUT", "unknown region, or not movable right now")
+        realm._relocate(p, realm.worlds[rid], x, z, 0.0)
+
+    async def dev_loot(session: Session, env: Envelope) -> None:
+        """Drop personal ground loot at the player's feet: `gold`, or an item `base` (+ `rarity`, `qty`); replies with the loot id."""
+        p = player_of(session)
+        world = realm.of(p)
+        base, gold = env.d.get("base"), env.d.get("gold")
+        if base is None:
+            loot._spawn(world, p, p, "gold", gold=_int(gold, 1, 10**6, "gold"))
+        else:
+            if not isinstance(base, str) or base not in world.data.items["bases"]:
+                raise ProtocolError("INVALID_INPUT", "unknown base")
+            qty = _int(env.d.get("qty", 1), 1, 999, "qty")
+            info = world.data.items["bases"][base]
+            if info.get("kind") == "material":
+                item = Item(0, base, "common", 1)
+            else:
+                item = roll_item(world.data, base, info["req_level"], env.d.get("rarity", "common"), world.item_rng)
+            item.qty = qty
+            loot._spawn(world, p, p, base, item=item, rarity=item.rarity)
+        await session.send("dev_loot", {"id": max(p.loot)}, env.rid)
+
     async def dev_stats(session: Session, env: Envelope) -> None:
         out = loop_stats(bool(env.d.get("reset"))) if loop_stats else {}
         out.update(players=len(realm.all_players()), instances=len(realm.instances))
@@ -53,4 +88,6 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
 
     dispatcher.register("dev_set_level", dev_set_level)
     dispatcher.register("dev_warp", dev_warp)
+    dispatcher.register("dev_goto", dev_goto)
+    dispatcher.register("dev_loot", dev_loot)
     dispatcher.register("dev_stats", dev_stats)
