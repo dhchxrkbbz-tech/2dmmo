@@ -12,11 +12,12 @@ const NPC_TINTS := {
 }
 const NAME_Y := 2.3
 const NPC_NAME_COLOR := Color(0.55, 0.9, 1.0)
-const WEAPON_MODEL := "res://assets/generated/weapons/weapon_%s.glb"
-const WEAPONS := {  ## classes.json "weapon" -> socket bone -> weapon model
-	"sword_shield": {"Socket_WeaponR": "sword_iron", "Socket_ShieldL": "shield_wood"},
-	"bow": {"Socket_ShieldL": "bow_wood"},
-	"mace": {"Socket_WeaponR": "mace_iron"},
+const WEAPON_DIR := "res://assets/generated/weapons/%s.glb"
+const ARMOR_DIR := "res://assets/generated/armor/%s.glb"
+const ARMOR_SLOTS := ["helmet", "chest", "gloves", "boots"]
+const SOCKET_FOR_TYPE := {
+	"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR",
+	"bow": "Socket_ShieldL", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
 }
 const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death",
@@ -40,6 +41,12 @@ var _flash_mat: StandardMaterial3D
 var _flash_tween: Tween
 var _bar: Node3D
 var _fill: MeshInstance3D
+var _skeleton: Skeleton3D
+var _gear := {}  ## slot -> {"model": id, "node": Node}
+
+static var _scenes := {}
+static var _model_types := {}
+static var _warned := {}
 
 
 func setup(kind: String, proto_id: String = "") -> void:
@@ -81,7 +88,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 	else:
 		model.scale = Vector3.ONE * scale_factor
 	if kind == "player":
-		_equip(model, str(GameData.classes().get(proto_id, {}).get("weapon", "")))
+		_skeleton = _find_skeleton(model)
 	_collect_meshes(model)
 	if kind == "npc":
 		_build_name(NpcDialog.display_name(proto_id))
@@ -142,19 +149,84 @@ func _clear_flash() -> void:
 		m.material_overlay = null
 
 
-func _equip(model: Node, weapon: String) -> void:
-	var sk := _find_skeleton(model)
-	if sk == null or not WEAPONS.has(weapon):
+func set_equipment(eq: Dictionary) -> void:
+	if _skeleton == null:
 		return
-	var sockets: Dictionary = WEAPONS[weapon]
-	for socket: String in sockets:
-		var path := WEAPON_MODEL % sockets[socket]
-		if sk.find_bone(socket) < 0 or not ResourceLoader.exists(path):
+	for slot: String in ARMOR_SLOTS + ["weapon", "offhand"]:
+		var id := str(eq.get(slot, ""))
+		var cur: Dictionary = _gear.get(slot, {})
+		if str(cur.get("model", "")) == id:
 			continue
-		var att := BoneAttachment3D.new()
-		sk.add_child(att)
-		att.bone_name = socket
-		att.add_child((load(path) as PackedScene).instantiate())
+		if cur.has("node"):
+			var old := cur.node as Node
+			_meshes.erase(old)
+			old.free()
+			_gear.erase(slot)
+		if id != "":
+			var node := _attach(slot, id)
+			if node != null:
+				_gear[slot] = {"model": id, "node": node}
+
+
+func gear_nodes() -> Dictionary:
+	var out := {}
+	for slot: String in _gear:
+		out[slot] = _gear[slot].node
+	return out
+
+
+func _attach(slot: String, id: String) -> Node:
+	var armor := slot in ARMOR_SLOTS
+	var scene := _scene(ARMOR_DIR % id if armor else WEAPON_DIR % id, id)
+	if scene == null:
+		return null
+	var inst := scene.instantiate()
+	if armor:
+		var mi := _first_mesh(inst)
+		if mi != null:
+			mi.get_parent().remove_child(mi)
+			mi.owner = null
+			_skeleton.add_child(mi)
+			mi.skeleton = NodePath("..")
+			_meshes.append(mi)
+		inst.free()
+		return mi
+	var socket: String = SOCKET_FOR_TYPE.get(_type_of(id), "")
+	if socket == "" or _skeleton.find_bone(socket) < 0:
+		inst.free()
+		return null
+	var att := BoneAttachment3D.new()
+	_skeleton.add_child(att)
+	att.bone_name = socket
+	att.add_child(inst)
+	return att
+
+
+static func _scene(path: String, id: String) -> PackedScene:
+	if not _scenes.has(path):
+		_scenes[path] = load(path) as PackedScene if ResourceLoader.exists(path) else null
+		if _scenes[path] == null and not _warned.has(id):
+			_warned[id] = true
+			push_warning("Missing equipment model: %s" % id)
+	return _scenes[path]
+
+
+static func _type_of(model_id: String) -> String:
+	if _model_types.is_empty():
+		var bases: Dictionary = GameData.items().get("bases", {})
+		for b: Dictionary in bases.values():
+			_model_types[str(b.get("model", ""))] = str(b.get("type", ""))
+	return _model_types.get(model_id, "")
+
+
+func _first_mesh(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	for c in n.get_children():
+		var r := _first_mesh(c)
+		if r != null:
+			return r
+	return null
 
 
 func _build_bar() -> void:

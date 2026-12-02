@@ -35,5 +35,11 @@
     "item_chance": 0.9,
     "rarity_weights": { "common": 15, "rare": 50, "epic": 28, "legendary": 7 },
     "materials": [{ "base": "bandit_cloth", "chance": 1.0, "qty": [4, 8] }, { "base": "enhance_shard", "chance": 0.8, "qty": [3, 6] }, { "base": "arcane_dust", "chance": 0.6, "qty": [1, 2] }]
+  },
+  "whisper_lich": {
+    "gold": [120, 200],
+    "guaranteed": { "count": 1, "rarity_weights": { "rare": 60, "epic": 40 } },
+    "unique": { "chance": 0.3, "bases": ["ring_whisper_phylactery", "helmet_whisper_cowl", "chest_lich_shroud"] },
+    "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [2, 4] }, { "base": "enhance_shard", "chance": 0.7, "qty": [2, 4] }]
   }
 }
