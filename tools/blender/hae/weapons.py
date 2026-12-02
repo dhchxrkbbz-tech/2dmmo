@@ -134,4 +134,4 @@ def build(kind: str, tier: int, name: str) -> None:
     c.reset_scene()
     mb = c.MeshBuilder()
     BUILDERS[kind](mb, tier)
-    c.finish_static(mb, name)
+    c.finish_static(mb, name, wear=f"t{tier}")

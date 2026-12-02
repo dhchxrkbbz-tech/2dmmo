@@ -163,7 +163,7 @@ A WoW-hatás fele a fényen múlik:
    - szürkeárnyalatos és 64 px-es sziluett-teszt.
 3. **Átvételi feltétel:** az 1. pont táblázatának pontszáma kategóriánként legalább 7 legyen. A pontozást az A session vagy a felhasználó végzi a screenshot alapján.
 4. **Prioritás:**
-   - P1: a `common.py` textúrafestés-bővítése (a 2.4 pont) és a használtsági rétegek (a 2.4a pont), mert ez minden assetet egyszerre emel;
+   - P1 (KÉSZ, 2026-12-02; szabályai az `ART_GUIDE` 4b pontjában): a `common.py` textúrafestés-bővítése (a 2.4 pont) és a használtsági rétegek (a 2.4a pont), mert ez minden assetet egyszerre emel;
    - P2: a humanoid újraépítése;
    - P3: fegyverek és pajzsok;
    - P4: kőfal és tető;

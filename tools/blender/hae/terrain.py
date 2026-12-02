@@ -12,14 +12,14 @@ def grid():
     return np.mgrid[0:SIZE, 0:SIZE] / SIZE
 
 
-def periodic_noise(rng, octaves):
+def periodic_noise(rng, octaves, waves=4):
     ys, xs = grid()
     out = np.zeros((SIZE, SIZE))
     for freq, amp in octaves:
-        for _ in range(4):
+        for _ in range(waves):
             fx, fy = rng.integers(1, freq + 1, 2) * rng.choice([-1, 1], 2)
             out += amp * np.cos(2 * np.pi * (fx * xs + fy * ys) + rng.uniform(0, 6.28))
-    return out / (1e-6 + sum(4 * a for _, a in octaves) / 2)
+    return out / (1e-6 + sum(waves * a for _, a in octaves) / 2)
 
 
 def ramp(t, colors):
@@ -60,3 +60,17 @@ def write_tile(name: str, img) -> None:
     obj.data.materials.append(mat)
     print(f"[hae] tris={c.tri_count()}")
     c.export_glb(c.parse_out())
+
+
+def soft_dabs(img, rng, count, radius, strength):
+    """Isotropic soft light/dark dabs (wrapping), the tileable replacement for directional strokes."""
+    r2 = int(radius * 2)
+    ax = np.arange(-r2, r2 + 1)
+    kern = np.exp(-(ax[None, :] ** 2 + ax[:, None] ** 2) / (2.0 * radius ** 2))
+    for _ in range(count):
+        px, py = rng.integers(0, SIZE, 2)
+        sign = rng.choice([-1.0, 1.0])
+        ys = (py + ax) % SIZE
+        xs = (px + ax) % SIZE
+        img[np.ix_(ys, xs)] *= (1.0 + sign * strength * rng.uniform(0.5, 1.0) * kern)[..., None]
+    return img

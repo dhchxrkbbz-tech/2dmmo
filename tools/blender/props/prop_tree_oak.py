@@ -16,4 +16,4 @@ blobs = [((0, 0, 4.0), (1.7, 1.6, 1.15)), ((1.2, .4, 3.4), (1.2, 1.1, .9)), ((-1
          ((.3, -1.1, 3.5), (1.0, 1.0, .85)), ((-.3, 1.0, 4.4), (1.1, 1.0, .85)), ((0.1, .1, 4.9), (1.0, .95, .8))]
 for centre, radii in blobs:
     mb.ellipsoid(centre, radii, 12, 8, B, [(0.35, "#3F6A30"), (0.7, "cloth_green"), (1.0, "#8DA83E")])
-c.finish_static(mb, "prop_tree_oak", 1024, 5.0)
+c.finish_static(mb, "prop_tree_oak", 1024, 5.0, wear=("wild", {"dirt": 0.15, "moss": 0.3}))

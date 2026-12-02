@@ -64,6 +64,19 @@ Ritkasági színkód (UI és item-ragyogás): Common `#C8C8C8`, Rare `#3D7EDB`, 
 - **Az alsótest a szetthez tartozik:** nincs külön lábslot, ezért a mellvért szoknyát vagy tasseteket kap, és a nadrág színe a szetthez illeszkedik.
 - **Validálás a játékbeli kamerával:** izometrikus nézetben, 12 és 30 m közötti távolságból kell képernyőképet készíteni. Ebből a távolságból a sziluett és a színfoltok számítanak, nem az arc részletei.
 
+## 4b. Festett sütés és használtság (art upgrade P1, `hae/common.py`)
+A `bake_albedo` egyetlen helyen adja minden asset festését; az asset csak a `wear` profilt választja (`WEAR`, `wear_profile`).
+- **Fény:** az árnyék hideg és telített (csatornánként eltérő kitevő: R sötétedik leggyorsabban, B leglassabban), a felülnézeti fény meleg. Sima szürkítés tilos.
+- **Elemenkénti variáció:** a mesh-sziget (Random Per Island) ±2% hue, ±9% saturation, ±8% value eltolást kap; ezért a kő, deszka és lemez minden darabja kicsit más.
+- **Ecsetzaj:** nyújtott, alacsony kontrasztú zaj (alapérték: ±7% value); pixelzaj nincs. A zajok objektumtérben készülnek, ezért az UV-varratokon is folytonosak.
+- **Élkiemelés:** keményél-maszkra (bevel normál) szűrt; fémen és aranyon erősebb, hideg-fehér felé tolódik. A pointiness-alapú cavity és élkiemelés csak keményél közelében él, így a tube-pólusokon nincs sötét folt.
+- **Talaj-kontakt:** az alsó 18% (max. 0,7 m) sötétebb és koszos (`contact`).
+- **Anyagtípus:** puha maszkok az alap albedóból (fém, arany, ásvány/vakolat/csont, barna szerves, szövet). Aki rozsdának, mohának vagy kifakulásnak jelenik meg, azt ez dönti el, ezért a paletta-színek (fém: kékes, alacsony telítettség) számítanak.
+- **Rétegek** (sorrend: fade, stain, chips, rust, scratch, moss, dirt): maszk (AO, cavity, él, felfelé nézés, magasság) × alacsony frekvenciás zaj, küszöbölve (`patch`), lágy szélekkel. A rozsda csak fémen, az élekről és üregekből, függőleges csíkokkal; a karcolás csak sík fémen; a moha felfelé néző kövön és fán.
+- **Profilok:** `t1` erős (dirt .6, rust .5, chips .6), `t2` közepes (.3/.2/.3), `unique` (variant `u`) szinte tiszta, `city` (közepes kosz, vízfolyás, korom, kevés moha), `ruin` (erős, moha .7), `wild` (fa, szikla), `loot`, `body` (humanoid), `bone` (csontváz). Felülírás: `("t1", {"contact": 0.5})`.
+- **Hangolás:** a használtság a felület ~30–40%-át módosítsa; 18 m-ről a kopás foltként, nem zajként látszik. Új assetnél a `finish_static(..., wear=...)` vagy `bake_albedo(..., wear=...)` paramétert kell választani.
+- **Terep:** a csempék periodikus zaja 8–12 hullámból áll (egy irányú sík hullám csíkot ad), a fűben csak izotróp, lágy foltok (`terrain.soft_dabs`) vannak, irányított vonás nincs.
+
 ## 5. Poligonkeret (háromszög)
 | Asset | Keret |
 |---|---|

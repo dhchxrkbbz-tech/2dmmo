@@ -7,7 +7,7 @@ from hae import terrain as t
 c.reset_scene()
 rng = np.random.default_rng(9)
 ys, xs = t.grid()
-base = 0.62 + 0.45 * t.periodic_noise(rng, [(3, 1.0), (7, 0.8), (16, 0.6), (40, 0.4)])
+base = 0.62 + 0.45 * t.periodic_noise(rng, [(3, 1.0), (7, 0.8), (16, 0.6), (40, 0.4)], waves=8)
 rut = sum(np.exp(-(((xs - x0 + 0.5) % 1 - 0.5) / 0.06) ** 2) for x0 in (0.28, 0.72))
 rut = rut * (0.5 + 0.3 * t.periodic_noise(rng, [(5, 1.0)]))
 tone = base - 0.16 * rut

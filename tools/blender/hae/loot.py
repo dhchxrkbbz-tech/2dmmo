@@ -94,4 +94,4 @@ def build(name: str) -> None:
     c.reset_scene()
     mb = c.MeshBuilder()
     BUILDERS[name](mb)
-    c.finish_static(mb, name, 256)
+    c.finish_static(mb, name, 256, wear="loot")

@@ -42,7 +42,7 @@ body = mb.to_object("Body")
 body.data.materials.append(c.painted_vertex_material("mat_humanoid_base"))
 c.finalize(body)
 c.smart_uv(body)
-c.bake_albedo(body, 1024)
+c.bake_albedo(body, 1024, wear="body")
 body.data.color_attributes.remove(body.data.color_attributes["Col"])
 
 rig = h.make_rig()

@@ -227,7 +227,10 @@ def build(slot: str, tier: int, variant: str, name: str) -> None:
     obj.data.materials.append(c.painted_vertex_material(f"mat_{name}"))
     c.finalize(obj)
     c.smart_uv(obj)
-    c.bake_albedo(obj, 512)
+    wear = "unique" if variant == "u" else f"t{tier}"
+    if slot == "boots":
+        wear = (wear, {"contact": 0.5})
+    c.bake_albedo(obj, 512, wear=wear)
     obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
     rig = h.make_rig()
     c.bind_mesh(obj, rig)
