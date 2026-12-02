@@ -24,6 +24,7 @@ class Party:
     id: int
     leader: int
     members: list[Member] = field(default_factory=list)
+    raid: bool = False
 
     def member(self, char_id: int) -> Member | None:
         return next((m for m in self.members if m.char_id == char_id), None)
@@ -35,6 +36,7 @@ class Parties:
     def __init__(self, realm: Any) -> None:
         self.realm = realm
         self.cfg = realm.data.balance["party"]
+        self.raid_cfg = realm.data.balance["raid"]
         self._ids = itertools.count(1)
         self.by_id: dict[int, Party] = {}
         self.of_char: dict[int, Party] = {}
@@ -48,22 +50,31 @@ class Parties:
         pa = self.of_char.get(getattr(a, "char_id", 0))
         return pa is not None and pa is self.of_char.get(getattr(b, "char_id", -1))
 
+    def capacity(self, party: Party) -> int:
+        return self.raid_cfg["size"] if party.raid else self.cfg["size"]
+
     def online(self, party: Party) -> list[Player]:
         by_char = {p.char_id: p for p in self.realm.all_players()}
         return [q for m in party.members if (q := by_char.get(m.char_id)) is not None]
 
     def _view(self, party: Party, to: Player, by_char: dict[int, Player]) -> dict[str, Any]:
         world, out = self.realm.of(to), []
-        for m in party.members:
+        gs = self.raid_cfg["group_size"]
+        for i, m in enumerate(party.members):
             q = by_char.get(m.char_id)
             e: dict[str, Any] = {"char_id": m.char_id, "name": m.name, "class": m.cls, "online": q is not None}
+            if party.raid:
+                e["group"] = i // gs + 1
             if q is not None:
                 m.level, m.hp, m.hp_max, m.region = q.level, q.hp, q.hp_max, q.region
                 if self.realm.of(q) is world:
                     e["pos"] = [round(q.x, 2), round(q.z, 2)]
             e.update(level=m.level, hp=m.hp, hp_max=m.hp_max, region=m.region)
             out.append(e)
-        return {"id": party.id, "leader": party.leader, "members": out}
+        view = {"id": party.id, "leader": party.leader, "members": out}
+        if party.raid:
+            view["raid"] = True
+        return view
 
     def _push(self, party: Party) -> None:
         by_char = {p.char_id: p for p in self.realm.all_players()}
@@ -122,7 +133,7 @@ class Parties:
             raise SocialError("NOT_LEADER", "only the party leader can invite")
         if self.of(target) is not None:
             raise SocialError("ALREADY_IN_PARTY", "that player is already in a party")
-        if party is not None and len(party.members) >= self.cfg["size"]:
+        if party is not None and len(party.members) >= self.capacity(party):
             raise SocialError("PARTY_FULL", "the party is full")
         if party is None:
             party = Party(next(self._ids), p.char_id, [Member(p.char_id, p.name, p.proto, p.level)])
@@ -148,7 +159,7 @@ class Parties:
         party = self._take_invite(p, pid)
         if self.of(p) is not None:
             raise SocialError("ALREADY_IN_PARTY", "leave your current party first")
-        if len(party.members) >= self.cfg["size"]:
+        if len(party.members) >= self.capacity(party):
             raise SocialError("PARTY_FULL", "the party is full")
         party.members.append(Member(p.char_id, p.name, p.proto, p.level))
         self.of_char[p.char_id] = party
@@ -177,6 +188,18 @@ class Parties:
         if m is None or m.char_id == p.char_id:
             raise SocialError("INVALID_INPUT", "no such party member")
         return party, m
+
+    def convert_to_raid(self, p: Player) -> None:
+        party = self.of(p)
+        if party is None:
+            raise SocialError("NOT_IN_PARTY", "you are not in a party")
+        if party.leader != p.char_id:
+            raise SocialError("NOT_LEADER", "only the party leader can do that")
+        if party.raid:
+            raise SocialError("ALREADY_RAID", "the party is already a raid")
+        party.raid = True
+        self._notify(party, "The party was converted to a raid")
+        self._push(party)
 
     def leave(self, p: Player) -> None:
         party = self.of(p)

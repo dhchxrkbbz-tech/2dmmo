@@ -45,6 +45,7 @@ class Entity:
     abilities: tuple[str, ...] | None = None  # overrides the mob's ability list (boss phases)
     speed_mult: float = 1.0
     cd_mult: float = 1.0
+    scripted: bool = False  # moved by a boss mechanic (fixate add), skipped by MobAI
 
     @property
     def radius(self) -> float:
@@ -80,6 +81,8 @@ class Player(Entity):
     waypoints: set[str] = field(default_factory=set)
     quests: dict[str, dict] = field(default_factory=dict)
     quest_dirty: set[str] = field(default_factory=set)
+    lockouts: dict[str, int] = field(default_factory=dict)  # raid id -> unix time the lockout ends
+    lockout_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
     loot: dict[int, "Loot"] = field(default_factory=dict)

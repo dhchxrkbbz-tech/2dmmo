@@ -14,7 +14,7 @@ from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
-from . import inventory, loot, npcs, quests
+from . import inventory, loot, npcs, quests, raid
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
@@ -32,7 +32,7 @@ class World:
         self.dungeon_id = next((k for k, d in data.dungeons.items() if d["region"] == region_id), None) \
             if instance_id else None
         self.cleared = False
-        self.clock = time.time
+        self.clock = (lambda: realm.utc()) if realm is not None else time.time
         self._ids = ids if ids is not None else itertools.count(1)
         self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
         self._wp_ids = {w["id"] for r in data.regions.values() for w in r.get("waypoints", ())}
@@ -122,10 +122,28 @@ class World:
         if (mob.proto != boss) if boss else any(m.state != "dead" for m in self.mobs):
             return
         self.cleared = True
+        if self.data.dungeons[self.dungeon_id].get("raid"):
+            self._lock_raid()
         for p in self.players.values():
             self.combat._emit_own(p, {"k": "dungeon", "id": self.dungeon_id, "status": "cleared"})
             if p.quests:
                 quests.on_dungeon_clear(self, p, self.dungeon_id)
+
+    def _lock_raid(self) -> None:
+        """Boss down: everyone inside who was not locked yet is locked out of this raid until the weekly reset."""
+        now = self.clock()
+        until = raid.next_reset(now)
+        for p in self.players.values():
+            if p.lockouts.get(self.dungeon_id, 0) <= now:
+                p.lockouts[self.dungeon_id] = until
+                p.lockout_dirty.add(self.dungeon_id)
+                self.combat._emit_own(p, {"k": "lockout", "raid": self.dungeon_id, "until": until})
+
+    def boss_loot_denied(self, p: Player, mob: Entity) -> bool:
+        """A character already locked out of the raid can help but gets no loot from its boss."""
+        d = self.data.dungeons.get(self.dungeon_id)
+        return (d is not None and bool(d.get("raid")) and mob.proto == d.get("boss")
+                and p.lockouts.get(self.dungeon_id, 0) > self.clock())
 
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         alloc = {a: char.get(f"alloc_{a}", 0) for a in ATTRS}
@@ -152,6 +170,8 @@ class World:
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"])
         p.quests = quests.load(self, char.get("quests", ()))
+        now = self.clock()
+        p.lockouts = {r["raid"]: r["until"] for r in char.get("lockouts", ()) if r["until"] > now}
         self._add(p)
         self.players[p.id] = p
         session.player = p

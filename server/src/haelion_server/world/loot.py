@@ -31,6 +31,8 @@ def drop(world: Any, mob: Any) -> None:
     weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
     for pid in progression.credited(world, mob):
         p = world.players[pid]
+        if world.boss_loot_denied(p, mob):
+            continue
         gold = round(rng.randint(*table["gold"]) * mult) if "gold" in table else 0
         if gold > 0:
             _spawn(world, p, mob, "gold", gold=gold)

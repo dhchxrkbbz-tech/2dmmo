@@ -1,6 +1,7 @@
 from typing import Any
 
 from .entities import Entity
+from .mechanics import Mechanics
 
 
 class BossFight:
@@ -15,6 +16,7 @@ class BossFight:
         self.enraged = False
         self.done = False
         self.adds: list[Entity] = []
+        self.mech = Mechanics(self)
 
     def _emit(self) -> None:
         b = self.boss
@@ -26,6 +28,7 @@ class BossFight:
         b.speed_mult, b.cd_mult = ph.get("speed_mult", 1.0), ph.get("cooldown_mult", 1.0)
         self.phase = n
         self._refresh_atk()
+        self.mech.enter_phase(ph, self.w.tick_no)
         adds = ph.get("adds")
         if adds:
             for i in range(adds["count"]):
@@ -76,6 +79,7 @@ class BossFight:
         if not self.enraged and tick >= self.enrage_tick:
             self.enraged = True
             self._refresh_atk()
+        self.mech.tick(tick, self.spec["phases"][self.phase - 1])
 
     def check_wipe(self) -> bool:
         """Every player dead or gone: the boss resets to full health with its adds removed."""
@@ -85,6 +89,7 @@ class BossFight:
         return True
 
     def _drop_adds(self) -> None:
+        self.mech.clear()
         for a in self.adds:
             self.w.remove_mob(a)
         self.adds.clear()

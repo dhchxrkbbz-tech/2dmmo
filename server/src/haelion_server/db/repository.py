@@ -132,6 +132,18 @@ def save_quests(conn: sqlite3.Connection, entries: list[tuple[int, str, dict[str
                     (char_id, quest, s["status"], json.dumps(s["progress"]), s["completed_at"]))
 
 
+def load_lockouts(conn: sqlite3.Connection, char_id: int) -> list[dict[str, Any]]:
+    return [dict(r) for r in conn.execute("SELECT raid, until FROM raid_lockouts WHERE char_id = ?", (char_id,))]
+
+
+def save_lockouts(conn: sqlite3.Connection, entries: list[tuple[int, str, int]]) -> None:
+    """Upsert (char_id, raid, until) entries."""
+    with conn:
+        conn.executemany(
+            "INSERT INTO raid_lockouts (char_id, raid, until) VALUES (?, ?, ?) "
+            "ON CONFLICT(char_id, raid) DO UPDATE SET until=excluded.until", entries)
+
+
 def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     """Persist several characters in one transaction."""
     with conn:

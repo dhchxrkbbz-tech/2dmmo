@@ -716,6 +716,24 @@
       "stats": { "defense": 8, "hp": 30 },
       "affixes": [{ "stat": "vit", "value": 8 }, { "stat": "hp", "value": 80 }, { "stat": "dex", "value": 6 }],
       "model": "boots_tidewalker_greaves", "name": "Tidewalker Greaves", "sell_value": 220
+    },
+    "ring_ashen_brand": {
+      "slot": "ring", "type": "ring", "tier": 2, "req_level": 20, "unique": true,
+      "stats": { "crit": 0.05, "resist": 10 },
+      "affixes": [{ "stat": "crit", "value": 0.06 }, { "stat": "str", "value": 10 }, { "stat": "hp", "value": 70 }],
+      "model": "ring_ashen_brand", "name": "Ashen Brand", "sell_value": 300
+    },
+    "helmet_colossus_visage": {
+      "slot": "helmet", "type": "helmet", "tier": 2, "req_level": 20, "unique": true,
+      "stats": { "defense": 12, "hp": 45 },
+      "affixes": [{ "stat": "defense", "value": 12 }, { "stat": "vit", "value": 9 }, { "stat": "resist", "value": 10 }],
+      "model": "helmet_colossus_visage", "name": "Colossus Visage", "sell_value": 300
+    },
+    "chest_cinder_cuirass": {
+      "slot": "chest", "type": "chest", "tier": 2, "req_level": 20, "unique": true,
+      "stats": { "defense": 20, "hp": 70 },
+      "affixes": [{ "stat": "hp", "value": 90 }, { "stat": "str", "value": 8 }, { "stat": "dex", "value": 8 }],
+      "model": "chest_cinder_cuirass", "name": "Cinder Cuirass", "sell_value": 300
     }
   }
 }

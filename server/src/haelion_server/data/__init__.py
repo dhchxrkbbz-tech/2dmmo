@@ -139,6 +139,12 @@ def _check_balance(b: dict[str, Any]) -> None:
     for k in ("size", "invite_ttl_s", "offline_grace_s", "share_range_m", "update_hz", "dungeon_expel_s"):
         c.num(pt, k, positive=True)
     c.num(pt, "xp_bonus_per_member", min_=0)
+    rd = c.obj(b, "raid")
+    for k in ("size", "group_size"):
+        if c.num(rd, k, positive=True) != int(rd[k]):
+            c.fail(f"raid.{k} must be an integer")
+    if rd["size"] <= pt["size"] or rd["group_size"] > rd["size"]:
+        c.fail("raid.size must exceed party.size and be at least raid.group_size")
     tr = c.obj(b, "trade")
     for k in ("request_range_m", "cancel_range_m", "request_ttl_s", "max_items"):
         c.num(tr, k, positive=True)
@@ -882,6 +888,30 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
         raise DataError("regions: 'haelion_city' (the default entry region) is required")
 
 
+MECHANIC_KINDS = ("spread", "stack", "fixate")
+
+
+def _check_mechanic(c: _Checker, m: Any, mobs: dict[str, Any]) -> None:
+    """Team mechanics (S-031): spread / stack mark players, fixate sends an add after one; all repeat every_s."""
+    if not isinstance(m, dict):
+        c.fail("must be an object")
+    if m.get("kind") not in MECHANIC_KINDS:
+        c.fail(f"'kind' must be one of {list(MECHANIC_KINDS)}")
+    for k in ("first_s", "every_s", "radius", "skill_pct"):
+        c.num(m, k, positive=True)
+    if m["kind"] == "fixate":
+        if mobs.get(c.text(m, "mob"), {}).get("rank") != "normal":
+            c.fail("'mob' must be a known normal mob")
+        for k in ("count", "max_s", "contact_m"):
+            c.num(m, k, positive=True)
+        if m["count"] != int(m["count"]):
+            c.fail("'count' must be an integer")
+        return
+    c.num(m, "delay_s", positive=True)
+    if m["kind"] == "spread" and c.num(m, "per_players", positive=True) != int(m["per_players"]):
+        c.fail("'per_players' must be an integer")
+
+
 def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
     for bid, b in bosses.items():
         c = _Checker("bosses.json", bid)
@@ -914,6 +944,11 @@ def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[
             for k in ("speed_mult", "dmg_mult", "cooldown_mult"):
                 if k in ph:
                     pc.num(ph, k, positive=True)
+            mechs = ph.get("mechanics", [])
+            if not isinstance(mechs, list):
+                pc.fail("'mechanics' must be a list")
+            for j, mc in enumerate(mechs):
+                _check_mechanic(_Checker("bosses.json", f"{bid}: phases[{i}].mechanics[{j}]"), mc, mobs)
             if "adds" in ph:
                 ac = _Checker("bosses.json", f"{bid}: phases[{i}].adds")
                 adds = ac.obj(ph, "adds")
@@ -946,6 +981,13 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
             if c.num(d, k, positive=True) != int(d[k]):
                 c.fail(f"'{k}' must be an integer")
         c.num(d, "empty_timeout_s", positive=True)
+        if not isinstance(d.get("raid", False), bool):
+            c.fail("'raid' must be true or false")
+        if "min_players" in d and (c.num(d, "min_players", positive=True) != int(d["min_players"])
+                                   or d["min_players"] > d["max_players"]):
+            c.fail("'min_players' must be an integer between 1 and max_players")
+        if d.get("raid") and ("boss" not in d or d["max_players"] <= 1):
+            c.fail("a raid needs a boss and max_players above 1")
         ent = c.obj(d, "entrance")
         reg = regions.get(c.text(ent, "region"))
         if reg is None or reg.get("instance"):

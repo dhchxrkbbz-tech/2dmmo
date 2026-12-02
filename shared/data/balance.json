@@ -81,6 +81,10 @@
     "update_hz": 2,
     "dungeon_expel_s": 30
   },
+  "raid": {
+    "size": 10,
+    "group_size": 5
+  },
   "trade": {
     "request_range_m": 10,
     "cancel_range_m": 15,

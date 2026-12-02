@@ -84,6 +84,7 @@ def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, A
         "abilities": list(data.classes[char["class"]]["abilities"]),
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
         "sets": active_sets(data, entity.equip), "waypoints": sorted(entity.waypoints),
+        "lockouts": [{"raid": r, "until": u} for r, u in sorted(entity.lockouts.items())],
     }
 
 

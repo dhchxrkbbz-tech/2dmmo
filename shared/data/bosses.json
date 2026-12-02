@@ -35,5 +35,39 @@
         "adds": { "mob": "cultist_zealot", "count": 2, "positions": [[-9, 86], [9, 86]] }
       }
     ]
+  },
+  "ashen_colossus": {
+    "enrage_s": 420,
+    "enrage_dmg_mult": 3,
+    "scaling": { "hp_per_extra_player": 0.95, "dmg_per_extra_player": 0.1 },
+    "phases": [
+      {
+        "hp_pct": 100,
+        "abilities": ["colossus_cleave", "colossus_slam"],
+        "mechanics": [
+          { "kind": "spread", "first_s": 10, "every_s": 24, "delay_s": 4, "radius": 6, "skill_pct": 14, "per_players": 4 }
+        ]
+      },
+      {
+        "hp_pct": 70,
+        "abilities": ["colossus_beam", "colossus_cleave", "colossus_slam"],
+        "adds": { "mob": "cultist_zealot", "count": 3, "positions": [[-14, 104], [0, 108], [14, 104]] },
+        "mechanics": [
+          { "kind": "stack", "first_s": 12, "every_s": 28, "delay_s": 4, "radius": 5, "skill_pct": 30 },
+          { "kind": "fixate", "first_s": 20, "every_s": 36, "mob": "ashen_cinder", "count": 1, "max_s": 12, "contact_m": 1.4, "radius": 4, "skill_pct": 16 }
+        ]
+      },
+      {
+        "hp_pct": 35,
+        "abilities": ["colossus_slam", "colossus_beam", "colossus_cleave"],
+        "speed_mult": 1.2, "dmg_mult": 1.2, "cooldown_mult": 0.65,
+        "adds": { "mob": "bandit_marauder", "count": 2, "positions": [[-14, 90], [14, 90]] },
+        "mechanics": [
+          { "kind": "spread", "first_s": 8, "every_s": 22, "delay_s": 4, "radius": 6, "skill_pct": 14, "per_players": 4 },
+          { "kind": "stack", "first_s": 18, "every_s": 26, "delay_s": 4, "radius": 5, "skill_pct": 30 },
+          { "kind": "fixate", "first_s": 14, "every_s": 30, "mob": "ashen_cinder", "count": 2, "max_s": 12, "contact_m": 1.4, "radius": 4, "skill_pct": 16 }
+        ]
+      }
+    ]
   }
 }

@@ -22,6 +22,8 @@ class MobAI:
 
     def tick(self, tick: int) -> None:
         for m in self.w.mobs:
+            if m.scripted:
+                continue
             if m.state == "dead":
                 m.ai, m.target, m.wander_to = "idle", 0, None
                 m.threat.clear()

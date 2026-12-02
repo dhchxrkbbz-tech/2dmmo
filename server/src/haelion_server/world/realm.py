@@ -42,6 +42,7 @@ class Realm:
         self.tick_rate = tick_rate
         self.tick_no = 0
         self.clock = time.monotonic
+        self.utc = time.time  # wall clock for quest days and raid lockouts
         self.worlds = {rid: World(data, rid, tick_rate, rng, realm=self, ids=self._ids)
                        for rid, r in data.regions.items() if not r.get("instance")}
         self.instances: dict[str, Instance] = {}
@@ -189,6 +190,8 @@ class Realm:
             party = self.parties.of(p)
             if party is None:
                 raise TravelError("NOT_IN_PARTY", "this dungeon needs a party")
+            if d.get("raid") and not party.raid:
+                raise TravelError("NOT_IN_RAID", "this dungeon needs a raid group")
             inst = self.by_party.get((party.id, did))
         else:
             inst = self.owned.get(p.char_id)
@@ -201,6 +204,8 @@ class Realm:
                 self._destroy(inst)
             inst = None
         if inst is None:
+            if party is not None and len(self.parties.online(party)) < d.get("min_players", 1):
+                raise TravelError("NOT_ENOUGH_PLAYERS", f"needs at least {d['min_players']} online party members")
             iid = f"{did}#{next(self._serial)}"
             world = World(self.data, d["region"], self.tick_rate, self._rng, realm=self, ids=self._ids, instance_id=iid)
             inst = self.instances[iid] = Instance(iid, did, p.char_id, world, party=party.id if party else None)
@@ -250,6 +255,7 @@ class Realm:
         src.combat.projectiles = [pr for pr in src.combat.projectiles if pr.owner is not p]
         src.combat.dead.pop(p.id, None)
         dst.adopt(p, x, z, yaw)
+        p.lockouts = {r: u for r, u in p.lockouts.items() if u > self.utc()}
         char = {"id": p.char_id, "name": p.name, "class": p.proto, "level": p.level}
         msg = {"region": p.region, "you": p.id, "self": char_state(self.data, char, p)}
         if p.instance:

@@ -35,6 +35,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         char["items"] = await db.run(repo.load_items, char_id)
         char["quests"] = await db.run(repo.load_quests, char_id)
+        char["lockouts"] = await db.run(repo.load_lockouts, char_id)
         if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         player, state = realm.enter(session, char)
