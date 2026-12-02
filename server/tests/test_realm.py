@@ -44,7 +44,8 @@ def msgs(s, t):
 
 
 def test_regions_loaded_with_safe_city_and_greenvale():
-    assert set(DATA.regions) == {"haelion_city", "greenvale"}
+    assert set(DATA.regions) == {"haelion_city", "greenvale", "crypt_of_whispers"}
+    assert set(Realm(DATA).worlds) == {"haelion_city", "greenvale"}
     city, gv = DATA.regions["haelion_city"], DATA.regions["greenvale"]
     assert city["safe"] and city["city"] and not city["mob_spawns"]
     assert city["bounds"] == {"min": (-40, -40), "max": (40, 40)} and gv["bounds"]["max"] == (100, 100)

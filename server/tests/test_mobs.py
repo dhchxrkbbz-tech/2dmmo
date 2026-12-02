@@ -230,7 +230,7 @@ def test_wolf_pack_shares_aggro(aw):
     assert p.id in w2.threat and p.id not in w3.threat
 
 
-@pytest.mark.parametrize("rid", [r for r in DATA.regions if DATA.regions[r]["mob_spawns"]])
+@pytest.mark.parametrize("rid", [r for r in DATA.regions if DATA.regions[r]["mob_spawns"] and not DATA.regions[r].get("instance")])
 def test_spawn_placement_is_valid(rid):
     reg = DATA.regions[rid]
     region = Region.from_data(reg)

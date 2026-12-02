@@ -268,6 +268,7 @@ class Combat:
             quests.on_kill(self.w, e)
             loot.drop_quest_items(self.w, e)
             progression.award_xp(self.w, self, e)
+            self.w.on_mob_death(e)
         self._touch(e)
 
     def tick(self, tick: int) -> None:
@@ -326,12 +327,13 @@ class Combat:
                 del self.dead[eid]
             elif e.kind == "player":
                 if tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
-                    if self.w.realm is not None and e.last_city != self.w.region.id and e.last_city in self.w.realm.worlds:
+                    if self.w.realm is not None and self.w.instance_id is None \
+                            and e.last_city != self.w.region.id and e.last_city in self.w.realm.worlds:
                         self.w.transfers.append((e, e.last_city, None))
                         del self.dead[eid]
                     else:
                         self._respawn(e, *self.w.region.respawn)
-            elif tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
+            elif self.w.instance_id is None and tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
                 self._respawn(e, *self.w.spawn_pos(e.spawn))
             elif tick >= t0 + self.ticks(DESPAWN_S) and eid not in self._despawned:
                 self._despawned.add(eid)

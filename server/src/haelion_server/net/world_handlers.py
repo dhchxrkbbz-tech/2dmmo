@@ -37,11 +37,10 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         if session.player is not None or realm.has_char(char_id):
             raise ProtocolError("ALREADY_IN_WORLD", "character or connection already in the world")
         player, state = realm.enter(session, char)
-        session.send_nowait(
-            "world_enter",
-            {"you": player.id, "region": player.region, "tick": realm.tick_no, "self": state},
-            env.rid,
-        )
+        enter_msg = {"you": player.id, "region": player.region, "tick": realm.tick_no, "self": state}
+        if player.instance:
+            enter_msg["instance"] = player.instance
+        session.send_nowait("world_enter", enter_msg, env.rid)
         session.send_nowait("inventory", inventory.full_view(player))
         session.send_nowait("quest_log", quests.log_view(realm.of(player), player))
 
@@ -111,6 +110,24 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         except TravelError as e:
             raise ProtocolError(e.code, e.msg) from None
 
+    async def dungeon_enter(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        try:
+            realm.dungeon_enter(player, env.d.get("id"))
+        except TravelError as e:
+            raise ProtocolError(e.code, e.msg) from None
+
+    async def dungeon_leave(session: Session, env: Envelope) -> None:
+        player = session.player
+        if player is None:
+            raise ProtocolError("NOT_IN_WORLD", "enter the world first")
+        try:
+            realm.dungeon_leave(player)
+        except TravelError as e:
+            raise ProtocolError(e.code, e.msg) from None
+
     def inv_handler(fn: Any, *keys: str, after: Any = None) -> Any:
         async def handler(session: Session, env: Envelope) -> None:
             player = session.player
@@ -157,3 +174,5 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
     dispatcher.register("alloc_points", alloc_points)
     dispatcher.register("respec", respec)
     dispatcher.register("teleport", teleport)
+    dispatcher.register("dungeon_enter", dungeon_enter)
+    dispatcher.register("dungeon_leave", dungeon_leave)

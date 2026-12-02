@@ -71,6 +71,7 @@ class Player(Entity):
     alloc: dict[str, int] = field(default_factory=lambda: {"str": 0, "dex": 0, "int": 0, "vit": 0})
     last_city: str = "haelion_city"
     region: str = ""
+    instance: str | None = None
     name: str = ""
     waypoints: set[str] = field(default_factory=set)
     quests: dict[str, dict] = field(default_factory=dict)

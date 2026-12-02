@@ -38,6 +38,7 @@ class Region:
     city_zone: tuple[float, float, float] | None = None
     city: bool = False
     safe: bool = False
+    instance: bool = False
     exits: tuple[Exit, ...] = ()
     waypoints: tuple[Waypoint, ...] = ()
 
@@ -61,8 +62,9 @@ class Region:
             spawn=tuple(d["spawn"]), respawn=tuple(d["respawn"]),
             circles=tuple(circles), boxes=tuple(boxes), mob_spawns=tuple(d["mob_spawns"]),
             city_zone=(*zone["pos"], zone["radius"]) if (zone := d.get("city_zone")) else None,
-            city=d["city"], safe=d.get("safe", False),
-            exits=tuple(Exit(e["id"], *e["pos"], e["radius"], e["to_region"], e["to_exit"], tuple(e["arrive"]))
+            city=d["city"], safe=d.get("safe", False), instance=d.get("instance", False),
+            exits=tuple(Exit(e["id"], *e["pos"], e["radius"], e.get("to_region", ""), e.get("to_exit", ""),
+                             tuple(e.get("arrive", (0.0, 0.0))))
                         for e in d.get("exits", ())),
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
         )

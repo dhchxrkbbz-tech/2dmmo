@@ -10,7 +10,7 @@ from test_combat import place
 from test_persist import db, make_char  # noqa: F401 (db is a fixture)
 from test_realm import enter, entered, msgs, tick
 
-WP = {w["id"]: w for r in DATA.regions.values() for w in r["waypoints"]}
+WP = {w["id"]: w for r in DATA.regions.values() for w in r.get("waypoints", ())}
 PLAZA, CROSS, GATE_WP, RUINS = "haelion_plaza", "greenvale_crossroads", "greenvale_gate", "greenvale_ruins"
 
 

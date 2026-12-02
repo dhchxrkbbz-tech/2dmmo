@@ -24,9 +24,13 @@ class World:
     """Simulation of one region: its entities, spatial grid, AI, combat and loot. A Realm routes players between regions."""
 
     def __init__(self, data: GameData, region_id: str = "greenvale", tick_rate: int = 20, rng: Any = None,
-                 realm: Any = None, ids: Iterator[int] | None = None) -> None:
+                 realm: Any = None, ids: Iterator[int] | None = None, instance_id: str | None = None) -> None:
         self.data = data
         self.realm = realm
+        self.instance_id = instance_id
+        self.dungeon_id = next((k for k, d in data.dungeons.items() if d["region"] == region_id), None) \
+            if instance_id else None
+        self.cleared = False
         self.clock = time.time
         self._ids = ids if ids is not None else itertools.count(1)
         self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
@@ -95,6 +99,19 @@ class World:
     def has_char(self, char_id: int) -> bool:
         return any(p.char_id == char_id for p in self.players.values())
 
+    def on_mob_death(self, mob: Entity) -> None:
+        """Dungeon clear: the boss dies, or (without a boss) the last mob does."""
+        if self.dungeon_id is None or self.cleared:
+            return
+        boss = self.data.dungeons[self.dungeon_id].get("boss")
+        if (mob.proto != boss) if boss else any(m.state != "dead" for m in self.mobs):
+            return
+        self.cleared = True
+        for p in self.players.values():
+            self.combat._emit_own(p, {"k": "dungeon", "id": self.dungeon_id, "status": "cleared"})
+            if p.quests:
+                quests.on_dungeon_clear(self, p, self.dungeon_id)
+
     def enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         alloc = {a: char.get(f"alloc_{a}", 0) for a in ATTRS}
         bag, equip = inventory.load(self.data, char.get("items", ()))
@@ -114,7 +131,7 @@ class World:
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
                    xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, gold=char.get("gold", 0), bag=bag, equip=equip,
                    eq=inventory.visible(self.data, equip), last_city=last_city, session=session, char_id=char["id"],
-                   region=self.region.id, name=char.get("name", ""),
+                   region=self.region.id, instance=self.instance_id, name=char.get("name", ""),
                    waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
@@ -141,7 +158,7 @@ class World:
 
     def adopt(self, p: Player, x: float, z: float, yaw: float) -> None:
         """Take over a player coming from another region: new entity id, clean per-region state."""
-        p.id, p.region, p.x, p.z, p.yaw = self._new_id(), self.region.id, x, z, yaw
+        p.id, p.region, p.instance, p.x, p.z, p.yaw = self._new_id(), self.region.id, self.instance_id, x, z, yaw
         p.inputs.clear()
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None

@@ -1,0 +1,11 @@
+{
+  "_note": "Instanced dungeons (S-023). 'region' = instance template file regions/<id>.json (instance: true); the client loads the template by that id. 'entrance': portal zone in a normal region (pos/radius) and where players stand when they come back out (arrive). Entering is the explicit dungeon_enter message while inside the portal radius. max_players 1 = solo. An instance with nobody inside is destroyed after empty_timeout_s. 'boss' (optional, bosses.json id) = clear condition; without it the dungeon is cleared when every mob is dead.",
+  "crypt_of_whispers": {
+    "name": "Crypt of Whispers",
+    "region": "crypt_of_whispers",
+    "min_level": 8,
+    "max_players": 1,
+    "empty_timeout_s": 300,
+    "entrance": { "region": "greenvale", "pos": [-34, -44], "radius": 4, "arrive": [-34, -38] }
+  }
+}

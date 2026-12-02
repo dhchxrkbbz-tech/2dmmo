@@ -33,6 +33,7 @@ class GameData:
     npcs: Mapping[str, Any]
     quests: Mapping[str, Any]
     recipes: Mapping[str, Any]
+    dungeons: Mapping[str, Any]
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -779,7 +780,14 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.fail("'safe' must be true or false")
         if reg.get("safe") and spawns:
             c.fail("a safe region cannot have mob_spawns")
-        for key, fields in (("exits", ("id", "to_region", "to_exit")), ("waypoints", ("id",))):
+        inst = reg.get("instance", False)
+        if not isinstance(inst, bool):
+            c.fail("'instance' must be true or false")
+        if inst and (reg["city"] or reg.get("safe") or reg.get("waypoints")):
+            c.fail("an instance template cannot be a city, a safe region or have waypoints")
+        if inst and not reg.get("exits"):
+            c.fail("an instance template needs at least one exit (leaving the dungeon)")
+        for key, fields in (("exits", ("id",) if inst else ("id", "to_region", "to_exit")), ("waypoints", ("id",))):
             items = reg.get(key, [])
             if not isinstance(items, list):
                 c.fail(f"'{key}' must be a list")
@@ -792,7 +800,7 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                 if not inside(_pair(ic, it, "pos")):
                     ic.fail("'pos' must be inside bounds")
                 ic.num(it, "radius", positive=True)
-                if key == "exits":
+                if key == "exits" and not inst:
                     arrive = _pair(ic, it, "arrive")
                     if not inside(arrive):
                         ic.fail("'arrive' must be inside bounds")
@@ -804,19 +812,56 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
     if len(set(wp_ids)) != len(wp_ids):
         raise DataError("regions: waypoint ids must be unique across all regions")
     for rid, reg in regions.items():
-        for ex in reg.get("exits", []):
+        for ex in reg.get("exits", []) if not reg.get("instance") else ():
             target = regions.get(ex["to_region"])
-            if target is None or ex["to_exit"] not in {e["id"] for e in target.get("exits", [])}:
+            if target is None or target.get("instance") or ex["to_exit"] not in {e["id"] for e in target.get("exits", [])}:
                 raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to unknown {ex['to_region']}/{ex['to_exit']}")
     if "haelion_city" not in regions:
         raise DataError("regions: 'haelion_city' (the default entry region) is required")
 
 
+def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dict[str, Any]) -> None:
+    used: set[str] = set()
+    for did, d in dungeons.items():
+        c = _Checker("dungeons.json", did)
+        if not isinstance(d, dict):
+            c.fail("must be an object")
+        c.text(d, "name")
+        tpl = regions.get(c.text(d, "region"))
+        if tpl is None or not tpl.get("instance"):
+            c.fail(f"'region' must name an instance template region (got '{d['region']}')")
+        if d["region"] in used:
+            c.fail(f"region template '{d['region']}' is used by another dungeon")
+        used.add(d["region"])
+        for k in ("min_level", "max_players"):
+            if c.num(d, k, positive=True) != int(d[k]):
+                c.fail(f"'{k}' must be an integer")
+        c.num(d, "empty_timeout_s", positive=True)
+        ent = c.obj(d, "entrance")
+        reg = regions.get(c.text(ent, "region"))
+        if reg is None or reg.get("instance"):
+            c.fail(f"entrance region '{ent['region']}' must be a normal region")
+        (x0, z0), (x1, z1) = reg["bounds"]["min"], reg["bounds"]["max"]
+        pos, arrive = _pair(c, ent, "pos"), _pair(c, ent, "arrive")
+        c.num(ent, "radius", positive=True)
+        for p in (pos, arrive):
+            if not (x0 <= p[0] <= x1 and z0 <= p[1] <= z1):
+                c.fail("entrance 'pos' and 'arrive' must be inside the entrance region")
+        if math.hypot(arrive[0] - pos[0], arrive[1] - pos[1]) <= ent["radius"]:
+            c.fail("entrance 'arrive' must lie outside the entrance radius")
+        if not tpl["mob_spawns"] and "boss" not in d:
+            c.fail("a dungeon needs mob spawns or a boss to be clearable")
+    unused = {rid for rid, r in regions.items() if r.get("instance")} - used
+    if unused:
+        raise DataError(f"regions: instance template(s) {sorted(unused)} are not used by any dungeon")
+
+
 def load_game_data(data_dir: str | Path) -> GameData:
     root = Path(data_dir)
-    balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes = (
+    balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes, dungeons = (
         _load_json(root / f"{n}.json")
-        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes"))
+        for n in ("balance", "classes", "abilities", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes",
+                  "dungeons"))
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
@@ -832,4 +877,6 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_npcs(npcs, regions, items)
     _check_quests(quests, npcs, mobs, regions, items)
     _check_recipes(recipes, items)
-    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests, recipes)))
+    _check_dungeons(dungeons, regions, mobs)
+    return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
+                                           recipes, dungeons)))
