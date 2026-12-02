@@ -778,7 +778,8 @@ def _pair(c: _Checker, d: dict[str, Any], key: str, *, positive: bool = False) -
 
 GROUND_TILES = frozenset({
     "terrain_grass_01", "terrain_grass_02", "terrain_cobble_01", "terrain_dirt_road_01",
-    "terrain_dirt_01", "terrain_path_01",
+    "terrain_dirt_01", "terrain_path_01", "terrain_crypt_floor_01", "terrain_bastion_floor_01",
+    "terrain_sanctum_floor_01", "terrain_arena_sand_01", "terrain_ember_ground_01",
 })
 
 

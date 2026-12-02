@@ -66,7 +66,7 @@ def test_data_arena_and_wastes():
     assert ring["instance"] and not ring.get("pvp") and not ring.get("safe") and not ring["mob_spawns"]
     assert len(ring["arena"]["team_starts"][0]) == len(ring["arena"]["team_starts"][1]) == 3
     w = DATA.regions["ember_wastes"]
-    assert w["pvp"] and w["safe_zones"][0]["radius"] == 10 and w["ground"] == "terrain_dirt_road_01"
+    assert w["pvp"] and w["safe_zones"][0]["radius"] == 10 and w["ground"] == "terrain_ember_ground_01"
     assert w["bounds"] == {"min": (-60, -60), "max": (60, 60)}
     assert {e["to_region"] for e in DATA.regions["greenvale"]["exits"]} == {"haelion_city", "ember_wastes"}
 
