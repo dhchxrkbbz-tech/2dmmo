@@ -85,6 +85,23 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - **Event:** `{"k": "dmg", "src", "dst", "amt", "crit": bool}` · `{"k": "cast", "src", "ab", "target": [x, z]}` · `{"k": "death", "id"}` · `{"k": "respawn", "id", "pos"}` · `{"k": "cd", "ab", "ready_tick"}` (csak a saját játékosnak).
 - A sebzést, a cooldownt és a találatot kizárólag a szerver számolja; a kliens csak megjeleníti.
 
+**Harc (S-006):**
+- **Irány:** `yaw = atan2(dx, dz)`, azaz az előre-vektor (x, z) síkban `(sin yaw, cos yaw)`.
+  - Támadásnál, castnál és dodge-nál a szerver a célzás irányába fordítja a játékost.
+  - Ha nincs `target`, vagy az a játékos saját pozíciója, a jelenlegi `yaw` irányába céloz.
+- **Érvényesség:** az `act` értéke csak `null`, `attack`, `dodge` vagy `ab1`..`ab5` lehet, a `target` pedig `null` vagy `[x, z]`. Minden más esetben `INVALID_INPUT` hiba jön.
+- **Célzás:** az `ab1`..`ab5` a CharState `abilities` listájának sorrendjét követi. A `target` értékét a szerver a képesség hatótávjára vágja.
+- **Figyelmen kívül hagyott input:** halál, kábulás, cast és dodge közben a szerver az inputot nyugtázza (`ack`), de a benne lévő mozgást, akciót és yaw-t eldobja.
+  - A cast alatt a játékos nem mozoghat.
+  - A kábulás megszakítja a castot.
+- **Állapot:** amikor egy támadás vagy cast lezárul, az állapot `attack`, egészen addig, amíg a következő input `move` vagy `idle` állapotot nem hoz.
+- **Halál:** halott játékos 5 s múlva éled újra a régió várospontján, teli HP-val. A halott mob 2 s múlva a `gone` listába kerül, és a `respawn_s` letelte után ugyanabban a spawncsoportban jelenik meg újra.
+- **Események:** a játékos azokat az eseményeket kapja, amelyek az AOI-ján belül történnek.
+- **Új és pontosított eseménymezők:**
+  - `{"k":"heal","src","dst","amt"}`: az `amt` a ténylegesen visszakapott HP. A `heal_pct` a célpont `hp_max` értékének a hányada.
+  - `{"k":"cast","src","ab","target"}`: az `ab` értéke alaptámadásnál `"attack"`, egyébként a képesség id-je. A `target` a hatótávra vágott célpont.
+  - `{"k":"cd","ab":"dodge","charges":n,"ready_tick"}`: a `ready_tick` a következő tick, amelyen dodge-olni lehet. Ha van szabad töltés, ez az aktuális tick.
+
 ## Verziózás
 A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
 
@@ -92,3 +109,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): első vázlat.
 - v0 (2026-12-02): `char_create_ok`, a megkötések és a hibakódok rögzítése (nem törő változás).
 - v0 (2026-12-02): CharState, input-ütemezés, snapshot-szabályok, régió-formátum (S-005).
+- v0 (2026-12-02): harc, a `heal` esemény, dodge cd, yaw-konvenció (S-006).
