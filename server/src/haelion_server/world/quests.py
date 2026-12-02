@@ -160,7 +160,7 @@ def accept(world: Any, p: Player, qid: Any) -> list[Op]:
 
 
 def abandon(world: Any, p: Player, qid: Any) -> list[Op]:
-    if qid not in active(p):
+    if not isinstance(qid, str) or qid not in active(p):
         raise InvError("QUEST_NOT_ACTIVE", "quest is not active")
     del p.quests[qid]
     p.quest_dirty.add(qid)
@@ -169,7 +169,7 @@ def abandon(world: Any, p: Player, qid: Any) -> list[Op]:
 
 
 def turn_in(world: Any, p: Player, qid: Any, choice: Any = None) -> list[Op]:
-    if qid not in active(p):
+    if not isinstance(qid, str) or qid not in active(p):
         raise InvError("QUEST_NOT_ACTIVE", "quest is not active")
     q = world.data.quests[qid]
     if not npcs.near_npc(world, p, q.get("turn_in", q["giver"])):

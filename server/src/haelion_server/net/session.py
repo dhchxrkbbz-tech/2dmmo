@@ -9,9 +9,11 @@ OUTBOX_MAX = 200
 
 
 class Session:
-    def __init__(self, ws: Any, codec: Codec) -> None:
+    def __init__(self, ws: Any, codec: Codec, limiter: Any = None) -> None:
         self.ws = ws
         self.codec = codec
+        self.limiter = limiter
+        self.hello_done = False
         self.account_id: int | None = None
         self.token: str | None = None
         self.player: Any = None

@@ -51,6 +51,7 @@ class Realm:
         self.owned: dict[int, Instance] = {}  # char id -> the solo instance it owns (at most one)
         self.by_party: dict[tuple[int, str], Instance] = {}  # (party id, dungeon) -> the party's group instance
         self.expel: dict[int, float] = {}  # char id -> when a non-member inside a group instance is put out
+        self.leaving: dict[int, Any] = {}  # char id -> asyncio.Event set once its final save after a disconnect is done
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
         self.parties = Parties(self)
         self.trades = Trades(self)

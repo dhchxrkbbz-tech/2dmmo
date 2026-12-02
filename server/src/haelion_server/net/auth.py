@@ -20,6 +20,7 @@ CLASSES = ("warrior", "ranger", "cleric")
 MAX_CHARS_PER_ACCOUNT = 4
 MAX_FAILED_LOGINS = 5
 LOGIN_WINDOW_S = 60.0
+MAX_CONCURRENT_HASHES = 4  # argon2 default is 64 MiB per hash: bounds peak memory and CPU of a login/register flood
 
 _USERNAME = re.compile(r"[A-Za-z0-9_]{3,20}")
 _CHAR_NAME = re.compile(r"[A-Za-z][A-Za-z0-9]{2,15}")
@@ -65,6 +66,11 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
     hasher = PasswordHasher()
     limiter = limiter or LoginRateLimiter()
     dummy_hash = hasher.hash("dummy-password")
+    hash_slots = asyncio.Semaphore(MAX_CONCURRENT_HASHES)
+
+    async def run_hash(fn: Callable[..., Any], *args: Any) -> Any:
+        async with hash_slots:
+            return await asyncio.to_thread(fn, *args)
 
     async def login_ok(session: Session, account_id: int, rid: Any) -> None:
         session.account_id = account_id
@@ -82,7 +88,7 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
             raise ProtocolError("INVALID_INPUT", "user must be 3-20 chars of A-Z a-z 0-9 _")
         if not 8 <= len(password) <= 128:
             raise ProtocolError("INVALID_INPUT", "pass must be 8-128 chars")
-        pass_hash = await asyncio.to_thread(hasher.hash, password)
+        pass_hash = await run_hash(hasher.hash, password)
         try:
             account_id = await db.run(repo.create_account, user, pass_hash)
         except repo.NameTaken:
@@ -91,20 +97,20 @@ def register_auth_handlers(dispatcher: Dispatcher, db: Database, limiter: LoginR
 
     async def login(session: Session, env: Envelope) -> None:
         user, password = _text(env.d, "user"), _text(env.d, "pass")
-        if limiter.blocked(user):
-            raise ProtocolError("RATE_LIMITED", "too many failed attempts, try again later")
-        account = await db.run(repo.get_account_by_username, user)
-        ok = False
-        if len(password) <= 128:
-            try:
-                ok = await asyncio.to_thread(
-                    hasher.verify, account["pass_hash"] if account else dummy_hash, password
-                )
-            except (VerificationError, InvalidHashError):
-                ok = False
-        if not (ok and account):
-            limiter.fail(user)
-            raise ProtocolError("BAD_CREDENTIALS", "wrong username or password")
+        async with hash_slots:
+            # Checked while holding a slot: guesses queued behind earlier failures see those failures.
+            if limiter.blocked(user):
+                raise ProtocolError("RATE_LIMITED", "too many failed attempts, try again later")
+            limiter.fail(user)  # provisional: attempts in flight count against the limit; success resets it
+            account = await db.run(repo.get_account_by_username, user)
+            ok = False
+            if len(password) <= 128:
+                try:
+                    ok = await asyncio.to_thread(hasher.verify, account["pass_hash"] if account else dummy_hash, password)
+                except (VerificationError, InvalidHashError):
+                    ok = False
+            if not (ok and account):
+                raise ProtocolError("BAD_CREDENTIALS", "wrong username or password")
         limiter.reset(user)
         await login_ok(session, account["id"], env.rid)
 

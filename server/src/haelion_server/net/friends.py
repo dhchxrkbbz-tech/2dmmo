@@ -58,7 +58,7 @@ def register_friend_handlers(dispatcher: Dispatcher, db: Database, realm: Realm)
 
     def char_id(env: Envelope) -> int:
         v = env.d.get("char_id")
-        if isinstance(v, bool) or not isinstance(v, int):
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v < 2**62:
             raise ProtocolError("INVALID_INPUT", "char_id must be an integer")
         return v
 

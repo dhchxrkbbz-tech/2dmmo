@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import random
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -24,6 +25,17 @@ CITY = "haelion_city"
 ACCOUNTS = ("crasha", "crashb")
 
 
+def unlimited_data(tmp: Path) -> Path:
+    """A copy of the game data without message rate limits: the scripted client is far faster than a player."""
+    dst = tmp / "data"
+    if not dst.exists():
+        shutil.copytree(DATA, dst)
+        bal = json.loads((dst / "balance.json").read_text(encoding="utf-8"))
+        bal["net"] = {"rate_limits": {}}
+        (dst / "balance.json").write_text(json.dumps(bal), encoding="utf-8")
+    return dst
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -37,7 +49,7 @@ class Server:
 
     async def start(self) -> None:
         env = {**os.environ, "HAELION_PORT": str(self.port), "HAELION_HOST": "127.0.0.1", "HAELION_DB_PATH": str(self.db),
-               "HAELION_DATA_DIR": str(DATA), "HAELION_DEV_CHEATS": "1"}
+               "HAELION_DATA_DIR": str(unlimited_data(self.db.parent)), "HAELION_DEV_CHEATS": "1"}
         self.proc = subprocess.Popen([sys.executable, "-m", "haelion_server"], env=env, cwd=ROOT / "server",
                                      stdout=subprocess.DEVNULL, stderr=open(self.db.with_suffix(".log"), "ab"))
         for _ in range(200):

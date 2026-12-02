@@ -112,5 +112,33 @@
     "round_s": 180,
     "return_s": 5
   },
-  "aoi_radius_m": 40
+  "aoi_radius_m": 40,
+  "net": {
+    "_note": "rate_limits: message type -> [max messages, per window in seconds], per connection; null = unlimited (input has its own flood guard). Unlisted types share 'default'. Exceeding answers RATE_LIMITED; 50 rejected messages within 10 s close the connection (1008).",
+    "rate_limits": {
+      "default": [40, 1],
+      "input": null,
+      "hello": [5, 10],
+      "register": [3, 60],
+      "login": [10, 60],
+      "char_list": [10, 10],
+      "char_create": [20, 10],
+      "enter_world": [5, 10],
+      "friend_add": [10, 30],
+      "friend_accept": [20, 10],
+      "friend_remove": [20, 10],
+      "trade_request": [10, 10],
+      "trade_offer": [30, 10],
+      "party_invite": [10, 10],
+      "arena_queue": [10, 10],
+      "buy": [20, 5],
+      "sell": [20, 5],
+      "craft": [10, 5],
+      "enhance": [10, 5],
+      "salvage": [20, 5],
+      "teleport": [5, 10],
+      "dungeon_enter": [5, 10],
+      "respec": [5, 30]
+    }
+  }
 }

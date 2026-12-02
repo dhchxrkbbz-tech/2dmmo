@@ -1,3 +1,4 @@
+import asyncio
 import math
 from typing import Any
 
@@ -28,8 +29,10 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         if session.account_id is None:
             raise ProtocolError("NOT_AUTHENTICATED", "login required")
         char_id = env.d.get("char_id")
-        if isinstance(char_id, bool) or not isinstance(char_id, int):
+        if isinstance(char_id, bool) or not isinstance(char_id, int) or not 0 <= char_id < 2**62:
             raise ProtocolError("INVALID_INPUT", "char_id must be an integer")
+        if (saving := realm.leaving.get(char_id)) is not None:
+            await asyncio.wait_for(saving.wait(), 10)  # a quick reconnect must not load state older than the last save
         char = await db.run(repo.get_character, char_id)
         if char is None or char["account_id"] != session.account_id:
             raise ProtocolError("INVALID_INPUT", "no such character")
