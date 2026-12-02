@@ -21,7 +21,7 @@ GOLD_LO, GOLD_HI = DATA.loot["skeleton"]["gold"]
 @pytest.fixture
 def lw():
     w = World(DATA)
-    w.loot_rng = random.Random(7)
+    w.item_rng = random.Random(7)
     w.ai.tick = lambda t: None
     return w
 
@@ -109,6 +109,7 @@ def test_pickup_gold_and_item(lw):
     ent = with_item(lw, p)
     ops = loot.pickup(lw, p, ent.id)
     assert ops == [("new", ent.item, 0)] and p.bag[0] is ent.item and ent.id not in p.loot
+    assert inv.view(ent.item)["qty"] == 1
 
 
 def test_pickup_validation(lw):
@@ -180,7 +181,7 @@ async def test_ws_pickup_persists_and_sell(ws, world):
     await ws_join(ws, "alice", "Hero")
     await recv_until(ws, lambda m: m["t"] == "inventory")
     p = next(iter(world.players.values()))
-    world.loot_rng = random.Random(3)
+    world.item_rng = random.Random(3)
     place(world, p, 0.0, 0.0)
     ent = with_item(world, p)
     await ws.send(json.dumps({"t": "pickup", "d": {"id": ent.id}}))

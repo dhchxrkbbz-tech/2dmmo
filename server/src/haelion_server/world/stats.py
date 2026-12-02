@@ -26,7 +26,8 @@ def attributes(data: GameData, class_id: str, level: int, alloc: dict[str, int] 
 
 
 def item_stats(data: GameData, item: Any) -> dict[str, float]:
-    out = dict(data.items["bases"][item.base]["stats"])
+    mult = 1 + data.balance["enhance"]["stat_pct_per_level"] * item.enhance
+    out = {s: v * mult if item.enhance else v for s, v in data.items["bases"][item.base]["stats"].items()}
     for stat, v in item.affixes:
         out[stat] = out.get(stat, 0) + v
     return out

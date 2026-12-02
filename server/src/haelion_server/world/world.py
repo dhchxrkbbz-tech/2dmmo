@@ -20,7 +20,7 @@ class World:
     def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20, rng: Any = None) -> None:
         self.data = data
         self.combat = Combat(self, rng)
-        self.loot_rng = random.Random()
+        self.item_rng = random.Random()  # loot rolls and enhancement outcomes
         self.ai = MobAI(self, random.Random("ai"))
         self.region = Region.from_data(data.regions[region_id])
         self.tick_rate = tick_rate

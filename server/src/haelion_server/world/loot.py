@@ -11,7 +11,7 @@ SCATTER_MIN_M, SCATTER_MAX_M = 0.5, 1.5
 
 
 def _spawn(world: Any, p: Player, mob: Any, proto: str, **kw: Any) -> None:
-    rng = world.loot_rng
+    rng = world.item_rng
     a, d = rng.uniform(0, math.tau), rng.uniform(SCATTER_MIN_M, SCATTER_MAX_M)
     e = Loot(world._new_id(), "loot", proto, mob.x + math.cos(a) * d, mob.z + math.sin(a) * d, 0.0, 1, 1,
              expires=world.tick_no + round(world.data.balance["loot"]["despawn_s"] * world.tick_rate), **kw)
@@ -24,7 +24,7 @@ def drop(world: Any, mob: Any) -> None:
     table_id = world.data.mobs[mob.proto].get("loot_table")
     if table_id is None:
         return
-    table, rng, items = world.data.loot[table_id], world.loot_rng, world.data.items
+    table, rng, items = world.data.loot[table_id], world.item_rng, world.data.items
     pool = drop_pool(items, mob.level, table.get("slots"))
     weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
     for pid in mob.threat:
@@ -52,7 +52,7 @@ def pickup(world: Any, p: Player, eid: Any) -> list[Op]:
     e = p.loot[eid]
     if math.hypot(e.x - p.x, e.z - p.z) > world.data.balance["loot"]["pickup_range_m"]:
         raise InvError("TOO_FAR", "loot is out of reach")
-    ops: list[Op] = inventory.add(p, e.item) if e.item is not None else []
+    ops: list[Op] = inventory.add(world, p, e.item) if e.item is not None else []
     del p.loot[eid]
     if e.item is None:
         p.gold += e.gold
@@ -70,7 +70,7 @@ def sell(world: Any, p: Player, uid: Any) -> list[Op]:
     if it.bound:
         raise InvError("INVALID_INPUT", "bound items cannot be sold")
     items = world.data.items
-    p.gold += round(items["bases"][it.base]["sell_value"] * items["rarities"][it.rarity]["sell_mult"])
+    p.gold += round(items["bases"][it.base]["sell_value"] * items["rarities"][it.rarity]["sell_mult"] * it.qty)
     p.bag[idx] = None
     world.combat._emit_own(p, {"k": "gold", "gold": p.gold})
     inventory._done(world, p, {idx}, set())

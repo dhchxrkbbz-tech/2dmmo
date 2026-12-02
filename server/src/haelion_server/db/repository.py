@@ -83,26 +83,29 @@ def insert_items(conn: sqlite3.Connection, char_id: int, entries: list[tuple[dic
 
 def _insert_item(conn: sqlite3.Connection, char_id: int, row: dict[str, Any], bag_idx: int | None, slot: str | None) -> int:
     return conn.execute(
-        "INSERT INTO items (char_id, base, rarity, ilvl, affixes, enhance, bound, bag_idx, equip_slot) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO items (char_id, base, rarity, ilvl, affixes, enhance, bound, qty, bag_idx, equip_slot) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (char_id, row["base"], row["rarity"], row["ilvl"], row["affixes"], row["enhance"], row["bound"],
-         bag_idx, slot)).lastrowid
+         row["qty"], bag_idx, slot)).lastrowid
 
 
 def apply_item_ops(conn: sqlite3.Connection, ops: list[tuple], char_id: int = 0) -> list[int]:
-    """Atomically apply item ops: move (uid, bag_idx, equip_slot), delete (uid,) or insert ("new", Item, bag_idx).
-    Moves are vacated first so swaps never collide; returns the uids of the inserted items in order."""
+    """Atomically apply item ops: move (uid, bag_idx, equip_slot), delete (uid,), insert ("new", Item, bag_idx),
+    ("qty", uid, n) or ("enhance", uid, level). Moves are vacated first so swaps never collide; inserts run last
+    and their uids are returned in order."""
     uids = []
     with conn:
         for op in ops:
-            if len(op) == 3 and op[0] != "new":
+            if len(op) == 3 and isinstance(op[0], int):
                 conn.execute("UPDATE items SET bag_idx=NULL, equip_slot=NULL WHERE uid=?", (op[0],))
         for op in ops:
-            if op[0] == "new":
-                continue
-            if len(op) == 3:
+            if op[0] == "qty":
+                conn.execute("UPDATE items SET qty=? WHERE uid=?", (op[2], op[1]))
+            elif op[0] == "enhance":
+                conn.execute("UPDATE items SET enhance=? WHERE uid=?", (op[2], op[1]))
+            elif len(op) == 3 and isinstance(op[0], int):
                 conn.execute("UPDATE items SET bag_idx=?, equip_slot=? WHERE uid=?", (op[1], op[2], op[0]))
-            else:
+            elif len(op) == 1:
                 conn.execute("DELETE FROM items WHERE uid=?", (op[0],))
         for op in ops:
             if op[0] == "new":

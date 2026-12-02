@@ -11,7 +11,7 @@ AFFIX_COUNT = {"common": 0, "rare": 1, "epic": 2, "legendary": 3}
 
 
 def test_real_items_cover_slots_tiers_and_classes():
-    bases = DATA.items["bases"].values()
+    bases = [b for b in DATA.items["bases"].values() if "kind" not in b]
     assert {b["slot"] for b in bases} == {"weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring"}
     assert {b["tier"] for b in bases} == {1, 2}
     for cls, weapon, offhand in (("warrior", "sword", "shield"), ("ranger", "bow", "quiver"), ("cleric", "mace", "tome")):

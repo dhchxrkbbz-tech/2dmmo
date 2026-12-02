@@ -272,6 +272,14 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
         bc = _Checker("items.json", f"bases.{bid}")
         if not isinstance(b, dict):
             bc.fail("must be an object")
+        if "kind" in b:
+            if b["kind"] != "material":
+                bc.fail("'kind' must be 'material'")
+            if bc.num(b, "stack", positive=True) != int(b["stack"]) or b["stack"] < 2:
+                bc.fail("'stack' must be an integer >= 2")
+            bc.text(b, "model")
+            bc.num(b, "sell_value", min_=0)
+            continue
         slot, typ = bc.text(b, "slot"), bc.text(b, "type")
         if slot not in SLOTS:
             bc.fail(f"unknown slot '{slot}'")
@@ -338,6 +346,45 @@ def _check_loot(loot: dict[str, Any], mobs: dict[str, Any], items: dict[str, Any
             c.fail(f"unknown loot_table '{t}'")
         if loot[t].get("item_chance", 0) > 0 and not drop_pool(items, mob["level"], loot[t].get("slots")):
             c.fail(f"loot_table '{t}' has no eligible items for level {mob['level']}")
+
+
+def _check_economy(balance: dict[str, Any], items: dict[str, Any]) -> None:
+    mats = {bid for bid, b in items["bases"].items() if b.get("kind") == "material"}
+    c = _Checker("balance.json", "enhance")
+    cfg = c.obj(balance, "enhance")
+    max_level = c.num(cfg, "max_level", positive=True)
+    c.num(cfg, "stat_pct_per_level", min_=0)
+    levels = cfg.get("levels")
+    if max_level != int(max_level) or not isinstance(levels, list) or len(levels) != max_level:
+        c.fail("'levels' must be a list with exactly 'max_level' entries")
+    prev = 1.0
+    for i, lv in enumerate(levels):
+        lc = _Checker("balance.json", f"enhance.levels[{i}]")
+        if not isinstance(lv, dict):
+            lc.fail("must be an object")
+        s = lc.num(lv, "success", positive=True)
+        if s > prev or s > 1:
+            lc.fail("'success' must be <= 1 and must not rise above the previous level")
+        prev = s
+        if lc.num(lv, "gold", min_=0) != int(lv["gold"]):
+            lc.fail("'gold' must be an integer")
+        m = lc.obj(lv, "materials")
+        for mid, n in m.items():
+            if mid not in mats or isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+                lc.fail(f"'materials' must map material ids {sorted(mats)} to positive integers")
+    sc = _Checker("balance.json", "salvage")
+    sal = sc.obj(balance, "salvage")
+    for mid, t in sal.items():
+        mc = _Checker("balance.json", f"salvage.{mid}")
+        if mid not in mats:
+            mc.fail("unknown material")
+        for key, ids in (("tier", items["tiers"]), ("rarity", items["rarities"])):
+            m = mc.obj(t, key)
+            if set(m) != set(ids):
+                mc.fail(f"'{key}' must have exactly {list(ids)}")
+            for k in m:
+                if mc.num(m, k, min_=0) != int(m[k]):
+                    mc.fail(f"'{key}.{k}' must be an integer")
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -437,4 +484,5 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_regions(regions, mobs)
     _check_items(items, classes)
     _check_loot(loot, mobs, items)
+    _check_economy(balance, items)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot)))

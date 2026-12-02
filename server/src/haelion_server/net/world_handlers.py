@@ -4,7 +4,7 @@ from typing import Any
 from ..db import Database
 from ..db import repository as repo
 from ..data import ATTRS
-from ..world import inventory, loot, progression
+from ..world import enhance, inventory, loot, progression
 from ..world.world import World
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -117,6 +117,8 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, world: World) 
     dispatcher.register("drop_item", inv_handler(inventory.drop_item, "uid"))
     dispatcher.register("pickup", inv_handler(loot.pickup, "id"))
     dispatcher.register("sell", inv_handler(loot.sell, "uid"))
+    dispatcher.register("salvage", inv_handler(enhance.salvage, "uid"))
+    dispatcher.register("enhance", inv_handler(enhance.enhance, "uid"))
     dispatcher.register("enter_world", enter_world)
     dispatcher.register("input", player_input)
     dispatcher.register("alloc_points", alloc_points)

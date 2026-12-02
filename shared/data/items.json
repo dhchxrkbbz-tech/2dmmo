@@ -622,6 +622,18 @@
       },
       "model": "ring_t2_b",
       "sell_value": 21
+    },
+    "enhance_shard": {
+      "kind": "material",
+      "stack": 99,
+      "model": "material_enhance_shard",
+      "sell_value": 1
+    },
+    "arcane_dust": {
+      "kind": "material",
+      "stack": 99,
+      "model": "material_arcane_dust",
+      "sell_value": 3
     }
   }
 }

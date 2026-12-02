@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Any
 
 from ..data import SLOTS, GameData
@@ -39,7 +40,7 @@ def view(it: Item | None) -> dict[str, Any] | None:
     if it is None:
         return None
     return {"uid": it.uid, "base": it.base, "rarity": it.rarity, "ilvl": it.ilvl,
-            "affixes": [[s, v] for s, v in it.affixes], "enhance": it.enhance, "bound": it.bound}
+            "affixes": [[s, v] for s, v in it.affixes], "enhance": it.enhance, "bound": it.bound, "qty": it.qty}
 
 
 def full_view(p: Any) -> dict[str, Any]:
@@ -50,7 +51,7 @@ def starter_kit(data: GameData, class_id: str) -> list[tuple[Item, int | None, s
     kit = []
     for slot in ("weapon", "offhand"):
         for bid, b in sorted(data.items["bases"].items()):
-            if b["slot"] == slot and b["tier"] == 1 and b["req_level"] == 1 \
+            if b.get("slot") == slot and b["tier"] == 1 and b["req_level"] == 1 \
                     and data.items["types"][b["type"]].get("class") == class_id:
                 kit.append((Item(0, bid, "common", 1), None, slot))
                 break
@@ -85,11 +86,69 @@ def _done(world: Any, p: Any, bag: set[int], slots: set[str]) -> None:
         refresh_stats(world, world.combat, p)
 
 
-def add(p: Any, item: Item) -> list[Op]:
-    """Put a new item into the first free bag slot. Its uid exists only after the DB insert: `announce` tells the owner then."""
-    idx = _free(p)
-    p.bag[idx] = item
-    return [("new", item, idx)]
+def _cap(data: GameData, base: str) -> int:
+    return data.items["bases"][base].get("stack", 1)
+
+
+def slots_needed(data: GameData, p: Any, base: str, qty: int) -> int:
+    """Free bag slots needed to add `qty` of `base`, after topping up existing stacks."""
+    cap = _cap(data, base)
+    space = sum(cap - b.qty for b in p.bag if b is not None and b.base == base) if cap > 1 else 0
+    return -(-max(0, qty - space) // cap)
+
+
+def free_slots(p: Any) -> int:
+    return sum(b is None for b in p.bag)
+
+
+def add(world: Any, p: Any, item: Item) -> list[Op]:
+    """Add an item, topping up existing stacks first. New stacks get a uid only after the DB insert:
+    `announce` tells the owner then. Raises BAG_FULL before changing anything."""
+    cap, qty = _cap(world.data, item.base), item.qty
+    if slots_needed(world.data, p, item.base, qty) > free_slots(p):
+        raise InvError("BAG_FULL", "bag is full")
+    ops: list[Op] = []
+    changed: set[int] = set()
+    if cap > 1:
+        for i, b in enumerate(p.bag):
+            if qty and b is not None and b.base == item.base and b.qty < cap:
+                n = min(cap - b.qty, qty)
+                b.qty += n
+                qty -= n
+                ops.append(("qty", b.uid, b.qty))
+                changed.add(i)
+    for i in [i for i, b in enumerate(p.bag) if b is None]:
+        if not qty:
+            break
+        n = min(cap, qty)
+        qty -= n
+        p.bag[i] = new = item if n == item.qty else replace(item, qty=n)
+        ops.append(("new", new, i))
+    if changed:
+        _done(world, p, changed, set())
+    return ops
+
+
+def count(p: Any, base: str) -> int:
+    return sum(b.qty for b in p.bag if b is not None and b.base == base)
+
+
+def take(p: Any, base: str, qty: int) -> tuple[list[Op], set[int]]:
+    """Remove `qty` of `base` from the bag stacks (caller checked `count`); returns the ops and changed bag indices."""
+    ops: list[Op] = []
+    idxs: set[int] = set()
+    for i, b in enumerate(p.bag):
+        if qty and b is not None and b.base == base:
+            n = min(b.qty, qty)
+            qty -= n
+            b.qty -= n
+            idxs.add(i)
+            if b.qty:
+                ops.append(("qty", b.uid, b.qty))
+            else:
+                p.bag[i] = None
+                ops.append((b.uid,))
+    return ops, idxs
 
 
 def announce(world: Any, p: Any, ops: list[Op]) -> None:
@@ -104,6 +163,8 @@ def equip(world: Any, p: Any, uid: Any) -> list[Op]:
         raise InvError("INVALID_INPUT", "item is already equipped")
     it = p.bag[idx]
     base = world.data.items["bases"][it.base]
+    if "slot" not in base:
+        raise InvError("INVALID_INPUT", "item cannot be equipped")
     cls = world.data.items["types"][base["type"]].get("class")
     if cls is not None and cls != p.proto:
         raise InvError("WRONG_CLASS", "item is for another class")

@@ -15,16 +15,17 @@ class Item:
     affixes: tuple[tuple[str, float], ...] = ()
     enhance: int = 0
     bound: bool = False
+    qty: int = 1
 
     def to_row(self) -> dict[str, Any]:
         return {"base": self.base, "rarity": self.rarity, "ilvl": self.ilvl,
                 "affixes": json.dumps([list(a) for a in self.affixes]), "enhance": self.enhance,
-                "bound": int(self.bound)}
+                "bound": int(self.bound), "qty": self.qty}
 
     @classmethod
     def from_row(cls, r: Any) -> "Item":
         return cls(r["uid"], r["base"], r["rarity"], r["ilvl"], tuple((s, v) for s, v in json.loads(r["affixes"])),
-                   r["enhance"], bool(r["bound"]))
+                   r["enhance"], bool(r["bound"]), r["qty"])
 
 
 def roll_rarity(data: GameData, rng: Any) -> str:
