@@ -1,55 +1,55 @@
 {
   "_note": "Drop tables, referenced by mobs.json 'loot_table'. Each eligible player rolls independently (D-19). Item pool: non-unique gear whose tier covers the mob level and req_level <= mob level, optionally limited to 'slots'. 'rarity_weights' overrides the weights in items.json. 'materials': each entry rolls independently, 'chance' in (0, 1], 'qty' [min, max]; dropped as personal ground loot like gear (S-021).",
   "skeleton": {
-    "gold": [2, 6],
-    "item_chance": 0.35,
+    "gold": [1, 2],
+    "item_chance": 0.2,
     "rarity_weights": { "common": 60, "rare": 28, "epic": 10, "legendary": 2 },
     "materials": [{ "base": "bone_dust", "chance": 0.6, "qty": [1, 3] }]
   },
   "bandit": {
-    "gold": [6, 14],
-    "item_chance": 0.4,
+    "gold": [1, 3],
+    "item_chance": 0.22,
     "rarity_weights": { "common": 55, "rare": 31, "epic": 11, "legendary": 3 },
     "materials": [{ "base": "bandit_cloth", "chance": 0.55, "qty": [1, 2] }, { "base": "enhance_shard", "chance": 0.3, "qty": [1, 2] }]
   },
   "wolf": {
-    "gold": [4, 10],
-    "item_chance": 0.15,
+    "gold": [1, 2],
+    "item_chance": 0.1,
     "rarity_weights": { "common": 70, "rare": 25, "epic": 5 },
     "materials": [{ "base": "wolf_pelt", "chance": 0.7, "qty": [1, 2] }]
   },
   "cultist": {
-    "gold": [10, 22],
-    "item_chance": 0.45,
+    "gold": [2, 4],
+    "item_chance": 0.25,
     "rarity_weights": { "common": 50, "rare": 33, "epic": 14, "legendary": 3 },
     "materials": [{ "base": "bone_dust", "chance": 0.5, "qty": [2, 4] }, { "base": "arcane_dust", "chance": 0.2, "qty": [1, 1] }]
   },
   "grave_knight": {
-    "gold": [30, 60],
+    "gold": [5, 10],
     "item_chance": 0.8,
     "rarity_weights": { "common": 20, "rare": 50, "epic": 24, "legendary": 6 },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [4, 8] }, { "base": "arcane_dust", "chance": 0.6, "qty": [1, 2] }]
   },
   "bandit_chieftain": {
-    "gold": [50, 100],
+    "gold": [8, 17],
     "item_chance": 0.9,
     "rarity_weights": { "common": 15, "rare": 50, "epic": 28, "legendary": 7 },
     "materials": [{ "base": "bandit_cloth", "chance": 1.0, "qty": [4, 8] }, { "base": "enhance_shard", "chance": 0.8, "qty": [3, 6] }, { "base": "arcane_dust", "chance": 0.6, "qty": [1, 2] }]
   },
   "whisper_lich": {
-    "gold": [120, 200],
+    "gold": [20, 35],
     "guaranteed": { "count": 1, "rarity_weights": { "rare": 60, "epic": 40 } },
     "unique": { "chance": 0.3, "bases": ["ring_whisper_phylactery", "helmet_whisper_cowl", "chest_lich_shroud"] },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [2, 4] }, { "base": "enhance_shard", "chance": 0.7, "qty": [2, 4] }]
   },
   "drowned_warlord": {
-    "gold": [220, 340],
+    "gold": [40, 55],
     "guaranteed": { "count": 1, "rarity_weights": { "rare": 50, "epic": 50 } },
     "unique": { "chance": 0.35, "bases": ["ring_drowned_signet", "gloves_warlord_gauntlets", "boots_tidewalker_greaves"] },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [3, 5] }, { "base": "enhance_shard", "chance": 0.8, "qty": [3, 5] }]
   },
   "ashen_colossus": {
-    "gold": [600, 900],
+    "gold": [100, 150],
     "guaranteed": { "count": 2, "rarity_weights": { "rare": 40, "epic": 60 } },
     "unique": { "chance": 0.5, "bases": ["ring_ashen_brand", "helmet_colossus_visage", "chest_cinder_cuirass"] },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [8, 12] }, { "base": "arcane_dust", "chance": 1.0, "qty": [4, 7] }, { "base": "enhance_shard", "chance": 1.0, "qty": [4, 7] }]

@@ -51,8 +51,11 @@ func _enter_world(data: Dictionary) -> void:
 	_switch(w)
 
 
-func _on_disconnected(_code: int, _reason: String) -> void:
-	_show_login("Disconnected from the server. Retrying in 3 seconds...")
+func _on_disconnected(code: int, _reason: String) -> void:
+	if code == Net.CLOSE_KICKED:
+		_show_login("You were disconnected by the server. Reconnecting in 3 seconds...")
+	else:
+		_show_login("Disconnected from the server. Retrying in 3 seconds...")
 	await get_tree().create_timer(3.0).timeout
 	if not Net.is_ready():
 		_connect()

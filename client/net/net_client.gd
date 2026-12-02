@@ -6,8 +6,9 @@ signal disconnected(code: int, reason: String)
 signal message(t: String, d: Dictionary)
 signal server_error(code: String, msg: String, rid: int)
 
-const PROTO := 0
-const CLIENT_ID := "haelion/0.1"
+const PROTO := 1
+const CLIENT_ID := "haelion/1.0"
+const CLOSE_KICKED := 4001
 const ERROR_TTL_MS := 5000
 const DEFAULT_URL := "ws://127.0.0.1:7777"
 
