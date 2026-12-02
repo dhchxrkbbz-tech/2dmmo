@@ -63,6 +63,43 @@ A meglévő `bake_albedo` (AO, kopás, cavity) jó alap. Ezekkel kell kiegészí
 - **Fény-gradiens:** felülről világosabb, ez már megvan. Karakteren a fej és a váll legyen a legvilágosabb.
 - **Textúrasűrűség (texel density):** karakteren, fegyveren és páncélon ~256 px/m, kelléken és épületen ~128 px/m, terepen ~128 px/m. Ellenőrzésként egy közös sakktábla-textúrán ne látszódjon méretugrás.
 
+### 2.4a Használtság: kosz, rozsda, kopás (a felhasználó kérése)
+A tárgyak „használtnak” hassanak. Ez ad történetet és mélységet. A stílus festett, nem fotórealisztikus: nagy, határozott foltok kellenek, nem finom zaj.
+
+**Rétegek** (a `bake_albedo` után, maszkokkal, külön paraméterezhetően):
+
+| Réteg | Hol jelenik meg (maszk) | Kinézet |
+|---|---|---|
+| Kosz, por | üregekben, alsó 20%-ban, a talajhoz közeli részeken (AO × magasság-gradiens) | meleg barna, `#6B5238`, 20–40% fedés, lágy szél |
+| Rozsda (csak fémen) | éleken és üregekben, szegecsek körül, csepegésnyomokban lefelé (függőleges nyújtott zaj) | narancs → sötét vörösesbarna (`#A4532A` → `#5A2E1C`), foltos, élesebb szél |
+| Kopott él, lepattant festék | kiálló éleken (bevel/curvature maszk) | festett felületen az alapanyag (fa, fém) jön elő; fémen fényes csík |
+| Karcolások | nagy, sík fémfelületen (penge, pajzs, mellvért) | 3–8 rövid, világos vonás véletlen szögben, csak a legnagyobb felületeken |
+| Vízfolyás, korom | épületen az ablak és a tető alatt; kéményen, lámpáson, fáklyán | függőleges sötét csíkok, illetve felül fekete-barna korom |
+| Moha, zuzmó | kő és fa felülete, felfelé néző részeken (normál.z > 0,6) és a talaj közelében | `#5E7A34` foltok, csak romokon, kripta- és vadoni kellékeken |
+| Elszíneződés | szöveten és bőrön | kifakult felső rész (napfény), sötétebb kopásfoltok a hajlatokban |
+
+**Technika Blenderben** (a meglévő sütési láncba illesztve):
+- **Maszkok:** az AO pass, a curvature (a meglévő bevel-normál különbség), a magasság (objektumtérbeli Z normalizálva) és a felfelé nézés (normál.z) mind maszkként használható. Ezek szorzatából és különbségéből készülnek a rétegmaszkok.
+- **Foltosság:** a maszkot alacsony frekvenciájú Voronoi- vagy Noise-textúrával kell megszorozni, és egy `ColorRamp` küszöböl rajta. Így határozott szélű, festett hatású foltok lesznek, nem egyenletes szürkeség.
+- **Csepegés:** Z irányban nyújtott zaj (scale például (1, 1, 8)), a rozsda és a vízfolyás maszkjában.
+- **Paraméterezés:** minden asset-scriptben `wear = {"dirt": 0–1, "rust": 0–1, "chips": 0–1, "moss": 0–1}`, anyagtípus szerinti alapértékkel. A `common.py` adja a rétegfüggvényeket, az asset csak az intenzitást állítja.
+- **Sütés:** minden réteg az albedóba sül, egyetlen textúrába, ahogy az `ART_GUIDE` 4. pontja előírja.
+
+**Mértéktartás és rangsor:**
+
+| Kategória | Használtság |
+|---|---|
+| Tier 1 és common felszerelés | erős (kosz 0,6, rozsda 0,5, lepattanás 0,6) |
+| Tier 2 és rare | közepes |
+| Epic | enyhe |
+| Legendary és boss-unique | szinte tiszta, ápolt; a kopás helyett díszítés és ragyogás hordozza az értéket |
+| Városi épületek | közepes kosz, vízfolyás, korom |
+| Romok és kripta | erős kosz, moha, repedés |
+| Mobok | a csontváz koszos-sárgás csont, földes alsó résszel; a bandita koszos, foltozott ruhában |
+
+- **Felismerhetőség:** a domináns szín maradjon felismerhető. A használtság legfeljebb a felület 30–40%-át módosítsa, különben sárszínű lesz az egész.
+- **Ellenőrzés:** szürkeárnyalatban és 30 m-ről a fő tömegek ugyanúgy váljanak el, mint használtság nélkül.
+
 ### 2.5 Szín és valőr
 - Minden assetnek legyen egy **domináns színe**, egy **másodlagos színe** és egy kis **akcentusa** (arany, kristály, posztó).
 - **Valőr-teszt:** szürkeárnyalatban is szét kell válniuk a fő tömegeknek. Ha a kép szürkén egybefolyik, a valőrök túl közel vannak.
@@ -126,7 +163,7 @@ A WoW-hatás fele a fényen múlik:
    - szürkeárnyalatos és 64 px-es sziluett-teszt.
 3. **Átvételi feltétel:** az 1. pont táblázatának pontszáma kategóriánként legalább 7 legyen. A pontozást az A session vagy a felhasználó végzi a screenshot alapján.
 4. **Prioritás:**
-   - P1: a `common.py` textúrafestés-bővítése (a 2.4 pont), mert ez minden assetet egyszerre emel;
+   - P1: a `common.py` textúrafestés-bővítése (a 2.4 pont) és a használtsági rétegek (a 2.4a pont), mert ez minden assetet egyszerre emel;
    - P2: a humanoid újraépítése;
    - P3: fegyverek és pajzsok;
    - P4: kőfal és tető;
