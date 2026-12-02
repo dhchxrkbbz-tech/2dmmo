@@ -42,7 +42,9 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
 - `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport);
 - `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek);
-- `NOT_AT_ENTRANCE` (dungeon).
+- `NOT_AT_ENTRANCE` (dungeon);
+- `PLAYER_OFFLINE`, `NOT_IN_PARTY`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `INVITE_EXPIRED` (chat, party);
+- `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -186,6 +188,46 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
   - Az értékek a `balance.json`-ban hangolhatók.
 
+**Chat, party, barátok (S-026–S-028):**
+
+| Irány | t | d |
+|---|---|---|
+| C→S | `chat` | `{"ch":"say"\|"party"\|"global"\|"whisper","text","to"?: karakternév}` |
+| S→C | `chat` | `{"ch","from","from_id","text","to"?}`; rendszerüzenet: `{"ch":"system","text"}` |
+| C→S | `party_invite` / `party_accept` / `party_decline` | `{"name"}` / `{"party"}` / `{"party"}` |
+| C→S | `party_leave` / `party_kick` / `party_promote` | `{}` / `{"char_id"}` / `{"char_id"}` |
+| S→C | `party_invite` | `{"party","from"}` (a meghívottnak) |
+| S→C | `party` | `{"id","leader","members":[{"char_id","name","class","level","online","hp","hp_max","region","pos"?}]}` |
+| S→C | `party_update` | `{"id","members":[{"char_id","hp","hp_max","region","pos"?}]}` |
+| C→S | `friend_add` / `friend_accept` / `friend_remove` | `{"name"}` / `{"char_id"}` / `{"char_id"}` |
+| S→C | `friends` | `{"list":[{"char_id","name","class","level","online","status"}]}` |
+
+**Chat:**
+- A `say` csatornát a 30 m-en belüli játékosok kapják meg, ugyanabban a régióban vagy instance-ban.
+- A `whisper` címzettje karakternév; kis- és nagybetűtől függetlenül egyezik.
+- A küldő is visszakapja a saját whisperjét, `to` mezővel.
+- A szöveg 1–200 karakter lehet, vezérlőkarakterek nélkül.
+- Legfeljebb 5 üzenet mehet 5 s alatt, efölött `RATE_LIMITED` hiba jön.
+
+**Party (3 fő):**
+- A `party` üzenet minden változáskor teljes állapotot küld. A `party {"id": null}` azt jelenti, hogy a címzett kilépett, vagy a party feloszlott.
+- A party az első meghívással jön létre, és feloszlik, ha 2-nél kevesebb tagja marad, és nincs függő meghívás.
+- A meghívás 60 s után lejár.
+- A `party_update` üzenet másodpercenként kétszer megy, csak az online tagokról. A `pos` mező csak akkor szerepel benne, ha a tag ugyanabban a régióban vagy instance-ban van.
+- A kilépett tag 5 percig offline-ként a partyban marad.
+- **Közös jóváírás (csak nyílt világban):** ha egy mob meghal, minden olyan élő tag, aki 50 m-en belül van egy jóváírt (a mobot sebző) tagtól, megkapja:
+  - az XP-t: `mob_xp × (1 + 0,1·(n−1)) / n`, ahol n a jogosult tagok száma;
+  - a quest-ölést;
+  - egy saját lootdobást.
+- Party-tagok nem sebezhetik egymást.
+
+**Barátok (legfeljebb 50, a függő kérések is beleszámítanak):**
+- A `status` értéke `accepted`, `pending_out` (te kérted) vagy `pending_in` (ő kérte).
+- Ha a másik fél már küldött kérést, a `friend_add` elfogadja azt.
+- A `friend_remove` függő kérésnél elutasítást vagy visszavonást jelent.
+- A `friends` lista a `quest_log` után jön.
+- **Események:** `{"k":"friend","char_id","name","class","level","online","status"}` (kérés vagy elfogadás), `{"k":"friend","char_id","status":"removed"}` (törlés) és `{"k":"friend","char_id","online"}` (be- vagy kilépés).
+
 **Dungeon és boss (S-023, S-024):**
 
 | Irány | t | d | Hibák |
@@ -301,3 +343,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): questek: `quest_log`, `quest_accept`, `quest_turn_in`, `quest_abandon`, `quest` esemény, az `npc_dialog` bővítése `quests` mezővel (S-020).
 - v0 (2026-12-02): `craft`, `npc_dialog.recipes`, `telegraph` esemény, mob `cast` állapot (S-021, S-022).
 - v0 (2026-12-02): `dungeon_enter`, `dungeon_leave`, az `instance` mező, a `dungeon` és a `boss` esemény, az EntState `boss` mezője (S-023, S-024).
+- v0 (2026-12-02): chat, party, barátlista (S-026–S-028).
