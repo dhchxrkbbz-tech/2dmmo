@@ -1,0 +1,533 @@
+{
+  "c2s": {
+    "alloc_points": {
+      "dev_only": false,
+      "fields": [
+        "dex",
+        "int",
+        "str",
+        "vit"
+      ]
+    },
+    "arena_accept": {
+      "dev_only": false,
+      "fields": [
+        "match"
+      ]
+    },
+    "arena_decline": {
+      "dev_only": false,
+      "fields": [
+        "match"
+      ]
+    },
+    "arena_leave_queue": {
+      "dev_only": false,
+      "fields": []
+    },
+    "arena_queue": {
+      "dev_only": false,
+      "fields": [
+        "mode"
+      ]
+    },
+    "buy": {
+      "dev_only": false,
+      "fields": [
+        "index",
+        "npc",
+        "qty"
+      ]
+    },
+    "char_create": {
+      "dev_only": false,
+      "fields": [
+        "class",
+        "name"
+      ]
+    },
+    "char_list": {
+      "dev_only": false,
+      "fields": []
+    },
+    "chat": {
+      "dev_only": false,
+      "fields": [
+        "ch",
+        "text",
+        "to"
+      ]
+    },
+    "craft": {
+      "dev_only": false,
+      "fields": [
+        "qty",
+        "recipe"
+      ]
+    },
+    "dev_goto": {
+      "dev_only": true,
+      "fields": [
+        "region",
+        "x",
+        "z"
+      ]
+    },
+    "dev_loot": {
+      "dev_only": true,
+      "fields": [
+        "base",
+        "gold",
+        "qty",
+        "rarity"
+      ]
+    },
+    "dev_set_level": {
+      "dev_only": true,
+      "fields": [
+        "gold",
+        "level"
+      ]
+    },
+    "dev_stats": {
+      "dev_only": true,
+      "fields": [
+        "reset"
+      ]
+    },
+    "dev_warp": {
+      "dev_only": true,
+      "fields": [
+        "entrance",
+        "id"
+      ]
+    },
+    "drop_item": {
+      "dev_only": false,
+      "fields": [
+        "uid"
+      ]
+    },
+    "dungeon_enter": {
+      "dev_only": false,
+      "fields": [
+        "id"
+      ]
+    },
+    "dungeon_leave": {
+      "dev_only": false,
+      "fields": []
+    },
+    "enhance": {
+      "dev_only": false,
+      "fields": [
+        "uid"
+      ]
+    },
+    "enter_world": {
+      "dev_only": false,
+      "fields": [
+        "char_id"
+      ]
+    },
+    "equip": {
+      "dev_only": false,
+      "fields": [
+        "uid"
+      ]
+    },
+    "friend_accept": {
+      "dev_only": false,
+      "fields": []
+    },
+    "friend_add": {
+      "dev_only": false,
+      "fields": [
+        "name"
+      ]
+    },
+    "friend_remove": {
+      "dev_only": false,
+      "fields": []
+    },
+    "hello": {
+      "dev_only": false,
+      "fields": [
+        "client",
+        "proto"
+      ]
+    },
+    "input": {
+      "dev_only": false,
+      "fields": [
+        "act",
+        "move",
+        "seq",
+        "target",
+        "yaw"
+      ]
+    },
+    "login": {
+      "dev_only": false,
+      "fields": [
+        "pass",
+        "user"
+      ]
+    },
+    "move_item": {
+      "dev_only": false,
+      "fields": [
+        "to",
+        "uid"
+      ]
+    },
+    "npc_interact": {
+      "dev_only": false,
+      "fields": [
+        "id"
+      ]
+    },
+    "party_accept": {
+      "dev_only": false,
+      "fields": [
+        "party"
+      ]
+    },
+    "party_decline": {
+      "dev_only": false,
+      "fields": [
+        "party"
+      ]
+    },
+    "party_invite": {
+      "dev_only": false,
+      "fields": [
+        "name"
+      ]
+    },
+    "party_kick": {
+      "dev_only": false,
+      "fields": [
+        "char_id"
+      ]
+    },
+    "party_leave": {
+      "dev_only": false,
+      "fields": []
+    },
+    "party_promote": {
+      "dev_only": false,
+      "fields": [
+        "char_id"
+      ]
+    },
+    "pickup": {
+      "dev_only": false,
+      "fields": [
+        "id"
+      ]
+    },
+    "quest_abandon": {
+      "dev_only": false,
+      "fields": [
+        "quest"
+      ]
+    },
+    "quest_accept": {
+      "dev_only": false,
+      "fields": [
+        "quest"
+      ]
+    },
+    "quest_turn_in": {
+      "dev_only": false,
+      "fields": [
+        "choice",
+        "quest"
+      ]
+    },
+    "raid_convert": {
+      "dev_only": false,
+      "fields": []
+    },
+    "register": {
+      "dev_only": false,
+      "fields": [
+        "pass",
+        "user"
+      ]
+    },
+    "respec": {
+      "dev_only": false,
+      "fields": []
+    },
+    "salvage": {
+      "dev_only": false,
+      "fields": [
+        "uid"
+      ]
+    },
+    "sell": {
+      "dev_only": false,
+      "fields": [
+        "uid"
+      ]
+    },
+    "teleport": {
+      "dev_only": false,
+      "fields": [
+        "id"
+      ]
+    },
+    "trade_accept": {
+      "dev_only": false,
+      "fields": [
+        "from_id"
+      ]
+    },
+    "trade_cancel": {
+      "dev_only": false,
+      "fields": []
+    },
+    "trade_confirm": {
+      "dev_only": false,
+      "fields": []
+    },
+    "trade_decline": {
+      "dev_only": false,
+      "fields": [
+        "from_id"
+      ]
+    },
+    "trade_lock": {
+      "dev_only": false,
+      "fields": []
+    },
+    "trade_offer": {
+      "dev_only": false,
+      "fields": [
+        "gold",
+        "items"
+      ]
+    },
+    "trade_request": {
+      "dev_only": false,
+      "fields": [
+        "char_id"
+      ]
+    },
+    "unequip": {
+      "dev_only": false,
+      "fields": [
+        "slot"
+      ]
+    }
+  },
+  "envelope": {
+    "c2s": {
+      "d": "object",
+      "rid": "any, optional, echoed in the reply",
+      "t": "string"
+    },
+    "s2c": {
+      "d": "object",
+      "rid": "echo of the request rid, when the frame answers one",
+      "t": "string"
+    }
+  },
+  "error_codes": [
+    "ALREADY_FRIENDS",
+    "ALREADY_IN_PARTY",
+    "ALREADY_IN_WORLD",
+    "ALREADY_QUEUED",
+    "ALREADY_RAID",
+    "BAD_CREDENTIALS",
+    "BAD_MESSAGE",
+    "BAG_FULL",
+    "BANNED",
+    "BUSY",
+    "CHAR_LIMIT",
+    "FRIEND_LIST_FULL",
+    "INTERNAL_ERROR",
+    "INVALID_INPUT",
+    "INVITE_EXPIRED",
+    "IN_COMBAT",
+    "IN_INSTANCE",
+    "ITEM_BOUND",
+    "LEVEL_TOO_LOW",
+    "MAX_LEVEL",
+    "MUTED",
+    "NAME_TAKEN",
+    "NOT_AT_ENTRANCE",
+    "NOT_AT_WAYPOINT",
+    "NOT_AUTHENTICATED",
+    "NOT_DISCOVERED",
+    "NOT_ENOUGH_GOLD",
+    "NOT_ENOUGH_MATERIALS",
+    "NOT_ENOUGH_PLAYERS",
+    "NOT_IN_PARTY",
+    "NOT_IN_RAID",
+    "NOT_IN_TRADE",
+    "NOT_IN_WORLD",
+    "NOT_LEADER",
+    "NOT_NEAR_NPC",
+    "NOT_QUEUED",
+    "PARTY_FULL",
+    "PARTY_SIZE",
+    "PLAYER_NOT_FOUND",
+    "PLAYER_OFFLINE",
+    "PROTO_MISMATCH",
+    "QUEST_INCOMPLETE",
+    "QUEST_LOG_FULL",
+    "QUEST_NOT_ACTIVE",
+    "QUEST_UNAVAILABLE",
+    "RATE_LIMITED",
+    "TOO_FAR",
+    "UNKNOWN_TYPE",
+    "WRONG_CLASS"
+  ],
+  "event_kinds": [
+    "arena",
+    "boss",
+    "cast",
+    "cd",
+    "craft",
+    "death",
+    "dmg",
+    "dungeon",
+    "enhance",
+    "friend",
+    "gold",
+    "heal",
+    "inv",
+    "level",
+    "lockout",
+    "mark",
+    "pvp_kill",
+    "pvp_zone",
+    "quest",
+    "respawn",
+    "stats",
+    "telegraph",
+    "waypoint",
+    "xp"
+  ],
+  "proto": 1,
+  "rate_limits": {
+    "arena_queue": [
+      10,
+      10
+    ],
+    "buy": [
+      20,
+      5
+    ],
+    "char_create": [
+      20,
+      10
+    ],
+    "char_list": [
+      10,
+      10
+    ],
+    "craft": [
+      10,
+      5
+    ],
+    "default": [
+      40,
+      1
+    ],
+    "dungeon_enter": [
+      5,
+      10
+    ],
+    "enhance": [
+      10,
+      5
+    ],
+    "enter_world": [
+      5,
+      10
+    ],
+    "friend_accept": [
+      20,
+      10
+    ],
+    "friend_add": [
+      10,
+      30
+    ],
+    "friend_remove": [
+      20,
+      10
+    ],
+    "hello": [
+      5,
+      10
+    ],
+    "input": null,
+    "login": [
+      10,
+      60
+    ],
+    "party_invite": [
+      10,
+      10
+    ],
+    "register": [
+      3,
+      60
+    ],
+    "respec": [
+      5,
+      30
+    ],
+    "salvage": [
+      20,
+      5
+    ],
+    "sell": [
+      20,
+      5
+    ],
+    "teleport": [
+      5,
+      10
+    ],
+    "trade_offer": [
+      30,
+      10
+    ],
+    "trade_request": [
+      10,
+      10
+    ]
+  },
+  "s2c": [
+    "arena_cancelled",
+    "arena_found",
+    "arena_queue",
+    "char_create_ok",
+    "char_list_ok",
+    "chat",
+    "dev_loot",
+    "dev_stats",
+    "error",
+    "ev",
+    "friends",
+    "hello_ok",
+    "inventory",
+    "login_ok",
+    "npc_dialog",
+    "party",
+    "party_invite",
+    "party_update",
+    "quest_log",
+    "region_change",
+    "snap",
+    "trade",
+    "trade_request",
+    "world_enter"
+  ]
+}

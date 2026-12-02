@@ -9,7 +9,7 @@ from ..config import Config
 from ..db import Database
 from ..persist import Persistence
 from ..world.realm import Realm
-from . import friends
+from . import errors, friends
 from .auth import register_auth_handlers
 from .codec import Codec, CodecError, JsonCodec
 from .dev import LoopStats, register_dev_handlers
@@ -24,12 +24,7 @@ from .world_handlers import register_world_handlers
 log = logging.getLogger(__name__)
 
 
-async def start_server(
-    config: Config, db: Database, realm: Realm, codec: Codec | None = None, persistence: Persistence | None = None,
-    loop_stats: LoopStats | None = None,
-) -> Server:
-    codec = codec or JsonCodec()
-    persistence = persistence or Persistence(db, realm)
+def build_dispatcher(config: Config, db: Database, realm: Realm, loop_stats: LoopStats | None = None) -> Dispatcher:
     dispatcher = Dispatcher()
     register_handlers(dispatcher, config)
     register_auth_handlers(dispatcher, db, data=realm.data)
@@ -39,6 +34,16 @@ async def start_server(
     friends.register_friend_handlers(dispatcher, db, realm)
     if config.dev_cheats:
         register_dev_handlers(dispatcher, realm, loop_stats)
+    return dispatcher
+
+
+async def start_server(
+    config: Config, db: Database, realm: Realm, codec: Codec | None = None, persistence: Persistence | None = None,
+    loop_stats: LoopStats | None = None,
+) -> Server:
+    codec = codec or JsonCodec()
+    persistence = persistence or Persistence(db, realm)
+    dispatcher = build_dispatcher(config, db, realm, loop_stats)
 
     rate_limits = realm.data.balance.get("net", {}).get("rate_limits", {})
     per_ip: Counter[str] = Counter()
@@ -69,7 +74,7 @@ async def start_server(
                     env = codec.decode(raw)
                 except CodecError as e:
                     if session.limiter.allow("bad_message"):
-                        await session.send_error("BAD_MESSAGE", str(e))
+                        await session.send_error(errors.BAD_MESSAGE, str(e))
                     elif session.limiter.abusive():
                         await ws.close(1008, "rate limit exceeded")
                     continue

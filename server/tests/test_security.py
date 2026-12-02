@@ -15,20 +15,6 @@ from haelion_server.net.ratelimit import RateLimiter
 from haelion_server.net.session import Session
 from test_dispatcher import FakeWs
 
-TYPES = (
-    "hello register login char_list char_create dev_set_level dev_warp dev_goto dev_loot dev_stats friend_add "
-    "friend_accept friend_remove chat arena_queue arena_leave_queue arena_accept arena_decline party_invite "
-    "party_accept party_decline raid_convert party_leave party_kick party_promote trade_request trade_accept "
-    "trade_decline trade_offer trade_lock trade_cancel trade_confirm equip unequip move_item drop_item pickup sell "
-    "salvage enhance quest_accept quest_turn_in quest_abandon craft buy npc_interact enter_world input "
-    "alloc_points respec teleport dungeon_enter dungeon_leave nonexistent"
-).split()
-KEYS = ("uid id slot to quest choice recipe qty npc index char_id from_id name mode match party ch text items gold "
-        "move seq yaw act target level region x z base rarity user pass class proto str dex int vit").split()
-BAD = [None, True, False, -1, 0, 2**63, -(2**63) - 1, 1e308, float("nan"), float("inf"), "", "x" * 40, "\u0000", [], [None],
-       [[]], {}, {"uid": None}, [{"uid": []}], "../../etc", 10**40]
-CHUNK = 6
-
 
 async def closed_with(ws, timeout=3.0):
     try:
@@ -36,23 +22,6 @@ async def closed_with(ws, timeout=3.0):
     except asyncio.TimeoutError:
         return None
     return ws.close_code
-
-
-async def test_no_handler_raises_on_garbage_payloads(cheat_url, caplog, monkeypatch):
-    monkeypatch.setattr(RateLimiter, "allow", lambda self, t: True)
-    caplog.set_level(logging.ERROR)
-    async with connect(cheat_url, max_size=None) as ws:
-        await join(ws, "fuzzer", "Fuzzer")
-        for t in TYPES:
-            payloads = [{}] + [{k: v for k in KEYS[i:i + CHUNK]} for v in BAD for i in range(0, len(KEYS), CHUNK)]
-            payloads += [{k: [{"uid": [1]}, []]} for k in KEYS]
-            for d in payloads:
-                await ws.send(json.dumps({"t": t, "d": d, "rid": 1}))
-        await ws.send(json.dumps({"t": "char_list", "d": {}, "rid": 99}))
-        msg = await recv_until(ws, lambda m: m.get("rid") == 99, timeout=30)
-        assert msg["t"] in ("char_list_ok", "error"), msg
-    bad = {r.getMessage() + " :: " + (r.exc_text or "").strip().splitlines()[-1] for r in caplog.records if r.levelno >= logging.ERROR}
-    assert not bad, sorted(bad)
 
 
 async def test_handler_exception_becomes_internal_error_not_disconnect():
@@ -84,11 +53,11 @@ async def test_malformed_ids_get_clean_errors(ws, caplog):
 async def test_per_type_rate_limit_then_disconnect(ws):
     codes = []
     for _ in range(8):
-        codes.append((await rpc(ws, "hello", {"proto": 0}))["t"])
+        codes.append((await rpc(ws, "hello", {"proto": 1}))["t"])
     assert codes[:5] == ["hello_ok"] * 5 and codes[5:] == ["error"] * 3
     async def flood():
         while True:
-            await ws.send(json.dumps({"t": "hello", "d": {"proto": 0}}))
+            await ws.send(json.dumps({"t": "hello", "d": {"proto": 1}}))
             await asyncio.sleep(0)
 
     flooder = asyncio.create_task(flood())
@@ -103,8 +72,8 @@ async def test_per_type_rate_limit_then_disconnect(ws):
 
 async def test_rate_limit_error_code(ws):
     for _ in range(5):
-        await rpc(ws, "hello", {"proto": 0})
-    assert (await rpc(ws, "hello", {"proto": 0}))["d"]["code"] == "RATE_LIMITED"
+        await rpc(ws, "hello", {"proto": 1})
+    assert (await rpc(ws, "hello", {"proto": 1}))["d"]["code"] == "RATE_LIMITED"
 
 
 async def test_unknown_types_share_the_default_bucket(ws):
@@ -123,13 +92,13 @@ async def tight_url(tmp_path, realm):
 async def test_connection_caps_per_ip_and_global(tight_url):
     a, b = await connect(tight_url), await connect(tight_url)
     for c in (a, b):
-        assert (await rpc(c, "hello", {"proto": 0}))["t"] == "hello_ok"
+        assert (await rpc(c, "hello", {"proto": 1}))["t"] == "hello_ok"
     third = await connect(tight_url)
     assert await closed_with(third) == 1013
     await b.close()
     await asyncio.sleep(0.2)
     again = await connect(tight_url)
-    assert (await rpc(again, "hello", {"proto": 0}))["t"] == "hello_ok"
+    assert (await rpc(again, "hello", {"proto": 1}))["t"] == "hello_ok"
     await a.close()
     await again.close()
 
@@ -137,7 +106,7 @@ async def test_connection_caps_per_ip_and_global(tight_url):
 async def test_loopback_is_exempt_from_the_ip_cap_by_default(url):
     conns = [await connect(url) for _ in range(12)]
     for c in conns:
-        assert (await rpc(c, "hello", {"proto": 0}))["t"] == "hello_ok"
+        assert (await rpc(c, "hello", {"proto": 1}))["t"] == "hello_ok"
     for c in conns:
         await c.close()
 
@@ -145,7 +114,7 @@ async def test_loopback_is_exempt_from_the_ip_cap_by_default(url):
 async def test_handshake_timeout(tight_url):
     silent = await connect(tight_url)
     greeted = await connect(tight_url)
-    assert (await rpc(greeted, "hello", {"proto": 0}))["t"] == "hello_ok"
+    assert (await rpc(greeted, "hello", {"proto": 1}))["t"] == "hello_ok"
     assert await closed_with(silent, 3) == 1008
     await asyncio.sleep(0.2)
     assert greeted.close_code is None

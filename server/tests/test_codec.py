@@ -31,3 +31,12 @@ def test_decode_deep_nesting():
 def test_encode_roundtrip():
     assert json.loads(codec.encode("x", {"a": 1}, "r")) == {"t": "x", "rid": "r", "d": {"a": 1}}
     assert "rid" not in json.loads(codec.encode("x", {}))
+
+
+def test_lone_surrogates_are_rejected_but_pairs_pass():
+    import pytest
+    from haelion_server.net.codec import CodecError
+    for raw in ('{"t":"x","d":{"n":"\\ud83d"}}', '{"t":"x","d":{"\\ude00":1}}', '{"t":"x","d":{"n":["a","\\udc00z"]}}'):
+        with pytest.raises(CodecError):
+            codec.decode(raw)
+    assert codec.decode('{"t":"x","d":{"n":"\\ud83d\\ude00"}}').d == {"n": "\U0001f600"}

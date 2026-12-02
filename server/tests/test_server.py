@@ -12,8 +12,14 @@ async def raw_rpc(ws, raw):
 
 async def test_hello_ok(url):
     async with connect(url) as ws:
-        msg = await raw_rpc(ws, '{"t":"hello","rid":1,"d":{"proto":0,"client":"haelion/0.1"}}')
-    assert msg == {"t": "hello_ok", "rid": 1, "d": {"proto": 0, "tick_rate": 20}}
+        msg = await raw_rpc(ws, '{"t":"hello","rid":1,"d":{"proto":1,"client":"haelion/0.1"}}')
+    assert msg == {"t": "hello_ok", "rid": 1, "d": {"proto": 1, "tick_rate": 20}}
+
+
+async def test_hello_rejects_the_old_proto_0(url):
+    async with connect(url) as ws:
+        msg = await raw_rpc(ws, '{"t":"hello","d":{"proto":0}}')
+    assert msg["d"]["code"] == "PROTO_MISMATCH"
 
 
 async def test_hello_proto_mismatch(url):
@@ -32,7 +38,7 @@ async def test_malformed_keeps_connection_and_server_alive(url):
     async with connect(url) as ws:
         assert (await raw_rpc(ws, "{not json"))["d"]["code"] == "BAD_MESSAGE"
         assert (await raw_rpc(ws, b"\x00\x01"))["d"]["code"] == "BAD_MESSAGE"
-        assert (await raw_rpc(ws, '{"t":"hello","d":{"proto":0}}'))["t"] == "hello_ok"
+        assert (await raw_rpc(ws, '{"t":"hello","d":{"proto":1}}'))["t"] == "hello_ok"
 
 
 async def test_oversized_message_closes_only_that_connection(url):
@@ -41,4 +47,4 @@ async def test_oversized_message_closes_only_that_connection(url):
         with pytest.raises(ConnectionClosed):
             await ws.recv()
     async with connect(url) as ws:
-        assert (await raw_rpc(ws, '{"t":"hello","d":{"proto":0}}'))["t"] == "hello_ok"
+        assert (await raw_rpc(ws, '{"t":"hello","d":{"proto":1}}'))["t"] == "hello_ok"

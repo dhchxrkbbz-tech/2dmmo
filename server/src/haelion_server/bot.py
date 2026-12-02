@@ -336,7 +336,7 @@ class Bot:
             self._reset()
             reader = asyncio.create_task(self.reader())
             try:
-                await self.rpc("hello", {"proto": 0}, "hello_ok")
+                await self.rpc("hello", {"proto": 1}, "hello_ok")
                 if first:
                     await self.rpc("register", {"user": self.name, "pass": "botpassword1"}, "login_ok")
                     char = (await self.rpc("char_create", {"name": self.name, "class": self.cls}, "char_create_ok"))["char"]
@@ -531,7 +531,7 @@ async def server_stats(url: str, stats: Stats, end: float) -> None:
     """Server tick cost over the run, via dev_stats (needs HAELION_DEV_CHEATS=1 on the server)."""
     try:
         async with connect(url, max_size=None) as ws:
-            await ws.send(json.dumps({"t": "hello", "d": {"proto": 0}}))
+            await ws.send(json.dumps({"t": "hello", "d": {"proto": 1}}))
             await ws.recv()
             await ws.send(json.dumps({"t": "dev_stats", "d": {"reset": True}}))
             first = json.loads(await ws.recv())
