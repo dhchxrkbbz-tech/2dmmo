@@ -30,6 +30,13 @@ class Entity:
     cast: Any = None
     dodge: Any = None
     spawn: Any = None
+    next_attack: int = 0
+    home: tuple[float, float] = (0.0, 0.0)
+    ai: str = "idle"
+    target: int = 0
+    threat: dict[int, float] = field(default_factory=dict)
+    wander_to: tuple[float, float] | None = None
+    wait_until: int = 0
 
     @property
     def radius(self) -> float:
@@ -53,5 +60,4 @@ class Player(Entity):
     known: dict[int, Sig] = field(default_factory=dict)
     atk_speed: float = 1.0
     cd: dict[str, int] = field(default_factory=dict)
-    next_attack: int = 0
     dodge_used: list[int] = field(default_factory=list)

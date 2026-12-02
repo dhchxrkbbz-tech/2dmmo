@@ -3,6 +3,7 @@ import random
 import time
 from typing import Any
 
+from ..ai.system import MobAI
 from ..combat.system import Combat
 from ..data import GameData
 from .entities import PLAYER_RADIUS, Entity, Player
@@ -18,6 +19,7 @@ class World:
     def __init__(self, data: GameData, region_id: str = "start", tick_rate: int = 20, rng: Any = None) -> None:
         self.data = data
         self.combat = Combat(self, rng)
+        self.ai = MobAI(self, random.Random("ai"))
         self.region = Region.from_data(data.regions[region_id])
         self.tick_rate = tick_rate
         self.aoi = float(data.balance["aoi_radius_m"])
@@ -26,6 +28,7 @@ class World:
         self.players: dict[int, Player] = {}
         self.tick_no = 0
         self._next_id = 1
+        self.mobs: list[Entity] = []
         self._spawn_mobs()
 
     def _new_id(self) -> int:
@@ -41,12 +44,18 @@ class World:
     def _spawn_mobs(self) -> None:
         self._rng = random.Random(self.region.id)
         for sp in self.region.mob_spawns:
-            mob = self.data.mobs[sp["mob"]]
             for _ in range(int(sp["count"])):
-                x, z = self.spawn_pos(sp)
-                self._add(Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
-                                 mob["hp"], mob["hp"], level=mob["level"], atk=mob["attack"],
-                                 defense=mob["defense"], spawn=sp))
+                self.spawn_mob(sp)
+
+    def spawn_mob(self, sp: Any) -> Entity:
+        mob = self.data.mobs[sp["mob"]]
+        x, z = self.spawn_pos(sp)
+        m = Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
+                   mob["hp"], mob["hp"], level=mob["level"], atk=mob["attack"],
+                   defense=mob["defense"], spawn=sp, home=(x, z))
+        self._add(m)
+        self.mobs.append(m)
+        return m
 
     def spawn_pos(self, sp: Any) -> tuple[float, float]:
         cx, cz = sp["pos"]
@@ -126,6 +135,7 @@ class World:
         self.tick_no = tick
         for p in self.players.values():
             self._step(p)
+        self.ai.tick(tick)
         self.combat.tick(tick)
         for p in self.players.values():
             snap = build_snapshot(p, self.grid, self.entities, self.aoi, tick)

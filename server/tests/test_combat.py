@@ -28,7 +28,9 @@ class FixedRng:
 
 @pytest.fixture
 def cw():
-    return World(DATA, rng=FixedRng())
+    w = World(DATA, rng=FixedRng())
+    w.ai.tick = lambda t: None
+    return w
 
 
 def place(world, e, x, z):

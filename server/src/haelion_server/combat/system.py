@@ -11,6 +11,7 @@ STEP_M = 0.25
 PROJECTILE_RADIUS = 0.3
 DESPAWN_S = 2.0
 PLAYER_RESPAWN_S = 5.0
+MOB_HIT = {"skill_pct": 1.0, "effects": ()}
 ACT_ABILITY = re.compile(r"ab([1-5])")
 
 
@@ -83,6 +84,12 @@ class Combat:
                 p.cd[ids[idx]] = ready
                 self._emit_own(p, {"k": "cd", "ab": ids[idx], "ready_tick": ready})
                 self._start(p, ids[idx], spec, target)
+
+    def attack(self, src: Entity, dst: Entity, spec: Any = MOB_HIT) -> None:
+        """Instant melee hit used by mob AI; goes through the same damage path as player attacks."""
+        src.yaw, src.state = math.atan2(dst.x - src.x, dst.z - src.z), "attack"
+        self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": "attack", "target": [round(dst.x, 2), round(dst.z, 2)]})
+        self._apply(src, dst, spec)
 
     def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None) -> None:
         reach = float(spec.get("range", 0))
@@ -173,6 +180,8 @@ class Combat:
                                 self.w.data.balance["damage"], self.rng)
         dst.hp = max(0, dst.hp - amt)
         self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit})
+        if dst.kind == "mob" and src.kind == "player":
+            dst.threat[src.id] = dst.threat.get(src.id, 0.0) + amt
         if dst.hp == 0:
             self._die(dst)
             return
@@ -262,6 +271,7 @@ class Combat:
         self._despawned.discard(e.id)
         e.x, e.z, e.hp, e.state = x, z, e.hp_max, "idle"
         e.stun_until = e.iframe_until = 0
+        e.home = (x, z)
         self.w.grid.update(e.id, x, z)
         self._emit(x, z, {"k": "respawn", "id": e.id, "pos": [round(x, 2), round(z, 2)]})
         self._touch(e)

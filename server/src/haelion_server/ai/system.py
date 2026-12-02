@@ -1,0 +1,143 @@
+import math
+import random
+from typing import Any
+
+from ..world.entities import MOB_RADIUS, Entity
+
+SWITCH_RATIO = 1.1
+WANDER_SPEED = 0.4
+WANDER_WAIT_S = (2.0, 6.0)
+ARRIVE_M = 0.3
+LEASH_REGEN_S = 2.0
+STEER_ANGLES = (0.0, 0.7, -0.7, 1.4, -1.4)
+MIN_GAP = 2 * MOB_RADIUS
+
+
+class MobAI:
+    """Per-mob state machine: idle (wander) -> chase/attack -> leash (return home, invulnerable, regen)."""
+
+    def __init__(self, world: Any, rng: random.Random | None = None) -> None:
+        self.w = world
+        self.rng = rng or random.Random(0)
+
+    def tick(self, tick: int) -> None:
+        for m in self.w.mobs:
+            if m.state == "dead":
+                m.ai, m.target, m.wander_to = "idle", 0, None
+                m.threat.clear()
+                continue
+            if tick < m.stun_until:
+                continue
+            self._think(m, tick, self.w.data.mobs[m.proto])
+            m.refresh_sig()
+
+    def _alive_player(self, pid: int) -> Entity | None:
+        p = self.w.players.get(pid)
+        return p if p is not None and p.state != "dead" else None
+
+    def _think(self, m: Entity, tick: int, data: Any) -> None:
+        if m.ai != "leash":
+            for eid in self.w.grid.candidates(m.x, m.z, data["aggro_radius_m"]):
+                p = self.w.players.get(eid)
+                if p and p.state != "dead" and eid not in m.threat \
+                        and math.hypot(p.x - m.x, p.z - m.z) <= data["aggro_radius_m"]:
+                    m.threat[eid] = 0.0
+            for pid in [i for i in m.threat if self._alive_player(i) is None]:
+                del m.threat[pid]
+            if math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"] or (m.ai == "chase" and not m.threat):
+                m.ai, m.target, m.wander_to = "leash", 0, None
+                m.threat.clear()
+        if m.ai == "leash":
+            self._leash(m, tick, data)
+        elif m.threat:
+            m.ai = "chase"
+            self._chase(m, tick, data)
+        else:
+            m.ai = "idle"
+            self._wander(m, tick, data)
+
+    def _leash(self, m: Entity, tick: int, data: Any) -> None:
+        m.iframe_until = tick + 2
+        m.hp = min(m.hp_max, m.hp + max(1, math.ceil(m.hp_max / (LEASH_REGEN_S * self.w.tick_rate))))
+        if math.hypot(m.home[0] - m.x, m.home[1] - m.z) <= ARRIVE_M:
+            m.ai, m.hp, m.iframe_until, m.state = "idle", m.hp_max, 0, "idle"
+            return
+        self._walk(m, *m.home, data["move_speed_mps"], steer=True)
+        m.state = "move"
+
+    def _pick(self, m: Entity) -> Entity:
+        th = m.threat
+        best = max(th, key=lambda i: (th[i], -math.hypot(self.w.players[i].x - m.x, self.w.players[i].z - m.z)))
+        if m.target not in th or th[best] > th[m.target] * SWITCH_RATIO:
+            m.target = best
+        return self.w.players[m.target]
+
+    def _chase(self, m: Entity, tick: int, data: Any) -> None:
+        t = self._pick(m)
+        if math.hypot(t.x - m.x, t.z - m.z) <= data["attack_range_m"]:
+            m.yaw = math.atan2(t.x - m.x, t.z - m.z)
+            if tick >= m.next_attack:
+                m.next_attack = tick + round(data["attack_interval_s"] * self.w.tick_rate)
+                self.w.combat.attack(m, t)
+            else:
+                m.state = "idle"
+            self._separate(m)
+        else:
+            self._walk(m, t.x, t.z, data["move_speed_mps"], steer=True)
+            m.state = "move"
+
+    def _wander(self, m: Entity, tick: int, data: Any) -> None:
+        if m.wander_to is None:
+            m.state = "idle"
+            if tick < m.wait_until:
+                return
+            (cx, cz), r = m.spawn["pos"], m.spawn["radius"]
+            a, d = self.rng.uniform(0, math.tau), r * math.sqrt(self.rng.random())
+            m.wander_to = (cx + math.cos(a) * d, cz + math.sin(a) * d)
+        moved = self._walk(m, *m.wander_to, data["move_speed_mps"] * WANDER_SPEED, steer=False)
+        if moved < 1e-3 or math.hypot(m.wander_to[0] - m.x, m.wander_to[1] - m.z) <= ARRIVE_M:
+            m.wander_to = None
+            m.wait_until = tick + round(self.rng.uniform(*WANDER_WAIT_S) * self.w.tick_rate)
+            m.state = "idle"
+        else:
+            m.state = "move"
+
+    def _walk(self, m: Entity, tx: float, tz: float, speed: float, steer: bool) -> float:
+        """One tick of movement toward (tx, tz); with steer, falls back to rotated headings around obstacles."""
+        dx, dz = tx - m.x, tz - m.z
+        d = math.hypot(dx, dz)
+        if d < 1e-6:
+            return 0.0
+        step = min(speed / self.w.tick_rate, d)
+        best = None
+        for a in STEER_ANGLES if steer else STEER_ANGLES[:1]:
+            c, s = math.cos(a), math.sin(a)
+            nx, nz = self.w.region.resolve(m.x + (dx * c - dz * s) / d * step, m.z + (dx * s + dz * c) / d * step, m.radius)
+            score = math.hypot(tx - nx, tz - nz)
+            if best is None or score < best[0] - 1e-9:
+                best = (score, nx, nz)
+            if score <= d - 0.7 * step:
+                break
+        ox, oz = m.x, m.z
+        m.x, m.z = best[1], best[2]
+        moved = math.hypot(m.x - ox, m.z - oz)
+        if moved > 1e-6:
+            m.yaw = math.atan2(m.x - ox, m.z - oz)
+        self._separate(m)
+        return moved
+
+    def _separate(self, m: Entity) -> None:
+        px = pz = 0.0
+        for eid in self.w.grid.candidates(m.x, m.z, MIN_GAP):
+            o = self.w.entities[eid]
+            if o is m or o.kind != "mob" or o.state == "dead":
+                continue
+            ex, ez = m.x - o.x, m.z - o.z
+            d = math.hypot(ex, ez)
+            if d >= MIN_GAP:
+                continue
+            ex, ez = (ex / d, ez / d) if d > 1e-6 else ((1.0, 0.0) if m.id > o.id else (-1.0, 0.0))
+            px, pz = px + ex * (MIN_GAP - d) / 2, pz + ez * (MIN_GAP - d) / 2
+        if px or pz:
+            m.x, m.z = self.w.region.resolve(m.x + px, m.z + pz, m.radius)
+        self.w.grid.update(m.id, m.x, m.z)
