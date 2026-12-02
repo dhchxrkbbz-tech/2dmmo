@@ -1,474 +1,499 @@
-# Hálózati protokoll – v0 (M1)
+# Hálózati protokoll – v1
 
-Tulajdonos: A session. Módosítást a B session a `PROJECT_STATE.md` → Requests pontban kér. Ami ebben a dokumentumban nincs leírva, azt egyik fél se használja.
+Tulajdonos: A session (szerver). Módosítást a B session (kliens) a `PROJECT_STATE.md` → Requests pontban kér. Ami ebben a dokumentumban nincs leírva, azt egyik fél se használja.
 
-## Szállítás
-- WebSocket, szöveges keretek, UTF-8 JSON. Alapértelmezett cím: `ws://localhost:7777`.
-- Minden üzenet ugyanabba a burokba kerül: `{"t": "<type>", "d": {...}}`. A kéréseknél opcionális egy `"rid"` mező; ha van, a szerver válasza ugyanazt a `rid`-et adja vissza.
-- Hiba esetén a szerver ezt küldi: `{"t":"error","rid":?, "d":{"code":"<CODE>","msg":"..."}}`.
-- Koordináták: Godot-tengelyek. A talajsík az X–Z, méterben. A forgatás/célzás (`yaw`) radiánban értendő, Y-tengely körül.
-- Szerver tick: 20 Hz. A `tick` egész szám, és a szerver indulásakor nulláról kezdődik.
+Gépi forrás: a `server/protocol_inventory.json` (generálja a `server/src/haelion_server/protocol_dump.py`) a szerver által ismert üzenettípusokat, mezőket, hibakódokat és eseményfajtákat listázza; a hibakódok központi listája a `server/src/haelion_server/net/errors.py` (`ALL`). A két fájl és ez a dokumentum együtt változik.
 
-## Kapcsolat és auth
+A táblázatokban a `d` oszlop a mezőket adja meg; a `?` utótag opcionális mezőt jelent. Az "Irány" oszlopban C→S a kliens→szerver, S→C a szerver→kliens üzenet.
+
+## 1 Áttekintés és szállítás
+
+- WebSocket, szöveges keretek, UTF-8 JSON. Alapértelmezett cím: `ws://localhost:7777`. Bináris keret `BAD_MESSAGE` hibát kap.
+- Minden üzenet ugyanabba a burokba kerül: `{"t": "<type>", "d": {...}, "rid"?: any}`. A `t` nem üres string, a `d` objektum (hiányzása `{}`-nek számít). A kérésben a `rid` opcionális; ha van, a szerver válasza (és hibája) ugyanazt a `rid`-et adja vissza. A kérésre nem válaszoló, szerver által kezdeményezett keretek (`snap`, `ev`, értesítések) `rid` nélkül mennek.
+- Hibakeret: `{"t":"error","rid"?:..., "d":{"code":"<CODE>","msg":"..."}}`. A `code` a 8. fejezet táblázatából való; az `msg` ember által olvasható, nem gépi feldolgozásra való. Hiba után a kapcsolat megmarad (kivéve a lent felsorolt bontásokat).
+- Hibás keret (nem JSON, nem objektum, hiányzó vagy üres `t`, nem objektum `d`, egyetlen párosítatlan UTF-16 surrogate, például `\ud83d` escape) `BAD_MESSAGE` hibát ad. Ismeretlen `t` esetén `UNKNOWN_TYPE` jön.
+- Koordináták: Godot-tengelyek. A talajsík az X–Z, méterben. A pozíció mindig `[x, z]`.
+- Irány (`yaw`): radiánban, az Y-tengely körül; `yaw = atan2(dx, dz)`, azaz az előre-vektor az (x, z) síkban `(sin yaw, cos yaw)`. A `yaw` 0 értéknél a modell eleje (Blenderben −Y) a világban +z felé néz. Égtájakat a protokoll nem definiál. A szerver a `yaw`-t ±π közé hozza.
+- Szerver tick: 20 Hz (`dt` = 0,05 s). A `tick` egész szám, a szerver indulásakor nulláról kezdődik. A tick-ráta a `hello_ok.tick_rate` mezőből olvasható.
+- A kapcsolat bontása a világból való kilépést jelent (a karakter állapota mentésre kerül).
+
 | Irány | t | d |
 |---|---|---|
-| C→S | `hello` | `{"proto": 0, "client": "haelion/0.1"}` |
-| S→C | `hello_ok` | `{"proto": 0, "tick_rate": 20}`, vagy hibakód: `PROTO_MISMATCH` |
-| C→S | `register` | `{"user": str, "pass": str}` |
-| C→S | `login` | `{"user": str, "pass": str}` |
-| S→C | `login_ok` | `{"account_id": int, "token": str}` (válasz a register és a login kérésre is) |
-| C→S | `char_list` | `{}` |
-| S→C | `char_list_ok` | `{"chars": [{"id", "name", "class", "level"}]}` |
-| C→S | `char_create` | `{"name": str, "class": "warrior"|"ranger"|"cleric"}` |
-| S→C | `char_create_ok` | `{"char": {"id", "name", "class", "level"}}` |
-| C→S | `enter_world` | `{"char_id": int}` |
-| S→C | `world_enter` | `{"you": <entity_id>, "region": str, "tick": int, "self": <CharState>}` |
+| S→C | `error` | `{"code": str, "msg": str}` (a kérés `rid`-jével) |
 
-A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login` ugyanazon a kapcsolaton lecseréli a fiókot és a tokent. A válasz mindig visszaküldi a kérés `rid`-jét.
+**Bontási (close) kódok:**
 
-**Megkötések:**
-- felhasználónév: 3–20 karakter, `[A-Za-z0-9_]`;
-- jelszó: 8–128 karakter;
-- karakternév: 3–16 karakter, `[A-Za-z][A-Za-z0-9]*`; kis- és nagybetűtől függetlenül egyedi;
-- legfeljebb 4 karakter fiókonként;
-- hibás belépésből legfeljebb 5 lehet felhasználónevenként 60 másodperc alatt.
+| Kód | Mikor |
+|---|---|
+| 1008 | kézfogás időtúllépés (nincs `hello` 10 s-on belül); 10 s alatt 50 elutasított (`RATE_LIMITED`/`BAD_MESSAGE`) üzenet; `input` árvíz (másodpercenként több mint 60); lassú kliens (a kimenő sor megtelt) |
+| 1009 | a túl nagy üzenet (lásd 9. fejezet) |
+| 1011 | kezeletlen szerverhiba a kapcsolat kezelésében |
+| 1013 | túl sok kapcsolat (IP-nkénti vagy összes limit) |
+| 4001 | a kapcsolatot egy adminisztrátor kirúgta (kick); a kliens ilyenkor ne csatlakozzon újra automatikusan |
 
-**Hibakódok:**
-- `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
-- `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
-- `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki);
-- `NOT_NEAR_NPC` (`sell`, `enhance` vagy `respec`, ha nincs a közelben a megfelelő NPC);
-- `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` (inventory);
-- `TOO_FAR`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS` (loot, enhance);
-- `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` (teleport);
-- `QUEST_UNAVAILABLE`, `QUEST_NOT_ACTIVE`, `QUEST_INCOMPLETE`, `QUEST_LOG_FULL` (questek);
-- `NOT_AT_ENTRANCE` (dungeon);
-- `PLAYER_OFFLINE`, `NOT_IN_PARTY`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `INVITE_EXPIRED` (chat, party);
-- `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok);
-- `BUSY`, `ITEM_BOUND`, `NOT_IN_TRADE`, `INTERNAL_ERROR` (trade);
-- `ALREADY_RAID`, `NOT_IN_RAID`, `NOT_ENOUGH_PLAYERS` (raid);
-- `IN_INSTANCE`, `ALREADY_QUEUED`, `PARTY_SIZE`, `NOT_QUEUED` (aréna).
+Az admin csatorna nem része a kliensprotokollnak: a szerver folyamatán belül, külön, kizárólag loopbackre kötött végponton fut, közös titokkal védve; a kliens nem használja, és ez a dokumentum nem írja le.
 
-**`enter_world` és `world_enter`:**
-- Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
-- A `world_enter` válasz visszaküldi a kérés `rid`-jét.
-- A kapcsolat bontása kilépést jelent a világból.
+## 2 Kapcsolat és auth
+
+Az első üzenet a `hello` kell legyen; a kézfogás nélküli kapcsolatot a szerver 10 s után bontja (1008). A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login` ugyanazon a kapcsolaton lecseréli a fiókot és a tokent. A válasz mindig visszaküldi a kérés `rid`-jét.
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `hello` | `{"proto": 1, "client": str?}` | a `proto` egész szám, pontosan 1 | `PROTO_MISMATCH` |
+| S→C | `hello_ok` | `{"proto": 1, "tick_rate": 20}` | válasz a `hello`-ra | |
+| C→S | `register` | `{"user": str, "pass": str}` | felhasználónév 3–20 karakter, `[A-Za-z0-9_]`; jelszó 8–128 karakter; sikeres esetben `login_ok` a válasz | `INVALID_INPUT`, `NAME_TAKEN`, `RATE_LIMITED` |
+| C→S | `login` | `{"user": str, "pass": str}` | hibás belépésből legfeljebb 5 lehet felhasználónevenként 60 s alatt; a hitelesítő adatok ellenőrzése után a kitiltott fiók `BANNED`-et kap, az `msg` a kitiltás lejáratát is tartalmazhatja (unix idő) | `BAD_CREDENTIALS`, `BANNED`, `RATE_LIMITED` |
+| S→C | `login_ok` | `{"account_id": int, "token": str}` | a `register` és a `login` válasza is | |
+| C→S | `char_list` | `{}` | hitelesítés kell | `NOT_AUTHENTICATED` |
+| S→C | `char_list_ok` | `{"chars": [{"id","name","class","level"}]}` | | |
+| C→S | `char_create` | `{"name": str, "class": "warrior"\|"ranger"\|"cleric"}` | karakternév 3–16 karakter, `[A-Za-z][A-Za-z0-9]*`, kis- és nagybetűtől függetlenül egyedi; legfeljebb 4 karakter fiókonként | `NOT_AUTHENTICATED`, `INVALID_INPUT`, `NAME_TAKEN`, `CHAR_LIMIT` |
+| S→C | `char_create_ok` | `{"char": {"id","name","class","level"}}` | | |
+
+A `proto` szám törő változásnál nő; a jelenlegi érték 1. A kitiltás (`BANNED`) csak a bejelentkezésnél ellenőrződik, a már belépett kapcsolatot az admin csatorna kirúgással (4001) zárja le.
+
+## 3 Világ
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `enter_world` | `{"char_id": int}` | ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` | `NOT_AUTHENTICATED`, `INVALID_INPUT`, `ALREADY_IN_WORLD`, `RATE_LIMITED` |
+| S→C | `world_enter` | `{"you": <entity_id>, "region": str, "tick": int, "self": <CharState>, "instance"?: str}` | válasz az `enter_world`-re (a `rid` visszajön); utána azonnal `inventory`, `quest_log`, `friends` jön | |
+| S→C | `region_change` | `{"region": str, "you": <új entity_id>, "self": <CharState>, "instance"?: str, "arena"?: {"mode","team"}}` | lásd lent | |
+| S→C | `snap` | `{"tick": int, "ack": int, "ents": [<EntState>], "gone": [entity_id]}` | lásd lent | |
+
+A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je; a kettő nem ugyanaz. Az entity id minden régióváltáskor megváltozik, és az összes régióban egyedi.
+
+**`world_enter`:**
+- A `self` mentett `pos`, `yaw` és `hp` értékeket tartalmaz. Új karakter, ismeretlen régióban lévő karakter, érvénytelen mentett pozíció vagy 0 HP esetén a spawnponton jelenik meg, teli HP-val (új karakter a `haelion_city` (0, 0) pontján).
+- Ha a karakter élő instance-ban volt, oda tér vissza (`instance` mezővel, például `crypt_of_whispers#3`; a `region` ilyenkor a template id-je). Ha az instance már nem létezik, a portálnál jelenik meg.
+
+**`region_change`:**
+- Jön kijárati zónába lépéskor, régiók közötti teleportkor, dungeon be- és kilépéskor, aréna be- és kilépéskor, és halál után, ha az újraéledés másik régióban történik (`last_city`).
+- A kliens törli az összes régi entitást, betölti az új régió JSON-ját (instance esetén a `region` template id alapján), és a predikciót a `self.pos` értékre állítja. Utána friss snapshotok jönnek. Az `inventory` nem jön újra.
+- Az `instance` mező csak instance-on belül szerepel. Az `arena` mező csak aréna-meccsben (lásd 6.15).
+- A `lockouts` a `self`-ben van (lásd 6.10), mint a `world_enter`-ben.
 
 **CharState:**
 ```
 {"id": char_id, "name", "class", "level", "hp", "hp_max", "pos": [x, z], "yaw",
- "attributes": {"str", "dex", "int", "vit"},
- "derived": {"attack", "defense", "crit", "atk_speed", "hp", "resist"},
- "abilities": [ability_id], "xp", "xp_next", "free_points"}
+ "attributes": {"str","dex","int","vit"},
+ "derived": {"attack","defense","crit","atk_speed","hp","resist"},
+ "abilities": [ability_id], "xp", "xp_next", "free_points",
+ "sets": [{"id","count","active":[küszöb]}],
+ "waypoints": [waypoint_id],
+ "lockouts": [{"raid","until"}],
+ "arena": {"1v1": rating, "3v3": rating}}
 ```
-- Az `attributes` már a kiosztott pontokat is tartalmazza.
-- A 60. szinten az `xp_next` értéke 0.
-A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter id-je; a kettő nem ugyanaz.
+- Az `attributes` már a kiosztott pontokat is tartalmazza. A 60. szinten az `xp_next` értéke 0.
+- Az arénában a `derived` a normalizált statokat mutatja (lásd 6.15).
+- A `sets` a felszerelt szetteket adja (lásd 6.2).
 
-**Régió:**
-- A kliens a `shared/data/regions/<region>.json` fájlból építi fel a pályát.
-- Az akadály `radius` vagy `size` mezője a méterben megadott ütközési kiterjedés.
-- A `scale` és a `yaw` csak a megjelenítést befolyásolja.
-- A box akadályok tengelyhez igazítottak.
-- Opcionális mező: `city_zone: {"pos": [x, z], "radius"}`. A játékos ebben a zónában frissíti a `last_city` értékét, vagyis az újraéledési várost.
-- A `world_enter.self` mentett `pos`, `yaw` és `hp` értékeket tartalmaz (S-008). Új karakter, érvénytelen mentett pozíció és 0 HP esetén a spawnponton jelenik meg, teli HP-val.
-
-## Játékmenet
-| Irány | t | d |
-|---|---|---|
-| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null | "attack" | "dodge" | "ab1".."ab5", "target": [x, z] | null}` |
-| S→C | `snap` | `{"tick": int, "ack": <legutóbb feldolgozott input seq>, "ents": [<EntState>], "gone": [entity_id]}` |
-| S→C | `ev` | `{"tick": int, "list": [<Event>]}` |
-
-**Input:**
-- Amíg a játékos a világban van, a kliens **pontosan 50 ms-onként küld egy inputot** (egy tickhez egyet), akkor is, ha `move` = [0, 0].
-- A szerver tickenként egy inputot dolgoz fel, egy tick (dt = 0,05 s) mozgásával. Ha egy tickre nem érkezik input, abban a tickben nincs mozgás; az inputot nem ismétli meg a szerver.
-- A sorban legfeljebb 3 input várakozhat, és ha betelik, a legrégebbi esik ki. Az elavult vagy már feldolgozott `seq` értékeket a szerver figyelmen kívül hagyja.
-- Ha másodpercenként 60-nál több input érkezik, a szerver 1008-as kóddal bontja a kapcsolatot.
-- A `move` hosszát a szerver legfeljebb 1-re vágja. A `yaw` értéket ±π közé hozza.
-- A kliens predikciója pontosan ezt a lépést szimulálja: `class move_speed × dt`, ütközéssel együtt, ugyanazzal a régió-JSON-nal.
-
-**Snapshot:**
-- A `snap` üzenet csak akkor megy ki, ha változott valami, vagy ha változott az `ack`.
-- A játékos saját entitása is benne van.
-- A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Az új entitás első megjelenésekor teljes állapot megy, utána már csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max` és `state` közül.
+**Snapshot (`snap`):**
+- Csak akkor megy ki, ha változott valami, vagy ha változott az `ack` (az utolsó feldolgozott input `seq`). A játékos saját entitása is benne van.
+- A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Új entitás első megjelenésekor teljes állapot megy, utána csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max`, `state`, `eq` közül. Az AOI-ból kilépő entitás a `gone` listába kerül.
 - A `pos` 0,01-re, a `yaw` 0,001-re kerekítve megy.
-- Az AOI-ból kilépő entitás a `gone` listába kerül.
-- Az EntState `proto` mezője játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`).
 - Ha a kliens nem győzi a fogadást, a szerver 1008-as kóddal bontja a kapcsolatot.
-- **EntState:** `{"id", "kind": "player"|"mob", "proto": str, "pos": [x, z], "yaw", "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead"}`. Delta snapshotban a `kind` és a `proto` csak az első megjelenéskor szerepel.
-- **Event:** `{"k": "dmg", "src", "dst", "amt", "crit": bool}` · `{"k": "cast", "src", "ab", "target": [x, z]}` · `{"k": "death", "id"}` · `{"k": "respawn", "id", "pos"}` · `{"k": "cd", "ab", "ready_tick"}` (csak a saját játékosnak).
+
+**EntState:**
+```
+{"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
+ "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
+ "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
+```
+- A `kind` és a `proto` csak az első megjelenéskor szerepel. A `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
+- `proto`: játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`), NPC-nél az NPC id-je, lootnál az item base id-je vagy `"gold"`.
+- `eq`: `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots` slotra (a gyűrű nem látszik). Az entitás első megjelenésekor mindig benne van (mobnál, NPC-nél, lootnál és üres felszerelésnél `{}`); ha változik, a teljes dict újra elküldésre kerül.
+- `boss: true`: a boss mob (`kind:"mob"`).
+- `pvp: true`: játékosnál PvP-régióban vagy arénában. `team`: arénában a csapat száma.
+- `rarity`: csak `kind:"loot"` esetén, az item ritkasága.
+- NPC entity (`kind:"npc"`): statikus, nem támadható; `hp`/`hp_max` mindig 1, `state:"idle"`, `eq:{}`: tartalmatlan, a kliens hagyja figyelmen kívül. A modell az `npcs.json` `model` mezője, a név az `npc_dialog`-ban jön.
+- Loot entity (`kind:"loot"`): csak a gazdája snapshotjában jelenik meg; a `hp`, `state`, `eq` tartalmatlan; 60 s után eltűnik (`gone`).
+
+## 4 Input és harc
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null\|"attack"\|"dodge"\|"ab1".."ab5", "target": [x, z]\|null}` | lásd lent | `NOT_IN_WORLD`, `INVALID_INPUT` |
+
+**Ütemezés:**
+- Amíg a játékos a világban van, a kliens pontosan 50 ms-onként küld egy inputot (egy tickhez egyet), akkor is, ha `move` = [0, 0]. A szerver tickenként egy inputot dolgoz fel; ha egy tickre nem érkezik input, abban a tickben nincs mozgás, az inputot nem ismétli meg.
+- A sorban legfeljebb 3 input várakozhat, a legrégebbi esik ki. Az elavult vagy már feldolgozott `seq` értékeket a szerver figyelmen kívül hagyja.
+- Másodpercenként 60-nál több input esetén a szerver 1008-as kóddal bont. Az `input` nincs a közös rate limit alatt.
+- A `move` hosszát a szerver legfeljebb 1-re vágja. A kliens predikciója pontosan ezt a lépést szimulálja: `class move_speed × dt`, ütközéssel együtt, ugyanazzal a régió-JSON-nal.
+- Az `act` értéke csak `null`, `attack`, `dodge` vagy `ab1`..`ab5` lehet, a `target` `null` vagy `[x, z]`; minden más `INVALID_INPUT`.
+
+**Harc:**
+- Támadásnál, castnál és dodge-nál a szerver a célzás irányába fordítja a játékost. Ha nincs `target`, vagy az a játékos saját pozíciója, a jelenlegi `yaw` irányába céloz. A `target` értékét a szerver a képesség hatótávjára vágja.
+- Az `ab1`..`ab5` a CharState `abilities` listájának sorrendjét követi.
+- Halál, kábulás, cast és dodge közben a szerver az inputot nyugtázza (`ack`), de a mozgást, akciót és yaw-t eldobja. A cast alatt a játékos nem mozoghat; a kábulás megszakítja a castot.
+- Amikor egy támadás vagy cast lezárul, az állapot `attack`, amíg a következő input `move` vagy `idle` állapotot nem hoz.
 - A sebzést, a cooldownt és a találatot kizárólag a szerver számolja; a kliens csak megjeleníti.
+- Halál: a halott játékos 5 s múlva éled újra a régió várospontján, teli HP-val. A halott mob 2 s múlva a `gone` listába kerül, és a `respawn_s` letelte után ugyanabban a spawncsoportban jelenik meg újra.
+- Safe régióban (`safe: true`) a szerver szó nélkül eldobja a támadást és az `ab1`..`ab5` akciót; mozogni és dodge-olni lehet.
+- Mob telegraph és a találat időzítése: lásd az 5. fejezet `telegraph`/`cast` soraiban. A találat a `resolve_tick` pillanatában dől el: azt sebzi, aki akkor az alakzaton belül van; aki addig kilép, vagy dodge i-frame alatt van, azt nem találja el. A kábítás megszakítja a mob felkészülését (a mob állapota ilyenkor `"cast"`).
 
-**Harc (S-006):**
-- **Irány:** `yaw = atan2(dx, dz)`, azaz az előre-vektor (x, z) síkban `(sin yaw, cos yaw)`.
-  - Támadásnál, castnál és dodge-nál a szerver a célzás irányába fordítja a játékost.
-  - Ha nincs `target`, vagy az a játékos saját pozíciója, a jelenlegi `yaw` irányába céloz.
-- **Érvényesség:** az `act` értéke csak `null`, `attack`, `dodge` vagy `ab1`..`ab5` lehet, a `target` pedig `null` vagy `[x, z]`. Minden más esetben `INVALID_INPUT` hiba jön.
-- **Célzás:** az `ab1`..`ab5` a CharState `abilities` listájának sorrendjét követi. A `target` értékét a szerver a képesség hatótávjára vágja.
-- **Figyelmen kívül hagyott input:** halál, kábulás, cast és dodge közben a szerver az inputot nyugtázza (`ack`), de a benne lévő mozgást, akciót és yaw-t eldobja.
-  - A cast alatt a játékos nem mozoghat.
-  - A kábulás megszakítja a castot.
-- **Állapot:** amikor egy támadás vagy cast lezárul, az állapot `attack`, egészen addig, amíg a következő input `move` vagy `idle` állapotot nem hoz.
-- **Halál:** halott játékos 5 s múlva éled újra a régió várospontján, teli HP-val. A halott mob 2 s múlva a `gone` listába kerül, és a `respawn_s` letelte után ugyanabban a spawncsoportban jelenik meg újra.
-- **Események:** a játékos azokat az eseményeket kapja, amelyek az AOI-ján belül történnek.
-- **Új és pontosított eseménymezők:**
-  - `{"k":"heal","src","dst","amt"}`: az `amt` a ténylegesen visszakapott HP. A `heal_pct` a célpont `hp_max` értékének a hányada.
-  - `{"k":"cast","src","ab","target"}`: az `ab` értéke alaptámadásnál `"attack"`, egyébként a képesség id-je. A `target` a hatótávra vágott célpont.
-  - `{"k":"cd","ab":"dodge","charges":n,"ready_tick"}`: a `ready_tick` a következő tick, amelyen dodge-olni lehet. Ha van szabad töltés, ez az aktuális tick.
-
-**Progression (S-010, S-011):**
+## 5 Események (`ev`)
 
 | Irány | t | d |
 |---|---|---|
-| C→S | `alloc_points` | `{"str","dex","int","vit"}` |
-| C→S | `respec` | `{}` |
+| S→C | `ev` | `{"tick": int, "list": [<Event>]}` (nincs `rid`) |
 
-- **`alloc_points`:** a hiányzó kulcs 0-nak számít. Minden érték nemnegatív egész szám, ismeretlen kulcs nem lehet, és az összeg legfeljebb `free_points` lehet. Ha ezek közül bármelyik sérül, `INVALID_INPUT` hiba jön.
-- **`respec`:** csak egy `trainer` NPC interakciós sugarán belül működik, egyébként `NOT_NEAR_NPC` hiba jön. Az összes kiosztott pontot visszaadja.
-- Mindkét üzenet előbb `enter_world`-öt igényel, enélkül `NOT_IN_WORLD` hiba jön. Siker esetén a válasz egy `stats` esemény.
-- **Új események** (az `ev` listában, `rid` nélkül):
-  - `{"k":"xp","amt","xp","xp_next"}`: csak a saját játékosnak.
-  - `{"k":"stats","attributes","derived","hp_max","free_points"}`: csak a saját játékosnak, szintlépés, `alloc_points` és `respec` után.
-  - `{"k":"level","id","level"}`: az AOI-ban lévő játékosoknak.
-- **Az XP szabályai:**
-  - Mob halálakor minden játékos, aki sebezte, teljes XP-t kap.
-  - Ha a játékos több mint 2 szinttel magasabb a mobnál, minden további szintkülönbség 10%-kal csökkenti az XP-t, legfeljebb 10%-ig.
-  - Szintlépéskor a karakter teljes HP-t kap és +2 szabad pontot.
+Az `ev` listában az alábbi eseményfajták (`k`) szerepelnek. A "Címzett" oszlop: **AOI** = az eseményt AOI-n belül látó játékosok; **saját** = csak az érintett játékos.
 
-**Itemek és inventory (S-012, S-013):**
-
-| Irány | t | d |
-|---|---|---|
-| S→C | `inventory` | `{"gold", "bag": [Item\|null ×30], "equip": {slot: Item}}` (közvetlenül a `world_enter` után) |
-| C→S | `equip` | `{"uid"}` |
-| C→S | `unequip` | `{"slot"}` |
-| C→S | `move_item` | `{"uid", "to": 0..29}` |
-| C→S | `drop_item` | `{"uid"}` (az item megsemmisül) |
-
-- **Item:** `{"uid","base","rarity","ilvl","affixes":[[stat,value]],"enhance","bound"}`.
-  - A kliens a `base` mező alapján a `shared/data/items.json`-ból olvassa ki a `model` mezőt, az alapstatokat, a slotot és a típust.
-  - Slotok: `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots`, `ring`.
-- **`move_item`:** ha a cél táskahelyen van item, a kettő helyet cserél. Felvett itemet csak üres helyre lehet áthelyezni, egyébként `BAG_FULL` hiba jön.
-- **`unequip`:** ha nincs szabad táskahely, `BAG_FULL` hiba jön.
-- **`INVALID_INPUT` hiba jön, ha:** a uid ismeretlen, a slot hibás vagy üres, a `to` index hibás, vagy `equip` esetén az item már fel van véve.
-- Előbb mindegyik üzenet `enter_world`-öt igényel, enélkül `NOT_IN_WORLD` hiba jön.
-- **Az `inv` esemény** (csak a saját játékosnak): `{"k":"inv","bag":{"<idx>": Item|null},"equip":{"<slot>": Item|null}}`. Csak a megváltozott elemeket tartalmazza. Felszerelésváltáskor egy `stats` esemény is jön.
-- **Az EntState `eq` mezője:** `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves` és `boots` slotra. A gyűrű nem látszik.
-  - Az entitás első megjelenésekor mindig benne van (mobnál és üres felszerelésnél `{}`).
-  - Ha változik, a teljes dict újra elküldésre kerül.
-- **Kezdőfelszerelés:** minden új karakter megkapja az osztályának megfelelő common tier 1 fegyvert és offhandet, felvéve:
-  - warrior: `sword_t1` és `shield_t1`;
-  - ranger: `bow_t1` és `quiver_t1`;
-  - cleric: `mace_t1` és `tome_t1`.
-
-**Loot, gazdaság, enhance, setek (S-014–S-016):**
-
-| Irány | t | d | Megkötés |
+| `k` | Mezők | Címzett | Megjegyzés |
 |---|---|---|---|
-| C→S | `pickup` | `{"id"}` (loot entity id) | csak a saját loot; legfeljebb 3 m-ről, különben `TOO_FAR`; tele táskánál `BAG_FULL` |
-| C→S | `sell` | `{"uid"}` | csak `vendor` NPC közelében (`NOT_NEAR_NPC`); felvett vagy kötött item nem adható el |
-| C→S | `salvage` | `{"uid"}` | bárhol, csak táskában lévő itemre |
-| C→S | `enhance` | `{"uid"}` | csak `enhancer` NPC közelében (`NOT_NEAR_NPC`); táskában lévő vagy felvett itemre |
-| C→S | `npc_interact` | `{"id"}` (NPC entity id) | az NPC interakciós sugarán (alap 3 m) belül, különben `TOO_FAR`; válasz: `npc_dialog` |
-| S→C | `npc_dialog` | `{"id","name","roles":[...],"dialog","stock"?:[{"base","rarity","price"}]}` | `stock` csak vendornál |
-| C→S | `buy` | `{"npc","index","qty"?}` | `npc` = entity id, `index` = a `stock` indexe; `qty` (1–99, alap 1) csak anyagnál >1; `NOT_ENOUGH_GOLD`, `BAG_FULL`, `TOO_FAR`; siker: `gold` és `inv` esemény |
+| `dmg` | `src`, `dst`, `amt`, `crit` (bool) | AOI | |
+| `heal` | `src`, `dst`, `amt` | AOI | `amt` a ténylegesen visszakapott HP |
+| `cast` | `src`, `ab`, `target` [x, z] | AOI | alaptámadásnál `ab` = `"attack"`, egyébként a képesség id-je; a `target` hatótávra vágott. Mobnál telegrafált képességnél a `resolve_tick`-en jön (találati animáció jele), lövedéknél a felkészülés elején. Raid-mechanika feloldása: `ab` = `raid_spread`, `raid_stack`, `fixate_blast` |
+| `death` | `id` | AOI | |
+| `respawn` | `id`, `pos` | AOI | |
+| `cd` | `ab`, `ready_tick`, `charges`? | saját | dodge-nál `ab`="dodge" és `charges`; a `ready_tick` a következő tick, amelyen használható (szabad töltésnél az aktuális tick) |
+| `level` | `id`, `level` | AOI | szintlépés |
+| `xp` | `amt`, `xp`, `xp_next` | saját | |
+| `stats` | `attributes`, `derived`, `hp_max`, `free_points`, `sets` | saját | szintlépés, `alloc_points`, `respec` és felszerelésváltás után |
+| `inv` | `bag`: {"<idx>": Item\|null}, `equip`: {"<slot>": Item\|null} | saját | csak a megváltozott elemeket tartalmazza |
+| `gold` | `gold` | saját | az új aranyösszeg |
+| `enhance` | `uid`, `ok`, `level` | saját | |
+| `craft` | `recipe`, `uids`: [uid] | saját | |
+| `quest` | `id`, `status`: `active`\|`ready`\|`completed`\|`abandoned`, `progress`: [n,...] | saját | `abandoned` esetén a `progress` üres |
+| `waypoint` | `id` | saját | az első felfedezéskor |
+| `dungeon` | `id`, `status`: `cleared`\|`expelled`, `in_s`? | saját | `expelled` esetén `in_s`: 30 s a kikerülésig |
+| `boss` | `id` (entity id), `phase`: 0..3, `enrage_tick` | az instance játékosai | pullkor és fázisváltáskor; `phase:0` = a boss resetelt |
+| `telegraph` | `src`, `ab`, `shape`: `circle`\|`cone`\|`line`, `pos`, `yaw`, `resolve_tick`, `radius`? / `length`?, `angle`?, `width`? | AOI | a mob felkészülésének elején. `circle`: `radius`, `pos` a földön lévő középpont; `cone`: `length` és `angle` (fok), `pos` a támadó pozíciója, `yaw` a célpont felé; `line`: `length` és `width`, `pos` a támadó pozíciója |
+| `mark` | `src`, `kind`: `spread`\|`stack`\|`fixate`, `targets`: [entity id], `radius`, `resolve_tick` | AOI | raid csapatmechanika; a kör a megjelölt játékost követi, külön `telegraph` nincs |
+| `lockout` | `raid`, `until` | saját | a raid-boss megölésekor |
+| `friend` | `char_id`, `name`?, `class`?, `level`?, `online`?, `status`? | saját | kérés vagy elfogadás: teljes mezők; törlés: `status:"removed"`; be/kilépés: `online` |
+| `arena` | `state`: `countdown`\|`fight`\|`ended`, `until_tick`?, `team`?, `winner`?, `rating`? | saját (a `fight` a meccs minden játékosának) | `ended`: `winner` 0\|1\|null (null = döntetlen), `rating` {"old","new"} |
+| `pvp_zone` | `on`: bool | saját | PvP-régióba lépéskor `true`, kilépéskor (közvetlenül a `region_change` előtt) `false` |
+| `pvp_kill` | `id`, `gold`, `kills` | saját | utána egy `gold` esemény |
 
-- **NPC entity:** `kind:"npc"`, `proto` = az NPC id-ja (`npcs.json`); statikus. A `hp`/`hp_max` mindig 1, `state:"idle"`, `eq:{}`: tartalmatlan, a kliens hagyja figyelmen kívül. Nem támadható. A modell az `npcs.json` `model` mezője (`npc_merchant`, `npc_blacksmith`, `npc_mage`, `npc_guard`, `npc_elder`), a név az `npc_dialog`-ban jön.
+Az XP, a loot és az egyes események részletes szabályait a 6. fejezet adja.
 
-- **Ground loot:** csak a gazdája snapshotjában jelenik meg.
-  - Mezői: `kind:"loot"`, a `proto` az item base id-je vagy `"gold"`, az első megjelenéskor pedig egy `rarity` mező is van.
-  - A `hp`, `state` és `eq` mező is benne van, de értéke tartalmatlan; a kliens hagyja figyelmen kívül.
-  - 60 s után eltűnik, és a `gone` listába kerül.
-- **Események** (csak a saját játékosnak): `{"k":"gold","gold"}` és `{"k":"enhance","uid","ok","level"}`.
-  - Egy felvétel vagy salvage két `inv` eseményt is kiválthat.
-- **A `stats` eseményben és a CharState-ben** van egy `sets` mező: `[{"id","count","active":[küszöb]}]`.
-- **Az Item új mezője a `qty`** (alapértéke 1).
-  - Az anyagok `kind:"material"` típusú alapitemek, legfeljebb 99 darab fér egy helyre.
-  - Nincs slotjuk, ezért nem lehet felvenni őket.
-- **Enhance:**
-  - Szintenként +5%-ot ad az alapstatokhoz; a bónuszstatokhoz nem.
-  - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
-  - Az értékek a `balance.json`-ban hangolhatók.
+## 6 Rendszerek
 
-**Chat, party, barátok (S-026–S-028):**
+Az `INVALID_INPUT` általános hibakód a hibás vagy hiányzó mezőkre; ahol a táblázat külön nem jelzi, minden kliensüzenet előbb `enter_world`-öt igényel (`NOT_IN_WORLD` nélküle).
 
-| Irány | t | d |
-|---|---|---|
-| C→S | `chat` | `{"ch":"say"\|"party"\|"global"\|"whisper","text","to"?: karakternév}` |
-| S→C | `chat` | `{"ch","from","from_id","text","to"?}`; rendszerüzenet: `{"ch":"system","text"}` |
-| C→S | `party_invite` / `party_accept` / `party_decline` | `{"name"}` / `{"party"}` / `{"party"}` |
-| C→S | `party_leave` / `party_kick` / `party_promote` | `{}` / `{"char_id"}` / `{"char_id"}` |
-| S→C | `party_invite` | `{"party","from"}` (a meghívottnak) |
-| S→C | `party` | `{"id","leader","members":[{"char_id","name","class","level","online","hp","hp_max","region","pos"?}]}` |
-| S→C | `party_update` | `{"id","members":[{"char_id","hp","hp_max","region","pos"?}]}` |
-| C→S | `friend_add` / `friend_accept` / `friend_remove` | `{"name"}` / `{"char_id"}` / `{"char_id"}` |
-| S→C | `friends` | `{"list":[{"char_id","name","class","level","online","status"}]}` |
+### 6.1 Progression
 
-**Chat:**
-- A `say` csatornát a 30 m-en belüli játékosok kapják meg, ugyanabban a régióban vagy instance-ban.
-- A `whisper` címzettje karakternév; kis- és nagybetűtől függetlenül egyezik.
-- A küldő is visszakapja a saját whisperjét, `to` mezővel.
-- A szöveg 1–200 karakter lehet, vezérlőkarakterek nélkül.
-- Legfeljebb 5 üzenet mehet 5 s alatt, efölött `RATE_LIMITED` hiba jön.
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `alloc_points` | `{"str","dex","int","vit"}` | a hiányzó kulcs 0; nemnegatív egészek; ismeretlen kulcs nem lehet; az összeg legfeljebb `free_points`; siker: `stats` esemény | `INVALID_INPUT`, `NOT_IN_WORLD` |
+| C→S | `respec` | `{}` | csak `trainer` NPC interakciós sugarán belül; az összes kiosztott pontot visszaadja; siker: `stats` esemény | `NOT_NEAR_NPC`, `NOT_IN_WORLD` |
 
-**Party (3 fő):**
-- A `party` üzenet minden változáskor teljes állapotot küld. A `party {"id": null}` azt jelenti, hogy a címzett kilépett, vagy a party feloszlott.
-- A party az első meghívással jön létre, és feloszlik, ha 2-nél kevesebb tagja marad, és nincs függő meghívás.
-- A meghívás 60 s után lejár.
-- A `party_update` üzenet másodpercenként kétszer megy, csak az online tagokról. A `pos` mező csak akkor szerepel benne, ha a tag ugyanabban a régióban vagy instance-ban van.
-- A kilépett tag 5 percig offline-ként a partyban marad.
-- **Közös jóváírás (csak nyílt világban):** ha egy mob meghal, minden olyan élő tag, aki 50 m-en belül van egy jóváírt (a mobot sebző) tagtól, megkapja:
-  - az XP-t: `mob_xp × (1 + 0,1·(n−1)) / n`, ahol n a jogosult tagok száma;
-  - a quest-ölést;
-  - egy saját lootdobást.
-- Party-tagok nem sebezhetik egymást.
+- Az XP szabályai: mob halálakor minden játékos, aki sebezte, teljes XP-t kap. Ha a játékos több mint 2 szinttel magasabb a mobnál, minden további szintkülönbség 10%-kal csökkenti az XP-t, legfeljebb 10%-ig. Szintlépéskor a karakter teljes HP-t kap és +2 szabad pontot. A maximális szint 60.
+- A `balance.json` `xp.max_level` értéke a határ; ennél a szintnél az `xp_next` 0.
 
-**Barátok (legfeljebb 50, a függő kérések is beleszámítanak):**
-- A `status` értéke `accepted`, `pending_out` (te kérted) vagy `pending_in` (ő kérte).
-- Ha a másik fél már küldött kérést, a `friend_add` elfogadja azt.
-- A `friend_remove` függő kérésnél elutasítást vagy visszavonást jelent.
-- A `friends` lista a `quest_log` után jön.
-- **Események:** `{"k":"friend","char_id","name","class","level","online","status"}` (kérés vagy elfogadás), `{"k":"friend","char_id","status":"removed"}` (törlés) és `{"k":"friend","char_id","online"}` (be- vagy kilépés).
+### 6.2 Inventory és itemek
 
-**Trade (S-029):**
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| S→C | `inventory` | `{"gold", "bag": [Item\|null ×30], "equip": {slot: Item}}` | közvetlenül a `world_enter` után | |
+| C→S | `equip` | `{"uid"}` | a táskában lévő itemet felveszi; siker: `inv` és `stats` esemény | `INVALID_INPUT` (ismeretlen uid, már felvett), `LEVEL_TOO_LOW`, `WRONG_CLASS`, `BAG_FULL` |
+| C→S | `unequip` | `{"slot"}` | nincs szabad táskahely esetén `BAG_FULL` | `INVALID_INPUT` (hibás vagy üres slot), `BAG_FULL` |
+| C→S | `move_item` | `{"uid", "to": 0..29}` | ha a célhelyen item van, a kettő helyet cserél; felvett itemet csak üres helyre lehet áthelyezni | `INVALID_INPUT`, `BAG_FULL` |
+| C→S | `drop_item` | `{"uid"}` | az item megsemmisül | `INVALID_INPUT` |
 
-| Irány | t | d |
-|---|---|---|
-| C→S | `trade_request` | `{"char_id"}` |
-| S→C | `trade_request` | `{"from_id","from"}` |
-| C→S | `trade_accept` / `trade_decline` | `{"from_id"}` |
-| C→S | `trade_offer` | `{"items":[{"uid","qty"?}],"gold"}` |
-| C→S | `trade_lock` / `trade_confirm` / `trade_cancel` | `{}` |
-| S→C | `trade` | `{"id","with_id","with","mine":{"items","gold","locked","confirmed"},"theirs":{...}}` |
-| S→C | `trade` (vége) | `{"id": null, "reason"}` |
+- **Item:** `{"uid","base","rarity","ilvl","affixes":[[stat,value]],"enhance","bound","qty"}`. A `qty` alapértéke 1; az anyagok (`kind:"material"` base itemek) legfeljebb 99 darabot tesznek ki egy helyen, slotjuk nincs, nem vehetők fel. A kliens a `base` alapján az `items.json`-ból olvassa ki a `model` mezőt, az alapstatokat, a slotot és a típust.
+- Slotok: `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots`, `ring`. A szettek definíciója a `sets.json`-ban van.
+- Kezdőfelszerelés (új karakter, felvéve): warrior `sword_t1` + `shield_t1`; ranger `bow_t1` + `quiver_t1`; cleric `mace_t1` + `tome_t1`.
 
-- **Kérés:**
-  - A két fél legfeljebb 10 m-re lehet egymástól, ugyanabban a régióban vagy instance-ban.
-  - A kérés 30 s után lejár, ekkor `INVITE_EXPIRED` hiba jön.
-  - Ha a másik fél épp tradel vagy halott, `BUSY` hiba jön. Harc közben `IN_COMBAT` hiba jön.
-- **Ajánlat:**
-  - Legfeljebb 8 tételt tartalmazhat.
-  - Csak táskában lévő, nem felvett, nem kötött és nem quest-itemet lehet felajánlani, különben `ITEM_BOUND` hiba jön.
-  - Ha bármelyik fél módosítja az ajánlatát, mindkét zárolás feloldódik.
-- **Csere:** csak akkor megy végbe, ha mindkét fél zárolt és megerősített.
-  - Egyetlen adatbázis-tranzakcióban történik, és a szerver közben mindent újraellenőriz.
-  - Ha valamelyik táska megtelik, a trade megszakad `bag_full` okkal.
-- **A `reason` mező lehetséges értékei:** `completed`, `cancelled`, `distance` (15 m-nél nagyobb távolság), `death`, `region`, `disconnect`, `bag_full`, `invalid`, `error`.
+### 6.3 Loot és gazdaság
 
-**Csoportos dungeon (S-030):**
-- A `dungeon_enter` a party közös instance-át hozza létre, vagy ahhoz csatlakoztat.
-  - Ha a dungeon `max_players` értéke 1-nél nagyobb, csak party-taggal lehet belépni, különben `NOT_IN_PARTY` hiba jön.
-  - A solo kripta változatlanul solo maradt.
-- **Kizárás:** ha valaki bent kilép a partyból, kap egy `{"k":"dungeon","id","status":"expelled","in_s":30}` eseményt, és 30 s múlva kikerül az instance-ból.
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `pickup` | `{"id"}` (loot entity id) | csak a saját loot; legfeljebb 3 m-ről | `TOO_FAR`, `BAG_FULL`, `INVALID_INPUT` |
+| C→S | `sell` | `{"uid"}` | csak `vendor` NPC közelében; felvett vagy kötött item nem adható el | `NOT_NEAR_NPC`, `INVALID_INPUT`, `ITEM_BOUND` |
+| C→S | `salvage` | `{"uid"}` | bárhol, csak táskában lévő itemre; anyagot ad | `INVALID_INPUT`, `ITEM_BOUND`, `BAG_FULL` |
+
+- Egy felvétel vagy salvage két `inv` eseményt is kiválthat; arany változásakor `gold` esemény jön.
+- A mob halálakor a sebző (és a jogosult party-tagok) saját lootdobást kapnak (lásd 6.12). A quest-itemek (`quest_item: true`, kötött) személyes ground lootként esnek, és `pickup`-pal vehetők fel.
+
+### 6.4 NPC és vendor
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `npc_interact` | `{"id"}` (NPC entity id) | az NPC interakciós sugarán (alap 3 m) belül; a `talk` quest-célt ez teljesíti | `TOO_FAR`, `INVALID_INPUT` |
+| S→C | `npc_dialog` | `{"id","name","roles":[...],"dialog","stock"?:[{"base","rarity","price"}],"recipes"?:[recipe_id],"quests":{"available":[...],"turn_in":[...],"active":[...]}}` | a `stock` csak vendornál, a `recipes` csak crafternél van; a `quests` mindig szerepel | |
+| C→S | `buy` | `{"npc","index","qty"?}` | `npc` = entity id, `index` = a `stock` indexe; `qty` (1–99, alap 1) csak anyagnál >1; siker: `gold` és `inv` esemény | `NOT_ENOUGH_GOLD`, `BAG_FULL`, `TOO_FAR`, `NOT_NEAR_NPC`, `INVALID_INPUT` |
+
+- Szerepkörök (`roles`): `vendor`, `trainer`, `enhancer`, `crafter`, valamint questadó/leadó. A modellek az `npcs.json` `model` mezőjéből jönnek (`npc_merchant`, `npc_blacksmith`, `npc_mage`, `npc_guard`, `npc_elder`).
+
+### 6.5 Crafting
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `craft` | `{"recipe", "qty"?: 1..99}` | crafter NPC közelében; 1-nél nagyobb `qty` csak anyag eredménynél; vagy minden lefut, vagy semmi; siker: `inv`, `gold` és `craft` esemény | `NOT_NEAR_NPC`, `LEVEL_TOO_LOW`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS`, `BAG_FULL`, `INVALID_INPUT` |
+
+A receptek definíciója a `recipes.json`-ban van; a crafter `npc_dialog` válasza a `recipes` listát adja.
+
+### 6.6 Enhance és salvage
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `enhance` | `{"uid"}` | csak `enhancer` NPC közelében; táskában lévő vagy felvett itemre; siker/kudarc: `enhance`, `inv`, `gold` esemény | `NOT_NEAR_NPC`, `MAX_LEVEL`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS`, `INVALID_INPUT` |
+
+- Az enhance szintenként +5%-ot ad az alapstatokhoz (a bónuszstatokhoz nem). A siker esélye +0-n 100%, +9-en 20%; sikertelenség esetén az arany és az anyag elfogy, az item nem sérül. Az értékek a `balance.json`-ban hangolhatók.
+- A salvage üzenet a 6.3 fejezet táblázatában van.
+
+### 6.7 Questek
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| S→C | `quest_log` | `{"active":[{"id","progress":[n,...]}],"completed":[id]}` | közvetlenül az `inventory` után jön | |
+| C→S | `quest_accept` | `{"quest"}` | a questadó NPC közelében; legfeljebb 20 aktív quest | `NOT_NEAR_NPC`, `QUEST_UNAVAILABLE` (ismeretlen quest, túl alacsony szint, előfeltétel nincs teljesítve, már aktív vagy teljesített, a napit ma már teljesítette), `QUEST_LOG_FULL` |
+| C→S | `quest_turn_in` | `{"quest","choice"?}` | a leadó NPC közelében; választható jutalomnál a `choice` index kötelező; jutalom csak akkor jár, ha minden elfér a táskában | `QUEST_NOT_ACTIVE`, `NOT_NEAR_NPC`, `QUEST_INCOMPLETE`, `INVALID_INPUT`, `BAG_FULL` |
+| C→S | `quest_abandon` | `{"quest"}` | | `QUEST_NOT_ACTIVE` |
+
+- Céltípusok: `kill` (a mobot sebző játékosok kapják meg, mint az XP-t), `talk` (az `npc_interact` teljesíti), `explore` (a zónába lépve), `collect` (a haladás a táskában lévő darabszám), `clear_dungeon`, `pvp_kill {"region","count"}`.
+- A quest-itemek leadáskor eltűnnek a táskából. A napi questek 00:00 UTC-kor nullázódnak.
+
+### 6.8 Utazás (waypoint, teleport)
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `teleport` | `{"id": waypoint_id}` | régión belül csak a pozíció változik, régiók között `region_change` jön | `INVALID_INPUT`, `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` |
+
+- A hibákat a szerver ebben a sorrendben ellenőrzi: `INVALID_INPUT` (ismeretlen id, halott karakter), `NOT_AT_WAYPOINT` (a karakter nincs városban, és egy felfedezett waypoint sugarán belül sem), `NOT_DISCOVERED` (a cél nincs felfedezve), `IN_COMBAT` (az elmúlt 5 s-ben sebzést kapott vagy okozott).
+- Az első felfedezéskor `waypoint` esemény jön; a CharState `waypoints` mezője a felfedezett id-ket adja. A waypoint id-k globálisan egyediek.
+- Régióváltás kijárati zónán át (`exits`) automatikus, nincs külön üzenet.
+
+### 6.9 Dungeonök és bossok
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `dungeon_enter` | `{"id"}` | a portál sugarán belül; ha a dungeon `max_players` értéke 1-nél nagyobb, csak party-taggal | `LEVEL_TOO_LOW`, `NOT_AT_ENTRANCE`, `IN_COMBAT`, `NOT_IN_PARTY`, `INVALID_INPUT` (ismeretlen id, halott karakter, már dungeonban van, vagy megtelt az instance) |
+| C→S | `dungeon_leave` | `{}` | | `INVALID_INPUT` (nincs dungeonban, vagy halott) |
+
+- Belépéskor `region_change` jön `instance` mezővel (például `crypt_of_whispers#3`); a `region` a template id.
+- A dungeon a party közös instance-át hozza létre, vagy ahhoz csatlakoztat. A solo kripta solo marad. Ha valaki bent kilép a partyból, `expelled` `dungeon` eseményt kap, és 30 s múlva kikerül.
+- Kilépés: `dungeon_leave` vagy az instance kijárati zónája; mindkét esetben a portál `arrive` pontjára kerül a karakter. Halál instance-on belül: a karakter a bejáratnál éled újra, a mobok nem élednek újra.
+- Életciklus: az üres instance 300 s múlva megszűnik; a teljesített instance akkor, amikor a játékos kilép. Teljesítéskor `dungeon` `cleared` esemény jön.
 - Az instance-on belül is a party szabályai szerint jár a közös XP, a quest-jóváírás és a loot.
-- **Boss-skálázás:** minden további játékos után a boss +80% HP-t és +20% sebzést kap.
+- Boss: fázisok 100%, 60% és 30% HP-nál; a 2. fázisban addok jönnek; 180 s után enrage (3× sebzés); nem húzható ki; ha minden játékos meghal vagy kilép, a boss reseteli magát (`boss` `phase:0`). Minden további játékos után a boss +80% HP-t és +20% sebzést kap. Az egyedi boss-loot legendary és kötött, nem adható el.
 
-**Raid (S-031):**
-- **Átalakítás:** a party vezetője a `raid_convert {}` üzenettel alakítja raiddé. Hibák: `NOT_IN_PARTY`, `NOT_LEADER`, `ALREADY_RAID`.
-  - Raidben a `party_invite` legfeljebb 10 főig fogad el tagot.
-  - A `party` üzenetben ilyenkor `"raid": true` szerepel, és minden tagnál egy `"group": 1|2` mező (5 fős csoportok).
-- **Belépés** az `ashen_sanctum` raidbe, `dungeon_enter`-rel:
-  - csak raid lehet belépni, különben `NOT_IN_RAID` hiba jön;
-  - új instance-hoz legalább 5 online tag kell, különben `NOT_ENOUGH_PLAYERS` hiba jön;
-  - a 20. szint alatt `LEVEL_TOO_LOW` hiba jön.
-- **Csapatmechanikák:** a `{"k":"mark","src","kind":"spread"|"stack"|"fixate","targets":[entity id],"radius","resolve_tick"}` esemény jelzi őket.
-  - A kör a megjelölt játékost követi, külön `telegraph` esemény nincs.
-  - A feloldás egy `cast` esemény, amelynek `ab` mezője `raid_spread`, `raid_stack` vagy `fixate_blast`.
-  - `spread`: minden megjelölt játékos körül robbanás, ami a közelében álló szövetségeseket is eltalálja.
-  - `stack`: a sebzés megoszlik a körben állók között.
-  - `fixate`: egy add (`src`) üldözi a célpontot, és érintéskor felrobban. Ha a célpont meghal, az add új célpontot választ, és új `mark` esemény jön.
-- **Heti lockout:**
-  - Szerda 00:00 UTC-ig tart.
-  - A boss megölésekor a játékos kap egy `{"k":"lockout","raid","until"}` eseményt.
-  - A `world_enter.self` és a `region_change.self` egy `lockouts: [{"raid","until"}]` mezőt kap.
-  - Zárolt karakter beléphet és harcolhat, de boss-lootot nem kap.
-- **Skálázás:** a boss HP-ja és sebzése a pull pillanatában a létszám alapján rögzül.
+### 6.10 Raid
 
-**PvP aréna (S-032):**
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `raid_convert` | `{}` | a party vezetője alakítja raiddé; raidben a `party_invite` legfeljebb 10 főig fogad el tagot | `NOT_IN_PARTY`, `NOT_LEADER`, `ALREADY_RAID` |
 
-| Irány | t | d |
-|---|---|---|
-| C→S | `arena_queue` | `{"mode":"1v1"\|"3v3"}` |
-| C→S | `arena_leave_queue` | `{}` (egy függő meccset is elutasít) |
-| C→S | `arena_accept` / `arena_decline` | `{"match"}` |
-| S→C | `arena_queue` | `{"mode","state":"queued"\|"left","rating"?}` |
-| S→C | `arena_found` | `{"match","mode","accept_s"}` |
-| S→C | `arena_cancelled` | `{"match","reason":"declined"\|"timeout"\|"unavailable"}` (a többiek az eredeti várakozási idejükkel kerülnek vissza a sorba) |
+- A `party` üzenetben ilyenkor `"raid": true` és tagonként `"group": 1|2` (5 fős csoportok) szerepel.
+- Belépés az `ashen_sanctum` raidbe `dungeon_enter`-rel: csak raiddel (`NOT_IN_RAID`); új instance-hoz legalább 5 online tag kell (`NOT_ENOUGH_PLAYERS`); a 20. szint alatt `LEVEL_TOO_LOW`.
+- Csapatmechanikák: a `mark` esemény jelzi őket (a kör a megjelölt játékost követi). A feloldás egy `cast` esemény `raid_spread`, `raid_stack` vagy `fixate_blast` `ab`-vel. `spread`: minden megjelölt játékos körül robbanás, ami a közelében álló szövetségeseket is eltalálja; `stack`: a sebzés megoszlik a körben állók között; `fixate`: egy add (`src`) üldözi a célpontot, és érintéskor felrobban; ha a célpont meghal, az add új célpontot választ, és új `mark` jön.
+- Heti lockout: szerda 00:00 UTC-ig tart. A boss megölésekor `lockout` esemény jön; a `world_enter.self` és a `region_change.self` `lockouts` mezőt kap. Zárolt karakter beléphet és harcolhat, de boss-lootot nem kap.
+- A boss HP-ja és sebzése a pull pillanatában a létszám alapján rögzül.
 
-- **Hibák:**
-  - `INVALID_INPUT`: hibás mód, vagy halott a karakter;
-  - `IN_INSTANCE`: instance-ban van, vagy már meccsben;
-  - `ALREADY_QUEUED`, `NOT_LEADER`, `PARTY_SIZE`, `NOT_QUEUED`;
-  - `BUSY`: trade közben.
-- **3v3:** a pontosan 3 fős party egy csapat. Az egyedül sorba álló játékosokat a matchmaking rating alapján csoportosítja.
-- **Belépés:** a `region_change` egy `arena: {"mode","team"}` mezőt kap, az `instance` mező mellett.
-- **Normalizált statok:** az arénában a `self.derived` a normalizált statokat mutatja. Mindenki 20. szintű alapot és egy közös aréna-gear profilt kap, a saját felszerelés nem számít.
-- **Események:**
-  - `{"k":"arena","state":"countdown"|"fight","until_tick","team"?}`: a visszaszámlálás alatt a szerver eldobja az inputot;
-  - `{"k":"arena","state":"ended","winner":0|1|null,"rating":{"old","new"}}`: a `null` döntetlent jelent (időtúllépésnél egyenlő HP%).
-- **Halál az arénában:** nincs újraéledés, a halott játékos a meccs végéig néző.
-- **Kilépés a meccs végén:** a játékos oda kerül vissza, ahol a meccs kezdetén állt.
-- **Kilépés meccs közben:** a disconnect azonnali vereség.
-- **Rating:** Elo, K = 32. A CharState-ben `arena: {"1v1": r, "3v3": r}` szerepel, a kezdőérték 1500.
+### 6.11 Chat
 
-**Nyílt PvP zóna (S-033):**
-- **Régió és bejárat:** az új régió az `ember_wastes`. A Greenvale `wastes_gate` kijáratán át érhető el, a `[0,-94]` pontnál.
-- **Régió-JSON:**
-  - `pvp: true` jelöli a PvP-régiót;
-  - `safe_zones: [{"pos","radius"}]`: ezeken belül senki nem sebez és nem sebződik, a mobokat is beleértve.
-- **Sebzés:** a party- és raidtagok egymásnak barátságosak, a sebzés szorzója 0,6.
-- **Események:**
-  - `{"k":"pvp_zone","on":true|false}`: belépéskor, illetve közvetlenül a `region_change` előtt.
-  - `{"k":"pvp_kill","id","gold","kills"}`, utána egy `gold` esemény.
-- **Az EntState** a játékosoknál PvP-régióban vagy arénában az első megjelenéskor `pvp: true`, arénában pedig `team` mezőt is kap.
-- **Visszaélés elleni szabályok:** ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, és 5-nél nagyobb szintkülönbségnél sem jár semmi.
-- **Halál:** a D-18 szerint, az utolsó városban; loot nem esik.
-- **Új quest-céltípus:** `pvp_kill {"region","count"}`.
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S és S→C | `chat` | C→S: `{"ch":"say"\|"party"\|"global"\|"whisper","text","to"?: karakternév}`; S→C: `{"ch","from","from_id","text","to"?}`, rendszerüzenet: `{"ch":"system","text"}` | a szöveg 1–200 karakter, vezérlőkarakterek nélkül; legfeljebb 5 üzenet 5 s alatt | `MUTED`, `RATE_LIMITED`, `INVALID_INPUT`, `PLAYER_OFFLINE`, `NOT_IN_PARTY` |
 
-**Fejlesztői üzenetek (S-034, csak `HAELION_DEV_CHEATS=1` mellett):**
-- `dev_set_level {"level","gold"?}`;
-- `dev_stats {"reset"?}`: tick-költség, játékos- és instance-szám;
-- `dev_warp {"id"}`: teleport egy portálhoz vagy waypointhoz.
+- A `say` csatornát a 30 m-en belüli játékosok kapják, ugyanabban a régióban vagy instance-ban. A `whisper` címzettje karakternév (kis- és nagybetűtől függetlenül); a küldő is visszakapja a saját whisperjét `to` mezővel; saját magának nem küldhető. A némított fiók (`MUTED`) nem tud chatelni.
 
-A kapcsoló alapból ki van kapcsolva, és ilyenkor mindhárom üzenetre `UNKNOWN_TYPE` hiba jön. A kliens éles buildje ezeket nem használja.
+### 6.12 Party
 
-**Régió-JSON, megjelenítés:**
-- `ground`: a talajcsempe id-je. Ha hiányzik, a kliens a saját alapértelmezését használja.
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S és S→C | `party_invite` | C→S: `{"name"}`; S→C: `{"party","from"}` (a meghívottnak) | a party az első meghívással jön létre; a meghívás 60 s után lejár | `PLAYER_OFFLINE`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `RATE_LIMITED`, `INVALID_INPUT` |
+| C→S | `party_accept` | `{"party"}` | | `INVITE_EXPIRED`, `ALREADY_IN_PARTY`, `PARTY_FULL` |
+| C→S | `party_decline` | `{"party"}` | | `INVITE_EXPIRED` |
+| C→S | `party_leave` | `{}` | | `NOT_IN_PARTY` |
+| C→S | `party_kick` | `{"char_id"}` | csak a vezető | `NOT_IN_PARTY`, `NOT_LEADER`, `INVALID_INPUT` |
+| C→S | `party_promote` | `{"char_id"}` | csak a vezető | `NOT_IN_PARTY`, `NOT_LEADER`, `INVALID_INPUT` |
+| S→C | `party` | `{"id","leader","members":[{"char_id","name","class","level","online","hp","hp_max","region","pos"?,"group"?}],"raid"?}` | minden változáskor teljes állapot; `{"id": null}`: a címzett kilépett, vagy a party feloszlott | |
+| S→C | `party_update` | `{"id","members":[{"char_id","hp","hp_max","region","pos"?}]}` | másodpercenként kétszer, csak az online tagokról; a `pos` csak azonos régióban vagy instance-ban szerepel | |
+
+- A party legfeljebb 3 fős (raidben 10). Feloszlik, ha 2-nél kevesebb tagja marad, és nincs függő meghívás. A kilépett tag 5 percig offline-ként a partyban marad.
+- Közös jóváírás (csak nyílt világban): ha egy mob meghal, minden élő tag, aki 50 m-en belül van egy jóváírt (a mobot sebző) tagtól, megkapja az XP-t (`mob_xp × (1 + 0,1·(n−1)) / n`, n a jogosult tagok száma), a quest-ölést és egy saját lootdobást. Party-tagok nem sebezhetik egymást.
+
+### 6.13 Barátok
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S | `friend_add` | `{"name"}` | ha a másik fél már küldött kérést, elfogadja azt | `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS`, `RATE_LIMITED`, `INVALID_INPUT` |
+| C→S | `friend_accept` | `{"char_id"}` | | `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `INVALID_INPUT` |
+| C→S | `friend_remove` | `{"char_id"}` | függő kérésnél elutasítást vagy visszavonást jelent | `PLAYER_NOT_FOUND`, `INVALID_INPUT` |
+| S→C | `friends` | `{"list":[{"char_id","name","class","level","online","status"}]}` | a `quest_log` után jön | |
+
+- Legfeljebb 50 barát, a függő kérések is beleszámítanak. A `status`: `accepted`, `pending_out` (te kérted) vagy `pending_in` (ő kérte). A változásokat a `friend` esemény hozza.
+
+### 6.14 Trade
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S és S→C | `trade_request` | C→S: `{"char_id"}`; S→C: `{"from_id","from"}` | a két fél legfeljebb 10 m-re, ugyanabban a régióban vagy instance-ban; a kérés 30 s után lejár | `PLAYER_OFFLINE`, `TOO_FAR`, `BUSY` (a másik épp tradel vagy halott), `IN_COMBAT`, `RATE_LIMITED`, `INVALID_INPUT` |
+| C→S | `trade_accept` | `{"from_id"}` | | `INVITE_EXPIRED`, `BUSY` |
+| C→S | `trade_decline` | `{"from_id"}` | | `INVITE_EXPIRED` |
+| C→S | `trade_offer` | `{"items":[{"uid","qty"?}],"gold"}` | legfeljebb 8 tétel; csak táskában lévő, nem felvett, nem kötött és nem quest-item; bármely módosítás mindkét zárolást feloldja | `NOT_IN_TRADE`, `ITEM_BOUND`, `NOT_ENOUGH_GOLD`, `INVALID_INPUT`, `RATE_LIMITED` |
+| C→S | `trade_lock` | `{}` | | `NOT_IN_TRADE` |
+| C→S | `trade_confirm` | `{}` | csak ha mindkét fél zárolt | `NOT_IN_TRADE`, `BUSY` |
+| C→S | `trade_cancel` | `{}` | | `NOT_IN_TRADE` |
+| S→C | `trade` | `{"id","with_id","with","mine":{"items","gold","locked","confirmed"},"theirs":{...}}`; vége: `{"id": null, "reason"}` | a csere egyetlen adatbázis-tranzakcióban történik, a szerver közben mindent újraellenőriz | `INTERNAL_ERROR` |
+
+- A `reason` lehetséges értékei: `completed`, `cancelled`, `distance` (15 m-nél nagyobb távolság), `death`, `region`, `disconnect`, `bag_full`, `invalid`, `error`. Ha valamelyik táska megtelik, a trade `bag_full` okkal megszakad.
+
+### 6.15 Aréna
+
+| Irány | t | d | Megkötés | Hibák |
+|---|---|---|---|---|
+| C→S és S→C | `arena_queue` | C→S: `{"mode":"1v1"\|"3v3"}`; S→C: `{"mode","state":"queued"\|"left","rating"?}` | 3v3: a pontosan 3 fős party egy csapat; egyedül sorba álló játékosokat a matchmaking rating alapján csoportosítja | `INVALID_INPUT` (hibás mód, halott karakter), `IN_INSTANCE`, `ALREADY_QUEUED`, `NOT_LEADER`, `PARTY_SIZE`, `BUSY` (trade közben), `RATE_LIMITED` |
+| C→S | `arena_leave_queue` | `{}` | egy függő meccset is elutasít | `NOT_QUEUED` |
+| S→C | `arena_found` | `{"match","mode","accept_s"}` | | |
+| C→S | `arena_accept` | `{"match"}` | | `NOT_QUEUED`, `INVALID_INPUT` |
+| C→S | `arena_decline` | `{"match"}` | | `NOT_QUEUED`, `INVALID_INPUT` |
+| S→C | `arena_cancelled` | `{"match","reason":"declined"\|"timeout"\|"unavailable"}` | a többiek az eredeti várakozási idejükkel kerülnek vissza a sorba | |
+
+- Belépéskor a `region_change` `arena: {"mode","team"}` mezőt kap `instance` mellett. A `fight` állapotig (`arena` `countdown`) a szerver eldobja az inputot.
+- Az arénában a `self.derived` a normalizált statokat mutatja: mindenki 20. szintű alapot és közös aréna-gear profilt kap, a saját felszerelés nem számít. Az EntState `pvp:true` és `team` mezőt kap.
+- Halál az arénában: nincs újraéledés, a halott játékos a meccs végéig néző. A meccs végén a játékos oda kerül vissza, ahol a meccs kezdetén állt. Meccs közbeni disconnect azonnali vereség.
+- Rating: Elo, K = 32; kezdőérték 1500; a CharState `arena` mezője adja.
+
+### 6.16 Nyílt PvP
+
+Nincs saját üzenettípus; a viselkedés a régió-JSON `pvp`/`safe_zones` mezőin és az eseményeken át jelenik meg.
+
+- Az `ember_wastes` régió `pvp: true`; a Greenvale `wastes_gate` kijáratán át érhető el, a `[0,-94]` pontnál.
+- `safe_zones: [{"pos","radius"}]`: ezeken belül senki nem sebez és nem sebződik, a mobokat is beleértve.
+- A party- és raidtagok egymásnak barátságosak, a sebzés szorzója 0,6; az EntState `pvp:true` jelöli a PvP-régióban lévő játékosokat.
+- Események: `pvp_zone` (be/kilépés), `pvp_kill` (jutalom), utána `gold`. Visszaélés elleni szabály: ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, 5-nél nagyobb szintkülönbségnél sem jár semmi. Halál: az utolsó városban (`last_city`) éled újra, loot nem esik.
+
+## 7 Adatfájlok
+
+A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/data`-ba másolja, és onnan tölti be (az egyezést a kliens tesztjei ellenőrzik). A szerver ugyanazokat olvassa.
+
+| Fájl | Tartalom |
+|---|---|
+| `abilities.json` | képességek (id, hatótáv, cooldown, hatás); az `ab1`..`ab5` a CharState `abilities` sorrendjét követi |
+| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja |
+| `bosses.json` | boss-definíciók (fázisok, enrage, mechanikák) |
+| `classes.json` | osztályok: alapstatok, `move_speed`, képességlista |
+| `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
+| `items.json` | item base-ek: `model`, slot, típus (`kind`), alapstatok, `req_level` |
+| `loot.json` | loot-táblák (szerveroldali; a kliens nem igényli a viselkedéshez) |
+| `mobs.json` | mobok: `model`, `rig`, `rank` (`normal`\|`elite`), `scale`, képességek |
+| `npcs.json` | NPC-k: `model`, szerepkörök, pozíció, interakciós sugár |
+| `quests.json` | questek: célok, jutalmak, előfeltételek |
+| `recipes.json` | crafting receptek |
+| `sets.json` | item-szettek és küszöbbónuszaik |
+| `regions/<region>.json` | régiónként a pálya; mezők lent |
+
+**Régió-JSON mezők:**
+- `id`, `bounds` (a pálya kiterjedése), `spawn` (belépési pont), `respawn` (újraéledési pont), `instance` (bool: dungeon/aréna template).
+- `obstacles`: `[{"prop","shape":"circle"|"box","pos","radius"|"size","yaw","scale","visual"?}]`. A `radius` vagy `size` a méterben megadott ütközési kiterjedés; a `scale` és a `yaw` csak a megjelenítést befolyásolja; a box akadályok tengelyhez igazítottak. `visual: false`: csak ütközés, modell nincs hozzá (például a városkapu két oldala, a modell `decor`-ként szerepel).
+- `ground`: a talajcsempe id-je; ha hiányzik, a kliens a saját alapértelmezését használja.
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
 - `decor`: `[{"prop","pos","yaw","scale"}]`, csak megjelenítés, ütközés nélkül.
-- **Forgatás:** a `yaw` 0 értéknél a modell eleje (Blenderben −Y) a világban +z felé néz, a `forward = (sin yaw, cos yaw)` konvenció szerint. Égtájakat a protokoll nem definiál.
-- `obstacles[].visual: false`: csak ütközés, modell nincs hozzá. A városkapu modellje például `decor`-ként szerepel, a két oldala pedig `visual:false` boxként.
+- `visual`: az akadály opcionális mezője (lásd `obstacles`).
+- `pvp`: bool, PvP-régió. `safe_zones`: `[{"pos","radius"}]` (lásd 6.16).
+- `arena`: `{"team_starts": [[[x,z],...],[[x,z],...]]}`, csapatonként a kezdőpozíciók (csak az aréna-régióban).
+- `exits`: `[{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`, a kijárati zónák.
+- `waypoints`: `[{"id","pos","radius"}]`; az id-k globálisan egyediek.
+- `city`: bool, város. `safe`: bool, safe régió (mob spawn nem lehet benne, támadás eldobva).
+- `city_zone`: `{"pos": [x, z], "radius"}`; a játékos ebben a zónában frissíti a `last_city` értékét, vagyis az újraéledési várost.
+- Szerveroldali mezők (`mob_spawns`, `boss_spawn`) a kliensnek nem szükségesek.
 
-**Dungeon és boss (S-023, S-024):**
+## 8 Hibakódok
 
-| Irány | t | d | Hibák |
-|---|---|---|---|
-| C→S | `dungeon_enter` | `{"id"}` (a portál sugarán belül) | `LEVEL_TOO_LOW`, `NOT_AT_ENTRANCE`, `IN_COMBAT`, `INVALID_INPUT` (ismeretlen id, halott karakter, már dungeonban van, vagy megtelt az instance) |
-| C→S | `dungeon_leave` | `{}` | `INVALID_INPUT` (nincs dungeonban, vagy halott) |
+A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az `errors.ALL` tartalmát adja.
 
-- **Belépéskor és bejelentkezéskor** a `region_change` és a `world_enter` egy `instance` mezőt is kap (például `crypt_of_whispers#3`).
-  - A `region` ilyenkor a template id-je (`crypt_of_whispers`), a kliens ez alapján tölti be a régiót.
-  - Az `instance` mező csak instance-on belül szerepel.
-- **Bejelentkezés:** ha a karakter élő instance-ban volt, oda tér vissza. Ha az instance már nem létezik, a portálnál jelenik meg.
-- **Kilépés:** a `dungeon_leave` üzenettel vagy az instance kijárati zónájába lépve. Mindkét esetben a portál `arrive` pontjára kerül a karakter.
-- **Halál** instance-on belül: a karakter a bejáratnál éled újra. A mobok nem élednek újra.
-- **Életciklus:** az üres instance 300 s múlva megszűnik. A teljesített instance akkor szűnik meg, amikor a játékos kilép belőle.
-- **Események:**
-  - `{"k":"dungeon","id","status":"cleared"}`: az instance játékosainak.
-  - `{"k":"boss","id":<entity id>,"phase":1..3,"enrage_tick"}`: pullkor és fázisváltáskor. `phase:0` azt jelenti, hogy a boss resetelt.
-- **A boss EntState-je:** `kind:"mob"`, és az első megjelenéskor `boss:true`.
-- **Boss-mechanika:**
-  - Fázisok 100%, 60% és 30% HP-nál; a 2. fázisban addok jönnek.
-  - 180 s után enrage: 3× sebzés.
-  - Nem húzható ki a helyéről. Ha minden játékos meghal vagy kilép, a boss reseteli magát.
-- **Egyedi boss-loot:** legendary és kötött, nem adható el.
-
-**Crafting és mob-képességek (S-021, S-022):**
-
-| Irány | t | d | Megkötés és hibák |
-|---|---|---|---|
-| C→S | `craft` | `{"recipe", "qty"?: 1..99}` | crafter NPC közelében. 1-nél nagyobb `qty` csak anyag eredménynél lehet. Vagy minden lefut, vagy semmi. Hibák: `NOT_NEAR_NPC`, `LEVEL_TOO_LOW`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS`, `BAG_FULL`, `INVALID_INPUT` |
-
-- **Siker esetén** `inv` és `gold` esemény jön, valamint egy `{"k":"craft","recipe","uids":[...]}` esemény.
-- **A crafter NPC `npc_dialog` válasza** egy `recipes: [recipe_id]` mezőt is tartalmaz. A receptek definíciója a `shared/data/recipes.json`-ban van.
-- **A `telegraph` esemény** az AOI-ban lévő játékosoknak megy, a mob felkészülésének (windup) elején:
-  - formája: `{"k":"telegraph","src","ab","shape","pos":[x,z],"yaw","resolve_tick", ...}`;
-  - `circle`: + `radius`; a `pos` a földön lévő középpont;
-  - `cone`: + `length` és `angle` (fokban); a `pos` a támadó pozíciója, a `yaw` a célpont felé mutat;
-  - `line`: + `length` és `width`; a `pos` a támadó pozíciója, a `yaw` a célpont felé mutat.
-- **A találat** a `resolve_tick` pillanatában dől el: azt sebzi, aki akkor az alakzaton belül van. Aki addig kilép belőle, vagy épp sebezhetetlen (dodge i-frame), azt nem találja el.
-- **A mob `cast` eseménye:**
-  - telegrafált képességnél a `resolve_tick`-en jön (ez a találati animáció jele);
-  - lövedéknél a felkészülés elején jön.
-- **Mob-állapot:** a mob állapota `"cast"` is lehet. A kábítás megszakítja a felkészülést.
-- **Mob-adatok:** a `mobs.json`-ban `model`, `rig`, `rank` (`normal` vagy `elite`) és `scale` mező is van.
-
-**Questek (S-020):**
-
-| Irány | t | d | Megkötés és hibák |
-|---|---|---|---|
-| S→C | `quest_log` | `{"active":[{"id","progress":[n,...]}],"completed":[id]}` | közvetlenül az `inventory` után jön |
-| C→S | `quest_accept` | `{"quest"}` | a questadó NPC közelében. Hibák: `NOT_NEAR_NPC`; `QUEST_UNAVAILABLE` (ismeretlen quest, túl alacsony szint, nincs teljesítve az előfeltétel, már aktív vagy teljesített, a napit ma már teljesítette); `QUEST_LOG_FULL` (legfeljebb 20 aktív quest) |
-| C→S | `quest_turn_in` | `{"quest","choice"?}` | a leadó NPC közelében (alapból a questadó). Hibák: `QUEST_NOT_ACTIVE`, `NOT_NEAR_NPC`, `QUEST_INCOMPLETE`, `INVALID_INPUT` (választható jutalomnál hiányzik vagy hibás a `choice` index), `BAG_FULL` |
-| C→S | `quest_abandon` | `{"quest"}` | hiba: `QUEST_NOT_ACTIVE` |
-
-- **Quest-esemény** (csak a saját játékosnak): `{"k":"quest","id","status","progress":[n,...]}`.
-  - `status`: `active` (elfogadva, vagy haladt), `ready` (minden cél teljesült), `completed` vagy `abandoned` (ekkor a `progress` üres).
-- **Az `npc_dialog` válasz** mindig tartalmazza: `quests: {"available":[...], "turn_in":[...], "active":[...]}`.
-- **Céltípusok:**
-  - `kill`: a mobot sebző játékosok kapják meg, ugyanúgy, mint az XP-t.
-  - `talk`: az `npc_interact` teljesíti, még mielőtt a quest-listák elkészülnek.
-  - `explore`: a zónába lépve teljesül.
-  - `collect`: a haladás a táskában lévő darabszám.
-  - `clear_dungeon`: az S-023-mal érkezik.
-- **Quest-itemek** (`quest_item: true`, kötött): személyes ground lootként esnek, és `pickup`-pal lehet felvenni őket. Leadáskor eltűnnek a táskából.
-- **Jutalom:** csak akkor jár, ha minden elfér a táskában. Ha nem fér el, `BAG_FULL` hiba jön, és semmi nem változik.
-- **A napi questek** 00:00 UTC-kor nullázódnak.
-
-**Régiók és teleport (S-017, S-018):**
-
-| Irány | t | d |
+| Kód | Jelentés | Tipikus üzenetek |
 |---|---|---|
-| S→C | `region_change` | `{"region", "you": <új entity id>, "self": CharState}` |
-| C→S | `teleport` | `{"id": waypoint_id}` |
+| `ALREADY_FRIENDS` | már barát | `friend_add` |
+| `ALREADY_IN_PARTY` | a játékos már partyban van | `party_invite`, `party_accept` |
+| `ALREADY_IN_WORLD` | a kapcsolat már a világban van | `enter_world` |
+| `ALREADY_QUEUED` | már sorban áll | `arena_queue` |
+| `ALREADY_RAID` | a party már raid | `raid_convert` |
+| `BAD_CREDENTIALS` | hibás felhasználónév vagy jelszó | `login` |
+| `BAD_MESSAGE` | hibás keret: nem JSON, hibás burok, bináris keret, párosítatlan UTF-16 surrogate | bármely |
+| `BAG_FULL` | nincs elég szabad táskahely | `equip`, `unequip`, `move_item`, `pickup`, `salvage`, `buy`, `craft`, `quest_turn_in` |
+| `BANNED` | a fiók ki van tiltva (a hitelesítő adatok ellenőrzése után) | `login` |
+| `BUSY` | a másik fél vagy a játékos épp foglalt (trade) | `trade_request`, `trade_accept`, `trade_confirm`, `arena_queue` |
+| `CHAR_LIMIT` | elérte a fiókonkénti 4 karaktert | `char_create` |
+| `FRIEND_LIST_FULL` | betelt a barátlista (50) | `friend_add`, `friend_accept` |
+| `INTERNAL_ERROR` | kezeletlen szerverhiba; a kapcsolat megmarad | bármely |
+| `INVALID_INPUT` | hibás, hiányzó vagy érvénytelen mező vagy állapot | szinte bármely |
+| `INVITE_EXPIRED` | a meghívás lejárt vagy nem létezik | `party_accept`, `party_decline`, `trade_accept`, `trade_decline` |
+| `IN_COMBAT` | harc közben nem lehet | `teleport`, `dungeon_enter`, `trade_request` |
+| `IN_INSTANCE` | instance-ban vagy meccsben van | `arena_queue` |
+| `ITEM_BOUND` | az item kötött, felvett vagy quest-item | `trade_offer`, `sell`, `salvage` |
+| `LEVEL_TOO_LOW` | túl alacsony szint | `equip`, `craft`, `dungeon_enter` |
+| `MAX_LEVEL` | az item már a legmagasabb enhance szinten van | `enhance` |
+| `MUTED` | a fiók némítva van | `chat` |
+| `NAME_TAKEN` | a felhasználó- vagy karakternév foglalt | `register`, `char_create` |
+| `NOT_AT_ENTRANCE` | nincs a dungeon bejáratánál | `dungeon_enter` |
+| `NOT_AT_WAYPOINT` | nincs városban vagy felfedezett waypointnál | `teleport` |
+| `NOT_AUTHENTICATED` | előbb be kell jelentkezni | `char_list`, `char_create`, `enter_world` |
+| `NOT_DISCOVERED` | a waypoint nincs felfedezve | `teleport` |
+| `NOT_ENOUGH_GOLD` | kevés arany | `buy`, `craft`, `enhance`, `trade_offer` |
+| `NOT_ENOUGH_MATERIALS` | kevés anyag | `craft`, `enhance` |
+| `NOT_ENOUGH_PLAYERS` | raid-instance indításához kevés online tag | `dungeon_enter` |
+| `NOT_IN_PARTY` | nincs partyban | `party_leave`, `party_kick`, `party_promote`, `chat`, `dungeon_enter`, `raid_convert` |
+| `NOT_IN_RAID` | nem raidben van | `dungeon_enter` |
+| `NOT_IN_TRADE` | nincs aktív trade | `trade_offer`, `trade_lock`, `trade_confirm`, `trade_cancel` |
+| `NOT_IN_WORLD` | előbb `enter_world` kell | világbeli üzenetek |
+| `NOT_LEADER` | csak a party vezetője teheti | `party_invite`, `party_kick`, `party_promote`, `raid_convert`, `arena_queue` |
+| `NOT_NEAR_NPC` | nincs a közelben a megfelelő NPC | `sell`, `enhance`, `respec`, `craft`, `buy`, `quest_accept`, `quest_turn_in` |
+| `NOT_QUEUED` | nincs sorban, vagy nincs függő meccs | `arena_leave_queue`, `arena_accept`, `arena_decline` |
+| `PARTY_FULL` | betelt a party | `party_invite`, `party_accept` |
+| `PARTY_SIZE` | nem megfelelő létszámú party a módhoz | `arena_queue` |
+| `PLAYER_NOT_FOUND` | nincs ilyen karakter | `friend_add`, `friend_accept`, `friend_remove` |
+| `PLAYER_OFFLINE` | a játékos nincs online | `chat`, `party_invite`, `trade_request` |
+| `PROTO_MISMATCH` | a kliens `proto` száma nem egyezik | `hello` |
+| `QUEST_INCOMPLETE` | a quest még nem teljesült | `quest_turn_in` |
+| `QUEST_LOG_FULL` | betelt a questnapló (20) | `quest_accept` |
+| `QUEST_NOT_ACTIVE` | a quest nem aktív | `quest_turn_in`, `quest_abandon` |
+| `QUEST_UNAVAILABLE` | a quest nem vehető fel | `quest_accept` |
+| `RATE_LIMITED` | túl sok üzenet vagy próbálkozás | bármely (lásd 9. fejezet) |
+| `TOO_FAR` | túl messze van a célponttól | `pickup`, `npc_interact`, `buy`, `trade_request` |
+| `UNKNOWN_TYPE` | ismeretlen üzenettípus (a dev üzenetek is ilyet kapnak, ha a dev kapcsoló ki van) | bármely |
+| `WRONG_CLASS` | az item másik osztályé | `equip` |
 
-- **Régiók:** `haelion_city` (főváros, safe) és `greenvale` (a régi `start` helyett).
-  - Új karakter, illetve ismeretlen régióban lévő karakter a `haelion_city` (0, 0) pontján lép be.
-  - Az entity id minden régióváltáskor megváltozik, és az összes régióban egyedi.
-- **Mikor jön `region_change`:**
-  - kijárati zónába lépéskor;
-  - régiók közötti teleportkor;
-  - halál után, ha az újraéledés a `last_city` régióban történik.
+## 9 Korlátok
 
-  Utána friss snapshotok jönnek. A kliens törli az összes régi entitást, betölti az új régió JSON-ját, és a predikciót a `self.pos` értékre állítja. Az `inventory` üzenet nem jön újra.
-- **Safe régióban** a szerver szó nélkül eldobja a támadást és az `ab1`..`ab5` akciót. Mozogni és dodge-olni lehet.
-- **Waypoint:**
-  - Az első felfedezéskor a játékos egy `{"k":"waypoint","id"}` eseményt kap.
-  - A CharState új mezője a `waypoints: [id]`.
-- **Teleport:** a hibákat ebben a sorrendben ellenőrzi a szerver:
-  1. `INVALID_INPUT`: ismeretlen id, vagy halott a karakter.
-  2. `NOT_AT_WAYPOINT`: a karakter nincs városban, és egy felfedezett waypoint sugarán belül sem.
-  3. `NOT_DISCOVERED`: a cél waypoint nincs felfedezve.
-  4. `IN_COMBAT`: a karakter az elmúlt 5 s-ben sebzést kapott vagy okozott.
+- **Kézfogás:** a `hello` a kapcsolódás után 10 s-on belül meg kell érkezzen, különben 1008. A `proto` pontosan 1 kell legyen.
+- **Rate limit:** minden üzenettípusnak van korlátja (`balance.json` → `net.rate_limits`, `[darab, ablak_s]` kapcsolatonként, és egy közös `default`). Túllépésre `RATE_LIMITED` jön; 10 s alatt 50 elutasításnál a szerver 1008-cal bont. Az `input` nincs korlátozva (saját árvízvédelme van: másodpercenként > 60 → 1008).
 
-  Régión belüli teleportnál csak a pozíció változik a következő snapshotban. Régiók között `region_change` jön.
-- **Új régió-JSON mezők:**
-  - `city: bool`;
-  - `safe: bool` (mob spawn nem lehet benne);
-  - `exits: [{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`;
-  - `waypoints: [{"id","pos","radius"}]`, az id-k globálisan egyediek.
+| Típus | Korlát [darab, ablak s] |
+|---|---|
+| `default` (minden más) | 40 / 1 |
+| `hello` | 5 / 10 |
+| `register` | 3 / 60 |
+| `login` | 10 / 60 |
+| `char_list` | 10 / 10 |
+| `char_create` | 20 / 10 |
+| `enter_world` | 5 / 10 |
+| `respec` | 5 / 30 |
+| `teleport` | 5 / 10 |
+| `dungeon_enter` | 5 / 10 |
+| `arena_queue` | 10 / 10 |
+| `buy`, `sell`, `salvage` | 20 / 5 |
+| `craft`, `enhance` | 10 / 5 |
+| `party_invite` | 10 / 10 |
+| `friend_add` | 10 / 30 |
+| `friend_accept`, `friend_remove` | 20 / 10 |
+| `trade_request` | 10 / 10 |
+| `trade_offer` | 30 / 10 |
+| `input` | nincs (saját árvízvédelem) |
 
-**Kapcsolati korlátok (S-036):**
-- **Kézfogás:** a `hello` üzenetnek a kapcsolódás után 10 s-on belül meg kell érkeznie, különben a szerver 1008-as kóddal bontja a kapcsolatot.
-- **Rate limit:** minden üzenettípusnak van korlátja (`balance.json` → `net.rate_limits`, `[darab, ablak_s]`, és egy közös `default`).
-  - A korlát túllépésére `RATE_LIMITED` hiba jön.
-  - 10 s alatt 50 elutasítás után a szerver 1008-as kóddal bont.
-  - Az `input` üzenetnek külön árvízvédelme van.
-- **Kapcsolatlimit:** IP-nként legfeljebb 8, összesen legfeljebb 200 kapcsolat. Túllépéskor 1013-as kóddal bont.
-  - Állítható: `HAELION_MAX_CONN_PER_IP`.
-  - A loopback alapból kivétel; a `HAELION_IP_LIMIT_LOOPBACK=1` beállítással ő is beleszámít.
-- **Üzenetméret:** a túl nagy üzenetre 1009-es kóddal bont.
-- **`INTERNAL_ERROR`:** általános hibakód. Kezeletlen szerverhiba esetén jön, és a kapcsolat ilyenkor megmarad.
+- **Kapcsolatlimit:** IP-nként legfeljebb 8, összesen legfeljebb 200 kapcsolat; túllépéskor 1013. Állítható: `HAELION_MAX_CONN_PER_IP`, `HAELION_MAX_CONNECTIONS`. A loopback alapból kivétel; `HAELION_IP_LIMIT_LOOPBACK=1` mellett beleszámít.
+- **Üzenetméret:** legfeljebb 65536 bájt (`HAELION_MAX_MESSAGE_BYTES`); túl nagy üzenetre 1009-es kóddal bont.
+- **Szövegek:** felhasználónév 3–20, jelszó 8–128, karakternév 3–16, chat 1–200 karakter; táska 30 hely, legfeljebb 20 aktív quest, 50 barát, 3 fős party (raidben 10), 4 karakter fiókonként, trade-ajánlat legfeljebb 8 tétel.
+- **Bejelentkezési próbák:** legfeljebb 5 hibás belépés felhasználónevenként 60 s alatt.
+- **`INTERNAL_ERROR`:** kezeletlen szerverhiba esetén jön, a kapcsolat megmarad.
 
-## Verziózás
-A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a változásnapló alatt kell rögzíteni.
+## Függelék A Dev-only üzenetek
 
-### Változásnapló
-- v0 (2026-12-02): első vázlat.
-- v0 (2026-12-02): `char_create_ok`, a megkötések és a hibakódok rögzítése (nem törő változás).
-- v0 (2026-12-02): CharState, input-ütemezés, snapshot-szabályok, régió-formátum (S-005).
-- v0 (2026-12-02): harc, a `heal` esemény, dodge cd, yaw-konvenció (S-006).
-- v0 (2026-12-02): progression: `alloc_points`, `respec`, az `xp`, `stats` és `level` esemény, CharState-bővítés (S-010, S-011).
-- v0 (2026-12-02): itemek, inventory, felszerelés, az EntState `eq` mezője (S-012, S-013).
-- v0 (2026-12-02): loot, eladás, salvage, enhance, setek, az Item `qty` mezője (S-014–S-016).
-- v0 (2026-12-02): több régió, `region_change`, `teleport`, waypointok; a `start` régió átnevezése `greenvale`-re (S-017, S-018).
-- v0 (2026-12-02): NPC-k: `npc_interact`, `npc_dialog`, `buy`, `kind:"npc"` entity, `NOT_NEAR_NPC` a `NOT_IN_CITY` helyett (S-019).
-- v0 (2026-12-02): questek: `quest_log`, `quest_accept`, `quest_turn_in`, `quest_abandon`, `quest` esemény, az `npc_dialog` bővítése `quests` mezővel (S-020).
-- v0 (2026-12-02): `craft`, `npc_dialog.recipes`, `telegraph` esemény, mob `cast` állapot (S-021, S-022).
-- v0 (2026-12-02): `dungeon_enter`, `dungeon_leave`, az `instance` mező, a `dungeon` és a `boss` esemény, az EntState `boss` mezője (S-023, S-024).
-- v0 (2026-12-02): chat, party, barátlista (S-026–S-028).
-- v0 (2026-12-02): trade és party-instance-ok; a `dungeon` eseménynek új `expelled` státusza van (S-029, S-030).
-- v0 (2026-12-02): raid (`raid_convert`, a `mark` és a `lockout` esemény, `lockouts`); a régió-JSON új mezői: `ground`, `roads`, `decor`, `visual` (S-031, B kérése).
-- v0 (2026-12-02): PvP aréna és nyílt PvP zóna; a régió-JSON új mezői: `pvp`, `safe_zones`, `arena` (S-032, S-033).
-- v0 (2026-12-02): kapcsolati korlátok, rate limit minden üzenetre, általános `INTERNAL_ERROR` (S-036).
+**Csak `HAELION_DEV_CHEATS=1` mellett.** A kapcsoló alapból ki van kapcsolva, és ilyenkor minden alábbi üzenetre `UNKNOWN_TYPE` jön. A kliens éles buildje ezeket nem használja; terhelés- és összeomlásteszteléshez valók. Mindegyik `enter_world`-öt igényel (`NOT_IN_WORLD`), kivéve a `dev_stats`-ot.
+
+| Irány | t | d | Megjegyzés |
+|---|---|---|---|
+| C→S | `dev_set_level` | `{"level", "gold"?}` | szint és arany beállítása |
+| C→S és S→C | `dev_stats` | C→S: `{"reset"?}`; S→C: tick-költség, `players`, `instances` | `rid`-del válaszol |
+| C→S | `dev_warp` | `{"id", "entrance"?}` | teleport egy dungeon bejáratához; `INVALID_INPUT` ismeretlen dungeonra, instance-ban vagy halottként |
+| C→S | `dev_goto` | `{"region","x","z"}` | teleport egy nem-instance régió pontjára |
+| C→S és S→C | `dev_loot` | C→S: `{"gold"}` vagy `{"base","rarity"?,"qty"?}`; S→C: `{"id"}` | személyes ground loot a lábánál; a válasz a loot entity id |
+
+## Változásnapló
+
+- v0 (2026-12-02): fejlesztési változatok, lásd git history
+- v1 (2026-12-02): első lezárt spec
