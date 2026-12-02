@@ -35,7 +35,28 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 
 **Hibakódok:**
 - `BAD_MESSAGE`, `UNKNOWN_TYPE`, `PROTO_MISMATCH`;
-- `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`.
+- `NOT_AUTHENTICATED`, `BAD_CREDENTIALS`, `NAME_TAKEN`, `INVALID_INPUT`, `CHAR_LIMIT`, `RATE_LIMITED`;
+- `ALREADY_IN_WORLD`, `NOT_IN_WORLD` (ez utóbbit egy `enter_world` előtt küldött `input` váltja ki).
+
+**`enter_world` és `world_enter`:**
+- Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
+- A `world_enter` válasz visszaküldi a kérés `rid`-jét.
+- A kapcsolat bontása kilépést jelent a világból.
+
+**CharState:**
+```
+{"id": char_id, "name", "class", "level", "hp", "hp_max", "pos": [x, z], "yaw",
+ "attributes": {"str", "dex", "int", "vit"},
+ "derived": {"attack", "defense", "crit", "atk_speed", "hp", "resist"},
+ "abilities": [ability_id]}
+```
+A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter id-je; a kettő nem ugyanaz.
+
+**Régió:**
+- A kliens a `shared/data/regions/<region>.json` fájlból építi fel a pályát.
+- Az akadály `radius` vagy `size` mezője a méterben megadott ütközési kiterjedés.
+- A `scale` és a `yaw` csak a megjelenítést befolyásolja.
+- A box akadályok tengelyhez igazítottak.
 
 ## Játékmenet
 | Irány | t | d |
@@ -44,8 +65,22 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 | S→C | `snap` | `{"tick": int, "ack": <legutóbb feldolgozott input seq>, "ents": [<EntState>], "gone": [entity_id]}` |
 | S→C | `ev` | `{"tick": int, "list": [<Event>]}` |
 
-- A `move` legfeljebb 1 hosszú vektor; a szerver normalizálja és levágja. A kliens legfeljebb tickenként egy inputot küld, a felesleget a szerver eldobja.
-- A szerver az aktuális AOI-ra küld delta snapshotot (~40 m-es sugár); az entitás akkor kerül a `gone` listába, ha kilép az AOI-ból.
+**Input:**
+- Amíg a játékos a világban van, a kliens **pontosan 50 ms-onként küld egy inputot** (egy tickhez egyet), akkor is, ha `move` = [0, 0].
+- A szerver tickenként egy inputot dolgoz fel, egy tick (dt = 0,05 s) mozgásával. Ha egy tickre nem érkezik input, abban a tickben nincs mozgás; az inputot nem ismétli meg a szerver.
+- A sorban legfeljebb 3 input várakozhat, és ha betelik, a legrégebbi esik ki. Az elavult vagy már feldolgozott `seq` értékeket a szerver figyelmen kívül hagyja.
+- Ha másodpercenként 60-nál több input érkezik, a szerver 1008-as kóddal bontja a kapcsolatot.
+- A `move` hosszát a szerver legfeljebb 1-re vágja. A `yaw` értéket ±π közé hozza.
+- A kliens predikciója pontosan ezt a lépést szimulálja: `class move_speed × dt`, ütközéssel együtt, ugyanazzal a régió-JSON-nal.
+
+**Snapshot:**
+- A `snap` üzenet csak akkor megy ki, ha változott valami, vagy ha változott az `ack`.
+- A játékos saját entitása is benne van.
+- A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Az új entitás első megjelenésekor teljes állapot megy, utána már csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max` és `state` közül.
+- A `pos` 0,01-re, a `yaw` 0,001-re kerekítve megy.
+- Az AOI-ból kilépő entitás a `gone` listába kerül.
+- Az EntState `proto` mezője játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`).
+- Ha a kliens nem győzi a fogadást, a szerver 1008-as kóddal bontja a kapcsolatot.
 - **EntState:** `{"id", "kind": "player"|"mob", "proto": str, "pos": [x, z], "yaw", "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead"}`. Delta snapshotban a `kind` és a `proto` csak az első megjelenéskor szerepel.
 - **Event:** `{"k": "dmg", "src", "dst", "amt", "crit": bool}` · `{"k": "cast", "src", "ab", "target": [x, z]}` · `{"k": "death", "id"}` · `{"k": "respawn", "id", "pos"}` · `{"k": "cd", "ab", "ready_tick"}` (csak a saját játékosnak).
 - A sebzést, a cooldownt és a találatot kizárólag a szerver számolja; a kliens csak megjeleníti.
@@ -56,3 +91,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 ### Változásnapló
 - v0 (2026-12-02): első vázlat.
 - v0 (2026-12-02): `char_create_ok`, a megkötések és a hibakódok rögzítése (nem törő változás).
+- v0 (2026-12-02): CharState, input-ütemezés, snapshot-szabályok, régió-formátum (S-005).
