@@ -189,3 +189,43 @@ def friend_remove(conn: sqlite3.Connection, a: int, b: int) -> bool:
     with conn:
         return conn.execute("DELETE FROM friends WHERE (char_id = ?1 AND friend_char_id = ?2) "
                             "OR (char_id = ?2 AND friend_char_id = ?1)", (a, b)).rowcount > 0
+
+
+class TradeConflict(Exception):
+    """A traded row is no longer owned as expected; the whole transaction is rolled back."""
+
+
+def _trade_log(conn: sqlite3.Connection, log: dict[str, Any]) -> None:
+    conn.execute("INSERT INTO trade_log (ts, char_a, char_b, items_a, items_b, gold_a, gold_b) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                 (int(time.time()), log["a"], log["b"], json.dumps(log["items_a"]), json.dumps(log["items_b"]),
+                  log["gold_a"], log["gold_b"]))
+
+
+def _owned(cur: sqlite3.Cursor) -> None:
+    if cur.rowcount != 1:
+        raise TradeConflict("item not owned as expected")
+
+
+def trade_commit(conn: sqlite3.Connection, ops: list[tuple], gold: dict[int, int], log: dict[str, Any]) -> list[int]:
+    """One transaction for a completed trade: item ops, both gold totals and the log row. Ops:
+    ("set", uid, owner, qty), ("del", uid, owner), ("xfer", uid, old_owner, new_owner, bag_idx) (keeps the uid),
+    ("new", owner, Item, bag_idx). Every row is checked against its expected owner. Returns the new uids in order."""
+    uids: list[int] = []
+    with conn:
+        for op in ops:
+            if op[0] == "set":
+                _owned(conn.execute("UPDATE items SET qty=? WHERE uid=? AND char_id=?", (op[3], op[1], op[2])))
+            elif op[0] == "del":
+                _owned(conn.execute("DELETE FROM items WHERE uid=? AND char_id=?", (op[1], op[2])))
+            elif op[0] == "xfer":
+                _owned(conn.execute("UPDATE items SET char_id=?, bag_idx=NULL, equip_slot=NULL WHERE uid=? AND char_id=? "
+                                    "AND equip_slot IS NULL", (op[3], op[1], op[2])))
+        for op in ops:
+            if op[0] == "xfer":
+                conn.execute("UPDATE items SET bag_idx=? WHERE uid=?", (op[4], op[1]))
+            elif op[0] == "new":
+                uids.append(_insert_item(conn, op[1], op[2].to_row(), op[3], None))
+        for char_id, g in gold.items():
+            _owned(conn.execute("UPDATE characters SET gold=? WHERE id=?", (g, char_id)))
+        _trade_log(conn, log)
+    return uids

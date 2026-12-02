@@ -80,5 +80,11 @@
     "xp_bonus_per_member": 0.1,
     "update_hz": 2
   },
+  "trade": {
+    "request_range_m": 10,
+    "cancel_range_m": 15,
+    "request_ttl_s": 30,
+    "max_items": 8
+  },
   "aoi_radius_m": 40
 }

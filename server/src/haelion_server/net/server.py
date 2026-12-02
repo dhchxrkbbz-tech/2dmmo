@@ -15,6 +15,7 @@ from .dispatcher import Dispatcher
 from .handlers import register_handlers
 from .session import Session
 from .social_handlers import register_social_handlers
+from .trade import register_trade_handlers
 from .world_handlers import register_world_handlers
 
 log = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ async def start_server(
     register_auth_handlers(dispatcher, db, data=realm.data)
     register_world_handlers(dispatcher, db, realm)
     register_social_handlers(dispatcher, db, realm)
+    register_trade_handlers(dispatcher, db, realm)
     friends.register_friend_handlers(dispatcher, db, realm)
 
     async def on_connection(ws: ServerConnection) -> None:
@@ -51,7 +53,8 @@ async def start_server(
         finally:
             player = realm.leave(session)
             if player is not None:
-                await persistence.save([player])
+                async with player.lock:
+                    await persistence.save([player])
                 await friends.on_leave(db, realm, player)
             pump.cancel()
 

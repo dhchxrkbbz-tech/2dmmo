@@ -139,6 +139,11 @@ def _check_balance(b: dict[str, Any]) -> None:
     for k in ("size", "invite_ttl_s", "offline_grace_s", "share_range_m", "update_hz"):
         c.num(pt, k, positive=True)
     c.num(pt, "xp_bonus_per_member", min_=0)
+    tr = c.obj(b, "trade")
+    for k in ("request_range_m", "cancel_range_m", "request_ttl_s", "max_items"):
+        c.num(tr, k, positive=True)
+    if tr["cancel_range_m"] < tr["request_range_m"]:
+        c.fail("trade.cancel_range_m must be >= request_range_m")
     c.num(b, "aoi_radius_m", positive=True)
 
 

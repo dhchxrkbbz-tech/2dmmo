@@ -9,6 +9,7 @@ from .entities import Player
 from .party import Parties
 from .region import Waypoint
 from .stats import char_state
+from .trade import Trades
 from .world import CITY, World
 
 COMBAT_LOCK_S = 5.0
@@ -46,6 +47,7 @@ class Realm:
         self.owned: dict[int, Instance] = {}  # char id -> the instance it owns (at most one)
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
         self.parties = Parties(self)
+        self.trades = Trades(self)
         self.waypoints: dict[str, tuple[str, Waypoint]] = {
             wp.id: (rid, wp) for rid, w in self.worlds.items() for wp in w.region.waypoints}
 
@@ -93,6 +95,7 @@ class Realm:
             return None
         left = self.of(p).leave(session)
         self.parties.on_leave(p)
+        self.trades.cancel_for(p, "disconnect")
         return left
 
     def tick(self, tick: int) -> None:
@@ -112,6 +115,7 @@ class Realm:
                         pass
         self._reap_instances()
         self.parties.tick()
+        self.trades.tick()
 
     def _reap_instances(self) -> None:
         now = self.clock()
@@ -184,7 +188,11 @@ class Realm:
         if exit_id is None:
             dst.combat._emit(x, z, {"k": "respawn", "id": p.id, "pos": [round(x, 2), round(z, 2)]})
 
+    def in_combat(self, p: Player) -> bool:
+        return self.of(p).tick_no - p.combat_tick < round(COMBAT_LOCK_S * self.tick_rate)
+
     def _relocate(self, p: Player, dst: World, x: float, z: float, yaw: float) -> None:
+        self.trades.cancel_for(p, "region")
         src = self.of(p)
         src.release(p)
         src.combat.projectiles = [pr for pr in src.combat.projectiles if pr.owner is not p]
