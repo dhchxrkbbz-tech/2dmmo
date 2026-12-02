@@ -6,7 +6,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - **B:** a Godot 4.x nincs telepítve a gépen. A felhasználó telepíti, vagy a B session tölti le (godotengine.org, standard build).
 
 ## A — szerver (main ág)
-**Folyamatban:** S-009
+**Folyamatban:** –
 
 **Backlog (M0–M1):**
 - [x] S-001 Szervervázat összerakni: `server/` csomag, asyncio WS szerver, 20 Hz-es tick loop, config, Dockerfile és `docker-compose.yml`, pytest.
@@ -17,7 +17,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [x] S-006 Harc: alaptámadás, képességek, cooldown, dodge i-frame, sebzésformula (D-28), halál és respawn (D-18).
 - [x] S-007 Mob AI: idle, aggro, chase, attack, leash, respawn.
 - [x] S-008 Karakterállapot mentése (pozíció, HP; periodikusan és kilépéskor).
-- [ ] S-009 Headless bot-kliens a teszteléshez.
+- [x] S-009 Headless bot-kliens a teszteléshez.
 
 **Kész:** –
 

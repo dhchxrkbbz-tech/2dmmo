@@ -5,6 +5,8 @@ from collections.abc import Callable
 
 System = Callable[[int], None]
 
+STATS_EVERY_S = 10.0
+
 log = logging.getLogger(__name__)
 
 
@@ -14,6 +16,8 @@ class GameLoop:
         self.tick = 0
         self._systems: list[System] = []
         self._stop = asyncio.Event()
+        self._cost_sum = self._cost_max = 0.0
+        self._cost_n = 0
 
     def add_system(self, system: System) -> None:
         self._systems.append(system)
@@ -21,15 +25,27 @@ class GameLoop:
     def stop(self) -> None:
         self._stop.set()
 
+    def _record_cost(self, seconds: float) -> None:
+        self._cost_sum += seconds
+        self._cost_max = max(self._cost_max, seconds)
+        self._cost_n += 1
+        if self._cost_n >= round(STATS_EVERY_S / self.dt):
+            log.info("tick cost avg %.2f ms, max %.2f ms over %d ticks",
+                     self._cost_sum / self._cost_n * 1000, self._cost_max * 1000, self._cost_n)
+            self._cost_sum = self._cost_max = 0.0
+            self._cost_n = 0
+
     async def run(self) -> None:
         next_at = time.monotonic()
         while not self._stop.is_set():
             self.tick += 1
+            started = time.perf_counter()
             for system in self._systems:
                 try:
                     system(self.tick)
                 except Exception:
                     log.exception("system %s failed on tick %d", getattr(system, "__qualname__", system), self.tick)
+            self._record_cost(time.perf_counter() - started)
             next_at += self.dt
             delay = next_at - time.monotonic()
             if delay < -1.0:
