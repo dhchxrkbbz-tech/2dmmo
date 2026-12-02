@@ -46,7 +46,8 @@ A sikeres `register` és `login` is hitelesíti a kapcsolatot. Egy újabb `login
 - `PLAYER_OFFLINE`, `NOT_IN_PARTY`, `ALREADY_IN_PARTY`, `PARTY_FULL`, `NOT_LEADER`, `INVITE_EXPIRED` (chat, party);
 - `PLAYER_NOT_FOUND`, `FRIEND_LIST_FULL`, `ALREADY_FRIENDS` (barátok);
 - `BUSY`, `ITEM_BOUND`, `NOT_IN_TRADE`, `INTERNAL_ERROR` (trade);
-- `ALREADY_RAID`, `NOT_IN_RAID`, `NOT_ENOUGH_PLAYERS` (raid).
+- `ALREADY_RAID`, `NOT_IN_RAID`, `NOT_ENOUGH_PLAYERS` (raid);
+- `IN_INSTANCE`, `ALREADY_QUEUED`, `PARTY_SIZE`, `NOT_QUEUED` (aréna).
 
 **`enter_world` és `world_enter`:**
 - Ismeretlen vagy más fiókhoz tartozó karakterre `INVALID_INPUT` jön.
@@ -284,6 +285,47 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - Zárolt karakter beléphet és harcolhat, de boss-lootot nem kap.
 - **Skálázás:** a boss HP-ja és sebzése a pull pillanatában a létszám alapján rögzül.
 
+**PvP aréna (S-032):**
+
+| Irány | t | d |
+|---|---|---|
+| C→S | `arena_queue` | `{"mode":"1v1"\|"3v3"}` |
+| C→S | `arena_leave_queue` | `{}` (egy függő meccset is elutasít) |
+| C→S | `arena_accept` / `arena_decline` | `{"match"}` |
+| S→C | `arena_queue` | `{"mode","state":"queued"\|"left","rating"?}` |
+| S→C | `arena_found` | `{"match","mode","accept_s"}` |
+| S→C | `arena_cancelled` | `{"match","reason":"declined"\|"timeout"\|"unavailable"}` (a többiek az eredeti várakozási idejükkel kerülnek vissza a sorba) |
+
+- **Hibák:**
+  - `INVALID_INPUT`: hibás mód, vagy halott a karakter;
+  - `IN_INSTANCE`: instance-ban van, vagy már meccsben;
+  - `ALREADY_QUEUED`, `NOT_LEADER`, `PARTY_SIZE`, `NOT_QUEUED`;
+  - `BUSY`: trade közben.
+- **3v3:** a pontosan 3 fős party egy csapat. Az egyedül sorba álló játékosokat a matchmaking rating alapján csoportosítja.
+- **Belépés:** a `region_change` egy `arena: {"mode","team"}` mezőt kap, az `instance` mező mellett.
+- **Normalizált statok:** az arénában a `self.derived` a normalizált statokat mutatja. Mindenki 20. szintű alapot és egy közös aréna-gear profilt kap, a saját felszerelés nem számít.
+- **Események:**
+  - `{"k":"arena","state":"countdown"|"fight","until_tick","team"?}`: a visszaszámlálás alatt a szerver eldobja az inputot;
+  - `{"k":"arena","state":"ended","winner":0|1|null,"rating":{"old","new"}}`: a `null` döntetlent jelent (időtúllépésnél egyenlő HP%).
+- **Halál az arénában:** nincs újraéledés, a halott játékos a meccs végéig néző.
+- **Kilépés a meccs végén:** a játékos oda kerül vissza, ahol a meccs kezdetén állt.
+- **Kilépés meccs közben:** a disconnect azonnali vereség.
+- **Rating:** Elo, K = 32. A CharState-ben `arena: {"1v1": r, "3v3": r}` szerepel, a kezdőérték 1500.
+
+**Nyílt PvP zóna (S-033):**
+- **Régió és bejárat:** az új régió az `ember_wastes`. A Greenvale `wastes_gate` kijáratán át érhető el, a `[0,-94]` pontnál.
+- **Régió-JSON:**
+  - `pvp: true` jelöli a PvP-régiót;
+  - `safe_zones: [{"pos","radius"}]`: ezeken belül senki nem sebez és nem sebződik, a mobokat is beleértve.
+- **Sebzés:** a party- és raidtagok egymásnak barátságosak, a sebzés szorzója 0,6.
+- **Események:**
+  - `{"k":"pvp_zone","on":true|false}`: belépéskor, illetve közvetlenül a `region_change` előtt.
+  - `{"k":"pvp_kill","id","gold","kills"}`, utána egy `gold` esemény.
+- **Az EntState** a játékosoknál PvP-régióban vagy arénában az első megjelenéskor `pvp: true`, arénában pedig `team` mezőt is kap.
+- **Visszaélés elleni szabályok:** ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, és 5-nél nagyobb szintkülönbségnél sem jár semmi.
+- **Halál:** a D-18 szerint, az utolsó városban; loot nem esik.
+- **Új quest-céltípus:** `pvp_kill {"region","count"}`.
+
 **Régió-JSON, megjelenítés:**
 - `ground`: a talajcsempe id-je. Ha hiányzik, a kliens a saját alapértelmezését használja.
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
@@ -409,3 +451,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): chat, party, barátlista (S-026–S-028).
 - v0 (2026-12-02): trade és party-instance-ok; a `dungeon` eseménynek új `expelled` státusza van (S-029, S-030).
 - v0 (2026-12-02): raid (`raid_convert`, a `mark` és a `lockout` esemény, `lockouts`); a régió-JSON új mezői: `ground`, `roads`, `decor`, `visual` (S-031, B kérése).
+- v0 (2026-12-02): PvP aréna és nyílt PvP zóna; a régió-JSON új mezői: `pvp`, `safe_zones`, `arena` (S-032, S-033).
