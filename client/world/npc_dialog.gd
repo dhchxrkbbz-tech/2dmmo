@@ -13,7 +13,7 @@ const HOVER_RADIUS := 1.2
 const DEFAULT_RADIUS := 3.0
 
 
-## {"id", "name", "roles", "dialog", "stock"} from a `npc_dialog` payload (stock only for vendors).
+## {"id", "name", "roles", "dialog", "stock", "recipes", "quests"} from a `npc_dialog` payload.
 static func parse(d: Dictionary) -> Dictionary:
 	var stock := []
 	for s in d.get("stock", []):
@@ -21,7 +21,32 @@ static func parse(d: Dictionary) -> Dictionary:
 	var roles := []
 	for r in d.get("roles", []):
 		roles.append(str(r))
-	return {"id": int(d.get("id", -1)), "name": str(d.get("name", "")), "roles": roles, "dialog": str(d.get("dialog", "")), "stock": stock}
+	var recipes := []
+	for r in d.get("recipes", []):
+		recipes.append(str(r))
+	var quests := {"available": [], "turn_in": [], "active": []}
+	for k in quests:
+		for q in d.get("quests", {}).get(k, []):
+			quests[k].append(str(q))
+	return {"id": int(d.get("id", -1)), "name": str(d.get("name", "")), "roles": roles, "dialog": str(d.get("dialog", "")), "stock": stock, "recipes": recipes, "quests": quests}
+
+
+## Ordered tab ids of the dialog window: quests, buy, item (sell/salvage/enhance), respec, craft.
+static func tabs(parsed: Dictionary, craft_ui: bool) -> Array:
+	var offered := services(parsed.roles)
+	var out := []
+	var q: Dictionary = parsed.quests
+	if not (q.available.is_empty() and q.turn_in.is_empty() and q.active.is_empty()):
+		out.append("quests")
+	if offered.has("buy") and not parsed.stock.is_empty():
+		out.append("buy")
+	if offered.any(func(s: String) -> bool: return s in ITEM_SERVICES):
+		out.append("item")
+	if offered.has("respec"):
+		out.append("respec")
+	if craft_ui and parsed.roles.has("crafter") and not parsed.recipes.is_empty():
+		out.append("craft")
+	return out
 
 
 ## Ordered, unique service ids offered by an NPC with `roles`.

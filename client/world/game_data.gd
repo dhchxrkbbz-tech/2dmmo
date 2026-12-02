@@ -39,6 +39,10 @@ static func npcs() -> Dictionary:
 	return _load("npcs")
 
 
+static func quests() -> Dictionary:
+	return _load("quests")
+
+
 ## Display name for an ability id ("shield_bash" -> "Shield Bash").
 static func ability_name(id: String) -> String:
 	return id.replace("_", " ").capitalize()

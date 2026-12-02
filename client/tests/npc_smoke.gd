@@ -125,7 +125,7 @@ func _run() -> void:
 
 	var world := await _visit("merchant_brenna", -1.5)
 	var st: PlayerState = world.state
-	var panel: NpcPanel = world.npc_panel
+	var panel: NpcWindow = world.npc_panel
 	_check(world._npc_pos.size() == 4 and _npc_id(world, "blacksmith_doran") >= 0, "4 city NPC entities rendered")
 	var merchant := _npc_id(world, "merchant_brenna")
 	var mv: EntityView = world.views[merchant]

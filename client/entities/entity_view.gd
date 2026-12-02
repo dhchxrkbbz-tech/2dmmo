@@ -12,6 +12,7 @@ const NPC_TINTS := {
 }
 const NAME_Y := 2.3
 const NPC_NAME_COLOR := Color(0.55, 0.9, 1.0)
+const MARKER_COLORS := {"available": Color(1.0, 0.85, 0.2), "ready": Color(1.0, 0.85, 0.2), "active": Color(0.6, 0.6, 0.6)}
 const WEAPON_DIR := "res://assets/generated/weapons/%s.glb"
 const ARMOR_DIR := "res://assets/generated/armor/%s.glb"
 const ARMOR_SLOTS := ["helmet", "chest", "gloves", "boots"]
@@ -37,6 +38,8 @@ var show_bar := true
 
 var _anim: AnimationPlayer
 var _talking := false
+var marker := ""
+var _marker: Label3D
 var _hit := false
 var _current := ""
 var _meshes: Array = []
@@ -287,6 +290,29 @@ func _build_bar() -> void:
 	_bar.add_child(bg)
 	_fill = _bar_quad(Color(0.8, 0.15, 0.12), 1)
 	_bar.add_child(_fill)
+
+
+## Quest marker above an NPC: "available" (!), "ready" (?) or "active" (grey ?); "" clears it.
+func set_marker(kind: String) -> void:
+	if marker == kind:
+		return
+	marker = kind
+	if _marker != null:
+		_marker.queue_free()
+		_marker = null
+	if kind == "":
+		return
+	var l := Label3D.new()
+	l.text = "!" if kind == "available" else "?"
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = 0.012
+	l.font_size = 64
+	l.outline_size = 14
+	l.modulate = MARKER_COLORS[kind]
+	l.position.y = NAME_Y + 0.55
+	add_child(l)
+	_marker = l
 
 
 func _build_name(text: String) -> void:

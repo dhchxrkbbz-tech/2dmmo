@@ -21,7 +21,10 @@ var hud: Hud
 var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
-var npc_panel: NpcPanel
+var npc_panel: NpcWindow
+var quests: QuestState
+var quest_log: QuestLog
+var quest_tracker: QuestTracker
 var teleport_panel: TeleportPanel
 var _talk_id := -1
 
@@ -44,6 +47,7 @@ var _own_hp_max := 1
 var _level_seen := 0
 var _loot_pos := {}  ## loot entity id -> Vector2
 var _npc_pos := {}  ## npc entity id -> Vector2
+var _quest_marks: Node3D
 var _hover_loot := -1
 var _suppress_attack := false  ## LMB was spent on a loot click; no auto-attack until released
 var _pickup_ms := -ERROR_WINDOW_MS
@@ -88,9 +92,20 @@ func _ready() -> void:
 	inventory_panel = InventoryPanel.new()
 	hud.add_child(inventory_panel)
 	inventory_panel.setup(state, net)
-	npc_panel = NpcPanel.new()
+	quests = QuestState.new()
+	npc_panel = NpcWindow.new()
 	hud.add_child(npc_panel)
-	npc_panel.setup(state, net)
+	npc_panel.setup(state, net, quests)
+	npc_panel.refresh_requested.connect(func() -> void: talk(npc_panel.npc_id))
+	quest_log = QuestLog.new()
+	hud.add_child(quest_log)
+	quest_log.setup(quests, net)
+	quest_tracker = QuestTracker.new()
+	hud.add_child(quest_tracker)
+	quest_tracker.setup(quests)
+	_quest_marks = Node3D.new()
+	add_child(_quest_marks)
+	quests.changed.connect(_refresh_quest_world)
 	inventory_panel.pick_hook = npc_panel.pick
 	teleport_panel = TeleportPanel.new()
 	hud.add_child(teleport_panel)
@@ -100,7 +115,9 @@ func _ready() -> void:
 	state.xp_changed.connect(_refresh_xp)
 	state.enhance_done.connect(_on_enhance_done)
 	state.level_changed.connect(_on_level_changed)
+	state.level_changed.connect(func(_l: int) -> void: _refresh_quest_world())
 	state.attach(net)
+	quests.attach(net)
 	state.apply_enter(enter_data)
 	hud.show_banner(Travel.banner_text(region))
 	net.on("snap", _on_snap)
@@ -112,6 +129,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	state.detach()
+	quests.detach()
 	net.off("snap", _on_snap)
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
@@ -149,6 +167,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				char_panel.toggle()
 			KEY_I:
 				inventory_panel.toggle()
+			KEY_L:
+				quest_log.toggle()
 			KEY_M:
 				teleport_panel.toggle()
 			KEY_Z:
@@ -356,6 +376,7 @@ func _on_region_change(d: Dictionary) -> void:
 	predictor.reset(MoveStep.build(region), float(start[0]), float(start[1]))
 	state.apply_enter(enter_data)
 	_set_region(region, start)
+	_refresh_quest_world()
 	hud.show_banner(Travel.banner_text(region))
 	hud.set_loading(false)
 
@@ -443,6 +464,33 @@ func _add_npc(id: int, e: Dictionary) -> void:
 	v.rotation.y = float(e.get("yaw", 0.0))
 	views[id] = v
 	_npc_pos[id] = Vector2(e.pos[0], e.pos[1])
+	v.set_marker(quests.marker(v.proto, state.level))
+
+
+## Refreshes NPC quest markers and the ground rings of unfinished explore objectives.
+func _refresh_quest_world() -> void:
+	for id in _npc_pos:
+		views[id].set_marker(quests.marker(views[id].proto, state.level))
+	for c in _quest_marks.get_children():
+		c.queue_free()
+	for p in quests.objective_points(str(enter_data.get("region", "")).split("#")[0]):
+		_quest_marks.add_child(_objective_ring(p.pos, p.radius))
+
+
+func _objective_ring(at: Vector2, radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = radius
+	m.bottom_radius = radius
+	m.height = 0.05
+	mi.mesh = m
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.85, 0.2, 0.22)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = mat
+	mi.position = Vector3(at.x, 0.06, at.y)
+	return mi
 
 
 func _on_npc_dialog(d: Dictionary) -> void:
