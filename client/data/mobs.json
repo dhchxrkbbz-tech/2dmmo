@@ -11,6 +11,7 @@
     "attack_range_m": 2.0,
     "attack_interval_s": 1.4,
     "respawn_s": 30,
-    "xp_reward": 20
+    "xp_reward": 20,
+    "loot_table": "skeleton"
   }
 }

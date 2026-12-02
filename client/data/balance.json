@@ -1,5 +1,5 @@
 {
-  "_note": "Initial tuning values (v0). Retune freely; the server validates on startup.",
+  "_note": "Initial tuning values (v0). Retune freely; the server validates on startup. enhance.levels[n] = cost and success chance of +n to +n+1; a failure consumes the cost but never breaks or downgrades the item; each level adds stat_pct_per_level to the item's base stats. salvage: yield per material = tier[item tier] * rarity[item rarity].",
   "damage": {
     "k": 10,
     "crit_multiplier": 1.5,
@@ -35,6 +35,36 @@
   },
   "player": {
     "move_speed_mps": 5.0
+  },
+  "enhance": {
+    "max_level": 10,
+    "stat_pct_per_level": 0.05,
+    "levels": [
+      { "success": 1.0, "gold": 20, "materials": { "enhance_shard": 2 } },
+      { "success": 0.95, "gold": 40, "materials": { "enhance_shard": 3 } },
+      { "success": 0.9, "gold": 70, "materials": { "enhance_shard": 4 } },
+      { "success": 0.8, "gold": 110, "materials": { "enhance_shard": 6 } },
+      { "success": 0.7, "gold": 170, "materials": { "enhance_shard": 8, "arcane_dust": 1 } },
+      { "success": 0.6, "gold": 260, "materials": { "enhance_shard": 11, "arcane_dust": 2 } },
+      { "success": 0.5, "gold": 400, "materials": { "enhance_shard": 15, "arcane_dust": 3 } },
+      { "success": 0.4, "gold": 600, "materials": { "enhance_shard": 20, "arcane_dust": 5 } },
+      { "success": 0.3, "gold": 900, "materials": { "enhance_shard": 28, "arcane_dust": 8 } },
+      { "success": 0.2, "gold": 1400, "materials": { "enhance_shard": 40, "arcane_dust": 12 } }
+    ]
+  },
+  "salvage": {
+    "enhance_shard": {
+      "tier": { "1": 1, "2": 2 },
+      "rarity": { "common": 1, "rare": 2, "epic": 4, "legendary": 8 }
+    },
+    "arcane_dust": {
+      "tier": { "1": 1, "2": 2 },
+      "rarity": { "common": 0, "rare": 0, "epic": 1, "legendary": 3 }
+    }
+  },
+  "loot": {
+    "despawn_s": 60,
+    "pickup_range_m": 3
   },
   "aoi_radius_m": 40
 }
