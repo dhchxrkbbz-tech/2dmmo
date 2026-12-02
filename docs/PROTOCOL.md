@@ -326,6 +326,13 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
 - **Halál:** a D-18 szerint, az utolsó városban; loot nem esik.
 - **Új quest-céltípus:** `pvp_kill {"region","count"}`.
 
+**Fejlesztői üzenetek (S-034, csak `HAELION_DEV_CHEATS=1` mellett):**
+- `dev_set_level {"level","gold"?}`;
+- `dev_stats {"reset"?}`: tick-költség, játékos- és instance-szám;
+- `dev_warp {"id"}`: teleport egy portálhoz vagy waypointhoz.
+
+A kapcsoló alapból ki van kapcsolva, és ilyenkor mindhárom üzenetre `UNKNOWN_TYPE` hiba jön. A kliens éles buildje ezeket nem használja.
+
 **Régió-JSON, megjelenítés:**
 - `ground`: a talajcsempe id-je. Ha hiányzik, a kliens a saját alapértelmezését használja.
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
