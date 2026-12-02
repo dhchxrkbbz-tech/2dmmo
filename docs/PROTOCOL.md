@@ -185,6 +185,26 @@ A `you` mező a világbeli entity id, a CharState `id` mezője pedig a karakter 
   - A siker esélye +0-n 100%, +9-en 20%. Sikertelenség esetén az arany és az anyag elfogy, de az item nem sérül.
   - Az értékek a `balance.json`-ban hangolhatók.
 
+**Crafting és mob-képességek (S-021, S-022):**
+
+| Irány | t | d | Megkötés és hibák |
+|---|---|---|---|
+| C→S | `craft` | `{"recipe", "qty"?: 1..99}` | crafter NPC közelében. 1-nél nagyobb `qty` csak anyag eredménynél lehet. Vagy minden lefut, vagy semmi. Hibák: `NOT_NEAR_NPC`, `LEVEL_TOO_LOW`, `NOT_ENOUGH_GOLD`, `NOT_ENOUGH_MATERIALS`, `BAG_FULL`, `INVALID_INPUT` |
+
+- **Siker esetén** `inv` és `gold` esemény jön, valamint egy `{"k":"craft","recipe","uids":[...]}` esemény.
+- **A crafter NPC `npc_dialog` válasza** egy `recipes: [recipe_id]` mezőt is tartalmaz. A receptek definíciója a `shared/data/recipes.json`-ban van.
+- **A `telegraph` esemény** az AOI-ban lévő játékosoknak megy, a mob felkészülésének (windup) elején:
+  - formája: `{"k":"telegraph","src","ab","shape","pos":[x,z],"yaw","resolve_tick", ...}`;
+  - `circle`: + `radius`; a `pos` a földön lévő középpont;
+  - `cone`: + `length` és `angle` (fokban); a `pos` a támadó pozíciója, a `yaw` a célpont felé mutat;
+  - `line`: + `length` és `width`; a `pos` a támadó pozíciója, a `yaw` a célpont felé mutat.
+- **A találat** a `resolve_tick` pillanatában dől el: azt sebzi, aki akkor az alakzaton belül van. Aki addig kilép belőle, vagy épp sebezhetetlen (dodge i-frame), azt nem találja el.
+- **A mob `cast` eseménye:**
+  - telegrafált képességnél a `resolve_tick`-en jön (ez a találati animáció jele);
+  - lövedéknél a felkészülés elején jön.
+- **Mob-állapot:** a mob állapota `"cast"` is lehet. A kábítás megszakítja a felkészülést.
+- **Mob-adatok:** a `mobs.json`-ban `model`, `rig`, `rank` (`normal` vagy `elite`) és `scale` mező is van.
+
 **Questek (S-020):**
 
 | Irány | t | d | Megkötés és hibák |
@@ -254,3 +274,4 @@ A `proto` szám törő változásnál nő. A változásokat ebben a fájlban, a 
 - v0 (2026-12-02): több régió, `region_change`, `teleport`, waypointok; a `start` régió átnevezése `greenvale`-re (S-017, S-018).
 - v0 (2026-12-02): NPC-k: `npc_interact`, `npc_dialog`, `buy`, `kind:"npc"` entity, `NOT_NEAR_NPC` a `NOT_IN_CITY` helyett (S-019).
 - v0 (2026-12-02): questek: `quest_log`, `quest_accept`, `quest_turn_in`, `quest_abandon`, `quest` esemény, az `npc_dialog` bővítése `quests` mezővel (S-020).
+- v0 (2026-12-02): `craft`, `npc_dialog.recipes`, `telegraph` esemény, mob `cast` állapot (S-021, S-022).
