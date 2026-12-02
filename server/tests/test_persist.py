@@ -128,7 +128,7 @@ def test_valid_saved_state_restored():
     assert (p.x, p.z, p.yaw, p.hp) == (10.0, 10.0, 0.5, 40)
 
 
-@pytest.mark.parametrize("bad", [{"pos_x": -20.0, "pos_z": 40.0}, {"pos_x": 100.0}, {"region": "elsewhere"}])
+@pytest.mark.parametrize("bad", [{"pos_x": -28.0, "pos_z": 30.0}, {"pos_x": 100.0}, {"region": "elsewhere"}])
 def test_invalid_saved_position_falls_back_to_spawn(bad):
     w = World(DATA)
     p = entered(w, **bad)

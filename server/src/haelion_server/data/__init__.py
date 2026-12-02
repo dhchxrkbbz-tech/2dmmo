@@ -774,7 +774,10 @@ def _pair(c: _Checker, d: dict[str, Any], key: str, *, positive: bool = False) -
     return v[0], v[1]
 
 
-GROUND_TILES = frozenset({"terrain_grass_01", "terrain_cobble_01", "terrain_dirt_road_01"})
+GROUND_TILES = frozenset({
+    "terrain_grass_01", "terrain_grass_02", "terrain_cobble_01", "terrain_dirt_road_01",
+    "terrain_dirt_01", "terrain_path_01",
+})
 
 
 def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:

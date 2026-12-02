@@ -70,7 +70,7 @@ def test_city_has_ground_roads_decor():
     city = DATA.regions["haelion_city"]
     assert city["ground"] == "terrain_cobble_01"
     assert city["roads"] and city["decor"]
-    assert DATA.regions["greenvale"]["ground"] == "terrain_grass_01"
+    assert DATA.regions["greenvale"]["ground"] == "terrain_grass_02"
 
 
 def _broken(data_dir: Path, fn, expect: str) -> None:
@@ -108,3 +108,43 @@ def test_valid_roads_accepted(data_dir):
     obj["decor"] = [{"prop": "roof_gable", "pos": [0, 0], "yaw": 0, "scale": 1}]
     p.write_text(json.dumps(obj), encoding="utf-8")
     assert load_game_data(data_dir).regions["greenvale"]["roads"][0]["width"] == 2
+
+
+def test_greenvale_everything_reachable():
+    raw = DATA.regions["greenvale"]
+    reg = Region.from_data(raw)
+    seen = _reachable(reg)
+
+    def reach(p):
+        return (round((p[0] - reg.min_x) / STEP), round((p[1] - reg.min_z) / STEP)) in seen
+
+    points = {"respawn": reg.respawn}
+    for e in raw["exits"]:
+        points[e["id"]] = e["pos"]
+        points[e["id"] + ":arrive"] = e["arrive"]
+    for w in reg.waypoints:
+        points[w.id] = (w.x, w.z)
+    for o in raw["obstacles"]:
+        if o["prop"].endswith("_portal"):
+            points[o["prop"]] = (o["pos"][0], o["pos"][1] + 2.5)
+    for k, n in DATA.npcs.items():
+        if n["region"] == "greenvale":
+            points[k] = n["pos"]
+    for i, m in enumerate(raw["mob_spawns"]):
+        points[f"mob_spawn[{i}]"] = m["pos"]
+    for name, p in points.items():
+        assert reach(p), name
+
+
+def test_greenvale_budget_and_clear_spawns():
+    raw = DATA.regions["greenvale"]
+    assert len(raw["obstacles"]) <= 220 and len(raw["decor"]) <= 600
+    for m in raw["mob_spawns"]:
+        for o in raw["obstacles"]:
+            if o["shape"] == "circle":
+                near = ((o["pos"][0] - m["pos"][0]) ** 2 + (o["pos"][1] - m["pos"][1]) ** 2) ** 0.5 - o["radius"]
+            else:
+                dx = max(abs(m["pos"][0] - o["pos"][0]) - o["size"][0] / 2, 0)
+                dz = max(abs(m["pos"][1] - o["pos"][1]) - o["size"][1] / 2, 0)
+                near = (dx * dx + dz * dz) ** 0.5
+            assert near > m["radius"], (m["mob"], o["pos"])
