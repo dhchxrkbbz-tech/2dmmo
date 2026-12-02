@@ -17,6 +17,8 @@ def _spawn(world: Any, p: Player, mob: Any, proto: str, **kw: Any) -> None:
              expires=world.tick_no + round(world.data.balance["loot"]["despawn_s"] * world.tick_rate), **kw)
     e.refresh_sig()
     p.loot[e.id] = e
+    if len(p.loot) > world.data.balance["loot"]["max_piles"]:
+        del p.loot[next(iter(p.loot))]  # the oldest pile goes first, so a long fight cannot flood the recipient
 
 
 def drop(world: Any, mob: Any) -> None:
@@ -65,7 +67,11 @@ def drop_quest_items(world: Any, mob: Any) -> None:
 
 
 def expire(world: Any, p: Player) -> None:
-    for eid in [i for i, e in p.loot.items() if world.tick_no >= e.expires]:
+    """Piles are added with a constant lifetime, so they expire in insertion order: only the front needs a look."""
+    while p.loot:
+        eid = next(iter(p.loot))
+        if world.tick_no < p.loot[eid].expires:
+            break
         del p.loot[eid]
 
 

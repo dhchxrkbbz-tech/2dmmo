@@ -286,8 +286,9 @@ class World:
             self.boss_fight.tick(tick)
         self.ai.tick(tick)
         self.combat.tick(tick)
+        shared: dict[Any, Any] = {}
         for p in self.players.values():
-            snap = build_snapshot(p, self.grid, self.entities, self.aoi, tick)
+            snap = build_snapshot(p, self.grid, self.entities, self.aoi, tick, shared)
             if snap is not None:
                 p.session.send_nowait("snap", snap)
         self.combat.flush()

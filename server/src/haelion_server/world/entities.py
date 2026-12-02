@@ -54,7 +54,10 @@ class Entity:
         return PLAYER_RADIUS if self.kind == "player" else MOB_RADIUS
 
     def refresh_sig(self) -> None:
-        self.sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq)
+        """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""
+        sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq)
+        if sig != self.sig:
+            self.sig = sig
 
 
 @dataclass

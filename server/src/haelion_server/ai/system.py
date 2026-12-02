@@ -11,6 +11,7 @@ ARRIVE_M = 0.3
 LEASH_REGEN_S = 2.0
 STEER_ANGLES = (0.0, 0.7, -0.7, 1.4, -1.4)
 MIN_GAP = 2 * MOB_RADIUS
+RESCAN_TICKS = 5
 
 
 class MobAI:
@@ -39,14 +40,16 @@ class MobAI:
 
     def _think(self, m: Entity, tick: int, data: Any) -> None:
         if m.ai != "leash":
-            for eid in self.w.grid.candidates(m.x, m.z, data["aggro_radius_m"]):
-                p = self.w.players.get(eid)
-                if p and p.state != "dead" and eid not in m.threat \
-                        and math.hypot(p.x - m.x, p.z - m.z) <= data["aggro_radius_m"]:
-                    m.threat[eid] = 0.0
+            scan = m.ai != "chase" or (tick + m.id) % RESCAN_TICKS == 0  # a mob in a fight looks for newcomers a few times a second
+            if scan:
+                for eid in self.w.grid.candidates(m.x, m.z, data["aggro_radius_m"]):
+                    p = self.w.players.get(eid)
+                    if p and p.state != "dead" and eid not in m.threat \
+                            and math.hypot(p.x - m.x, p.z - m.z) <= data["aggro_radius_m"]:
+                        m.threat[eid] = 0.0
             for pid in [i for i in m.threat if self._alive_player(i) is None]:
                 del m.threat[pid]
-            if m.threat and "pack_radius_m" in data:
+            if scan and m.threat and "pack_radius_m" in data:
                 self._call_pack(m, data["pack_radius_m"])
             if not m.boss and (math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"]
                                or (m.ai == "chase" and not m.threat)):
@@ -89,10 +92,10 @@ class MobAI:
         m.state = "move"
 
     def _pick(self, m: Entity) -> Entity:
+        """Stick to the current target unless someone has clearly more threat; the closest of the top-threat ones wins."""
         th = m.threat
-        best = max(th, key=lambda i: (th[i], -math.hypot(self.w.players[i].x - m.x, self.w.players[i].z - m.z)))
-        if m.target not in th or th[best] > th[m.target] * SWITCH_RATIO:
-            m.target = best
+        if m.target not in th or max(th.values()) > th[m.target] * SWITCH_RATIO:
+            m.target = max(th, key=lambda i: (th[i], -math.hypot(self.w.players[i].x - m.x, self.w.players[i].z - m.z)))
         return self.w.players[m.target]
 
     def _chase(self, m: Entity, tick: int, data: Any) -> None:

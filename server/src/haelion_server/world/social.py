@@ -2,6 +2,7 @@ import math
 import unicodedata
 from typing import Any
 
+from ..wire import Shared
 from .entities import Player
 
 CHANNELS = ("say", "party", "global", "whisper")
@@ -74,7 +75,7 @@ def chat(realm: Any, p: Player, ch: Any, text: Any, to: Any = None) -> None:
         if party is None:
             raise SocialError("NOT_IN_PARTY", "you are not in a party")
     _rate_limit(realm, p, cfg)
-    msg = {"ch": ch, "from": p.name, "from_id": p.char_id, "text": text}
+    msg = Shared(ch=ch, **{"from": p.name}, from_id=p.char_id, text=text)  # one message, encoded once for all recipients
     if ch == "say":
         r = cfg["say_range_m"]
         recipients = [q for q in realm.of(p).players.values() if math.hypot(q.x - p.x, q.z - p.z) <= r]

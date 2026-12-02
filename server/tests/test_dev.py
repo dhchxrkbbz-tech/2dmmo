@@ -49,6 +49,21 @@ async def test_dev_set_level_and_stats(cheat_url):
         assert entered["d"]["code"] == "NOT_AT_ENTRANCE"
 
 
+async def test_dev_spawn_puts_a_pack_around_the_player(cheat_url):
+    async with connect(cheat_url) as ws:
+        await join(ws, "devspawn", "DevSpawn")
+        await ask(ws, "dev_goto", {"region": "greenvale", "x": 0, "z": 0}, "region_change")
+        reply = await ask(ws, "dev_spawn", {"mob": "forest_wolf", "count": 5, "radius": 4}, "dev_spawn")
+        assert reply["d"] == {"count": 5}
+        for bad in ({"mob": "whisper_lich"}, {"mob": "nope"}, {"mob": "forest_wolf", "count": 41},
+                    {"mob": "forest_wolf", "radius": 99}, {"mob": 5}):
+            assert (await ask(ws, "dev_spawn", bad))["d"]["code"] == "INVALID_INPUT", bad
+        seen = set()
+        while len(seen) < 5:
+            snap = await recv_until(ws, lambda m: m["t"] == "snap")
+            seen |= {e["id"] for e in snap["d"]["ents"] if e.get("proto") == "forest_wolf"}
+
+
 async def test_dev_set_level_needs_world(cheat_url):
     async with connect(cheat_url) as ws:
         reply = await ask(ws, "dev_set_level", {"level": 15})

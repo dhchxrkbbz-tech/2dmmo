@@ -1,11 +1,13 @@
 import asyncio
 import logging
 import time
+from collections import deque
 from collections.abc import Callable
 
 System = Callable[[int], None]
 
 STATS_EVERY_S = 10.0
+RECENT_TICKS = 12000  # the p95 of dev_stats covers at most the last ten minutes at 20 Hz
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +22,7 @@ class GameLoop:
         self._cost_n = 0
         self._tot_sum = self._tot_max = 0.0
         self._tot_n = 0
+        self._recent: deque[float] = deque(maxlen=RECENT_TICKS)
 
     def add_system(self, system: System) -> None:
         self._systems.append(system)
@@ -29,14 +32,18 @@ class GameLoop:
 
     def stats(self, reset: bool = False) -> dict[str, float]:
         """Tick cost since start (or the last reset), for the dev_stats probe."""
+        ordered = sorted(self._recent)
         out = {"ticks": self._tot_n, "cost_avg_ms": self._tot_sum / self._tot_n * 1000 if self._tot_n else 0.0,
+               "cost_p95_ms": ordered[int(len(ordered) * 0.95) - 1 if len(ordered) >= 20 else -1] * 1000 if ordered else 0.0,
                "cost_max_ms": self._tot_max * 1000}
         if reset:
             self._tot_sum = self._tot_max = 0.0
             self._tot_n = 0
+            self._recent.clear()
         return out
 
     def _record_cost(self, seconds: float) -> None:
+        self._recent.append(seconds)
         self._tot_sum += seconds
         self._tot_max = max(self._tot_max, seconds)
         self._tot_n += 1

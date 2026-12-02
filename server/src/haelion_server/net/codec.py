@@ -3,6 +3,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from ..wire import Shared, dumps, ev_json, snap_json
+
 
 class CodecError(Exception):
     pass
@@ -60,8 +62,12 @@ class JsonCodec:
         return Envelope(t, d, obj.get("rid"))
 
     def encode(self, t: str, d: dict[str, Any], rid: Any = None) -> str:
-        msg: dict[str, Any] = {"t": t}
-        if rid is not None:
-            msg["rid"] = rid
-        msg["d"] = d
-        return json.dumps(msg, separators=(",", ":"))
+        if type(d) is Shared:
+            body = d.json()
+        elif t == "snap" and len(d) == 4:
+            body = snap_json(d)
+        elif t == "ev" and len(d) == 2:
+            body = ev_json(d)
+        else:
+            body = dumps(d)
+        return '{"t":%s%s,"d":%s}' % (dumps(t), "" if rid is None else ',"rid":' + dumps(rid), body)

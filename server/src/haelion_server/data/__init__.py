@@ -132,6 +132,8 @@ def _check_balance(b: dict[str, Any]) -> None:
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)
+    if c.num(lc, "max_piles", positive=True) != int(lc["max_piles"]):
+        c.fail("loot.max_piles must be an integer")
     ch = c.obj(b, "chat")
     for k in ("say_range_m", "max_len", "rate_count", "rate_window_s"):
         c.num(ch, k, positive=True)

@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from ..wire import Shared
 from ..world import loot, progression, pvp, quests
 from ..world.entities import Entity, Player
 from .damage import Rng, roll_damage
@@ -47,7 +48,7 @@ class Combat:
         return e.state == "dead" or e.cast is not None or e.dodge is not None or self.w.tick_no < e.stun_until
 
     def _emit(self, x: float, z: float, ev: dict[str, Any]) -> None:
-        self._events.append((x, z, ev))
+        self._events.append((x, z, Shared(ev)))
 
     def _emit_own(self, p: Player, ev: dict[str, Any]) -> None:
         self._own.setdefault(p.id, []).append(ev)

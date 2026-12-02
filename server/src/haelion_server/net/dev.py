@@ -11,6 +11,8 @@ from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
 
 LoopStats = Callable[[bool], dict[str, float]]
+MAX_SPAWN = 40
+MAX_MOBS = 400
 
 
 def _int(v: Any, lo: int, hi: int, what: str) -> int:
@@ -81,6 +83,22 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
             loot._spawn(world, p, p, base, item=item, rarity=item.rarity)
         await session.send("dev_loot", {"id": max(p.loot)}, env.rid)
 
+    async def dev_spawn(session: Session, env: Envelope) -> None:
+        """Spawn `count` mobs of a normal or elite type around the player (brawl load test); they respawn there like any mob."""
+        p = player_of(session)
+        world = realm.of(p)
+        mob = env.d.get("mob")
+        info = world.data.mobs.get(mob) if isinstance(mob, str) else None
+        if info is None or info["rank"] == "boss":
+            raise ProtocolError("INVALID_INPUT", "unknown mob, or a boss")
+        count = _int(env.d.get("count", 1), 1, MAX_SPAWN, "count")
+        radius = _num(env.d.get("radius", 6.0))
+        if not 0 <= radius <= 30 or len(world.mobs) + count > MAX_MOBS:
+            raise ProtocolError("INVALID_INPUT", f"radius must be 0..30 and the region is limited to {MAX_MOBS} mobs")
+        for _ in range(count):
+            world.spawn_mob({"mob": mob, "pos": (p.x, p.z), "radius": radius})
+        await session.send("dev_spawn", {"count": count}, env.rid)
+
     async def dev_stats(session: Session, env: Envelope) -> None:
         out = loop_stats(bool(env.d.get("reset"))) if loop_stats else {}
         out.update(players=len(realm.all_players()), instances=len(realm.instances))
@@ -90,4 +108,5 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
     dispatcher.register("dev_warp", dev_warp)
     dispatcher.register("dev_goto", dev_goto)
     dispatcher.register("dev_loot", dev_loot)
+    dispatcher.register("dev_spawn", dev_spawn)
     dispatcher.register("dev_stats", dev_stats)

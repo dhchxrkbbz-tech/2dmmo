@@ -1,5 +1,6 @@
 from typing import Any
 
+from ..wire import Shared
 from .entities import Entity, Player
 from .spatial import SpatialGrid
 
@@ -10,43 +11,80 @@ def _val(f: str, v: Any) -> Any:
     return dict(v) if f == "eq" else v
 
 
-def build_snapshot(
-    player: Player, grid: SpatialGrid, entities: dict[int, Entity], aoi: float, tick: int
-) -> dict[str, Any] | None:
-    """Delta snapshot for one recipient; None when there is nothing new to tell."""
-    r2 = aoi * aoi
-    visible: dict[int, Entity] = {}
-    for eid in grid.candidates(player.x, player.z, aoi):
-        e = entities[eid]
-        dx, dz = e.x - player.x, e.z - player.z
-        if dx * dx + dz * dz <= r2:
-            visible[eid] = e
-    for eid, e in player.loot.items():
-        if (e.x - player.x) ** 2 + (e.z - player.z) ** 2 <= r2:
-            visible[eid] = e
+def _full(eid: int, e: Entity) -> dict[str, Any]:
+    ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)})
+    if e.kind == "loot":
+        ent["rarity"] = e.rarity
+    elif e.boss:
+        ent["boss"] = True
+    elif e.pvp:
+        ent["pvp"] = True
+        if (arena := getattr(e, "arena", None)) is not None:
+            ent["team"] = arena.team
+    return ent
 
-    ents: list[dict[str, Any]] = []
+
+def _delta(eid: int, old: Any, new: Any) -> dict[str, Any]:
+    return Shared(id=eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, new) if o != n})
+
+
+def _entry(cache: dict[Any, Any], eid: int, e: Entity, old: Any, sig: Any) -> dict[str, Any]:
+    """The entity's entry for a recipient that last saw `old` (None: new to it); built once per distinct `old`."""
+    if old is None:
+        ent = cache.get(eid)
+        if ent is None:
+            ent = cache[eid] = _full(eid, e)
+        return ent
+    key = (eid, id(old))
+    hit = cache.get(key)
+    if hit is None:
+        hit = cache[key] = (old, _delta(eid, old, sig))  # `old` stays referenced, so its id cannot be reused
+    return hit[1]
+
+
+def build_snapshot(
+    player: Player, grid: SpatialGrid, entities: dict[int, Entity], aoi: float, tick: int,
+    cache: dict[Any, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Delta snapshot for one recipient; None when there is nothing new to tell.
+
+    `cache` is shared by all recipients of one tick: the entity dicts it holds are built once and referenced from every
+    snapshot that needs them (the dicts are never modified afterwards), keyed by the entity and the sig the recipient last saw.
+    """
+    if cache is None:
+        cache = {}
+    r2 = aoi * aoi
+    px, pz = player.x, player.z
     known = player.known
-    for eid, e in visible.items():
-        old = known.get(eid)
-        if old is None:
-            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)}})
-            if e.kind == "loot":
-                ents[-1]["rarity"] = e.rarity
-            elif e.boss:
-                ents[-1]["boss"] = True
-            elif e.pvp:
-                ents[-1]["pvp"] = True
-                if (arena := getattr(e, "arena", None)) is not None:
-                    ents[-1]["team"] = arena.team
-        elif old != e.sig:
-            ents.append({"id": eid, **{f: _val(f, n) for f, o, n in zip(FIELDS, old, e.sig) if o != n}})
-        else:
-            continue
-        known[eid] = e.sig
-    gone = [eid for eid in known if eid not in visible]
-    for eid in gone:
-        del known[eid]
+    known0 = len(known)
+    ents: list[dict[str, Any]] = []
+    seen = 0  # visible entities the recipient already knew
+
+    get = known.get
+    sources = ([(eid, entities[eid]) for eid in grid.candidates(px, pz, aoi)], player.loot.items())
+    for src in sources:
+        for eid, e in src:
+            dx, dz = e.x - px, e.z - pz
+            if dx * dx + dz * dz > r2:
+                continue
+            sig = e.sig
+            old = get(eid)
+            if old is sig:  # the common case: nothing to tell about this entity
+                seen += 1
+                continue
+            if old is not None:
+                seen += 1
+                if old == sig:
+                    continue
+            ents.append(_entry(cache, eid, e, old, sig))
+            known[eid] = sig
+
+    gone: list[int] = []
+    if seen < known0:  # something known is no longer in range: find it among the ids that are
+        visible = {eid for src in sources for eid, e in src if (e.x - px) ** 2 + (e.z - pz) ** 2 <= r2}
+        gone = [eid for eid in known if eid not in visible]
+        for eid in gone:
+            del known[eid]
 
     if not ents and not gone and player.sent_ack == player.ack:
         return None

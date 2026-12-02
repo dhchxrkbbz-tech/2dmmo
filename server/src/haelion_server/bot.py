@@ -18,8 +18,10 @@ CITY_GATE = (0.0, -37.0)
 DUNGEON = "sunken_bastion"
 DUNGEON_LEVEL = 15
 COMBAT_LOCK_S = 5.0
-SCENARIOS = ("wander", "mixed", "social", "dungeon", "arena", "soak")
-COHORT_SIZE = {"social": 3, "dungeon": 3, "arena": 2, "wander": 1}
+SCENARIOS = ("wander", "mixed", "social", "dungeon", "arena", "soak", "brawl")
+COHORT_SIZE = {"social": 3, "dungeon": 3, "arena": 2, "wander": 1, "brawl": 10 ** 6}
+BRAWL_REGION, BRAWL_SPOT, BRAWL_LEVEL, BRAWL_MOBS = "greenvale", (0.0, 0.0), 20, 30
+BRAWL_PACK = ("forest_wolf", "cultist_acolyte", "bandit_cutthroat", "grave_knight")
 MIXED_ROLES = ("social", "wander", "arena", "dungeon")
 LINES = ("hello", "anyone up for a dungeon?", "selling gear", "lol", "need a healer", "brb", "nice one", "gg",
          "where is the blacksmith?", "heading to the wastes", "thanks!", "LFG sunken bastion")
@@ -304,6 +306,10 @@ class Bot:
                     next_act = seq + self.rng.randint(10, 30)
                     act = self.rng.choice(("attack", "attack", "attack", "ab1", "ab2", "dodge"))
                     target = list(foe)
+            elif self.mode == "brawl":
+                dx, dz = BRAWL_SPOT[0] - self.pos[0], BRAWL_SPOT[1] - self.pos[1]
+                d = math.hypot(dx, dz)
+                move = (dx / d, dz / d) if d > 4.0 else (0.0, 0.0)
             elif self.mode == "hunt" and self.region == CITY:
                 dx, dz = CITY_GATE[0] - self.pos[0], CITY_GATE[1] - self.pos[1]
                 d = math.hypot(dx, dz) or 1.0
@@ -382,6 +388,27 @@ class Bot:
     async def do_wander(self) -> None:
         self.mode = "hunt"
         await asyncio.sleep(3600)
+
+    async def do_brawl(self) -> None:
+        """Everybody stands on one spot of greenvale and fights a pack of mobs; the first bot keeps the pack at full strength."""
+        host = self.cohort.bots[0] is self
+        await self.send("dev_set_level", {"level": BRAWL_LEVEL})
+        self.mode = "brawl"
+        next_chat = time.monotonic() + self.rng.uniform(2, 8)
+        while True:
+            if self.region != BRAWL_REGION or math.hypot(self.pos[0] - BRAWL_SPOT[0], self.pos[1] - BRAWL_SPOT[1]) > 25:
+                if not self.dead and self.instance is None:
+                    await self.send("dev_goto", {"region": BRAWL_REGION, "x": BRAWL_SPOT[0], "z": BRAWL_SPOT[1]})
+            elif host:
+                alive = sum(1 for e in self.ents.values() if e.get("kind") == "mob" and not e.get("dead"))
+                if alive < BRAWL_MOBS:
+                    await self.send("dev_spawn", {"mob": self.rng.choice(BRAWL_PACK), "count": min(10, BRAWL_MOBS - alive)})
+                    self.stats.features["packs_spawned"] += 1
+            if time.monotonic() >= next_chat and not self.dead:
+                next_chat = time.monotonic() + self.rng.uniform(4, 10)
+                await self.send("chat", {"ch": "say", "text": self.rng.choice(LINES)})
+                self.stats.features["chat_sent"] += 1
+            await asyncio.sleep(1.0)
 
     async def do_social(self) -> None:
         mates = [b for b in self.cohort.bots if b is not self]
@@ -485,7 +512,7 @@ def plan(count: int, scenario: str) -> list[str]:
     """Role of each bot index: `mixed`/`soak` cycle cohorts of every kind; the rest use one role."""
     if scenario == "wander":
         return ["wander"] * count
-    if scenario in ("social", "dungeon", "arena"):
+    if scenario in ("social", "dungeon", "arena", "brawl"):
         return [scenario] * count
     roles: list[str] = []
     for r in itertools.cycle(MIXED_ROLES):
@@ -554,8 +581,8 @@ def summary(s: Stats, count: int, elapsed: float) -> str:
              f"bytes/s in: {s.bytes_in / elapsed:.0f}  out: {s.bytes_out / elapsed:.0f}"
              f"  (per client in {s.bytes_in / elapsed / n / 1024:.2f} KB/s, out {s.bytes_out / elapsed / n / 1024:.2f} KB/s)"]
     if s.server:
-        lines.append(f"server tick avg/max: {s.server['cost_avg_ms']:.2f} / {s.server['cost_max_ms']:.2f} ms "
-                     f"over {s.server['ticks']} ticks")
+        lines.append(f"server tick avg/p95/max: {s.server['cost_avg_ms']:.2f} / {s.server.get('cost_p95_ms', 0.0):.2f} / "
+                     f"{s.server['cost_max_ms']:.2f} ms over {s.server['ticks']} ticks")
     else:
         lines.append("server tick avg/max: n/a (server needs HAELION_DEV_CHEATS=1)")
     lines.append(f"features: {dict(s.features)}")

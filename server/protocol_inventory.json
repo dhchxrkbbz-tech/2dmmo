@@ -89,6 +89,14 @@
         "level"
       ]
     },
+    "dev_spawn": {
+      "dev_only": true,
+      "fields": [
+        "count",
+        "mob",
+        "radius"
+      ]
+    },
     "dev_stats": {
       "dev_only": true,
       "fields": [
@@ -512,6 +520,7 @@
     "char_list_ok",
     "chat",
     "dev_loot",
+    "dev_spawn",
     "dev_stats",
     "error",
     "ev",

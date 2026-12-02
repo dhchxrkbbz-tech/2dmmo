@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import logging
 import signal
 
@@ -27,6 +28,8 @@ async def main() -> None:
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
     realm = Realm(game_data, tick_rate=config.tick_rate)
+    gc.collect()
+    gc.freeze()  # the loaded game data and the worlds never die: keep them out of every later collection (shorter pauses)
     persistence = Persistence(db, realm)
     game = GameLoop(config.tick_rate)
     server = await start_server(config, db, realm, persistence=persistence, loop_stats=game.stats)
