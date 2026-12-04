@@ -16,3 +16,6 @@ client/export/
 # Blender
 *.blend1
 tools/blender/out_tmp/
+# Release output and agent worktrees
+dist/
+.claude/
