@@ -93,9 +93,9 @@ func tick(dt: float, cam_pos: Vector3, focus: Vector3) -> void:
 		_acc = 0.0
 		_recompute(cam_pos, focus + Vector3(0, HEAD, 0))
 	for it in _items:
-		var geo: GeometryInstance3D = it.geo
-		if not is_instance_valid(geo):
+		if not is_instance_valid(it.geo):
 			continue
+		var geo: GeometryInstance3D = it.geo
 		var v := step_fade(it.cur, _hit.has(geo.get_instance_id()), dt)
 		if v != it.cur:
 			it.cur = v
@@ -104,9 +104,10 @@ func tick(dt: float, cam_pos: Vector3, focus: Vector3) -> void:
 
 func _recompute(cam_pos: Vector3, head: Vector3) -> void:
 	_hit.clear()
+	_items = _items.filter(func(it: Dictionary) -> bool: return is_instance_valid(it.geo))
 	for it in _items:
 		var geo: GeometryInstance3D = it.geo
-		if not is_instance_valid(geo) or not geo.is_inside_tree():
+		if not geo.is_inside_tree():
 			continue
 		var box: AABB = geo.global_transform * geo.get_aabb()
 		if segment_hits_aabb(cam_pos, head, box.grow(PAD)):
