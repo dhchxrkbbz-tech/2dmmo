@@ -1,0 +1,17 @@
+class_name Quality
+extends RefCounted
+## Graphics quality presets (V-004). `msaa` is an index into SettingsStore.MSAA_MODES, `fx` the fx_quality
+## shader global, `lights` the cap of active night point lights, `rain`/`snow` the particle budgets.
+
+const NAMES := ["Low", "Medium", "High", "Ultra"]
+const PRESETS := [
+	{"msaa": 0, "shadows": false, "fx": 0, "ssao": false, "glow": false, "volfog": false, "sdfgi": false, "lights": 0, "light_shadows": 0, "rain": 400, "snow": 250},
+	{"msaa": 1, "shadows": true, "fx": 1, "ssao": false, "glow": true, "volfog": false, "sdfgi": false, "lights": 4, "light_shadows": 0, "rain": 1000, "snow": 600},
+	{"msaa": 1, "shadows": true, "fx": 2, "ssao": true, "glow": true, "volfog": true, "sdfgi": false, "lights": 8, "light_shadows": 2, "rain": 1800, "snow": 1000},
+	{"msaa": 2, "shadows": true, "fx": 2, "ssao": true, "glow": true, "volfog": true, "sdfgi": true, "lights": 16, "light_shadows": 4, "rain": 3000, "snow": 1600},
+]
+const DEFAULT := 2
+
+
+static func preset(i: int) -> Dictionary:
+	return PRESETS[clampi(i, 0, PRESETS.size() - 1)]

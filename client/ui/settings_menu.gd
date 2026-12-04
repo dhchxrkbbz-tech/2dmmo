@@ -33,6 +33,7 @@ var _res: OptionButton
 var _vsync: CheckBox
 var _shadows: CheckBox
 var _msaa: OptionButton
+var _quality: OptionButton
 var _scale: HSlider
 var _scale_label: Label
 var _sliders := {}
@@ -120,6 +121,14 @@ func _graphics_tab() -> Control:
 		_apply("graphics", "resolution", i)
 		_save())
 	_row(t, "Resolution", _res)
+	_quality = OptionButton.new()
+	for q in Quality.NAMES:
+		_quality.add_item(q)
+	_quality.item_selected.connect(func(i: int) -> void:
+		_apply("graphics", "quality", i)
+		_load_controls()
+		_save())
+	_row(t, "Quality preset", _quality)
 	_vsync = _check(t, "Vertical sync", "vsync")
 	_shadows = _check(t, "Shadows", "shadows")
 	_msaa = OptionButton.new()
@@ -190,6 +199,7 @@ func _load_controls() -> void:
 	_vsync.set_pressed_no_signal(v.graphics.vsync)
 	_shadows.set_pressed_no_signal(v.graphics.shadows)
 	_msaa.select(v.graphics.msaa)
+	_quality.select(v.graphics.quality)
 	_scale.set_value_no_signal(v.graphics.render_scale)
 	_scale_label.text = "%d%%" % roundi(v.graphics.render_scale * 100.0)
 	for k in _sliders:

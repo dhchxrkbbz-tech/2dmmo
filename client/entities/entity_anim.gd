@@ -147,14 +147,14 @@ func _loco() -> AnimationRootNode:
 		bs.max_space = Vector2(1, 1)
 		for n: String in LOCO_2D:
 			if avail.has(n):
-				bs.add_blend_point(_clip_node(n), LOCO_2D[n])
+				bs.add_blend_point(_clip_node(n), LOCO_2D[n], -1, StringName(n))
 		return bs
 	var b1 := AnimationNodeBlendSpace1D.new()
 	b1.min_space = 0.0
 	b1.max_space = 1.0
 	for n: String in LOCO_1D:
 		if avail.has(n):
-			b1.add_blend_point(_clip_node(n), LOCO_1D[n])
+			b1.add_blend_point(_clip_node(n), LOCO_1D[n], -1, StringName(n))
 	return b1
 
 

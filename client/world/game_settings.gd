@@ -15,6 +15,10 @@ func _ready() -> void:
 
 func set_value(section: String, key: String, value: Variant) -> void:
 	values[section][key] = value
+	if section == "graphics" and key == "quality":
+		var q := Quality.preset(int(value))
+		values.graphics.msaa = q.msaa
+		values.graphics.shadows = q.shadows
 	values = SettingsStore.sanitize(values)
 	if section == "audio":
 		_apply_audio()
@@ -46,6 +50,7 @@ func _apply_graphics(window: bool = true) -> void:
 	var vp := get_tree().root
 	vp.msaa_3d = SettingsStore.msaa_enum(g.msaa)
 	vp.scaling_3d_scale = g.render_scale
+	Wind.set_quality(Quality.preset(g.quality).fx)
 	_apply_shadows(get_tree().root)
 
 

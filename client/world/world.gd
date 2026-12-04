@@ -16,6 +16,8 @@ var my_id := 0
 var views := {}  ## entity id -> EntityView
 var loots := {}  ## loot entity id -> LootView
 var camera: IsoCamera
+var sky: SkyRig
+var weather_fx: WeatherFx
 var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
 var actions := ActionBuffer.new()
@@ -236,6 +238,8 @@ func _ready() -> void:
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
 	net.on("region_change", _on_region_change)
+	net.on("world_time", sky.on_world_time)
+	net.on("weather", sky.weather.on_weather)
 	net.on("npc_dialog", _on_npc_dialog)
 
 
@@ -248,6 +252,8 @@ func _exit_tree() -> void:
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
 	net.off("region_change", _on_region_change)
+	net.off("world_time", sky.on_world_time)
+	net.off("weather", sky.weather.on_weather)
 	net.off("npc_dialog", _on_npc_dialog)
 
 
@@ -470,6 +476,7 @@ func _process(delta: float) -> void:
 		if sent < MAX_CATCHUP:
 			_send_input()
 			sent += 1
+	weather_fx.follow(Vector3(_vis_pos.x, 0, _vis_pos.y))
 	_update_views(delta)
 	_refresh_marks()
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
@@ -631,6 +638,7 @@ func _on_region_change(d: Dictionary) -> void:
 	_hover_loot = -1
 	_clear_combat_fx()
 	dungeon_state.set_instance(str(d.get("instance", "")))
+	sky.set_fixed(str(d.get("instance", "")) != "")
 	if str(d.get("instance", "")) != "":
 		tip_card.trigger("first_dungeon")
 	raid_state.apply_lockouts(me.get("lockouts", []))
@@ -1128,18 +1136,21 @@ func _own_anim_state() -> String:
 
 
 func _add_lighting() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.45, 0.6, 0.72)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.72, 0.68)
-	env.ambient_light_energy = 0.6
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, 30, 0)
-	sun.light_color = Color(1.0, 0.94, 0.82)
-	sun.shadow_enabled = true
-	LevelBuilder.tune_sun(sun)
-	add_child(sun)
+	sky = SkyRig.new()
+	sky.set_phases(GameData.balance().get("world", {}).get("phases", DayCycle.PHASES))
+	sky.set_fixed(str(enter_data.get("instance", "")) != "")
+	add_child(sky)
+	weather_fx = WeatherFx.new()
+	weather_fx.setup(sky.weather)
+	add_child(weather_fx)
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs != null:
+		gs.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+func _apply_quality() -> void:
+	var gs := get_node_or_null("/root/GameSettings")
+	var q := Quality.preset(int(gs.values.graphics.quality)) if gs != null else Quality.preset(Quality.DEFAULT)
+	sky.apply_quality(q)
+	weather_fx.apply_quality(q)
