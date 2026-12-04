@@ -627,6 +627,8 @@ class MeshBuilder:
         self.bevel_boxes = True
         self.tag = (0.0, 0.0)
         self.wtag = {}
+        self.proxy = {}
+        self.proxy_idx = {}
 
     def _group(self, bone):
         if bone not in self.groups:
@@ -775,6 +777,8 @@ class MeshBuilder:
                     leaf, phase = self.wtag.get(loop.vert, (0.0, 0.0))
                     r = max(0.0, min(1.0, (loop.vert.co.z - base) / max(z1 - base, 1e-3))) ** power
                     loop[wl] = (r, phase, leaf, 1.0)
+        self.bm.verts.index_update()
+        self.proxy_idx = {v.index: p for v, p in self.proxy.items() if v.is_valid}
         mesh = bpy.data.meshes.new(name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -786,6 +790,32 @@ class MeshBuilder:
         return obj
 
 
+def proxy_normals(obj, proxy_idx, strength: float = 0.85) -> None:
+    """Smooth canopy shading: loop normals of proxied vertices lean towards a proxy shape.
+    proxy = ("e", centre, radii): ellipsoid normal; ("c", (x, y), up): cone side normal with `up` z lift."""
+    mesh = obj.data
+    normals = [Vector(l.vector) for l in mesh.corner_normals]
+    co = [v.co for v in mesh.vertices]
+    for li, loop in enumerate(mesh.loops):
+        p = proxy_idx.get(loop.vertex_index)
+        if p is None:
+            continue
+        d = co[loop.vertex_index]
+        if p[0] == "c" and normals[li].z < -0.5:
+            continue
+        if p[0] == "e":
+            (cx, cy, cz), (rx, ry, rz) = p[1], p[2]
+            pn = Vector(((d.x - cx) / rx ** 2, (d.y - cy) / ry ** 2, (d.z - cz) / rz ** 2))
+        else:
+            pn = Vector((d.x - p[1][0], d.y - p[1][1], 0.0))
+            pn = pn.normalized() if pn.length > 1e-5 else Vector((0, 0, 1))
+            pn.z = p[2]
+        if pn.length < 1e-6:
+            continue
+        normals[li] = (pn.normalized() * strength + normals[li] * (1.0 - strength)).normalized()
+    mesh.normals_split_custom_set([tuple(n) for n in normals])
+
+
 def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city", edge_wear: float = 0.5,
                   pbr=None, wind=None, emissive: bool = False, extra=None) -> None:
     """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path.
@@ -794,6 +824,8 @@ def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear
     obj = mb.to_object(name, skinned=False, wind=wind)
     obj.data.materials.append(painted_vertex_material(f"mat_{name}", noise_scale=noise_scale))
     finalize(obj)
+    if mb.proxy_idx:
+        proxy_normals(obj, mb.proxy_idx)
     smart_uv(obj)
     bake_albedo(obj, size, wear=wear, edge_wear=edge_wear, pbr=pbr, emissive=emissive)
     obj.data.color_attributes.remove(obj.data.color_attributes["Col"])

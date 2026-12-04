@@ -33,15 +33,42 @@ def _jit(mb, start, rng, amt):
         v.co.z += rng.uniform(-amt, amt) * 0.6
 
 
-def blob(mb, rng, centre, radii, pal, n=10, rings=6, jit=0.1):
+def _speckle(mb, start, rng, pal, amt=0.4):
+    """Painted leaf-cluster detail: per-vertex light/dark dabs on top of the height gradient."""
+    mb.bm.verts.ensure_lookup_table()
+    for v in mb.bm.verts[start:]:
+        r = rng.random()
+        if r < 0.3:
+            mb.colors[v] = _mix(mb.colors[v], pal[2], rng.uniform(0.15, amt))
+        elif r < 0.55:
+            mb.colors[v] = _mix(mb.colors[v], pal[0], rng.uniform(0.15, amt))
+
+
+def blob(mb, rng, centre, radii, pal, n=10, rings=6, jit=0.1, smooth=True):
     start = len(mb.bm.verts)
     mb.tag = (1.0, rng.random())
     mb.ellipsoid(centre, radii, n, rings, B, [(0.3, pal[0]), (0.65, pal[1]), (1.0, pal[2])])
     mb.tag = (0.0, 0.0)
     _jit(mb, start, rng, jit * min(radii))
+    if smooth:
+        mb.bm.verts.ensure_lookup_table()
+        for v in mb.bm.verts[start:]:
+            mb.proxy[v] = ("e", centre, radii)
+        _speckle(mb, start, rng, pal)
 
 
-def cone(mb, rng, z, height, radius, pal, n=9, jit=0.08):
+def shell(mb, rng, centre, radii, pal, count, size=(0.55, 0.85), lift=0.8):
+    """Small leaf clumps scattered over the upper shell of a canopy ellipsoid."""
+    for _ in range(count):
+        th = rng.uniform(0, 6.2832)
+        ph = rng.uniform(0.1, 1.45 if lift else 1.2)
+        r = rng.uniform(*size)
+        d = (math.cos(th) * math.sin(ph), math.sin(th) * math.sin(ph), math.cos(ph) * lift)
+        pos = (centre[0] + d[0] * radii[0] * .92, centre[1] + d[1] * radii[1] * .92, centre[2] + d[2] * radii[2] * .92)
+        blob(mb, rng, pos, (r, r, r * .75), pal, 9, 6, .06)
+
+
+def cone(mb, rng, z, height, radius, pal, n=12, jit=0.06):
     start = len(mb.bm.verts)
     mb.tag = (1.0, rng.random())
     mb.tube((0, 0, z), (0, 0, z + height),
@@ -49,6 +76,10 @@ def cone(mb, rng, z, height, radius, pal, n=9, jit=0.08):
             [(0.35, pal[0]), (0.7, pal[1]), (1.0, pal[2])])
     mb.tag = (0.0, 0.0)
     _jit(mb, start, rng, jit * radius)
+    mb.bm.verts.ensure_lookup_table()
+    for v in mb.bm.verts[start:]:
+        mb.proxy[v] = ("c", (0.0, 0.0), 0.5)
+    _speckle(mb, start, rng, pal, .35)
 
 
 def tuft(mb, rng, x, y, s=1.0, blades=4, pal=("#4E7A3A", "#A7B54A")):
@@ -111,16 +142,17 @@ def tree(kind, seed, name):
             blob(mb, rng, (cx, cy, cz), (rng.uniform(1.0, 1.3) * s,) * 2 + (rng.uniform(.8, 1.0) * s,), pal)
             branch(mb, (top[0], top[1], top[2] - .4), (cx * .6 + top[0] * .4, cy * .6 + top[1] * .4, cz - .2), .15, BARK[1])
         blob(mb, rng, (top[0] + .2, top[1], top[2] + 1.9), (1.1 * s, 1.0 * s, .8 * s), pal)
+        shell(mb, rng, (top[0], top[1], top[2] + 1.0), (2.1 * s, 2.0 * s, 1.5 * s), pal, 10)
         tufts(mb, rng, 1.0, 3)
     elif kind == "pine":
         h = rng.uniform(5.2, 6.0)
         mb.tube((0, 0, -.05), (0, 0, h), [(0, .45, .42), (.1, .36, .34), (1, .1, .1)], 10, B,
                 [(0.1, BARK[0]), (1, BARK[1])], 2)
         roots(mb, rng, 0.45, 4, height=.3)
-        tiers = 6
+        tiers = 7
         for i in range(tiers):
             t = i / (tiers - 1)
-            cone(mb, rng, 0.9 + t * (h - 2.1), 1.5 - t * .35, 1.55 * (1 - t) + .45, pal, 9)
+            cone(mb, rng, 0.9 + t * (h - 2.1), 1.35 - t * .3, 1.55 * (1 - t) + .45, pal, 12)
         tufts(mb, rng, 0.8, 3)
     elif kind == "birch":
         h = rng.uniform(3.8, 4.4)
@@ -136,12 +168,14 @@ def tree(kind, seed, name):
             branch(mb, (top[0], top[1], top[2] + dz), (top[0] + dx * 1.4, top[1] + dy * 1.4, top[2] + dz + .8), .07, "#E8E2D2")
         for cx, cy, cz, r in ((0, 0, 1.2, 1.05), (.9, .3, .3, .85), (-.8, -.3, .5, .9), (.1, -.9, -.3, .8), (-.2, .8, -.5, .8)):
             blob(mb, rng, (top[0] + cx, top[1] + cy, top[2] + cz), (r, r, r * .8), pal, 9, 6)
+        shell(mb, rng, (top[0], top[1], top[2] + .5), (1.5, 1.4, 1.3), pal, 7, (.35, .55))
         tufts(mb, rng, .6, 3)
     elif kind == "willow":
         top = trunk(mb, rng, 2.4, .5, .3, BARK[1], .5, BARK[0])
         roots(mb, rng, .5, 5)
         for cx, cy, cz, r in ((0, 0, 1.2, 1.7), (.9, .4, .8, 1.2), (-.9, -.3, .9, 1.2), (.1, -1.0, .7, 1.1)):
             blob(mb, rng, (top[0] + cx, top[1] + cy, top[2] + cz), (r, r, r * .65), pal, 9, 6)
+        shell(mb, rng, (top[0], top[1], top[2] + 1.0), (1.9, 1.7, 1.1), pal, 8, (.4, .6))
         for i in range(15):
             ang = 6.28 * i / 15 + rng.uniform(-.15, .15)
             d = rng.uniform(1.5, 2.1)
@@ -318,44 +352,124 @@ def fence(kind, seed, name):
     c.finish_static(mb, name, 512, 8.0, wear=("wild", {"dirt": .2, "moss": .1}), pbr="full")
 
 
+def _surf(x, half, flat_half, h):
+    """Deck-top height at x: flat `h` over |x| <= flat_half, linear ramp to 0 at |x| = half."""
+    ax = abs(x)
+    if ax <= flat_half:
+        return h
+    return h * max(0.0, (half - ax) / (half - flat_half))
+
+
+def _along(mb, x0, x1, half, flat_half, h, y, w, t, dz, color):
+    """Beam of cross-section w (y) x t following the deck profile from x0 to x1, offset by dz."""
+    xs = sorted({x0, x1, *[v for v in (-flat_half, flat_half) if x0 < v < x1]})
+    for a0, a1 in zip(xs, xs[1:]):
+        a.obox(mb, (a0, y, _surf(a0, half, flat_half, h) + dz), (a1, y, _surf(a1, half, flat_half, h) + dz),
+               w, t, color, side=(0, 1, 0))
+
+
+def _prism_xz(mb, pts, y0, y1, color):
+    """Quad (x, z) x4 extruded across y0..y1."""
+    verts = []
+    for y in (y0, y1):
+        for x, z in pts:
+            v = mb.bm.verts.new((x, y, z))
+            mb.colors[v] = c.rgba(color)
+            verts.append(v)
+    f = mb.bm.faces.new
+    f(verts[0:4])
+    f(verts[4:8][::-1])
+    for k in range(4):
+        m = (k + 1) % 4
+        f((verts[k], verts[m], verts[4 + m], verts[4 + k]))
+
+
+def _stone_bridge(mb, rng, length, width, flat, h, clear, arches):
+    stone = a.STONE
+    half, fh, hw = length / 2, flat / 2, width / 2
+    top_u = h - 0.4
+    for sx in (-1, 1):
+        xe, xf = sx * half, sx * fh
+        _prism_xz(mb, [(xe, -0.3), (xf, -0.3), (xf, h - 0.06), (xe, -0.06)], -hw, hw, "#6E675B")
+    a.block(mb, (0, 0, h - 0.23), (flat, width, 0.34), stone[2])
+    span = flat / arches
+    pw = max(0.5, span * 0.2)
+    rx = (span - pw) / 2
+    zs = clear * 0.45
+    rz = clear - zs
+    for k in range(1, arches):
+        a.block(mb, (-fh + k * span, 0, (top_u - 0.3) / 2), (pw, width, top_u + 0.3), "#6E675B")
+    for k in range(arches):
+        xc = -fh + (k + .5) * span
+        steps = 8
+        for side in (-1, 1):
+            for q in range(steps):
+                t0, t1 = q * 1.5708 / steps, (q + 1) * 1.5708 / steps
+                xa, xb = xc + side * rx * math.cos(t0), xc + side * rx * math.cos(t1)
+                za, zb = zs + rz * math.sin(t0), zs + rz * math.sin(t1)
+                _prism_xz(mb, [(xa, za), (xb, zb), (xb, clear + .08), (xa, clear + .08)], -hw, hw, "#6E675B")
+        for q in range(12):
+            t0, t1 = 3.14159 * q / 12, 3.14159 * (q + 1) / 12
+            tm = (t0 + t1) / 2
+            ca, sa = math.cos(tm), math.sin(tm)
+            tl = math.hypot(-sa * rx, ca * rz)
+            for sy in (-1, 1):
+                a.obox(mb, (xc + ca * rx, sy * (hw + .01), zs + sa * rz),
+                       (xc + ca * (rx + .3), sy * (hw + .01), zs + sa * (rz + .3)), (t1 - t0) * rx * 1.05, .1,
+                       rng.choice(stone), side=(-sa * rx / tl, 0, ca * rz / tl))
+    n_p = int(length)
+    for q in range(n_p):
+        x0, x1 = -half + length * q / n_p, -half + length * (q + 1) / n_p
+        a.obox(mb, (x0, 0, _surf(x0, half, fh, h) - .06), (x1, 0, _surf(x1, half, fh, h) - .06), width - .7, .12,
+               rng.choice(stone), side=(0, 1, 0))
+    for sy in (-1, 1):
+        _along(mb, -half, half, half, fh, h, sy * (hw - .2), .36, .6, .3, rng.choice(stone))
+        for x in (-half + .2, -fh, 0.0, fh, half - .2):
+            a.block(mb, (x, sy * (hw - .2), _surf(x, half, fh, h) + .65), (.5, .5, .2), stone[0], taper=.05)
+    for _ in range(5):
+        x = rng.uniform(-half + 1, half - 1)
+        a.block(mb, (x, rng.choice((-1, 1)) * (hw - .2), _surf(x, half, fh, h) + .62), (.5, .32, .1), "#6F9A3A", taper=.05)
+
+
+def _wood_bridge(mb, rng, length, width, flat, h):
+    half, fh, hw = length / 2, flat / 2, width / 2
+    n = int(length / .3)
+    for i in range(n):
+        x0, x1 = -half + i * length / n, -half + (i + 1) * length / n
+        a.obox(mb, (x0 + .01, 0, _surf(x0, half, fh, h) - .05), (x1 - .01, 0, _surf(x1, half, fh, h) - .05),
+               width - .3, .1, rng.choice(WOOD), side=(0, 1, 0))
+    for sy in (-1, 1):
+        y = sy * (hw - .25)
+        _along(mb, -half, half, half, fh, h, y, .22, .2, -.2, WOOD_D)
+        _along(mb, -half, half, half, fh, h, sy * (hw - .08), .1, .1, .95, rng.choice(WOOD))
+        _along(mb, -half, half, half, fh, h, sy * (hw - .08), .1, .1, .55, rng.choice(WOOD))
+        for x in (-half + .15, -fh, 0.0, fh, half - .15):
+            top = _surf(x, half, fh, h)
+            a.block(mb, (x, sy * (hw - .08), (top + 1.05 - .4) / 2), (.2, .2, top + 1.45), rng.choice(WOOD), taper=.02)
+    for x in (-fh, fh):
+        for sy in (-1, 1):
+            a.block(mb, (x, sy * (hw - .25), (h - .6) / 2 - .2), (.3, .3, h + .4), WOOD_D)
+    a.block(mb, (-half + .1, 0, -.02), (.4, width - .3, .14), WOOD_D)
+    a.block(mb, (half - .1, 0, -.02), (.4, width - .3, .14), WOOD_D)
+
+
 def bridge(kind, seed, name):
+    """Bridges run along X, pivot at the centre, ground (y = 0 in Godot) at both ends, flat deck in the middle,
+    ramps down to the ground at both ends. Numbers (length x width, deck top over the flat middle / ramp length):
+      wood         8.0 x 2.4, deck top +0.8, flat 4.0 m, 2.0 m ramps; posts and rails 1.05 m above the deck
+      stone        12.0 x 3.0, deck top +1.2, flat 6.0 m, 3.0 m ramps; 2 arches, crown clearance 0.8 m
+      stone_large  24.0 x 6.0, deck top +2.0, flat 16.0 m, 4.0 m ramps; 4 arches, crown clearance 1.6 m
+    Deck top at the ends is 0.0; parapets rise 0.3-0.9 m above the deck. Safe X scale 0.75-1.5."""
     c.reset_scene()
     rng = random.Random(seed)
     mb = c.MeshBuilder()
     mb.bevel_boxes = True
     if kind == "wood":
-        for i in range(13):
-            x = -2.0 + (i + .5) * (4.0 / 13)
-            a.block(mb, (x, 0, .3 + rng.uniform(-.01, .01)), (.3, 2.1, .1), rng.choice(WOOD), yaw=rng.uniform(-2, 2))
-        for y in (-.85, .85):
-            a.block(mb, (0, y, .15), (4.6, .22, .2), WOOD_D)
-        for x in (-2.0, 2.0):
-            for y in (-1.15, 1.15):
-                a.block(mb, (x, y, .6), (.2, .2, 1.2), rng.choice(WOOD), taper=.02)
-        for y in (-1.15, 1.15):
-            for z in (.7, 1.05):
-                a.block(mb, (0, y, z), (4.2, .1, .12), rng.choice(WOOD))
+        _wood_bridge(mb, rng, 8.0, 2.4, 4.0, 0.8)
+    elif kind == "stone_large":
+        _stone_bridge(mb, rng, 24.0, 6.0, 16.0, 2.0, 1.6, 4)
     else:
-        stone = a.STONE
-        for sy in (-1, 1):
-            y = sy * 1.05
-            for i in range(11):
-                t0, t1 = 3.14159 * i / 11, 3.14159 * (i + 1) / 11
-                tm = (t0 + t1) / 2
-                ca, sa = math.cos(tm), math.sin(tm)
-                tang = (-sa * 2.0, ca * .55)
-                tl = math.hypot(*tang)
-                a.obox(mb, (ca * 2.0, y, sa * .55), (ca * 2.45, y, sa * .95), (t1 - t0) * 2.2 * 1.04, .3,
-                       rng.choice(stone), side=(tang[0] / tl, 0, tang[1] / tl))
-        a.block(mb, (0, 0, .95), (4.4, 2.1, .3), stone[2])
-        a.block(mb, (0, 0, .4), (4.0, 1.8, .8), "#6E675B")
-        for sy in (-1, 1):
-            a.block(mb, (0, sy * 1.05, 1.35), (4.6, .3, .6), rng.choice(stone), taper=.03)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                a.block(mb, (sx * 2.25, sy * 1.05, 1.5), (.4, .4, .9), stone[0], taper=.04)
-        for _ in range(4):
-            a.block(mb, (rng.uniform(-1.8, 1.8), rng.choice((-1, 1)) * 1.05, 1.62), (.5, .32, .12), "#6F9A3A", taper=.05)
+        _stone_bridge(mb, rng, 12.0, 3.0, 6.0, 1.2, 0.8, 2)
     c.finish_static(mb, name, 2048, 8.0, wear=("wild", {"dirt": .2, "moss": .25}), pbr="full")
 
 
