@@ -84,6 +84,12 @@ def _object_colliders(objects: list[dict[str, Any]]) -> Colliders:
     return Colliders(solids, slows)
 
 
+def _terrain_colliders(terrain: Terrain) -> Colliders:
+    if getattr(terrain, "colliders", None) is None:
+        terrain.colliders = _object_colliders(terrain.objects)
+    return terrain.colliders
+
+
 @dataclass(frozen=True)
 class Region:
     id: str
@@ -140,7 +146,7 @@ class Region:
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
             pvp=d.get("pvp", False),
             safe_zones=tuple((*z["pos"], z["radius"]) for z in d.get("safe_zones", ())),
-            terrain=terrain, colliders=_object_colliders(terrain.objects) if terrain is not None else None,
+            terrain=terrain, colliders=_terrain_colliders(terrain) if terrain is not None else None,
             dev=d.get("dev", False),
         )
 

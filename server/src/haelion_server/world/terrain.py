@@ -1,12 +1,16 @@
 """Terrain of a generated map (shared/world/<map>/): height, water depth and slope rasters plus object collision.
 
-Read straight from the generator output with the standard library only (zlib + struct); the formats are described in
+Read straight from the generator output with the standard library only: the raw `*.r16` / `*.r8` companions
+(typed arrays, one byte copy each) and, when those are missing, the PNGs (zlib + struct). The formats are described in
 shared/world/README.md. The server needs the terrain for rules (slope, water), never to send positions: the client
 computes Y from the same heightmap.
 """
+import gc
+import hashlib
 import json
 import math
 import struct
+import sys
 import zlib
 from array import array
 from dataclasses import dataclass
@@ -15,6 +19,10 @@ from typing import Any
 
 
 BRIDGE_LENGTH_M, BRIDGE_WIDTH_M = 4.93, 2.5  # the unscaled bridge_stone model (shared/world/README.md)
+
+
+# objects without a collision shape (flowers, ferns, mushrooms) are visual only and not kept; of the rest only what rules need
+SERVER_OBJECT_KEYS = ("id", "kind", "pos", "yaw", "collision", "bridge", "ford")
 
 
 class TerrainError(Exception):
@@ -89,6 +97,32 @@ def decode_png(data: bytes) -> tuple[int, int, int, array]:
     return w, h, 16, samples
 
 
+def _deck(b: dict[str, Any]) -> tuple[float, float, float, float, float, float]:
+    """Deck rectangle of a bridge: the a-b abutment segment and `width` when the generator gave them, else the scaled model."""
+    if "a" in b and "b" in b and "width" in b:
+        (ax, az), (bx, bz) = b["a"], b["b"]
+        length = math.hypot(bx - ax, bz - az)
+        if length > 1e-9:
+            return ((ax + bx) / 2, (az + bz) / 2, length / 2, b["width"] / 2, (bx - ax) / length, (bz - az) / length)
+    return (b["pos"][0], b["pos"][1], b["scale"][0] * BRIDGE_LENGTH_M / 2, b["scale"][2] * BRIDGE_WIDTH_M / 2,
+            math.cos(b["yaw"]), math.sin(b["yaw"]))
+
+
+def _read_raw(path: Path, typecode: str, count: int, sha: str | None) -> array:
+    """Little-endian raw raster -> typed array (one byte copy), checked against the sha256 in meta.json."""
+    data = path.read_bytes()
+    size = array(typecode).itemsize
+    if len(data) != count * size:
+        raise TerrainError(f"{path.name} has {len(data)} bytes, expected {count * size}")
+    if sha is not None and hashlib.sha256(data).hexdigest() != sha:
+        raise TerrainError(f"{path.name} does not match the sha256 in meta.json")
+    out = array(typecode)
+    out.frombytes(data)
+    if size > 1 and sys.byteorder == "big":
+        out.byteswap()
+    return out
+
+
 class Terrain:
     def __init__(self, meta: dict[str, Any], height: array, water: array, slope: array, objects: list[dict[str, Any]],
                  bridges: list[dict[str, Any]], rules: TerrainRules) -> None:
@@ -98,24 +132,43 @@ class Terrain:
         self.w_max = float(meta["water_depth_max"])
         self._height, self._water, self._slope = height, water, slope
         self.objects = objects
+        self.colliders: Any = None  # spatial hash of `objects`, built once by the first Region that uses this terrain
         self.rules = rules
         # (cx, cz, half length, half width, cos, sin): above these decks the river runs underneath, not around the walker
-        self._decks = [(b["pos"][0], b["pos"][1], b["scale"][0] * BRIDGE_LENGTH_M / 2, b["scale"][2] * BRIDGE_WIDTH_M / 2,
-                        math.cos(b["yaw"]), math.sin(b["yaw"])) for b in bridges]
+        self._decks = [_deck(b) for b in bridges]
 
     @classmethod
     def load(cls, folder: Path, rules: TerrainRules) -> "Terrain":
+        gc_was_on = gc.isenabled()
+        gc.disable()  # tens of thousands of fresh dicts would trigger repeated full collections of the whole heap
+        try:
+            return cls._load(folder, rules)
+        finally:
+            if gc_was_on:
+                gc.enable()
+
+    @classmethod
+    def _load(cls, folder: Path, rules: TerrainRules) -> "Terrain":
         try:
             meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
-            objects = json.loads((folder / "objects.json").read_text(encoding="utf-8"))["objects"]
+            objects = [{k: o[k] for k in SERVER_OBJECT_KEYS if k in o}
+                       for o in json.loads((folder / "objects.json").read_bytes())["objects"] if o.get("collision")]
             bridges = json.loads((folder / "water.json").read_text(encoding="utf-8")).get("bridges", [])
-            rasters = {n: decode_png((folder / f"{n}.png").read_bytes()) for n in ("height", "water", "slope")}
+            n = int(meta["width_px"]) * int(meta["height_px"])
+            hashes = meta.get("files_sha256", {})
+            rasters = {}
+            for name, code, ext, depth in (("height", "H", "r16", 16), ("water", "H", "r16", 16), ("slope", "B", "r8", 8)):
+                raw = folder / f"{name}.{ext}"
+                if raw.is_file():
+                    rasters[name] = (0, 0, 0, _read_raw(raw, code, n, hashes.get(raw.name)))
+                    continue
+                png = folder / f"{name}.png"
+                w, h, d, samples = decode_png(png.read_bytes())
+                if (w, h, d) != (meta["width_px"], meta["height_px"], depth):
+                    raise TerrainError(f"{folder}: {name}.png does not match meta.json")
+                rasters[name] = (w, h, d, samples)
         except (OSError, ValueError, KeyError, zlib.error, struct.error) as e:
             raise TerrainError(f"{folder}: {e}") from None
-        for n, depth in (("height", 16), ("water", 16), ("slope", 8)):
-            w, h, d, _ = rasters[n]
-            if (w, h, d) != (meta["width_px"], meta["height_px"], depth):
-                raise TerrainError(f"{folder}: {n}.png does not match meta.json")
         return cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules)
 
     def _bilinear(self, arr: array, x: float, z: float) -> float:

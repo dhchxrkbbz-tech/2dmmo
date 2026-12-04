@@ -9,7 +9,7 @@ import pytest
 
 from conftest import DATA
 from haelion_server.world.region import Region
-from haelion_server.world.terrain import decode_png
+from haelion_server.world.terrain import Terrain, TerrainError, decode_png
 from haelion_server.world.world import World
 from test_world import join
 
@@ -216,4 +216,100 @@ def test_perf_fifty_players_on_the_sample(sample, capsys):
     ms = (time.perf_counter() - t0) / 60 * 1000
     with capsys.disabled():
         print(f"\n50 players + 7 mobs on the sample map: {ms:.2f} ms/tick")
+    assert ms < 50
+
+
+HAELION_DIR = SAMPLE_DIR.parent / "haelion"
+
+
+def test_binary_companions_equal_the_png_decode():
+    for folder in (SAMPLE_DIR, HAELION_DIR):
+        t = Terrain.load(folder, TERRAIN.rules)
+        meta = json.loads((folder / "meta.json").read_text())
+        h_png = decode_png((folder / "height.png").read_bytes())[3]
+        w_png = decode_png((folder / "water.png").read_bytes())[3]
+        s_png = decode_png((folder / "slope.png").read_bytes())[3]
+        assert t._height == h_png and t._water == w_png and t._slope == s_png
+        n = t.w // 2
+        assert t.height((n + 0.5) * t.res, (n + 0.5) * t.res) == pytest.approx(
+            meta["height_min"] + h_png[n * t.w + n] / 65535 * t.h_span)
+
+
+def test_png_fallback_and_hash_check(tmp_path):
+    for f in SAMPLE_DIR.iterdir():
+        if f.suffix in (".png", ".json", ".r16", ".r8") and f.name not in ("splat.png", "splat2.png"):
+            (tmp_path / f.name).write_bytes(f.read_bytes())
+    base = Terrain.load(tmp_path, TERRAIN.rules)
+    raw = (tmp_path / "height.r16").read_bytes()
+    (tmp_path / "height.r16").write_bytes(raw[:-2] + bytes([raw[-2] ^ 1, raw[-1]]))
+    with pytest.raises(TerrainError, match="sha256"):
+        Terrain.load(tmp_path, TERRAIN.rules)
+    (tmp_path / "height.r16").write_bytes(raw[:-2])
+    with pytest.raises(TerrainError, match="bytes"):
+        Terrain.load(tmp_path, TERRAIN.rules)
+    for n in ("height.r16", "water.r16", "slope.r8"):
+        (tmp_path / n).unlink()
+    assert Terrain.load(tmp_path, TERRAIN.rules)._height == base._height
+
+
+@pytest.fixture(scope="module")
+def haelion():
+    return DATA.terrains["haelion"]
+
+
+def test_haelion_loads_fast_and_compact(haelion):
+    t0 = time.perf_counter()
+    t = Terrain.load(HAELION_DIR, haelion.rules)
+    assert time.perf_counter() - t0 < 1.0
+    assert (t.w, t.h, t._height.itemsize, t._slope.itemsize) == (1536, 1536, 2, 1) and len(t._height) == 1536 * 1536
+    assert all(o["collision"] for o in t.objects)
+
+
+def test_haelion_bridge_deck_uses_a_b_width(haelion):
+    for b in json.loads((HAELION_DIR / "water.json").read_text())["bridges"]:
+        (ax, az), (bx, bz) = b["a"], b["b"]
+        n = math.hypot(bx - ax, bz - az)
+        nx, nz = -(bz - az) / n, (bx - ax) / n
+        mx, mz = (ax + bx) / 2, (az + bz) / 2
+        assert haelion.depth(mx, mz) == 0.0
+        assert haelion.depth(mx + nx * (b["width"] / 2 - 0.2), mz + nz * (b["width"] / 2 - 0.2)) == 0.0
+        assert haelion.depth(mx + nx * (b["width"] / 2 + 1.5), mz + nz * (b["width"] / 2 + 1.5)) >= 0.0
+
+
+def test_haelion_collision_queries_stay_local(haelion):
+    reg = Region.from_data({**DATA.regions["haelion"], "obstacles": []}, haelion)
+    cells = reg.colliders._solid
+    assert len(haelion.objects) > 20000 and cells and max(len(v) for v in cells.values()) < 60
+    t0 = time.perf_counter()
+    hits = sum(len(reg.colliders.near(x, z)) for x in range(0, 1536, 8) for z in range(0, 1536, 8))
+    assert hits < 120000 and time.perf_counter() - t0 < 0.5
+    assert Region.from_data({**DATA.regions["haelion"], "obstacles": []}, haelion).colliders is reg.colliders  # built once
+
+
+def test_haelion_spawn_is_free_and_dry():
+    w = World(DATA, "haelion")
+    assert w.region.dev and w.region.terrain is DATA.terrains["haelion"]
+    x, z = w.region.spawn  # the player_spawn POI (700, 1327) itself lies inside the statue_fountain
+    assert math.hypot(x - 700, z - 1327) < 6 and not w.region.blocked(x, z, 0.4) and not w.region.swim_at(x, z)
+
+
+def test_perf_fifty_players_spread_over_haelion(capsys):
+    world = World(DATA, "haelion")
+    rng = random.Random(11)
+    ps = []
+    while len(ps) < 50:
+        x, z = rng.uniform(20, 1500), rng.uniform(20, 1500)
+        if not world.region.blocked(x, z, 0.4) and not world.region.swim_at(x, z):
+            ps.append(join(world, len(ps) + 1, pos=(x, z))[1])
+    moves = {p.id: (rng.uniform(-1, 1), rng.uniform(-1, 1)) for p in ps}
+    t0 = time.perf_counter()
+    for t in range(60):
+        for p in ps:
+            if t % 20 == 0:
+                moves[p.id] = (rng.uniform(-1, 1), rng.uniform(-1, 1))
+            p.inputs.append((world.tick_no + 1, moves[p.id], 0.0, None, None, False))
+        world.tick(world.tick_no + 1)
+    ms = (time.perf_counter() - t0) / 60 * 1000
+    with capsys.disabled():
+        print(f"\n50 players spread over haelion: {ms:.2f} ms/tick")
     assert ms < 50
