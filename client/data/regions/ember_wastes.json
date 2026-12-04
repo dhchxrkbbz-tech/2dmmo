@@ -21,7 +21,7 @@
   ],
   "city": false,
   "pvp": true,
-  "ground": "terrain_dirt_road_01",
+  "ground": "terrain_ember_ground_01",
   "safe_zones": [
     {
       "pos": [

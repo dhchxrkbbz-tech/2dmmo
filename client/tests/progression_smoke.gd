@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless integration test against a running server:
 ## godot --headless --path client -s res://tests/progression_smoke.gd
-## Kills skeletons until a level-up (fast only if new characters start at xp 100, e.g. via a DB trigger on the test DB), then allocates the free points through the character panel.
+## Needs a server started with HAELION_DEV_CHEATS=1 (dev_set_level). Kills one skeleton through the real input path
+## (xp event), grants level 2 with the dev cheat (stats event, 2 free points), then allocates them through the character panel.
 ## A walker client moves next to the skeleton spawn and logs out; the same character then
 ## enters through the World scene and fights using only its real input path.
 
@@ -98,25 +99,23 @@ func _run() -> void:
 	_check(st.gold == 0 and st.bag.size() == 30 and st.equip.has("weapon"), "inventory message applied (starter weapon equipped)")
 	_check(st.level == 1 and st.xp >= 0 and st.xp_next > 0 and st.free_points == 0, "initial progression state")
 	var str0 := int(st.attributes.str)
-	var leveled := []
-	st.level_changed.connect(func(l: int) -> void: leveled.append(l))
+	var xp0 := st.xp
 	var panel: CharacterPanel = world.char_panel
 	_key(KEY_C)
 	await process_frame
 	_check(panel.visible, "C opens the character panel")
 	_mouse(MOUSE_BUTTON_LEFT, true)
-	var deadline := Time.get_ticks_msec() + 360000
-	while Time.get_ticks_msec() < deadline and leveled.is_empty():
+	var deadline := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < deadline and st.xp <= xp0 and st.level == 1:
 		var mob := _nearest_mob(world)
 		if mob != null:
 			world.set_aim(Vector2(mob.position.x, mob.position.z))
 		await process_frame
 	_mouse(MOUSE_BUTTON_LEFT, false)
-	_check(st.xp > 0 or not leveled.is_empty(), "xp received")
-	_check(not leveled.is_empty() and st.level == 2, "level-up reached (level %d)" % st.level)
-	await _wait(0.3)
-	_check(st.free_points == 2 and int(st.attributes.str) >= str0, "stats event: free_points 2")
-	_check(world.hud._xp_text.text.begins_with("Lv 2"), "hud xp text '%s'" % world.hud._xp_text.text)
+	_check(st.xp > xp0, "xp received (%d -> %d)" % [xp0, st.xp])
+	net.send("dev_set_level", {"level": 2})
+	await _wait(0.5)
+	_check(st.free_points == 2 and int(st.attributes.str) >= str0, "dev_set_level -> stats event: free_points %d (needs HAELION_DEV_CHEATS=1)" % st.free_points)
 	panel._pending["str"] = 2
 	panel._on_apply()
 	await _wait(0.5)

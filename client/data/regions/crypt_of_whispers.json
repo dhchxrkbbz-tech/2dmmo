@@ -5,7 +5,7 @@
   "bounds": { "min": [-22, -10], "max": [22, 100] },
   "spawn": [0, 4],
   "respawn": [0, 4],
-  "ground": "terrain_cobble_01",
+  "ground": "terrain_crypt_floor_01",
   "city": false,
   "exits": [
     { "id": "crypt_exit", "pos": [0, -2], "radius": 2.5 }

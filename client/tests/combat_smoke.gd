@@ -129,7 +129,8 @@ func _run() -> void:
 		if world.views[id] == mob:
 			mob_id = id
 	var hp_before := mob.hp
-	_check(hp_before == 120, "mob hp 120 (%d)" % hp_before)
+	var hp_max := int(GameData.mobs()[mob.proto].hp)
+	_check(hp_before == hp_max, "mob at full hp %d (%d)" % [hp_max, hp_before])
 	var mine := func(e: Dictionary) -> bool: return e.k == "dmg" and int(e.src) == world.my_id
 	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 12000
