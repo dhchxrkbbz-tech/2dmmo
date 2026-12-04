@@ -7,6 +7,7 @@ const INPUT_DT := 0.05
 const MAX_CATCHUP := 2
 const SNAP_DIST := 3.0
 const SMOOTH_RATE := 25.0
+const FAR_ANIM_DIST := 16.0
 
 var enter_data: Dictionary = {}
 var predictor: Predictor
@@ -1096,11 +1097,13 @@ func _update_views(delta: float) -> void:
 		v.rotation.y = _yaw
 		v.set_state(_own_anim_state())
 		camera.follow(v.position)
+	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
 	for id in _interp:
 		var s: Array = _interp[id].sample(_clock)
 		var ev: EntityView = views[id]
 		ev.position = Vector3(s[0].x, 0, s[0].y)
 		ev.rotation.y = s[1]
+		ev.set_far(ev.position.distance_squared_to(focus) > FAR_ANIM_DIST * FAR_ANIM_DIST)
 
 
 func _own_anim_state() -> String:
@@ -1123,4 +1126,5 @@ func _add_lighting() -> void:
 	sun.rotation_degrees = Vector3(-55, 30, 0)
 	sun.light_color = Color(1.0, 0.94, 0.82)
 	sun.shadow_enabled = true
+	LevelBuilder.tune_sun(sun)
 	add_child(sun)

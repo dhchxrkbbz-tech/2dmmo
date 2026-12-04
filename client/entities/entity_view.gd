@@ -32,6 +32,8 @@ const ELITE_BAR_SCALE := 1.4
 const ELITE_COLOR := Color(1.0, 0.78, 0.2)
 const WINDUP_COLOR := Color(1.0, 0.45, 0.1, 0.0)
 const BAR_Y := 2.25
+const FAR_STEP := 1.0 / 15.0
+const NOTIFIER_AABB := AABB(Vector3(-1.5, -0.2, -1.5), Vector3(3.0, 3.5, 3.0))
 
 var proto := ""
 var hp := 0
@@ -56,6 +58,8 @@ var _windup_tween: Tween
 var _fill: MeshInstance3D
 var _mark_label: Label3D
 var _skeleton: Skeleton3D
+var _far := false
+var _far_acc := 0.0
 var _gear := {}  ## slot -> {"model": id, "node": Node}
 
 static var _scenes := {}
@@ -64,6 +68,7 @@ static var _warned := {}
 
 
 func setup(kind: String, proto_id: String = "") -> void:
+	set_process(false)
 	proto = proto_id
 	var scene: PackedScene = null
 	var tint := false
@@ -98,6 +103,11 @@ func setup(kind: String, proto_id: String = "") -> void:
 			if _short(n) in LOOPED:
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_anim.animation_finished.connect(_on_anim_finished)
+		var vis := VisibleOnScreenNotifier3D.new()
+		vis.aabb = NOTIFIER_AABB
+		vis.screen_entered.connect(_set_animating.bind(true))
+		vis.screen_exited.connect(_set_animating.bind(false))
+		add_child(vis)
 	if tint:
 		model.scale = Vector3.ONE * (1.0 if kind == "npc" else 0.9) * scale_factor
 		_tint(model, tint_color)
@@ -113,6 +123,29 @@ func setup(kind: String, proto_id: String = "") -> void:
 		if rank == "elite":
 			_build_name(Travel.pretty(proto_id), ELITE_COLOR, BAR_Y + 0.28)
 	set_state("idle")
+
+
+## Off-screen views stop animating; resumes where it left off.
+func _set_animating(on: bool) -> void:
+	_anim.active = on
+
+
+## Far views advance their animation at FAR_STEP intervals instead of every frame.
+func set_far(far: bool) -> void:
+	if _anim == null or far == _far:
+		return
+	_far = far
+	_far_acc = 0.0
+	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	set_process(far)
+
+
+func _process(delta: float) -> void:
+	_far_acc += delta
+	if _far_acc >= FAR_STEP:
+		if _anim != null and _anim.active:
+			_anim.advance(_far_acc)
+		_far_acc = 0.0
 
 
 func set_state(s: String) -> void:

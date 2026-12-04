@@ -16,7 +16,17 @@ const WALL_TILES := ["crypt_wall", "bastion_wall", "sanctum_wall", "arena_wall"]
 const WALL_TILE_LEN := 4.0
 const FALLBACK_HEIGHT := {"tree_oak": 3.5, "rock_large": 1.8, "ruin_wall": 2.4}
 
+const SHADOW_DISTANCE := 60.0
+const SMALL_DECOR := ["fern", "flowers_purple", "flowers_white", "flowers_yellow", "mushroom_brown", "mushroom_red", "rock_small"]
+const SMALL_VISIBLE_RANGE := 60.0
+
 static var _scenes: Dictionary = {}
+
+
+## Camera sits 12-30 m from the target, so two cascades over 60 m cover everything visible.
+static func tune_sun(sun: DirectionalLight3D) -> void:
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = SHADOW_DISTANCE
 
 
 static func build(region: Dictionary) -> Node3D:
@@ -123,6 +133,8 @@ static func _prop(ob: Dictionary) -> Node3D:
 		return node
 	if scene != null:
 		var model := scene.instantiate() as Node3D
+		if id in SMALL_DECOR:
+			_cull_small(model)
 		model.rotation.y = float(ob.get("yaw", 0.0))
 		model.scale = Vector3.ONE * float(ob.get("scale", 1.0))
 		node.add_child(model)
@@ -146,6 +158,16 @@ static func _prop(ob: Dictionary) -> Node3D:
 	mi.position.y = h / 2
 	node.add_child(mi)
 	return node
+
+
+## Ground cover casts no shadow worth a shadow-pass draw and is hidden beyond the camera's reach.
+static func _cull_small(n: Node) -> void:
+	if n is GeometryInstance3D:
+		var g := n as GeometryInstance3D
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = SMALL_VISIBLE_RANGE
+	for c in n.get_children():
+		_cull_small(c)
 
 
 static func wall_tile_count(length: float) -> int:
