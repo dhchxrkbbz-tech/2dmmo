@@ -13,14 +13,14 @@ from websockets.asyncio.client import connect
 
 INPUT_DT = 0.05
 CLASSES = ("warrior", "ranger", "cleric")
-CITY = "haelion_city"
-CITY_GATE = (0.0, -37.0)
+CITY = "haelion"
+HUNT_SPOT, HUNT_RADIUS = (700.0, 1030.0), 30.0  # the Greenvale mob camps north of the city
 DUNGEON = "sunken_bastion"
 DUNGEON_LEVEL = 15
 COMBAT_LOCK_S = 5.0
 SCENARIOS = ("wander", "mixed", "social", "dungeon", "arena", "soak", "brawl")
 COHORT_SIZE = {"social": 3, "dungeon": 3, "arena": 2, "wander": 1, "brawl": 10 ** 6}
-BRAWL_REGION, BRAWL_SPOT, BRAWL_LEVEL, BRAWL_MOBS = "greenvale", (0.0, 0.0), 20, 30
+BRAWL_REGION, BRAWL_SPOT, BRAWL_LEVEL, BRAWL_MOBS = CITY, (700.0, 900.0), 20, 30
 BRAWL_PACK = ("forest_wolf", "cultist_acolyte", "bandit_cutthroat", "grave_knight")
 MIXED_ROLES = ("social", "wander", "arena", "dungeon")
 LINES = ("hello", "anyone up for a dungeon?", "selling gear", "lol", "need a healer", "brb", "nice one", "gg",
@@ -310,10 +310,9 @@ class Bot:
                 dx, dz = BRAWL_SPOT[0] - self.pos[0], BRAWL_SPOT[1] - self.pos[1]
                 d = math.hypot(dx, dz)
                 move = (dx / d, dz / d) if d > 4.0 else (0.0, 0.0)
-            elif self.mode == "hunt" and self.region == CITY:
-                dx, dz = CITY_GATE[0] - self.pos[0], CITY_GATE[1] - self.pos[1]
-                d = math.hypot(dx, dz) or 1.0
-                move = (dx / d, dz / d)
+            elif self.mode == "hunt" and self.region == CITY and (
+                    d := math.hypot(HUNT_SPOT[0] - self.pos[0], HUNT_SPOT[1] - self.pos[1])) > HUNT_RADIUS:
+                move = ((HUNT_SPOT[0] - self.pos[0]) / d, (HUNT_SPOT[1] - self.pos[1]) / d)
             elif self.mode == "fight" and self.instance and self.arena_team is None:
                 move = (0.0, 1.0)
             else:

@@ -63,7 +63,7 @@ def level_income(data: GameData, class_id: str, level: int) -> dict[str, float]:
     """Expected yield per hour at `level` (activity mix as in the pacing model, kills only)."""
     total: dict[str, float] = {}
     left = 1.0
-    for _, share, kills in pacing._options(data, class_id, level, "greenvale"):
+    for _, share, kills in pacing._options(data, class_id, level, "haelion"):
         take = min(share, left)
         for mob_id, per_s in kills.items():
             for k, v in kill_yield(data, mob_id).items():

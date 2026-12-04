@@ -3,11 +3,14 @@
     python server/tools/pacing.py [data_dir]
 
 Assumptions (all tunable below): the player always hunts the best xp/s option it can fight (mob level <= level + MAX_OVER),
-kills are paced by TTK + OVERHEAD_S, claims every available quest at once (plus QUEST_OVERHEAD_S each) and repeats a daily
-once per DAILY_PERIOD_S of play. It is a solo model: group dungeons (max_players > 1) and their quests are left out. Gear: best base per slot with req_level <= level, enhanced +level//4. Free points all go
+kills are paced by TTK + OVERHEAD_S plus the walk to the next camp (the world is one 1.5 km map, W-007c: camp distances from
+the region data, speed from balance), claims every available quest at once (QUEST_OVERHEAD_S each plus the walk between
+its NPC and the nearest waypoint, both ways) and repeats a daily once per DAILY_PERIOD_S of play. Mob camps inside the pvp
+zone (Ember Wastes) are left out, like the pvp quests. It is a solo model: group dungeons (max_players > 1) and their quests are left out. Gear: best base per slot with req_level <= level, enhanced +level//4. Free points all go
 into the class attack attribute. DPS = basic attack + ability rotation (cooldowns, cast times), average crit, variance 1,
 scaled by an uptime factor per mob rank (dodging, repositioning).
 """
+import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,8 +20,9 @@ from haelion_server.world.stats import stats_for
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "shared" / "data"
 MAX_OVER = 2
-OVERHEAD_S = {"normal": 8.0, "elite": 15.0, "boss": 0.0}
+OVERHEAD_S = {"normal": 5.0, "elite": 12.0, "boss": 0.0}  # in-camp only (loot, repositioning); the walk between camps is added explicitly
 UPTIME = {"normal": 0.85, "elite": 0.75, "boss": 0.65}
+DUNGEON_TRASH_OVERHEAD_S = 8.0
 QUEST_OVERHEAD_S = 90.0
 DUNGEON_OVERHEAD_S = 150.0
 DAILY_PERIOD_S = 3 * 3600
@@ -107,34 +111,62 @@ def mob_xp(data: GameData, mob_id: str, level: int) -> float:
     return m["xp_reward"] * m.get("elite", {}).get("xp_mult", 1) * xp_factor(data, level, m["level"])
 
 
-def _spawn_stats(data: GameData, region_id: str) -> dict[str, tuple[int, float]]:
-    """mob id -> (spawn count, respawn_s) of the open-world region."""
-    out: dict[str, int] = {}
-    for sp in data.regions[region_id]["mob_spawns"]:
-        out[sp["mob"]] = out.get(sp["mob"], 0) + sp["count"]
-    return {mid: (n, data.mobs[mid]["respawn_s"]) for mid, n in out.items()}
+def _speed(data: GameData) -> float:
+    return float(data.balance["player"]["move_speed_mps"])
+
+
+def _camps(data: GameData, region_id: str) -> list[dict]:
+    """Mob groups of the open-world region outside its pvp zone."""
+    reg = data.regions[region_id]
+    zones = data.terrains[reg["terrain"]].zones if "terrain" in reg else None
+    return [sp for sp in reg["mob_spawns"] if zones is None or not zones.at(*sp["pos"]).pvp]
+
+
+def _walk_s(data: GameData, a: tuple[float, float], b: tuple[float, float]) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1]) / _speed(data)
+
+
+def _waypoint_walk_s(data: GameData, region_id: str, pos: tuple[float, float]) -> float:
+    """Seconds from the nearest waypoint of the region to `pos` and back."""
+    wps = data.regions[region_id].get("waypoints", ())
+    return 2 * min((_walk_s(data, pos, w["pos"]) for w in wps), default=0.0)
+
+
+def _spawn_stats(data: GameData, region_id: str) -> dict[str, tuple[int, float, float]]:
+    """mob id -> (spawn count, respawn_s, walk seconds per kill): after a camp the player walks to the nearest other camp of
+    the same mob (a mob with a single camp waits for its respawn instead, which `share` already limits)."""
+    camps: dict[str, list[dict]] = {}
+    for sp in _camps(data, region_id):
+        camps.setdefault(sp["mob"], []).append(sp)
+    out: dict[str, tuple[int, float, float]] = {}
+    for mid, groups in camps.items():
+        count = sum(g["count"] for g in groups)
+        hop = sum(min((_walk_s(data, g["pos"], o["pos"]) for o in groups if o is not g), default=0.0) for g in groups)
+        out[mid] = (count, data.mobs[mid]["respawn_s"], hop / count)
+    return out
 
 
 def _options(data: GameData, class_id: str, level: int,
              region_id: str) -> list[tuple[float, float, dict[str, float]]]:
     """(xp per second, share of time it can absorb, kills per second by mob id) for each farmable option, best first."""
     opts = []
-    for mid, (count, respawn) in _spawn_stats(data, region_id).items():
+    for mid, (count, respawn, hop_s) in _spawn_stats(data, region_id).items():
         m = data.mobs[mid]
         if m["level"] > level + MAX_OVER:
             continue
-        cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]]
+        cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]] + hop_s
         share = min(1.0, count / respawn * cycle)
         opts.append((mob_xp(data, mid, level) / cycle, share, {mid: 1 / cycle}))
     for did, d in data.dungeons.items():
         if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER:
             continue
         reg = data.regions[d["region"]]
-        xp = time = 0.0
+        xp = 0.0
+        time = _waypoint_walk_s(data, d["entrance"]["region"], d["entrance"]["pos"])
         kills: dict[str, float] = {}
         for sp in reg["mob_spawns"]:
             xp += sp["count"] * mob_xp(data, sp["mob"], level)
-            time += sp["count"] * (ttk(data, class_id, level, sp["mob"]) + OVERHEAD_S["normal"])
+            time += sp["count"] * (ttk(data, class_id, level, sp["mob"]) + DUNGEON_TRASH_OVERHEAD_S)
             kills[sp["mob"]] = kills.get(sp["mob"], 0) + sp["count"]
         boss = reg["boss_spawn"]["boss"]
         xp += mob_xp(data, boss, level)
@@ -144,7 +176,7 @@ def _options(data: GameData, class_id: str, level: int,
     return sorted(opts, key=lambda o: o[:2], reverse=True)
 
 
-def xp_rate(data: GameData, class_id: str, level: int, region_id: str = "greenvale") -> float:
+def xp_rate(data: GameData, class_id: str, level: int, region_id: str = "haelion") -> float:
     rate, left = 0.0, 1.0
     for per_s, share, _ in _options(data, class_id, level, region_id):
         take = min(share, left)
@@ -155,7 +187,7 @@ def xp_rate(data: GameData, class_id: str, level: int, region_id: str = "greenva
     return rate
 
 
-def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "greenvale",
+def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "haelion",
              limit_h: float = 400.0) -> dict[int, float]:
     """Level -> cumulative hours at which it is first reached (level 1 = 0)."""
     quests = sorted(data.quests.items(), key=lambda kv: kv[1]["min_level"])
@@ -179,7 +211,8 @@ def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "
                 continue
             claimed.add(qid)
             xp += q["rewards"]["xp"]
-            t += QUEST_OVERHEAD_S
+            t += QUEST_OVERHEAD_S + sum(_waypoint_walk_s(data, region_id, data.npcs[n]["pos"])
+                                        for n in {q["giver"], q.get("turn_in", q["giver"])})
         while level < target and xp >= data.xp_to_next(level):
             xp -= data.xp_to_next(level)
             level += 1

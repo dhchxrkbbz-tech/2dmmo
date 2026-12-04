@@ -2,7 +2,7 @@
 
     python server/tools/bench_brawl.py [--players 50] [--mobs 30] [--ticks 600] [--profile] [--json]
 
-All players stand within 6 m of each other in greenvale and attack / use abilities / dodge against the pack, a few of
+All players stand within 6 m of each other in Greenvale and attack / use abilities / dodge against the pack, a few of
 them chat on `say`; the pack is topped up to --mobs living mobs every second. The fake sessions encode every outgoing
 message with the real JsonCodec (as Session.send_nowait does), so the tick cost includes snapshot building, delta
 diffing and JSON encoding; only the websocket send and the input decoding are left out (see bench_live.py).
@@ -28,7 +28,7 @@ from haelion_server.world.realm import Realm
 DATA_DIR = Path(__file__).resolve().parents[2] / "shared" / "data"
 CLASSES = ("warrior", "ranger", "cleric")
 PACK = ("forest_wolf", "cultist_acolyte", "bandit_cutthroat", "dire_wolf")
-SPOT = (0.0, 0.0)
+SPOT = (700.0, 900.0)  # Greenvale crossroads
 WARMUP_TICKS = 40
 
 
@@ -53,7 +53,7 @@ def build(players: int, mobs: int, seed: int):
     realm = Realm(data, rng=random.Random(seed))
     gc.collect()
     gc.freeze()  # like __main__ does after startup
-    world = realm.worlds["greenvale"]
+    world = realm.worlds["haelion"]
     cx, cz = SPOT
     totals: Counter = Counter()
     counts: Counter = Counter()
@@ -61,7 +61,7 @@ def build(players: int, mobs: int, seed: int):
     for i in range(players):
         ang = i / players * math.tau
         char = {"id": i + 1, "name": f"P{i + 1}", "class": CLASSES[i % 3], "level": 20, "entered": True,
-                "region": "greenvale", "pos_x": cx + 4 * math.cos(ang), "pos_z": cz + 4 * math.sin(ang), "yaw": 0.0,
+                "region": "haelion", "pos_x": cx + 4 * math.cos(ang), "pos_z": cz + 4 * math.sin(ang), "yaw": 0.0,
                 "hp": 1}
         p, _ = realm.enter(CountingSession(totals, counts), char)
         p.hp = p.hp_max = 10**6  # nobody dies: the worst case is everybody fighting all the time
