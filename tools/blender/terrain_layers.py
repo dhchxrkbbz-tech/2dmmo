@@ -71,8 +71,8 @@ def make(layer, rng):
         img = dabs(ramp(tone, ["#5C8A33", "#6E9A3D", "#86A745", "#A7B54A"]), rng, 3500, 2.5, 0.07)
         return dabs(img, rng, 500, 7.0, 0.05), 0.5 + 0.3 * noise(rng, [(20, 1.0)]), 0.9
     if layer == "dirt":
-        tone = 0.5 + 0.5 * noise(rng, [(3, 0.4), (8, 0.5), (24, 0.4)])
-        img = dabs(ramp(tone, ["#5A4128", "#7A5836", "#8E6A44", "#A07C52"]), rng, 3000, 2.0, 0.12)
+        tone = 0.5 + 0.6 * noise(rng, [(3, 0.6), (8, 0.5), (24, 0.4)])
+        img = dabs(ramp(tone, ["#5E4E3A", "#7C6A50", "#8F7E62", "#A39379", "#7F7A55"]), rng, 3000, 2.0, 0.14)
         return dabs(img, rng, 700, 5.0, 0.08), 0.5 + 0.35 * noise(rng, [(16, 0.7), (40, 0.5)]), 0.95
     if layer == "rock":
         edge, cell = voronoi(rng, 5)

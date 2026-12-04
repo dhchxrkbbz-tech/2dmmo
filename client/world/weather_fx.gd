@@ -85,15 +85,17 @@ func _make(count: int, life: float, mesh: Mesh, gravity: Vector3, spread_v: floa
 
 func _rain_mesh() -> Mesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.02, 0.55)
-	q.material = _mat(Color(0.75, 0.82, 1.0, 0.4), BaseMaterial3D.BILLBOARD_FIXED_Y)
+	q.size = Vector2(0.012, 0.45)
+	q.material = _mat(Color(0.75, 0.82, 1.0, 0.2), BaseMaterial3D.BILLBOARD_FIXED_Y)
 	return q
 
 
 func _snow_mesh() -> Mesh:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.07, 0.07)
-	q.material = _mat(Color(1, 1, 1, 0.85), BaseMaterial3D.BILLBOARD_ENABLED)
+	q.size = Vector2(0.05, 0.05)
+	var m := _mat(Color(1, 1, 1, 0.9), BaseMaterial3D.BILLBOARD_ENABLED)
+	m.albedo_texture = _soft_dot()
+	q.material = m
 	return q
 
 
@@ -104,3 +106,17 @@ func _mat(c: Color, billboard: int) -> StandardMaterial3D:
 	m.billboard_mode = billboard
 	m.albedo_color = c
 	return m
+
+
+static func _soft_dot() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 32
+	t.height = 32
+	return t

@@ -9,6 +9,9 @@ const PASS := "demo-pass-123"
 const SHOT_DIR := "user://demo_shots"
 const FLY_SPEED := 14.0
 const ARRIVE_M := 2.0
+const STUCK_S := 6.0
+const STUCK_MOVE_M := 0.6
+const FADE_S := 1.2
 
 var main: Node
 var world: World
@@ -26,6 +29,12 @@ var _sweep := {}
 var _yaw := 0.0
 var _pitch := 0.0
 var _shots := 0
+## HAELION_DEMO_SHOT_EVERY=<seconds> takes periodic screenshots; HAELION_DEMO_QUIT=1 quits at "end".
+var _shot_every := float(OS.get_environment("HAELION_DEMO_SHOT_EVERY")) if OS.has_environment("HAELION_DEMO_SHOT_EVERY") else 0.0
+var _shot_t := 0.0
+var _stuck_t := 0.0
+var _stuck_pos := Vector2.INF
+var _fade: ColorRect
 
 
 static func requested(args: PackedStringArray, env: String) -> bool:
@@ -40,6 +49,14 @@ func start(m: Node) -> void:
 		push_error("Demo: %s" % r.err)
 		return
 	plan = r.script
+	var layer := CanvasLayer.new()
+	layer.layer = 128
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	add_child(layer)
 	_boot.call_deferred()
 
 
@@ -93,7 +110,9 @@ func _boot() -> void:
 			push_error("Demo: dev_goto failed (server needs HAELION_DEV_CHEATS=1)")
 			return
 	_apply_look(LookTuning.load_file())
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(4.0).timeout
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 0.0, FADE_S)
 	seq = DemoSequence.new(plan.timeline)
 
 
@@ -134,6 +153,11 @@ func _process(delta: float) -> void:
 		return
 	for e in seq.step(delta):
 		_run(e)
+	if _shot_every > 0.0:
+		_shot_t += delta
+		if _shot_t >= _shot_every:
+			_shot_t = 0.0
+			screenshot()
 	var now := Time.get_ticks_msec()
 	for w in _watches.duplicate():
 		if w.done:
@@ -166,8 +190,12 @@ func _run(e: Dictionary) -> void:
 			var d := DevCommands.weather_args(e)
 			_watches.append(DevCommands.Watch.new("weather", d, Time.get_ticks_msec()))
 			DevCommands.send(Net, "dev_weather", d, func(_err: Dictionary) -> void: _local("weather", d))
+		"shot":
+			screenshot()
 		"end":
 			print("Demo finished")
+			if OS.get_environment("HAELION_DEMO_QUIT") == "1":
+				get_tree().quit()
 
 
 func _do_time(e: Dictionary) -> void:
@@ -216,12 +244,17 @@ func _step_walk() -> void:
 		return
 	var route: Array = plan.route
 	if _route_i >= route.size():
-		world.move_override = Vector2.ZERO
-		return
+		route.reverse()
+		_route_i = 1
 	var goal := Vector2(float(route[_route_i][0]), float(route[_route_i][1]))
 	var d := goal - world.predictor.pos
-	if d.length() < ARRIVE_M:
+	_stuck_t += get_process_delta_time()
+	if _stuck_pos == Vector2.INF or world.predictor.pos.distance_to(_stuck_pos) > STUCK_MOVE_M:
+		_stuck_pos = world.predictor.pos
+		_stuck_t = 0.0
+	if d.length() < ARRIVE_M or _stuck_t > STUCK_S:
 		_route_i += 1
+		_stuck_t = 0.0
 	world.move_override = d.normalized()
 
 
@@ -290,5 +323,5 @@ func screenshot() -> String:
 	_shots += 1
 	var path := "%s/shot_%s_%03d.png" % [SHOT_DIR, Time.get_datetime_string_from_system().replace(":", "-"), _shots]
 	get_viewport().get_texture().get_image().save_png(path)
-	print("Demo screenshot: ", ProjectSettings.globalize_path(path))
+	print("Demo screenshot: ", ProjectSettings.globalize_path(path), " pos=", world.predictor.pos, " route_i=", _route_i)
 	return path

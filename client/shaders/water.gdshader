@@ -35,8 +35,8 @@ uniform float normal_strength : hint_range(0.0, 2.0) = 0.8;
 group_uniforms refraction_foam;
 uniform float refraction_strength = 0.05;
 uniform sampler2D foam_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec3 foam_color : source_color = vec3(0.92, 0.96, 0.98);
-uniform float foam_depth = 0.45;
+uniform vec3 foam_color : source_color = vec3(0.78, 0.86, 0.88);
+uniform float foam_depth = 0.16;
 uniform float foam_scale = 0.35;
 uniform float foam_speed = 0.05;
 
@@ -102,7 +102,7 @@ void fragment() {
 		float edge = 1.0 - smoothstep(0.0, foam_depth, wd);
 		vec2 fuv = w_pos.xz * foam_scale + d * TIME * foam_speed;
 		float fn = texture(foam_tex, fuv).r;
-		foam = clamp(edge * smoothstep(0.25, 0.7, fn + edge * 0.5), 0.0, 1.0);
+		foam = clamp(edge * smoothstep(0.35, 0.8, fn + edge * 0.35), 0.0, 1.0) * 0.8;
 	}
 	vec3 body = mix(shallow_color, deep_color, depth_fade);
 	vec3 refracted = mix(body, under * shallow_color * 1.6, clarity * (1.0 - depth_fade));

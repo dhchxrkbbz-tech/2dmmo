@@ -77,7 +77,7 @@ func _run() -> void:
 	root.add_child(rig)
 	rig.on_world_time({"t": 0.0, "day_s": 7200})
 	rig.refresh(Time.get_ticks_msec())
-	_check(rig.look.night > 0.9 and rig.sun.light_energy < 0.6, "rig at midnight is moonlit")
+	_check(rig.look.night > 0.9 and rig.sun.light_energy < 0.9, "rig at midnight is moonlit")
 	rig.set_fixed(true)
 	rig.refresh(Time.get_ticks_msec())
 	_check(rig.look.sky.is_equal_approx(DayCycle.FIXED.sky), "fixed mode uses FIXED look")

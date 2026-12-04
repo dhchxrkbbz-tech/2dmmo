@@ -20,6 +20,14 @@ const SHADOW_DISTANCE := 60.0
 const SMALL_DECOR := ["fern", "flowers_purple", "flowers_white", "flowers_yellow", "mushroom_brown", "mushroom_red", "rock_small"]
 const SMALL_VISIBLE_RANGE := 60.0
 
+## Props that glow at night: id -> [light height m, energy, range m, colour]. Joined to SkyRig's "night_light" group.
+const NIGHT_LIGHTS := {
+	"lantern_post": [2.4, 2.2, 7.0, Color(1.0, 0.78, 0.45)],
+	"crypt_brazier": [1.1, 2.0, 6.0, Color(1.0, 0.6, 0.3)],
+	"ember_brazier": [1.1, 2.0, 6.0, Color(1.0, 0.55, 0.25)],
+	"wall_window": [1.6, 1.4, 5.0, Color(1.0, 0.82, 0.5)],
+}
+
 static var _scenes: Dictionary = {}
 
 
@@ -53,7 +61,22 @@ static func _tagged(n: Node3D, id: String) -> Node3D:
 	var kind := PropPhysics.kind_of(id)
 	if kind != "":
 		n.set_meta(PropPhysics.META, kind)
+	if NIGHT_LIGHTS.has(id):
+		n.add_child(_night_light(NIGHT_LIGHTS[id]))
 	return n
+
+
+static func _night_light(spec: Array) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.position.y = spec[0]
+	l.light_energy = spec[1]
+	l.omni_range = spec[2]
+	l.light_color = spec[3]
+	l.omni_attenuation = 1.3
+	l.shadow_enabled = false
+	l.visible = false
+	l.add_to_group(SkyRig.NIGHT_LIGHT_GROUP)
+	return l
 
 
 static func _ground(b: Dictionary, tile_id: String) -> Node3D:

@@ -10,20 +10,20 @@ const COLOR_FIELDS := ["sun_color", "amb_color", "sky", "fog"]
 
 ## pitch = sun/moon elevation in degrees below horizontal; night = 0..1 weight for night-only lights.
 const KEYS := [
-	{"id": "midnight", "at": 0.0, "pitch": 50.0, "sun_color": Color(0.45, 0.55, 0.9), "sun_energy": 0.4, "amb_color": Color(0.2, 0.25, 0.42), "amb_energy": 0.6,
-		"sky": Color(0.03, 0.05, 0.12), "fog": Color(0.06, 0.08, 0.16), "fog_density": 0.004, "brightness": 1.0, "contrast": 1.05, "saturation": 0.85, "night": 1.0},
-	{"id": "dawn", "at": "dawn", "off": 0.0, "pitch": 12.0, "sun_color": Color(1.0, 0.62, 0.4), "sun_energy": 0.7, "amb_color": Color(0.55, 0.5, 0.58), "amb_energy": 0.5,
-		"sky": Color(0.85, 0.55, 0.45), "fog": Color(0.8, 0.6, 0.55), "fog_density": 0.008, "brightness": 1.0, "contrast": 1.0, "saturation": 1.1, "night": 0.6},
+	{"id": "midnight", "at": 0.0, "pitch": 50.0, "sun_color": Color(0.55, 0.65, 1.0), "sun_energy": 0.75, "amb_color": Color(0.42, 0.5, 0.72), "amb_energy": 1.15,
+		"sky": Color(0.06, 0.09, 0.2), "fog": Color(0.12, 0.16, 0.28), "fog_density": 0.004, "brightness": 1.05, "contrast": 1.0, "saturation": 0.8, "night": 1.0},
+	{"id": "dawn", "at": "dawn", "off": 0.0, "pitch": 12.0, "sun_color": Color(1.0, 0.78, 0.62), "sun_energy": 0.8, "amb_color": Color(0.58, 0.57, 0.64), "amb_energy": 0.6,
+		"sky": Color(0.6, 0.58, 0.68), "fog": Color(0.68, 0.66, 0.7), "fog_density": 0.006, "brightness": 1.0, "contrast": 1.0, "saturation": 0.95, "night": 0.6},
 	{"id": "day", "at": "day", "off": 0.0, "pitch": 38.0, "sun_color": Color(1.0, 0.9, 0.75), "sun_energy": 1.0, "amb_color": Color(0.75, 0.72, 0.68), "amb_energy": 0.6,
 		"sky": Color(0.45, 0.6, 0.72), "fog": Color(0.65, 0.75, 0.85), "fog_density": 0.003, "brightness": 1.0, "contrast": 1.0, "saturation": 1.0, "night": 0.0},
 	{"id": "noon", "at": 0.5, "pitch": 62.0, "sun_color": Color(1.0, 0.95, 0.85), "sun_energy": 1.1, "amb_color": Color(0.75, 0.74, 0.72), "amb_energy": 0.65,
 		"sky": Color(0.4, 0.6, 0.8), "fog": Color(0.68, 0.78, 0.88), "fog_density": 0.0025, "brightness": 1.0, "contrast": 1.0, "saturation": 1.0, "night": 0.0},
 	{"id": "dusk_early", "at": "dusk", "off": -0.0625, "pitch": 34.0, "sun_color": Color(1.0, 0.85, 0.65), "sun_energy": 1.0, "amb_color": Color(0.72, 0.68, 0.64), "amb_energy": 0.6,
 		"sky": Color(0.5, 0.58, 0.68), "fog": Color(0.7, 0.72, 0.78), "fog_density": 0.0035, "brightness": 1.0, "contrast": 1.0, "saturation": 1.0, "night": 0.0},
-	{"id": "dusk", "at": "dusk", "off": 0.0, "pitch": 14.0, "sun_color": Color(1.0, 0.55, 0.3), "sun_energy": 0.8, "amb_color": Color(0.6, 0.45, 0.48), "amb_energy": 0.5,
-		"sky": Color(0.9, 0.45, 0.3), "fog": Color(0.75, 0.45, 0.4), "fog_density": 0.008, "brightness": 1.0, "contrast": 1.02, "saturation": 1.15, "night": 0.4},
-	{"id": "night", "at": "night", "off": 0.0, "pitch": 50.0, "sun_color": Color(0.45, 0.55, 0.9), "sun_energy": 0.4, "amb_color": Color(0.2, 0.25, 0.42), "amb_energy": 0.6,
-		"sky": Color(0.03, 0.05, 0.12), "fog": Color(0.06, 0.08, 0.16), "fog_density": 0.004, "brightness": 1.0, "contrast": 1.05, "saturation": 0.85, "night": 1.0},
+	{"id": "dusk", "at": "dusk", "off": 0.0, "pitch": 14.0, "sun_color": Color(1.0, 0.72, 0.5), "sun_energy": 0.85, "amb_color": Color(0.55, 0.52, 0.6), "amb_energy": 0.55,
+		"sky": Color(0.7, 0.5, 0.42), "fog": Color(0.66, 0.6, 0.64), "fog_density": 0.006, "brightness": 1.0, "contrast": 1.0, "saturation": 1.0, "night": 0.4},
+	{"id": "night", "at": "night", "off": 0.0, "pitch": 50.0, "sun_color": Color(0.55, 0.65, 1.0), "sun_energy": 0.75, "amb_color": Color(0.42, 0.5, 0.72), "amb_energy": 1.15,
+		"sky": Color(0.06, 0.09, 0.2), "fog": Color(0.12, 0.16, 0.28), "fog_density": 0.004, "brightness": 1.05, "contrast": 1.0, "saturation": 0.8, "night": 1.0},
 ]
 const KEY_END := 1.0
 const SUN_YAW := 30.0

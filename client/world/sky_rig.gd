@@ -104,9 +104,10 @@ static func compose(base: Dictionary, w: WeatherState, allow_weather: bool) -> D
 	if not allow_weather:
 		return l
 	var dim: float = w.cur.dim
-	var gray := Color(0.55, 0.58, 0.62).lerp(l.sky, 0.35) * (1.0 - 0.4 * dim)
-	l.sky = (l.sky as Color).lerp(gray, dim)
-	l.fog = (l.fog as Color).lerp(gray, clampf(dim + w.cur.fog * 0.5, 0.0, 1.0))
+	var lum := clampf((l.sky as Color).get_luminance() / 0.5, 0.15, 1.0)
+	var gray := Color(0.45, 0.52, 0.62) * (1.0 - 0.4 * dim) * lum
+	l.sky = (l.sky as Color).lerp(gray, clampf(dim * 1.3, 0.0, 1.0))
+	l.fog = (l.fog as Color).lerp(gray, clampf(dim * 1.2 + w.cur.fog * 0.6, 0.0, 1.0))
 	l.fog_density = float(l.fog_density) + w.cur.fog * 0.035
 	l.sun_energy = float(l.sun_energy) * (1.0 - 0.7 * dim) + w.flash * FLASH_SUN
 	l.amb_energy = float(l.amb_energy) * (1.0 - 0.25 * dim) + w.flash * FLASH_AMB
