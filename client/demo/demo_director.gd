@@ -168,6 +168,7 @@ func _process(delta: float) -> void:
 	_step_sweep(delta)
 	_step_walk()
 	_step_camera(delta)
+	_follow_weather()
 
 
 func _run(e: Dictionary) -> void:
@@ -258,6 +259,16 @@ func _step_walk() -> void:
 	world.move_override = d.normalized()
 
 
+## Precipitation falls around the view, not around the player, while the cinematic camera is away from them.
+func _follow_weather() -> void:
+	if not (cam_on or free_fly):
+		return
+	var cam := world.camera
+	var fwd := -cam.global_transform.basis.z
+	var flat := Vector2(fwd.x, fwd.z).normalized() * 7.0 if Vector2(fwd.x, fwd.z).length() > 0.01 else Vector2.ZERO
+	world.weather_fx.follow(Vector3(cam.global_position.x + flat.x, cam.global_position.y - 6.0, cam.global_position.z + flat.y))
+
+
 func _ground(p: Vector2) -> float:
 	return float(EntityView.ground_fn.call(p)) if EntityView.ground_fn.is_valid() else 0.0
 
@@ -323,5 +334,5 @@ func screenshot() -> String:
 	_shots += 1
 	var path := "%s/shot_%s_%03d.png" % [SHOT_DIR, Time.get_datetime_string_from_system().replace(":", "-"), _shots]
 	get_viewport().get_texture().get_image().save_png(path)
-	print("Demo screenshot: ", ProjectSettings.globalize_path(path), " pos=", world.predictor.pos, " route_i=", _route_i)
+	print("Demo screenshot: ", ProjectSettings.globalize_path(path), " pos=", world.predictor.pos, " route_i=", _route_i, " rain=", world.weather_fx.rain.emitting, "/", snappedf(world.weather_fx.state.cur.rain, 0.01), " fx=", world.weather_fx.global_position)
 	return path

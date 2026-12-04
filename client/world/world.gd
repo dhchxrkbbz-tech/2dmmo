@@ -487,7 +487,7 @@ func _process(delta: float) -> void:
 		if sent < MAX_CATCHUP:
 			_send_input()
 			sent += 1
-	weather_fx.follow(Vector3(_vis_pos.x, 0, _vis_pos.y))
+	weather_fx.follow(Vector3(_vis_pos.x, float(EntityView.ground_fn.call(_vis_pos)) if EntityView.ground_fn.is_valid() else 0.0, _vis_pos.y))
 	_update_views(delta)
 	_refresh_marks()
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")

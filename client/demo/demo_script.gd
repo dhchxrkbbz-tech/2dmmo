@@ -3,7 +3,7 @@ extends RefCounted
 ## Loads and validates demo_script.json (V-009): region, start point, camera keypoints, player route, timeline.
 
 const PATH := "res://demo/demo_script.json"
-const ACTIONS := ["hud", "camera", "walk", "time", "weather", "end"]
+const ACTIONS := ["hud", "camera", "walk", "time", "weather", "shot", "end"]
 
 
 ## {"ok": bool, "err": String, "script": Dictionary}
