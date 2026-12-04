@@ -2,6 +2,7 @@
   "tips": [
     {"id": "first_login_1", "trigger": "first_login", "text": "Move with WASD and aim with the mouse. Hold the left mouse button to attack."},
     {"id": "first_login_2", "trigger": "first_login", "text": "Press C for your character panel and I for your inventory."},
+    {"id": "first_login_3", "trigger": "first_login", "text": "Press F1 any time to see every key. Enter opens chat, Esc opens the settings."},
     {"id": "first_combat_1", "trigger": "first_combat", "text": "Hold the left mouse button to attack. Use the right mouse button with Q, E, R or F for abilities."},
     {"id": "first_combat_2", "trigger": "first_combat", "text": "Abilities have cooldowns. Mix them with basic attacks and keep an eye on your health."},
     {"id": "first_dodge_1", "trigger": "first_dodge", "text": "Space dodges and briefly makes you invulnerable. You have 2 charges that recharge over time."},
