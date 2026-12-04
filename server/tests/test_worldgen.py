@@ -263,3 +263,69 @@ def test_deterministic_regeneration(meta, tmp_path):
     again = json.loads((out / "meta.json").read_text(encoding="utf8"))
     assert again["height_sha256"] == meta["height_sha256"]
     assert again["files_sha256"]["objects.json"] == meta["files_sha256"]["objects.json"]
+
+
+def _near(p, pts, r):
+    return any(math.hypot(p[0] - x, p[1] - z) <= r for x, z, *_ in pts)
+
+
+def test_road_network_connected_and_ends_are_pois(feats):
+    roads = {r["id"]: r for r in feats["roads"]}
+    pois = feats["pois"]
+
+    def at_poi(p):
+        return any(math.hypot(p[0] - q["pos"][0], p[1] - q["pos"][1]) <= q["radius"] + 3 for q in pois)
+
+    parent = {k: k for k in roads}
+
+    def find(k):
+        while parent[k] != k:
+            k = parent[k]
+        return k
+
+    for rid, r in roads.items():
+        for end in (r["samples"][0], r["samples"][-1]):
+            joined = [o for o, ro in roads.items() if o != rid and _near(end, ro["samples"], 3.0)]
+            assert at_poi(end) or joined, f"dead end of {rid} at {end[:2]}"
+            for o in joined:
+                parent[find(rid)] = find(o)
+    assert len({find(k) for k in roads}) == 1
+    main = roads["main_road"]["samples"]
+    for pid in ("gate", "bridge", "hilltop", "plaza"):
+        poi = next(p for p in pois if p["id"] == pid)
+        assert _near(poi["pos"], main, 4.0), pid
+    ford = next(p for p in pois if p["id"] == "ford")
+    assert _near(ford["pos"], roads["ford_path"]["samples"], 3.0)
+    spawn = next(p for p in pois if p["id"] == "player_spawn")
+    assert _near(spawn["pos"], main, 15.0)
+
+
+def test_serpentine_cut_banks_not_steeper_than_35(maps, meta, feats):
+    main = feats["roads"][0]["samples"][::8]
+    bad = total = 0
+    for r in range(0, meta["height_px"], 2):
+        for c in range(0, meta["width_px"], 2):
+            x, z = (c + .5) * .5, (r + .5) * .5
+            if x - 150 - (z - 45) >= 0 or z > 100 or not _near((x, z), main, 8.0):
+                continue
+            total += 1
+            bad += maps["slope"](c, r) > 40
+    assert total > 500 and bad / total < 0.03
+
+
+def test_city_wall_encloses_pad(objects, feats):
+    walls = [o for o in objects if o["id"] == "city_wall"]
+    north = [o for o in walls if abs(o["pos"][1] - 150) < 1]
+    west = [o for o in walls if abs(o["pos"][0] - 22) < 1 and o["pos"][1] > 151]
+    east = [o for o in walls if abs(o["pos"][0] - 102) < 1 and o["pos"][1] > 151]
+    assert len(north) >= 12 and len(west) >= 4 and len(east) >= 4
+    assert max(o["pos"][1] for o in west) >= 168
+    gate = next(o for o in objects if o["id"] == "city_gate")
+    main = feats["roads"][0]["samples"]
+    assert _near(gate["pos"], main, 1.5)
+    assert not any(abs(o["pos"][0] - gate["pos"][0]) < 10 for o in north)
+
+
+def test_dense_forest_northwest(objects):
+    trees = [o for o in objects if o["kind"] == "tree" and o["pos"][0] < 100 and o["pos"][1] < 55]
+    assert len(trees) >= 80

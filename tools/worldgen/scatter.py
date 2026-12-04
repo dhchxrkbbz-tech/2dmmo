@@ -23,26 +23,34 @@ PROPS.update({
 BIOMES = {
     "meadow": {"grass": 1.0, "rules": [
         {"props": ["bush_green", "bush_green_02", "bush_flowering"], "density": 0.3, "scale": [0.8, 1.2]},
-        {"props": ["tree_oak", "tree_birch_01"], "density": 0.07, "scale": [0.9, 1.25]},
+        {"props": ["tree_oak", "tree_birch_01", "tree_oak_02"], "clusters": 7, "radius": 11, "per_cluster": 16,
+         "density": 1, "scale": [0.9, 1.3], "space": 2.1},
+        {"props": ["bush_green", "bush_berry"], "clusters": 7, "radius": 13, "per_cluster": 14, "density": 1,
+         "scale": [0.8, 1.2]},
+        {"props": ["tree_oak", "tree_birch_01"], "density": 0.012, "scale": [0.9, 1.25]},
         {"props": ["flowers_yellow", "flowers_white", "flowers_purple"], "density": 3.0, "scale": [0.8, 1.3]},
         {"props": ["rock_small"], "density": 0.08, "scale": [0.7, 1.4]},
         {"props": ["rock_medium"], "density": 0.02, "scale": [0.8, 1.3]}]},
     "forest": {"grass": 0.5, "rules": [
-        {"props": ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01"], "density": 4.5,
-         "scale": [0.85, 1.35], "edge": True},
-        {"props": ["bush_green", "bush_green_02", "bush_berry"], "density": 1.6, "scale": [0.8, 1.3], "edge": True},
-        {"props": ["fern"], "density": 4.0, "scale": [0.8, 1.4]},
+        {"props": ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01", "tree_pine_02"],
+         "density": 14.0, "scale": [0.85, 1.35], "edge": True, "space": 2.2},
+        {"props": ["bush_green", "bush_green_02", "bush_berry"], "density": 2.2, "scale": [0.8, 1.3], "edge": True},
+        {"props": ["fern"], "density": 5.0, "scale": [0.8, 1.4]},
         {"props": ["mushroom_red", "mushroom_brown"], "density": 0.4, "scale": [0.8, 1.3]},
-        {"props": ["rock_mossy_cluster"], "density": 0.05, "scale": [0.8, 1.3]}]},
+        {"props": ["rock_mossy_cluster"], "density": 0.08, "scale": [0.8, 1.3]}]},
     "hills": {"grass": 0.7, "rules": [
-        {"props": ["tree_pine_01", "tree_pine_02"], "density": 1.0, "scale": [0.9, 1.4]},
-        {"props": ["rock_medium"], "density": 0.4, "scale": [0.8, 1.4]},
+        {"props": ["tree_pine_01", "tree_pine_02"], "density": 1.4, "scale": [0.9, 1.4], "fade_y": [17.0, 36.0],
+         "space": 2.0},
+        {"props": ["rock_medium"], "density": 0.3, "scale": [0.8, 1.4]},
         {"props": ["rock_large"], "density": 0.05, "scale": [0.9, 1.3]},
+        {"props": ["rock_medium", "rock_large", "rock_small"], "density": 2.0, "scale": [0.8, 1.5],
+         "slope_min": 28, "slope_max": 38},
         {"props": ["bush_green"], "density": 0.15, "scale": [0.8, 1.1]},
         {"props": ["rock_spire", "rock_large"], "density": 0.9, "scale": [0.9, 1.5], "slope_min": 42, "slope_max": 90}]},
     "city": {"grass": 0.0, "rules": []},
 }
 BOULDERS = {"props": ["boulder_river"], "density": 0.5, "scale": [0.8, 1.4], "near_water": [1.2, 3.0]}
+REEDS = {"props": ["fern", "flowers_white"], "density": 4.0, "scale": [0.9, 1.5], "near_water": [0.8, 5.0]}
 RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
 
 
@@ -73,7 +81,7 @@ def biome_field(layout, X, Z, seed, biomes):
 def build_splat(layout, T, slope, biome_idx, biome_names, seed):
     X, Z, H = T["X"], T["Z"], T["H"]
     res = T["res"]
-    rock = smoothstep((slope - 33) / 12)
+    rock = smoothstep((slope - 37) / 11)
     wd = T["water_edge"]
     sand = smoothstep((2.0 - wd) / 2.0) * (T["water_depth"] == 0)
     snow_h = layout.get("snow_height")
@@ -215,6 +223,7 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         if biomes[bn]["rules"]:
             rules.append((bn, RIVERBANK))
             rules.append((bn, BOULDERS))
+            rules.append((bn, REEDS))
     gz, gx = np.gradient(H, res)
     rngc = np.random.default_rng(seed * 1000 + 999)
     zz, xx = np.nonzero(slope >= 45)
@@ -232,8 +241,15 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     spawn_arr = np.array([c for c, _ in spawn_c]) if spawn_c else np.zeros((0, 2))
     for k, (bn, rule) in enumerate(rules):
         rng = np.random.default_rng(seed * 1000 + k)
-        n = int(rule["density"] / 100.0 * area)
-        xs, zs = rng.uniform(0, W, n), rng.uniform(0, D, n)
+        if "clusters" in rule:
+            nc, per = rule["clusters"], rule["per_cluster"]
+            cx, cz = rng.uniform(0, W, nc), rng.uniform(0, D, nc)
+            xs = np.clip((cx[:, None] + rng.normal(0, rule["radius"] / 2, (nc, per))).ravel(), 0, W - 0.01)
+            zs = np.clip((cz[:, None] + rng.normal(0, rule["radius"] / 2, (nc, per))).ravel(), 0, D - 0.01)
+            n = len(xs)
+        else:
+            n = int(rule["density"] / 100.0 * area)
+            xs, zs = rng.uniform(0, W, n), rng.uniform(0, D, n)
         pi = np.minimum((xs / res).astype(int), nx - 1), np.minimum((zs / res).astype(int), nz - 1)
         bi = biome_idx[pi[1], pi[0]]
         ok = np.array([biome_names[i] == bn for i in bi])
@@ -245,6 +261,9 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         nw = rule.get("near_water")
         if nw:
             ok &= (wde >= nw[0]) & (wde <= nw[1])
+        if rule.get("fade_y"):
+            y0, y1 = rule["fade_y"]
+            ok &= rng.uniform(size=n) < 1 - smoothstep((H[pi[1], pi[0]] - y0) / (y1 - y0))
         names = rng.choice(rule["props"], n)
         scales = rng.uniform(rule["scale"][0], rule["scale"][1], n)
         yaws = rng.uniform(0, 2 * math.pi, n)
@@ -262,9 +281,10 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
                 continue
             if len(spawn_arr) and (np.hypot(*(spawn_arr - [x, z]).T) < np.array([rr for _, rr in spawn_c]) + r).any():
                 continue
-            if not free(x, z, space * sc):
+            sp = rule.get("space", space) * sc
+            if not free(x, z, sp):
                 continue
-            add(x, z, space * sc)
+            add(x, z, sp)
             col = None
             if cr:
                 col = {"shape": "circle", "r": round(r, 2), "solid": solid}

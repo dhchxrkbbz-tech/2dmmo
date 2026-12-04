@@ -2,7 +2,7 @@
 import math
 import numpy as np
 from util import (blur, smoothstep, fbm, ridged, bilinear, catmull_rom, resample, smooth1d,
-                  dist_to_polyline, poly_sdf, rect_sdf, stamp_nearest)
+                  dist_to_polyline, poly_sdf, rect_sdf, stamp_nearest, stamp_blend)
 
 
 def _hills(layout, X, Z, seed):
@@ -103,24 +103,45 @@ def thermal(h, res, iters, talus_deg):
     return h
 
 
+def _serpentine(a, b, sw, radius, span):
+    """Switchbacks from a to b: straight legs across the slope joined by semicircular hairpins."""
+    ax = (b - a) / np.hypot(*(b - a))
+    nrm = np.array([-ax[1], ax[0]])
+    La = float(np.hypot(*(b - a)))
+    legs = sw + 1
+    inc = (La - sw * 2 * radius) / legs
+    assert inc >= 0, "serpentine too short for radius"
+    h = span / 2
+    targets = [-h if k % 2 == 0 else h for k in range(sw)] + [0.0]
+    pts, u, lat = [a], 0.0, 0.0
+    for k, tg in enumerate(targets):
+        ue = u + inc
+        n = max(1, int(math.hypot(ue - u, tg - lat) // 2))
+        for i in range(1, n + 1):
+            f = i / n
+            pts.append(a + ax * (u + (ue - u) * f) + nrm * (lat + (tg - lat) * f))
+        if k < sw:
+            sgn = 1.0 if tg > 0 else -1.0
+            na = max(6, int(math.pi * radius // 1.5))
+            for i in range(1, na + 1):
+                th = math.pi * (1 - i / na)
+                pts.append(a + ax * (ue + radius + radius * math.cos(th)) + nrm * (tg + sgn * radius * math.sin(th)))
+            u, lat = ue + 2 * radius, tg
+    return pts
+
+
 def sample_path(points, step):
     """Expand serpentine items, spline through the points, resample uniformly."""
     pts = []
     for it in points:
         if isinstance(it, dict):
             sp = it["serpentine"]
-            a = np.array(pts[-1], dtype=float)
-            b = np.array(sp["to"], dtype=float)
-            ax = (b - a) / np.hypot(*(b - a))
-            nrm = np.array([-ax[1], ax[0]])
-            n = sp["legs"]
-            for i in range(1, n + 1):
-                u = i / (n + 1)
-                pts.append(list(a + (b - a) * u + nrm * sp["amplitude"] * (-1) ** i))
-            pts.append(list(b))
+            seg = _serpentine(np.array(pts[-1], dtype=float), np.array(sp["to"], dtype=float),
+                              sp["switchbacks"], sp["radius"], sp["span"])
+            pts.extend([list(p) for p in seg[1:]])
         else:
             pts.append(list(it[:2]))
-    return resample(catmull_rom(pts, per_seg=40), step)
+    return resample(catmull_rom(pts, per_seg=6), step)
 
 
 def grade_clamp(p, ds, g):
@@ -263,21 +284,28 @@ def build_terrain(layout, res):
                 idx = np.where(np.hypot(*(pts - c).T) <= sp["length"] / 2)[0]
                 skip[idx] = True
                 spans.append({"kind": "ford", "id": sp["id"], "i0": int(idx[0]), "i1": int(idx[-1])})
-        if rd.get("join_end"):
-            tgt = next(r for r in roads if r["id"] == rd["join_end"])
-            p[-1] = tgt["y"][int(np.argmin(np.hypot(*(tgt["pts"] - pts[-1]).T)))]
+        for key, ei in (("join_start", 0), ("join_end", -1)):
+            if not rd.get(key):
+                continue
+            tgt = next(r for r in roads if r["id"] == rd[key])
+            p[ei] = tgt["y"][int(np.argmin(np.hypot(*(tgt["pts"] - pts[ei]).T)))]
             near = np.array([np.hypot(*(tgt["pts"] - q).T).min() for q in pts])
-            skip |= near < tgt["width"] / 2 + hwr + 1.0
-            jn = np.where(near < tgt["width"] / 2 + hwr + 1.0 + shoulder)[0]
+            lim = tgt["width"] / 2 + hwr * 0.5
+            skip[near < lim] = True
+            half = len(pts) // 2
+            jn = np.where(near < lim + shoulder)[0]
+            jn = jn[jn < half] if ei == 0 else jn[jn >= half]
             if len(jn):
-                spans.append({"kind": "junction", "id": rd["join_end"], "i0": int(jn[0]), "i1": int(jn[-1])})
+                spans.append({"kind": "junction", "id": rd[key], "i0": int(jn[0]), "i1": int(jn[-1])})
         p = grade_clamp(p, step, rd["max_grade"] * 0.92)
-        d, o = stamp_nearest(nz, nx, res, pts[~skip], hwr + shoulder, {"h": p[~skip]})
-        m = np.isfinite(d)
-        dd = np.where(m, d, 0.0)
-        w = np.where(m, 1 - smoothstep((dd - hwr) / shoulder), 0.0)
-        H = H + (o["h"] - H) * w
-        road_edge = np.minimum(road_edge, np.where(m, dd - hwr, np.inf))
+        Hs = blur(H, 3.0 / res)
+        ps = pts[~skip]
+        w, hf, dl, d = stamp_blend(nz, nx, res, ps, hwr, shoulder, p[~skip], p[~skip] - bilinear(Hs, res, ps[:, 0], ps[:, 1]))
+        w = w * smoothstep(np.minimum(river_edge, lake_sdf) / 2.0)
+        sb = smoothstep((d - hwr) / (shoulder * 1.0))
+        tgt = hf + ((Hs + dl) - hf) * np.where(np.isfinite(sb), sb, 0)
+        H = H + (tgt - H) * w
+        road_edge = np.minimum(road_edge, d - hwr)
         roads.append({"id": rd["id"], "type": rd.get("type", "road"), "width": rd["width"],
                       "max_grade": rd["max_grade"], "pts": pts, "y": p, "step": step, "spans": spans})
 

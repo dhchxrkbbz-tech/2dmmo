@@ -192,3 +192,33 @@ def stamp_nearest(nz, nx, res, pts, rad, attrs):
         for k, v in attrs.items():
             out[k][sl] = np.where(m, v[i], out[k][sl])
     return best, out
+
+
+def stamp_blend(nz, nx, res, pts, hw, shoulder, h, dl):
+    """Smooth road influence: returns (influence 0..1, flat road height, cut/fill offset, nearest distance).
+    Overlapping stretches of road (hairpins) are averaged instead of switching at a Voronoi seam."""
+    r = hw + shoulder
+    infl = np.zeros((nz, nx))
+    sw = np.zeros((nz, nx))
+    swh = np.zeros((nz, nx))
+    swd = np.zeros((nz, nx))
+    best = np.full((nz, nx), np.inf)
+    for i in range(len(pts)):
+        x, z = pts[i]
+        i0, i1 = max(int((x - r) / res), 0), min(int((x + r) / res) + 1, nx)
+        j0, j1 = max(int((z - r) / res), 0), min(int((z + r) / res) + 1, nz)
+        if i0 >= i1 or j0 >= j1:
+            continue
+        xs = (np.arange(i0, i1) + 0.5) * res
+        zs = (np.arange(j0, j1) + 0.5) * res
+        d = np.hypot(xs[None, :] - x, zs[:, None] - z)
+        sl = (slice(j0, j1), slice(i0, i1))
+        w = np.where(d <= r, 1 - smoothstep((d - hw) / shoulder), 0.0)
+        infl[sl] = np.maximum(infl[sl], w)
+        a = w ** 4
+        sw[sl] += a
+        swh[sl] += a * h[i]
+        swd[sl] += a * dl[i]
+        best[sl] = np.minimum(best[sl], d)
+    den = np.maximum(sw, 1e-12)
+    return infl, swh / den, swd / den, best
