@@ -113,7 +113,7 @@ async def test_v1_database_migrates_and_loads(tmp_path):
         top = db._conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0]
         assert top == max(mig)
         char = await db.run(repo.list_characters, 1)
-        assert [(c["name"], c["class"], c["level"], c["xp"], c["pos_x"]) for c in char] == [("Veteran", "ranger", 4, 120, 3.5)]
+        assert [(c["name"], c["class"], c["level"], c["xp"], c["pos_x"]) for c in char] == [("Veteran", "ranger", 4, 120, 700.0)]  # W-007c: the legacy region moves into the world
         assert char[0]["gold"] == 0 and char[0]["entered"] == 0
         acct = await db.run(repo.get_account_by_username, "old")
         assert acct["pass_hash"] == "h"

@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, join as ws_join, move_to, recv_until
+from conftest import DATA, near, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.items import Item
 from haelion_server.world import crafting, npcs
@@ -108,11 +108,11 @@ def test_craft_needs_crafter_nearby(world):
 
 def test_crafter_dialog_lists_recipes(city):
     s, p, _ = enter(city)
-    place(city, p, -8.0, 4.0)
+    place(city, p, *near("npc_blacksmith_doran", 0.0, -2.0))
     doran = next(e for e in city.npc_ents if e.proto == "blacksmith_doran")
     assert npcs.dialog(city, p, doran.id)["recipes"] == list(DATA.recipes)
     merchant = next(e for e in city.npc_ents if e.proto == "merchant_brenna")
-    place(city, p, 8.0, 4.0)
+    place(city, p, *near("npc_merchant_brenna", 0.0, -2.0))
     assert "recipes" not in npcs.dialog(city, p, merchant.id)
 
 
@@ -123,7 +123,7 @@ async def test_ws_craft_announces_uids(ws, realm):
     p.bag[5], p.gold = Item(9999, "bone_dust", "common", 1, qty=20), 50
     await ws.send(json.dumps({"t": "craft", "d": {"recipe": "bone_to_dust"}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_NEAR_NPC"
-    move_to(realm, p, "haelion_city", -8.0, 4.0)
+    move_to(realm, p, "haelion", *near("npc_blacksmith_doran", 0.0, -2.0))
     await ws.send(json.dumps({"t": "craft", "d": {"recipe": "bone_to_dust", "qty": 2}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "craft" for e in m["d"]["list"]))
     got = next(e for e in ev["d"]["list"] if e["k"] == "craft")

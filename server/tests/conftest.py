@@ -1,5 +1,4 @@
 import asyncio
-import dataclasses
 import json
 from pathlib import Path
 
@@ -14,9 +13,39 @@ from haelion_server.game_loop import GameLoop
 from haelion_server.net.server import start_server
 from haelion_server.world import npcs
 from haelion_server.world.realm import Realm
+from haelion_server.world.region import Region
 from haelion_server.world.world import World
 
-DATA = load_game_data(Path(__file__).resolve().parents[2] / "shared" / "data")
+ROOT = Path(__file__).resolve().parents[2]
+DATA = load_game_data(ROOT / "shared" / "data")
+FEATURES = json.loads((ROOT / "shared" / "world" / "haelion" / "features.json").read_text(encoding="utf-8"))
+POIS = {p["id"]: p for p in FEATURES["pois"]}
+
+
+def poi(pid):
+    """Position (x, z) of a point of interest of the haelion map (shared/world/haelion/features.json)."""
+    return tuple(POIS[pid]["pos"])
+
+
+def near(pid, dx=0.0, dz=0.0):
+    """A spot next to a POI."""
+    x, z = poi(pid)
+    return x + dx, z + dz
+
+
+# an empty 400 m square without terrain, zones or mobs: tests of combat, AI and movement mechanics that need no map
+FLAT = {"id": "flat", "bounds": {"min": [-200, -200], "max": [200, 200]}, "spawn": [0, 0], "respawn": [0, 0],
+        "obstacles": [], "mob_spawns": []}
+
+
+def flat(world):
+    """Swap the map of `world` for FLAT (its mobs stay; tests place them)."""
+    world.region = Region.from_data(FLAT)
+    return world
+
+
+# a quiet spot in Greenvale: no mob group within 100 m, level band 3-6 or lower
+WILD = (700.0, 1180.0)
 
 
 @pytest.fixture
@@ -26,7 +55,7 @@ def world():
 
 @pytest.fixture
 def city():
-    return World(DATA, "haelion_city")
+    return World(DATA, "haelion")
 
 
 @pytest.fixture
@@ -35,8 +64,7 @@ def realm():
 
 
 def as_city(world):
-    """Turn a standalone greenvale World into a selling/enhancing spot: a test NPC with every service stands on its spawn."""
-    world.region = dataclasses.replace(world.region, city_zone=(*world.region.spawn, 15.0))
+    """A test NPC with every service stands on the world's spawn (the city), for selling and enhancing."""
     npcs.spawn(world, "test_npc", {"name": "Test", "pos": world.region.spawn, "yaw": 0.0, "model": "npc_merchant",
                                    "roles": ["vendor", "enhancer", "trainer"], "stock": []})
     return world

@@ -6,7 +6,7 @@ import math
 import pytest
 from websockets.asyncio.client import connect
 
-from conftest import DATA, join as ws_join, move_to, recv_until, rpc
+from conftest import DATA, flat, join as ws_join, move_to, recv_until, rpc
 from haelion_server.combat.damage import roll_damage
 from haelion_server.world.world import World
 from test_world import FakeSession, char
@@ -29,7 +29,7 @@ class FixedRng:
 
 @pytest.fixture
 def cw():
-    w = World(DATA, rng=FixedRng())
+    w = flat(World(DATA, rng=FixedRng()))
     w.ai.tick = lambda t: None
     return w
 
@@ -50,6 +50,7 @@ def setup(world, cls="warrior", cid=1):
 def mob(world, x, z, i=0):
     m = [e for e in world.entities.values() if e.kind == "mob"][i]
     place(world, m, x, z)
+    m.home, m.spawn = (x, z), {"pos": [x, z], "radius": 1.0}
     return m
 
 
@@ -347,7 +348,7 @@ async def test_ws_player_kills_skeleton(url, realm):
     async with connect(url) as ws:
         await ws_join(ws, "alice", "Hero")
         p = realm.all_players()[0]
-        world = move_to(realm, p, "greenvale", 0.0, 0.0)
+        world = move_to(realm, p, "haelion", 0.0, 0.0)
         you = p.id
         m = next(e for e in world.entities.values() if e.kind == "mob")
         m.hp = 20

@@ -1,6 +1,6 @@
 import pytest
 
-from conftest import DATA
+from conftest import DATA, poi
 from haelion_server.world.realm import Realm, TravelError
 from haelion_server.world.region import Region
 from test_combat import place
@@ -56,9 +56,10 @@ def test_data_group_dungeon():
     assert not region.blocked(*TPL["spawn"], 0.4) and not region.blocked(*TPL["exits"][0]["pos"], 0.4)
     for sp in TPL["mob_spawns"]:
         assert not region.blocked(*sp["pos"], 0.5), sp
-    g = Region.from_data(DATA.regions[ENT["region"]])
+    g = Region.from_data(DATA.regions[ENT["region"]], DATA.terrains["haelion"])
     assert not g.blocked(*ENT["arrive"], 0.4) and not g.blocked(ENT["pos"][0], ENT["pos"][1] + 2.0, 0.4)
-    assert any(o["prop"] == "bastion_portal" for o in DATA.regions["greenvale"]["obstacles"])
+    assert tuple(ENT["pos"]) == poi("sunken_bastion_entrance") and ENT["region"] == "haelion"
+    assert any(o["id"] == "bastion_portal" and tuple(o["pos"]) == tuple(ENT["pos"]) for o in DATA.terrains["haelion"].objects)
     assert {o["prop"] for o in TPL["obstacles"]} == {"bastion_wall", "bastion_pillar", "bastion_gate", "bastion_water"}
     mob = DATA.mobs[BOSS]
     assert mob["rank"] == "boss" and mob["model"] == "boss_drowned_warlord" and 15 <= mob["level"] <= 20
@@ -125,7 +126,7 @@ def test_leaving_the_party_expels_after_the_grace(realm, now):
     assert c.instance == a.instance
     now[0] += 2
     tick(realm)
-    assert c.instance is None and c.region == "greenvale" and (c.x, c.z) == tuple(ENT["arrive"])
+    assert c.instance is None and c.region == "haelion" and (c.x, c.z) == tuple(ENT["arrive"])
     assert a.instance is not None and b.instance is not None
     assert [e for e in evs(sa, "dungeon") if e["status"] == "expelled"] == []
 
@@ -212,6 +213,6 @@ def test_rejoin_party_instance_on_login(realm):
     iid = a.instance
     realm.leave(sa)
     s2, a2, _ = enter(realm, 1, name="c1", entered=1, region=B, pos_x=0.0, pos_z=4.0, yaw=0.0, hp=100,
-                      last_city="haelion_city", level=15)
+                      last_city="haelion", level=15)
     assert a2.instance == iid and a2.region == B
     assert msgs(s2, "party")

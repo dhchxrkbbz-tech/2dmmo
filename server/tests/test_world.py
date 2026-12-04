@@ -2,7 +2,9 @@ import math
 
 import pytest
 
+from conftest import poi
 from haelion_server.world.entities import PLAYER_RADIUS
+from haelion_server.world.region import Region
 
 STEP = 5.0 / 20
 
@@ -53,7 +55,18 @@ def test_enter_leave(world):
 
 def test_mobs_spawned_clear_of_obstacles(world):
     mobs = [e for e in world.entities.values() if e.kind == "mob"]
-    assert len(mobs) == 45 and all(not world.region.blocked(m.x, m.z, 0.5) for m in mobs)
+    assert len(mobs) == 90 and all(not world.region.blocked(m.x, m.z, 0.5) for m in mobs)
+
+
+@pytest.fixture
+def walled(world):
+    """The world with a hand-made region instead of the map: a post (circle), a wall (box) and bounds at x = 100."""
+    world.region = Region.from_data({
+        "id": "walled", "bounds": {"min": [-100, -100], "max": [100, 100]}, "spawn": [0, 0], "respawn": [0, 0],
+        "obstacles": [{"prop": "post", "shape": "circle", "pos": [-10, -10], "radius": 0.6, "yaw": 0, "scale": 1},
+                      {"prop": "wall", "shape": "box", "pos": [30, -31], "size": [20, 3], "yaw": 0, "scale": 1}],
+        "mob_spawns": []})
+    return world
 
 
 def test_input_clamped_acked_and_one_per_tick(world):
@@ -87,7 +100,8 @@ def test_input_flood_signalled(world):
     assert results[:60] == [True] * 60 and results[60] is False
 
 
-def test_collision_circle_box_bounds_and_slide(world):
+def test_collision_circle_box_bounds_and_slide(walled):
+    world = walled
     s, p, _ = join(world, pos=(-14, -10))
     run(world, p, (1.0, 0.0), 40)
     assert p.x <= -10 - 0.6 - PLAYER_RADIUS + 1e-6 and p.x > -11.1
@@ -107,7 +121,8 @@ def test_collision_circle_box_bounds_and_slide(world):
     assert p.x < 100 - PLAYER_RADIUS
 
 
-def test_cannot_tunnel_through_wall_at_full_speed(world):
+def test_cannot_tunnel_through_wall_at_full_speed(walled):
+    world = walled
     s, p, _ = join(world, pos=(30, -22))
     run(world, p, (0.0, -1.0), 100)
     assert p.z > -30
@@ -153,7 +168,7 @@ def test_despawn_reports_gone(world):
 
 
 def test_aoi_includes_mobs_with_kind(world):
-    s, p, _ = join(world, pos=(50, 15))
+    s, p, _ = join(world, pos=poi("skeleton_warrior_1"))
     world.tick(1)
     kinds = {e["kind"] for e in s.snaps()[0]["ents"]}
     assert kinds == {"player", "mob"}

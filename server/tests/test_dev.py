@@ -44,7 +44,7 @@ async def test_dev_set_level_and_stats(cheat_url):
         stats = await ask(ws, "dev_stats", {"reset": True}, "dev_stats")
         assert stats["t"] == "dev_stats" and stats["d"]["players"] == 1 and "cost_max_ms" in stats["d"]
         warp = await ask(ws, "dev_warp", {"id": "sunken_bastion"}, "region_change")
-        assert warp["t"] == "region_change" and warp["d"]["region"] == "greenvale"
+        assert warp["t"] == "region_change" and warp["d"]["region"] == "haelion"
         entered = await ask(ws, "dungeon_enter", {"id": "crypt_of_whispers"})
         assert entered["d"]["code"] == "NOT_AT_ENTRANCE"
 
@@ -52,7 +52,7 @@ async def test_dev_set_level_and_stats(cheat_url):
 async def test_dev_spawn_puts_a_pack_around_the_player(cheat_url):
     async with connect(cheat_url) as ws:
         await join(ws, "devspawn", "DevSpawn")
-        await ask(ws, "dev_goto", {"region": "greenvale", "x": 0, "z": 0}, "region_change")
+        await ask(ws, "dev_goto", {"region": "haelion", "x": 0, "z": 0}, "region_change")
         reply = await ask(ws, "dev_spawn", {"mob": "forest_wolf", "count": 5, "radius": 4}, "dev_spawn")
         assert reply["d"] == {"count": 5}
         for bad in ({"mob": "whisper_lich"}, {"mob": "nope"}, {"mob": "forest_wolf", "count": 41},

@@ -3,7 +3,7 @@ import json
 import pytest
 from websockets.asyncio.client import connect
 
-from conftest import DATA, join, move_to, recv_until
+from conftest import DATA, WILD, join, move_to, recv_until
 from haelion_server.world import social
 from test_combat import HIT, mob, place
 from test_world import FakeSession, char
@@ -188,7 +188,7 @@ def test_party_chat(realm, now):
     sb, b = enter(realm, 2, "Bob")
     sc, c = enter(realm, 3, "Cara")
     party_of(realm, a, b)
-    move_to(realm, b, "greenvale", 500.0, 0.0)
+    move_to(realm, b, "haelion", 500.0, 0.0)
     social.chat(realm, a, "party", "hello team")
     assert msgs(sb, "chat")[-1]["ch"] == "party" and msgs(sa, "chat")[-1]["text"] == "hello team"
     assert all(m["ch"] != "party" for m in msgs(sc, "chat"))
@@ -208,11 +208,11 @@ def test_two_hz_updates_and_pos_only_in_same_region(realm, now):
     realm.tick(3)
     ups = msgs(sa, "party_update")
     assert len(ups) == n + 2 and all("pos" in m for m in ups[-1]["members"])
-    move_to(realm, b, "greenvale", 0.0, 0.0)
+    move_to(realm, b, "sample", 0.0, 0.0)
     now[0] += 0.5
     realm.tick(4)
     by = {m["char_id"]: m for m in msgs(sa, "party_update")[-1]["members"]}
-    assert "pos" in by[1] and "pos" not in by[2] and by[2]["region"] == "greenvale"
+    assert "pos" in by[1] and "pos" not in by[2] and by[2]["region"] == "sample"
     assert msgs(sb, "party_update")[-1]["id"] == ups[-1]["id"]
 
 
@@ -221,7 +221,9 @@ def test_party_members_cannot_damage_each_other(realm, now):
     _, b = enter(realm, 2, "Bob")
     _, c = enter(realm, 3, "Cara")
     party_of(realm, a, b)
-    w = realm.worlds["haelion_city"]
+    w = realm.worlds["haelion"]
+    for p in (a, b, c):
+        place(w, p, *WILD)
     hp = b.hp
     w.combat._apply(a, b, HIT)
     assert b.hp == hp
@@ -233,9 +235,9 @@ def gv_party(realm, *ids):
     out = []
     for i in ids:
         s, p = enter(realm, i, f"P{i}")
-        move_to(realm, p, "greenvale", 0.0, 0.0)
+        move_to(realm, p, "haelion", *WILD)
         out.append((s, p))
-    return realm.worlds["greenvale"], out
+    return realm.worlds["haelion"], out
 
 
 def kill(w, *threat):

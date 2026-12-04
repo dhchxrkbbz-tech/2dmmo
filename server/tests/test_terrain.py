@@ -49,7 +49,7 @@ def local(obj, shape, x, z):
 
 def test_sample_region_loads_and_is_dev_only():
     reg = DATA.regions["sample"]
-    assert reg["terrain"] == "sample" and reg["dev"] and not reg["city"]
+    assert reg["terrain"] == "sample" and reg["dev"]
     assert all(ex.get("to_region") != "sample" for r in DATA.regions.values() for ex in r.get("exits", ()))
     w = World(DATA, "sample")
     assert len(w.mobs) == 7 and all(not w.region.blocked(m.x, m.z, 0.5) and not w.region.swim_at(m.x, m.z) for m in w.mobs)
@@ -295,9 +295,9 @@ def test_haelion_collision_queries_stay_local(haelion):
 
 def test_haelion_spawn_is_free_and_dry():
     w = World(DATA, "haelion")
-    assert w.region.dev and w.region.terrain is DATA.terrains["haelion"]
-    x, z = w.region.spawn  # the player_spawn POI (700, 1327) itself lies inside the statue_fountain
-    assert math.hypot(x - 700, z - 1327) < 6 and not w.region.blocked(x, z, 0.4) and not w.region.swim_at(x, z)
+    assert not w.region.dev and w.region.terrain is DATA.terrains["haelion"]
+    x, z = w.region.spawn  # the player_spawn POI of features.json
+    assert (x, z) == (748.0, 1327.0) and not w.region.blocked(x, z, 0.4) and not w.region.swim_at(x, z)
 
 
 def test_perf_fifty_players_spread_over_haelion(capsys):

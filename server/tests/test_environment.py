@@ -1,7 +1,7 @@
 """W-005: day clock, phases and the per-zone weather state machine (D-45)."""
 import pytest
 
-from conftest import DATA, move_to
+from conftest import DATA, move_to, poi
 from haelion_server.world.environment import KINDS, Environment, Weather, phase, time_of_day
 from haelion_server.world.realm import Realm
 from test_dungeon import at_portal, D as DUNGEON
@@ -39,13 +39,13 @@ def test_phase_math_and_night_is_a_quarter_of_the_day():
 
 
 def test_weather_sequence_is_deterministic_per_seed_and_zone():
-    assert seq("greenvale", "a", 30) == seq("greenvale", "a", 30)
-    assert seq("greenvale", "a", 30) != seq("greenvale", "b", 30)
-    assert seq("greenvale", "a", 30) != seq("haelion_city", "a", 30)
+    assert seq("hills", "a", 30) == seq("hills", "a", 30)
+    assert seq("hills", "a", 30) != seq("hills", "b", 30)
+    assert seq("hills", "a", 30) != seq("valley", "a", 30)
 
 
 def test_advance_does_not_depend_on_the_call_granularity():
-    fine, coarse = Weather("greenvale", CFG, 0, "x"), Weather("greenvale", CFG, 0, "x")
+    fine, coarse = Weather("hills", CFG, 0, "x"), Weather("hills", CFG, 0, "x")
     for ms in range(0, 4 * 3600 * 1000, 50):
         fine.advance(ms)
     coarse.advance(4 * 3600 * 1000 - 50)
@@ -53,7 +53,7 @@ def test_advance_does_not_depend_on_the_call_granularity():
 
 
 def test_transition_happens_exactly_at_until_ms():
-    w = Weather("greenvale", CFG, 1000, "t")
+    w = Weather("hills", CFG, 1000, "t")
     first, until = w.kind, w.until_ms
     lo, hi = CFG["kinds"][first]["duration_s"]
     assert 1000 + lo * 1000 <= until <= 1000 + hi * 1000
@@ -64,18 +64,18 @@ def test_transition_happens_exactly_at_until_ms():
 def test_weights_follow_season_and_zone_overrides():
     kinds = {k for i in range(40) for k in (s[0] for s in seq("sample", f"s{i}", 25))}
     assert kinds <= {"clear", "cloudy", "snow", "fog"} and "snow" in kinds  # winter: no rain or storm
-    ember = {k for i in range(40) for k in (s[0] for s in seq("ember_wastes", f"s{i}", 25))}
+    ember = {k for i in range(40) for k in (s[0] for s in seq("wastes", f"s{i}", 25))}
     assert "fog" not in ember and "storm" in ember
-    assert {k for i in range(40) for k in (s[0] for s in seq("greenvale", f"s{i}", 25))} <= set(KINDS) - {"snow"}
+    assert {k for i in range(40) for k in (s[0] for s in seq("hills", f"s{i}", 25))} <= set(KINDS) - {"snow"}
 
 
 def test_message_shape_and_ranges():
-    w = Weather("greenvale", CFG, 5000, "m")
+    w = Weather("hills", CFG, 5000, "m")
     for _ in range(200):
         m = w.message()
         k = CFG["kinds"][m["kind"]]
         assert set(m) == {"zone", "season", "kind", "intensity", "wind", "until_ms", "fade_s"}
-        assert m["zone"] == "greenvale" and m["season"] == "summer" and m["fade_s"] == CFG["transition_s"]
+        assert m["zone"] == "hills" and m["season"] == "summer" and m["fade_s"] == CFG["transition_s"]
         assert k["intensity"][0] <= m["intensity"] <= k["intensity"][1] and 0 <= m["intensity"] <= 1
         assert k["wind"][0] - 0.01 <= m["wind"]["strength"] <= k["wind"][1] + 0.01
         x, z = m["wind"]["dir"]
@@ -111,16 +111,16 @@ def test_enter_sends_time_and_weather(clocked):
     [t] = of_type(s, "world_time")
     assert t == {"t": round(time_of_day(clock.now, DAY), 6), "day_s": DAY, "server_ms": 1_700_000_000_000}
     [w] = of_type(s, "weather")
-    assert w == realm.env.zones["haelion_city"].message() and w["season"] == "spring" and w["until_ms"] > 1_700_000_000_000
+    assert w == realm.env.zones["valley"].message() and w["season"] == "spring" and w["until_ms"] > 1_700_000_000_000
 
 
 def test_region_change_brings_the_new_zones_weather_and_instances_have_none(clocked):
     realm, _ = clocked
     s, p, _ = enter(realm)
     s.sent.clear()
-    move_to(realm, p, "greenvale", 0, 80)
+    move_to(realm, p, "haelion", *poi("greenvale_crossroads"))
     assert [k for k, _ in s.sent if k in ("region_change", "world_time", "weather")] == ["region_change", "world_time", "weather"]
-    assert of_type(s, "weather")[0]["zone"] == "greenvale" and of_type(s, "weather")[0]["season"] == "summer"
+    assert of_type(s, "weather")[0]["zone"] == "hills" and of_type(s, "weather")[0]["season"] == "summer"
     s2, p2 = at_portal(realm, 2, level=60)
     s2.sent.clear()
     realm.dungeon_enter(p2, DUNGEON)
@@ -130,8 +130,9 @@ def test_region_change_brings_the_new_zones_weather_and_instances_have_none(cloc
 def test_weather_changes_are_pushed_to_the_zone_only(clocked):
     realm, clock = clocked
     sg, pg, _ = enter(realm, 1)
-    move_to(realm, pg, "greenvale", 0, 80)
+    move_to(realm, pg, "haelion", *poi("greenvale_crossroads"))
     sc, pc, _ = enter(realm, 2)
+    realm.env.enter(pc)
     sg.sent.clear()
     sc.sent.clear()
     tick(realm)
@@ -139,8 +140,8 @@ def test_weather_changes_are_pushed_to_the_zone_only(clocked):
     clock.now = max(wz.until_ms for wz in realm.env.zones.values()) / 1000
     tick(realm)
     got = of_type(sg, "weather")
-    assert len(got) == 1 and got[0]["zone"] == "greenvale" and got[0] == realm.env.zones["greenvale"].message()
-    assert [m["zone"] for m in of_type(sc, "weather")] == ["haelion_city"]
+    assert len(got) == 1 and got[0]["zone"] == "hills" and got[0] == realm.env.zones["hills"].message()
+    assert [m["zone"] for m in of_type(sc, "weather")] == ["valley"]
 
 
 def test_world_time_is_repeated_every_minute(clocked):
@@ -173,8 +174,10 @@ def test_weather_data_validation(tmp_path):
         with pytest.raises(DataError):
             load_game_data(d)
 
-    broken(lambda w: w["zones"].update(ghost={"season": "spring"}))
-    broken(lambda w: w["zones"]["greenvale"].update(season="monsoon"))
+    broken(lambda w: w["regions"]["haelion"]["areas"].update(nowhere="hills"))
+    broken(lambda w: w["regions"]["haelion"].update(default="ghost"))
+    broken(lambda w: w["regions"].pop("sample"))
+    broken(lambda w: w["zones"]["hills"].update(season="monsoon"))
     broken(lambda w: w["kinds"]["rain"].update(duration_s=[0, 10]))
     broken(lambda w: w["seasons"]["winter"].update(snow=-1))
     broken(lambda w: w["zones"]["sample"].update(weights={k: 0 for k in KINDS}) or w["seasons"]["winter"].clear())

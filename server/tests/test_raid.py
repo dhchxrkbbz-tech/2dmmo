@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from conftest import DATA
+from conftest import DATA, poi
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.persist import Persistence
@@ -79,8 +79,8 @@ def aim(fight, *targets):
 def test_data_raid():
     assert DEF["max_players"] == 10 and DEF["min_players"] == 5 and DEF["raid"] and DEF["min_level"] == 20
     assert DATA.balance["raid"] == {"size": 10, "group_size": 5}
-    assert DEF["entrance"]["region"] == "greenvale" and DEF["entrance"]["pos"][1] < -80
-    assert any(o["prop"] == "sanctum_portal" for o in DATA.regions["greenvale"]["obstacles"])
+    assert DEF["entrance"]["region"] == "haelion" and tuple(DEF["entrance"]["pos"]) == poi("ashen_sanctum_entrance")
+    assert any(o["id"] == "sanctum_portal" and tuple(o["pos"]) == tuple(DEF["entrance"]["pos"]) for o in DATA.terrains["haelion"].objects)
     mobs = [sp["mob"] for sp in TPL["mob_spawns"] for _ in range(sp["count"])]
     assert len(mobs) == 8 and all(m in DATA.mobs and DATA.mobs[m]["rank"] != "boss" for m in mobs)
     region = Region.from_data(TPL)
@@ -92,7 +92,7 @@ def test_data_raid():
         nx, nz = region.resolve(x, z + 0.2, 0.4)
         assert nz > z + 0.1, (x, z)
         x, z = nx, nz
-    g = Region.from_data(DATA.regions["greenvale"])
+    g = Region.from_data(DATA.regions["haelion"], DATA.terrains["haelion"])
     ent = DEF["entrance"]
     assert not g.blocked(*ent["arrive"], 0.4) and not g.blocked(ent["pos"][0], ent["pos"][1] + 2.0, 0.4)
     mob = DATA.mobs[BOSS]

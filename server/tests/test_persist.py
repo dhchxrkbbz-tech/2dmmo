@@ -11,7 +11,7 @@ import pytest
 import pytest_asyncio
 from websockets.asyncio.client import connect
 
-from conftest import DATA, join as ws_join, recv_until, rpc
+from conftest import DATA, WILD, join as ws_join, recv_until, rpc
 from haelion_server.db import Database
 from haelion_server.db import repository as repo
 from haelion_server.persist import Persistence
@@ -49,12 +49,13 @@ async def test_save_on_leave_and_restore(db):
     c = await make_char(db, 1)
     s = FakeSession()
     p, _ = w.enter(s, c)
-    p.x, p.z, p.yaw, p.hp = 12.5, -3.25, 1.2, 77
+    x, z = WILD[0] + 12.5, WILD[1] - 3.25
+    p.x, p.z, p.yaw, p.hp = x, z, 1.2, 77
     await per.save([w.leave(s)])
     saved = await row(db, c["id"])
-    assert (saved["pos_x"], saved["pos_z"], saved["hp"], saved["entered"]) == (12.5, -3.25, 77, 1)
+    assert (saved["pos_x"], saved["pos_z"], saved["hp"], saved["entered"]) == (x, z, 77, 1)
     p2, st = w.enter(FakeSession(), saved)
-    assert (p2.x, p2.z, p2.hp) == (12.5, -3.25, 77) and st["pos"] == [12.5, -3.25] and st["hp"] == 77
+    assert (p2.x, p2.z, p2.hp) == (x, z, 77) and st["pos"] == [x, z] and st["hp"] == 77
 
 
 async def test_save_on_ws_disconnect_and_restore(url):
@@ -118,8 +119,8 @@ async def test_shutdown_flush_saves_everyone(db):
 
 
 def entered(w, **kw):
-    c = {**char(1), "entered": 1, "region": "greenvale", "pos_x": 10.0, "pos_z": 10.0, "yaw": 0.5, "hp": 40,
-         "xp": 0, "last_city": "haelion_city", **kw}
+    c = {**char(1), "entered": 1, "region": "haelion", "pos_x": 10.0, "pos_z": 10.0, "yaw": 0.5, "hp": 40,
+         "xp": 0, "last_city": "haelion", **kw}
     return w.enter(FakeSession(), c)[0]
 
 
@@ -128,7 +129,7 @@ def test_valid_saved_state_restored():
     assert (p.x, p.z, p.yaw, p.hp) == (10.0, 10.0, 0.5, 40)
 
 
-@pytest.mark.parametrize("bad", [{"pos_x": -28.0, "pos_z": 30.0}, {"pos_x": 100.0}, {"region": "elsewhere"}])
+@pytest.mark.parametrize("bad", [{"pos_x": -28.0, "pos_z": 30.0}, {"pos_x": 99999.0}, {"region": "elsewhere"}])
 def test_invalid_saved_position_falls_back_to_spawn(bad):
     w = World(DATA)
     p = entered(w, **bad)
@@ -145,17 +146,9 @@ def test_saved_hp_clamped_to_max():
     assert (p := entered(World(DATA), hp=10 ** 6)).hp == p.hp_max
 
 
-def test_city_zone_updates_last_city():
-    w = World(DATA, "haelion_city")
-    p = entered(w, region="haelion_city", pos_x=0.0, pos_z=10.0)
-    p.last_city = "elsewhere"
-    w.tick(1)
-    assert p.last_city == "haelion_city"
-
-
-def test_unknown_or_non_city_last_city_falls_back_to_capital():
-    for bad in ("elsewhere", "start", "greenvale"):
-        assert entered(World(DATA), last_city=bad).last_city == "haelion_city"
+def test_last_city_is_always_the_world():
+    for bad in ("elsewhere", "start", "haelion"):
+        assert entered(World(DATA), last_city=bad).last_city == "haelion"
 
 
 async def test_real_server_signal_shutdown_flushes(tmp_path):

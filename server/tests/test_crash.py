@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "shared" / "data"
 NPCS = json.loads((DATA / "npcs.json").read_text(encoding="utf-8"))
 STOCK = [s["base"] for s in NPCS["merchant_brenna"]["stock"]]
-CITY = "haelion_city"
+CITY = "haelion"
 ACCOUNTS = ("crasha", "crashb")
 
 

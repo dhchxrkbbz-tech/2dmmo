@@ -31,7 +31,7 @@ def test_say_reaches_only_players_in_range_and_same_region(realm):
     sd, d = enter(realm, 4)
     for q, x in ((a, 0.0), (b, 29.0), (c, 31.0)):
         q.x, q.z = x, 0.0
-    move_to(realm, d, "greenvale", 0.0, 0.0)
+    move_to(realm, d, "sample", 0.0, 0.0)
     social.chat(realm, a, "say", "  hello\x00 there\t ")
     assert chats(sa) == chats(sb) == [{"ch": "say", "from": "Alice", "from_id": 1, "text": "hello there"}]
     assert chats(sc) == [] and chats(sd) == []
@@ -41,7 +41,7 @@ def test_global_and_whisper(realm):
     sa, a = enter(realm, 1, "Alice")
     sb, b = enter(realm, 2, "Bob")
     sc, c = enter(realm, 3)
-    move_to(realm, c, "greenvale", 100.0, 100.0)
+    move_to(realm, c, "haelion", 100.0, 100.0)
     social.chat(realm, a, "global", "hi all")
     assert all(chats(s)[-1]["text"] == "hi all" for s in (sa, sb, sc))
     social.chat(realm, a, "whisper", "psst", to="bOB")

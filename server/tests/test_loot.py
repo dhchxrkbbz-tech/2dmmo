@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, as_city, join as ws_join, move_to, recv_until
+from conftest import DATA, WILD, near, as_city, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.items import Item
@@ -38,7 +38,7 @@ def items_of(p):
 
 def with_item(w, p):
     """Roll drops for p until one carries an item; returns that loot entity."""
-    m = mob(w, 1.0, 0.0)
+    m = mob(w, p.x + 1.0, p.z)
     while not items_of(p):
         kill_roll(w, m, p)
     return next(l for l in p.loot.values() if l.item is not None)
@@ -183,7 +183,7 @@ async def test_ws_pickup_persists_and_sell(ws, realm):
     await ws_join(ws, "alice", "Hero")
     await recv_until(ws, lambda m: m["t"] == "inventory")
     p = realm.all_players()[0]
-    world = move_to(realm, p, "greenvale", 0.0, 0.0)
+    world = move_to(realm, p, "haelion", *WILD)
     world.item_rng = random.Random(3)
     ent = with_item(world, p)
     await ws.send(json.dumps({"t": "pickup", "d": {"id": ent.id}}))
@@ -192,7 +192,7 @@ async def test_ws_pickup_persists_and_sell(ws, realm):
     assert got["base"] == ent.item.base and got["uid"] > 0 and p.bag[0].uid == got["uid"]
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_NEAR_NPC"
-    world = move_to(realm, p, "haelion_city", 8.0, 4.0)
+    world = move_to(realm, p, "haelion", *near("npc_merchant_brenna", 0.0, -2.0))
     await ws.send(json.dumps({"t": "sell", "d": {"uid": got["uid"]}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "gold" for e in m["d"]["list"]))
     assert {"k": "inv", "bag": {"0": None}, "equip": {}} in ev["d"]["list"] and p.gold > 0

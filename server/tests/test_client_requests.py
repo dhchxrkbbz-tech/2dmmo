@@ -11,7 +11,7 @@ from test_realm import entered
 
 def test_player_first_appearance_carries_the_name():
     r = Realm(DATA)
-    _, p, _ = entered(r, "greenvale", 1)
+    _, p, _ = entered(r, "haelion", 1)
     ent = _full(p.id, p)
     assert ent["kind"] == "player" and ent["name"] == p.name and p.name and ent["char_id"] == p.char_id
 
@@ -19,7 +19,7 @@ def test_player_first_appearance_carries_the_name():
 async def test_level_up_is_saved_on_the_next_tick(db):  # noqa: F811
     r = Realm(DATA)
     c = await make_char(db, 1)
-    _, p, _ = entered(r, "greenvale", c["id"])
+    _, p, _ = entered(r, "haelion", c["id"])
     world = r.of(p)
     per = Persistence(db, r)
     progression.grant_xp(world, world.combat, p, DATA.xp_to_next(1))

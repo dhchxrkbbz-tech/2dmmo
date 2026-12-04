@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from conftest import DATA
+from conftest import DATA, flat
 from haelion_server.combat.damage import roll_damage
 from haelion_server.world.world import World
 from test_combat import FixedRng, HIT, add_circle, evs, place, setup, tick
@@ -15,7 +15,7 @@ MOB = DATA.mobs["skeleton_warrior"]
 
 @pytest.fixture
 def aw():
-    return World(DATA, rng=FixedRng())
+    return flat(World(DATA, rng=FixedRng()))
 
 
 def mob(world, x, z, i=0, radius=3.0):
@@ -151,7 +151,7 @@ def test_dead_or_departed_target_resets(aw):
     assert p.state == "dead"
     tick(aw)
     assert m.ai == "leash" and not m.threat
-    tick(aw, 100)
+    tick(aw, 90)  # the dead player respawns after PLAYER_RESPAWN_S (100 ticks) at the spawn, next to the mob
     assert m.ai == "idle" and m.hp == m.hp_max
 
     s2, q = player(aw, 0, 0, 2)

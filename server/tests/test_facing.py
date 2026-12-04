@@ -3,10 +3,17 @@ import math
 
 import pytest
 
+from conftest import DATA, flat
+from haelion_server.world.world import World
 from test_world import join
 
 ROOT_TICKS = 4  # balance combat.action_root_ms 200 at 20 Hz
-SPOT = (0, 60)  # open ground in greenvale
+SPOT = (0, 60)  # open ground
+
+
+@pytest.fixture
+def world():
+    return flat(World(DATA))
 
 
 def feed(world, p, seq, move, yaw=0.0, act=None, target=None, strafe=False):
@@ -66,6 +73,7 @@ def test_mob_faces_its_walk_and_roots_on_attack(world):
     _, p, _ = join(world, pos=SPOT)
     m = next(e for e in world.mobs if e.state != "dead")
     m.x, m.z, m.ai = SPOT[0] + 6, SPOT[1], "idle"
+    m.home, m.spawn = (m.x, m.z), {"pos": [m.x, m.z], "radius": 1.0}
     world.grid.update(m.id, m.x, m.z)
     m.threat[p.id] = 1.0
     world.tick(world.tick_no + 1)

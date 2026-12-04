@@ -24,7 +24,7 @@ def reference(player, grid, entities, aoi, tick):
         old = player.known.get(eid)
         val = lambda f, v: dict(v) if f == "eq" else v  # noqa: E731
         if old is None:
-            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS, e.sig)}})
+            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS[:-1], e.sig)}})
             if e.kind == "player":
                 ents[-1]["name"], ents[-1]["char_id"] = e.name, e.char_id
             if e.kind == "loot":
@@ -47,7 +47,7 @@ def reference(player, grid, entities, aoi, tick):
 
 def test_shared_cache_snapshots_equal_the_reference_over_a_busy_scene():
     rng = random.Random(5)
-    w = World(DATA, "greenvale")
+    w = World(DATA, "haelion")
     w.item_rng = random.Random(9)
     players = []
     for i in range(8):
@@ -90,7 +90,7 @@ def test_shared_cache_snapshots_equal_the_reference_over_a_busy_scene():
 
 
 def test_refresh_sig_keeps_the_identity_of_an_unchanged_signature():
-    w = World(DATA, "greenvale")
+    w = World(DATA, "haelion")
     p, _ = w.enter(FakeSession(), char())
     sig = p.sig
     p.refresh_sig()
@@ -101,7 +101,7 @@ def test_refresh_sig_keeps_the_identity_of_an_unchanged_signature():
 
 
 def test_ground_loot_is_capped_per_player_and_expires_in_order():
-    w = World(DATA, "greenvale")
+    w = World(DATA, "haelion")
     w.item_rng = random.Random(3)
     w.ai.tick = lambda t: None
     p, _ = w.enter(FakeSession(), char())

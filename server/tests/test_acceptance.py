@@ -13,7 +13,7 @@ import pytest
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-from conftest import DATA
+from conftest import DATA, WILD
 
 pytestmark = pytest.mark.acceptance
 PW = "password123"
@@ -233,6 +233,9 @@ class Client:
         await self.ws.close()
 
 
+PVP_AT = (1330.0, 300.0)  # inside the Ember Wastes pvp zone
+
+
 class Clients:
     def __init__(self, url: str) -> None:
         self.url, self.clients = url, []
@@ -283,7 +286,7 @@ async def test_account_and_three_characters(cheat_url):
         assert {x["class"] for x in chars} == {"warrior", "ranger", "cleric"}
         for cls, base in (("ranger", "bow_t1"), ("cleric", "mace_t1")):
             entered = await c.enter(ids[cls])
-            assert entered["d"]["region"] == "haelion_city" and entered["d"]["self"]["class"] == cls
+            assert entered["d"]["region"] == "haelion" and entered["d"]["self"]["class"] == cls
             await c.wait(lambda m: m["t"] == "quest_log")
             assert c.equip["weapon"]["base"] == base
             await c.ws.close()
@@ -315,7 +318,7 @@ async def test_solo_loop_city_greenvale_quest_craft_crypt_persistence(cheat_url)
         entered = await c.call("dungeon_enter", {"id": "crypt_of_whispers"}, lambda m: m["t"] == "region_change")
         assert entered["d"]["instance"].startswith("crypt_of_whispers#")
         left = await c.call("dungeon_leave", want=lambda m: m["t"] == "region_change")
-        assert left["d"]["region"] == "greenvale" and "instance" not in left["d"]
+        assert left["d"]["region"] == "haelion" and "instance" not in left["d"]
 
         # quest chain: talk quest, then a kill quest
         maren = await c.stand_by_npc("elder_maren")
@@ -330,7 +333,7 @@ async def test_solo_loop_city_greenvale_quest_craft_crypt_persistence(cheat_url)
         await c.call("quest_accept", {"quest": "main_bones_in_the_grass"}, err="QUEST_UNAVAILABLE")
 
         # greenvale: kill the skeletons, pick up what drops, equip a better weapon
-        await c.goto("greenvale", 0, 0)
+        await c.goto("haelion", *WILD)
         since = c.mark()
         assert await c.clear("skeleton_warrior", 5) >= 5
         await c.event("quest", since, id="main_bones_in_the_grass", status="ready")
@@ -379,7 +382,7 @@ async def test_social_chat_friends_trade(cheat_url):
         a = await player(g, "SocAnn", "warrior", 10)
         b = await player(g, "SocBob", "ranger", 10)
         z = await player(g, "SocZed", "cleric", 10)
-        await z.goto("greenvale", 0, 0)
+        await z.goto("haelion", *WILD)
 
         since = b.mark()
         await a.call("chat", {"ch": "say", "text": "hello nearby"}, lambda m: m["t"] == "chat")
@@ -444,7 +447,7 @@ async def test_party_group_dungeon_and_raid(cheat_url):
         await d.call("dungeon_enter", {"id": "sunken_bastion"}, err="NOT_IN_PARTY")
         for m in (a, b, c):
             left = await m.call("dungeon_leave", want=lambda x: x["t"] == "region_change")
-            assert left["d"]["region"] == "greenvale"
+            assert left["d"]["region"] == "haelion"
 
         # raid: five need a raid-converted party; below five the entry is refused
         await a.call("raid_convert", err=None, want=lambda x: x["t"] == "party" and x["d"].get("raid"))
@@ -463,7 +466,7 @@ async def test_party_group_dungeon_and_raid(cheat_url):
         assert len(instances) == 1
         for m in cl:
             left = await m.call("dungeon_leave", want=lambda x: x["t"] == "region_change")
-            assert left["d"]["region"] == "greenvale"
+            assert left["d"]["region"] == "haelion"
 
 
 async def test_arena_1v1_match_to_the_end(cheat_url):
@@ -483,7 +486,7 @@ async def test_arena_1v1_match_to_the_end(cheat_url):
         won = await a.event("arena", state="ended")
         assert won["winner"] is not None and won["rating"]["new"] > won["rating"]["old"]
         back = await a.wait(lambda x: x["t"] == "region_change" and not x["d"].get("arena"))
-        assert back["d"]["region"] == "haelion_city"
+        assert back["d"]["region"] == "haelion"
 
 
 async def test_ember_wastes_pvp_kill(cheat_url):
@@ -492,12 +495,13 @@ async def test_ember_wastes_pvp_kill(cheat_url):
         victim = await player(g, "PvpVictim", "cleric", 17)
         since = killer.mark()
         for m in (killer, victim):
-            await m.goto("ember_wastes", 0, -25 if m is killer else -26)
+            await m.goto("haelion", PVP_AT[0], PVP_AT[1] + (0 if m is killer else 1))
         await killer.event("pvp_zone", since, on=True)
         rival = await killer.until(lambda: next((e for e in killer.ents.values() if e.get("kind") == "player" and e["id"] != killer.you and e.get("pvp")), None))
         since = killer.mark()
+        vsince = victim.mark()
         await killer.fight(lambda: None if killer.count("pvp_kill") else killer.ents.get(rival["id"]), timeout=60)
         kill = await killer.event("pvp_kill", since)
         assert kill["kills"] == 1
-        back = await victim.wait(lambda x: x["t"] == "region_change" and x["d"]["region"] != "ember_wastes")
-        assert back["d"]["region"] == "haelion_city"
+        await victim.event("respawn", vsince, timeout=15, id=victim.you)  # D-18: back at the city respawn spot
+        assert tuple(victim.pos) == tuple(DATA.regions["haelion"]["respawn"])

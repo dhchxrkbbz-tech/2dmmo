@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import DATA, join as ws_join, move_to, recv_until
+from conftest import DATA, near, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.world import enhance as enh
 from haelion_server.world import inventory as inv
@@ -25,17 +25,16 @@ def stand(w, proto, dx=1.0, **kw):
     return s, p, e
 
 
-def test_real_npcs_validate_and_live_in_their_regions(city, world):
-    assert {n["region"] for n in DATA.npcs.values()} == {"haelion_city", "greenvale"}
-    assert {e.proto for e in city.npc_ents} == {k for k, n in DATA.npcs.items() if n["region"] == "haelion_city"}
-    assert {e.proto for e in world.npc_ents} == {k for k, n in DATA.npcs.items() if n["region"] == "greenvale"}
+def test_real_npcs_validate_and_live_in_the_world(city):
+    assert {n["region"] for n in DATA.npcs.values()} == {"haelion"}
+    assert {e.proto for e in city.npc_ents} == set(DATA.npcs)
     roles = {r for n in DATA.npcs.values() for r in n["roles"]}
     assert roles == {"vendor", "crafter", "enhancer", "trainer", "quest_giver"}
 
 
 @pytest.mark.parametrize("fn,expect", [
     (lambda o: o[MERCHANT].__setitem__("region", "nowhere"), "unknown region"),
-    (lambda o: o[MERCHANT].__setitem__("pos", [999, 0]), "inside the region bounds"),
+    (lambda o: o[MERCHANT].__setitem__("pos", [9999, 0]), "inside the region bounds"),
     (lambda o: o[MERCHANT].__setitem__("roles", ["vendor", "wizard"]), "'roles' must be"),
     (lambda o: o[MERCHANT].__setitem__("roles", []), "'roles' must be"),
     (lambda o: o[MERCHANT]["stock"][0].__setitem__("base", "ghost"), "unknown base 'ghost'"),
@@ -176,7 +175,7 @@ async def test_ws_npc_interact_and_buy(ws, realm):
     await ws_join(ws, "alice", "Hero")
     await recv_until(ws, lambda m: m["t"] == "inventory")
     p = realm.all_players()[0]
-    w = move_to(realm, p, "haelion_city", 8.0, 4.0)
+    w = move_to(realm, p, "haelion", *near("npc_merchant_brenna", 0.0, -2.0))
     e = ent(w, MERCHANT)
     await ws.send(json.dumps({"t": "npc_interact", "d": {"id": e.id}, "rid": 5}))
     m = await recv_until(ws, lambda m: m["t"] == "npc_dialog")

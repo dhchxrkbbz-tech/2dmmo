@@ -1,80 +1,76 @@
+"""World layout as the server sees it (collision objects, slope, water): the places the game sends players to can be
+walked to from the spawn, and the region ground / roads / decor data is validated."""
+import heapq
 import json
-from collections import deque
+import math
+import time
 from pathlib import Path
 
 import pytest
 
+from conftest import DATA, poi
 from haelion_server.data import DataError, load_game_data
 from haelion_server.world.entities import PLAYER_RADIUS
 from haelion_server.world.region import Region
-from conftest import DATA
 from test_data import data_dir  # noqa: F401
 
-STEP = 0.5
+STEP = 2.0
+REGION = Region.from_data(DATA.regions["haelion"], DATA.terrains["haelion"])
+NEIGHBOURS = tuple((dx, dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dz)
 
 
-def _reachable(reg: Region) -> set[tuple[int, int]]:
-    def cell(p):
-        return (round((p[0] - reg.min_x) / STEP), round((p[1] - reg.min_z) / STEP))
-
-    def free(c):
-        return not reg.blocked(reg.min_x + c[0] * STEP, reg.min_z + c[1] * STEP, PLAYER_RADIUS)
-
-    nx, nz = round((reg.max_x - reg.min_x) / STEP), round((reg.max_z - reg.min_z) / STEP)
-    start = cell(reg.spawn)
-    assert free(start)
-    seen, q = {start}, deque([start])
-    while q:
-        cx, cz = q.popleft()
-        for n in ((cx + 1, cz), (cx - 1, cz), (cx, cz + 1), (cx, cz - 1)):
-            if n not in seen and 0 <= n[0] <= nx and 0 <= n[1] <= nz and free(n):
-                seen.add(n)
-                q.append(n)
-    return seen
+def _free(x, z):
+    return not REGION.blocked(x, z, PLAYER_RADIUS)
 
 
-def test_city_everything_reachable():
-    reg = Region.from_data(DATA.regions["haelion_city"])
-    seen = _reachable(reg)
-
-    def reach(p):
-        c = (round((p[0] - reg.min_x) / STEP), round((p[1] - reg.min_z) / STEP))
-        return c in seen
-
-    assert reach(reg.respawn)
-    ex = reg.exit("south_gate")
-    assert reach(ex.arrive) and reach((ex.x, ex.z))
-    for w in reg.waypoints:
-        assert reach((w.x, w.z)), w.id
-    npcs = [(k, n["pos"]) for k, n in DATA.npcs.items() if n["region"] == "haelion_city"]
-    assert npcs
-    for k, pos in npcs:
-        assert reach(pos), k
-
-
-def test_city_house_doors_walkable_and_reachable():
-    import math
-
-    reg = Region.from_data(DATA.regions["haelion_city"])
-    seen = _reachable(reg)
-    doors = [o for o in DATA.regions["haelion_city"]["obstacles"] if o["prop"] == "wall_door"]
-    assert len(doors) == 12
-    for o in doors:
-        x = o["pos"][0] + math.sin(o["yaw"])
-        z = o["pos"][1] + math.cos(o["yaw"])
-        assert not reg.blocked(x, z, PLAYER_RADIUS), o["pos"]
-        assert (round((x - reg.min_x) / STEP), round((z - reg.min_z) / STEP)) in seen, o["pos"]
+def _walk_exists(start, goal, budget=60000):
+    """Weighted A* on a 2 m grid; a step is allowed like in `Region.move`: not blocked, slope and water rules."""
+    cell = lambda p: (round(p[0] / STEP), round(p[1] / STEP))  # noqa: E731
+    g0, goal_c = cell(start), cell(goal)
+    heap, best = [(0.0, 0.0, g0)], {g0: 0.0}
+    t = REGION.terrain
+    while heap and budget:
+        _, g, c = heapq.heappop(heap)
+        if math.hypot(c[0] - goal_c[0], c[1] - goal_c[1]) <= 2:
+            return True
+        budget -= 1
+        for dx, dz in NEIGHBOURS:
+            n = (c[0] + dx, c[1] + dz)
+            x, z = n[0] * STEP, n[1] * STEP
+            if not (0 < x < 1536 and 0 < z < 1536) or not _free(x, z) \
+                    or not t.can_step(c[0] * STEP, c[1] * STEP, x, z, True):
+                continue
+            ng = g + math.hypot(dx, dz)
+            if ng < best.get(n, 1e18):
+                best[n] = ng
+                heapq.heappush(heap, (ng + 1.5 * math.hypot(n[0] - goal_c[0], n[1] - goal_c[1]), ng, n))
+    return False
 
 
-def test_city_has_ground_roads_decor():
-    city = DATA.regions["haelion_city"]
-    assert city["ground"] == "terrain_cobble_01"
-    assert city["roads"] and city["decor"]
-    assert DATA.regions["greenvale"]["ground"] == "terrain_grass_02"
+def test_the_places_of_the_game_are_walkable_from_the_spawn():
+    start = tuple(REGION.spawn)
+    targets = {"respawn": REGION.respawn}
+    targets.update({w.id: (w.x, w.z) for w in REGION.waypoints})
+    targets.update({k: n["pos"] for k, n in DATA.npcs.items()})
+    targets.update({f"{k}:arrive": d["entrance"]["arrive"] for k, d in DATA.dungeons.items()})
+    targets.update({f"mob:{i}": sp["pos"] for i, sp in enumerate(DATA.regions["haelion"]["mob_spawns"])})
+    t0 = time.perf_counter()
+    missing = [name for name, p in targets.items() if not _walk_exists(start, tuple(p))]
+    assert not missing, missing
+    assert time.perf_counter() - t0 < 60
+
+
+def test_every_portal_can_be_reached_within_its_radius():
+    for did, d in DATA.dungeons.items():
+        ent = d["entrance"]
+        near = next(((ent["pos"][0] + dx, ent["pos"][1] + dz) for dx in (-3, -2, 0, 2, 3) for dz in (2, 3, -2, -3, 0)
+                     if _free(ent["pos"][0] + dx, ent["pos"][1] + dz) and math.hypot(dx, dz) < ent["radius"]), None)
+        assert near is not None, did
+    assert _walk_exists(tuple(REGION.spawn), poi("wastes_arrival"))
 
 
 def _broken(data_dir: Path, fn, expect: str) -> None:
-    p = data_dir / "regions" / "greenvale.json"
+    p = data_dir / "regions" / "crypt_of_whispers.json"
     obj = json.loads(p.read_text(encoding="utf-8"))
     fn(obj)
     p.write_text(json.dumps(obj), encoding="utf-8")
@@ -102,49 +98,9 @@ def test_broken_ground_roads_decor(data_dir, fn, expect):
 
 
 def test_valid_roads_accepted(data_dir):
-    p = data_dir / "regions" / "greenvale.json"
+    p = data_dir / "regions" / "crypt_of_whispers.json"
     obj = json.loads(p.read_text(encoding="utf-8"))
     obj["roads"] = [ROAD]
     obj["decor"] = [{"prop": "roof_gable", "pos": [0, 0], "yaw": 0, "scale": 1}]
     p.write_text(json.dumps(obj), encoding="utf-8")
-    assert load_game_data(data_dir).regions["greenvale"]["roads"][0]["width"] == 2
-
-
-def test_greenvale_everything_reachable():
-    raw = DATA.regions["greenvale"]
-    reg = Region.from_data(raw)
-    seen = _reachable(reg)
-
-    def reach(p):
-        return (round((p[0] - reg.min_x) / STEP), round((p[1] - reg.min_z) / STEP)) in seen
-
-    points = {"respawn": reg.respawn}
-    for e in raw["exits"]:
-        points[e["id"]] = e["pos"]
-        points[e["id"] + ":arrive"] = e["arrive"]
-    for w in reg.waypoints:
-        points[w.id] = (w.x, w.z)
-    for o in raw["obstacles"]:
-        if o["prop"].endswith("_portal"):
-            points[o["prop"]] = (o["pos"][0], o["pos"][1] + 2.5)
-    for k, n in DATA.npcs.items():
-        if n["region"] == "greenvale":
-            points[k] = n["pos"]
-    for i, m in enumerate(raw["mob_spawns"]):
-        points[f"mob_spawn[{i}]"] = m["pos"]
-    for name, p in points.items():
-        assert reach(p), name
-
-
-def test_greenvale_budget_and_clear_spawns():
-    raw = DATA.regions["greenvale"]
-    assert len(raw["obstacles"]) <= 220 and len(raw["decor"]) <= 600
-    for m in raw["mob_spawns"]:
-        for o in raw["obstacles"]:
-            if o["shape"] == "circle":
-                near = ((o["pos"][0] - m["pos"][0]) ** 2 + (o["pos"][1] - m["pos"][1]) ** 2) ** 0.5 - o["radius"]
-            else:
-                dx = max(abs(m["pos"][0] - o["pos"][0]) - o["size"][0] / 2, 0)
-                dz = max(abs(m["pos"][1] - o["pos"][1]) - o["size"][1] / 2, 0)
-                near = (dx * dx + dz * dz) ** 0.5
-            assert near > m["radius"], (m["mob"], o["pos"])
+    assert load_game_data(data_dir).regions["crypt_of_whispers"]["roads"][0]["width"] == 2

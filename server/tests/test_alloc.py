@@ -1,6 +1,6 @@
 import json
 
-from conftest import DATA, join as ws_join, move_to, recv_until, rpc
+from conftest import DATA, WILD, near, join as ws_join, move_to, recv_until, rpc
 from haelion_server.world.stats import attributes
 
 
@@ -30,10 +30,10 @@ async def test_respec_only_in_city_refunds_allocated(ws, realm):
     await ws_join(ws, "alice", "Hero")
     p = realm.all_players()[0]
     p.free_points, p.alloc = 1, {"str": 2, "dex": 0, "int": 0, "vit": 3}
-    move_to(realm, p, "greenvale", 0.0, 0.0)
+    move_to(realm, p, "haelion", *WILD)
     assert (await send(ws, "respec", {}))["d"]["code"] == "NOT_NEAR_NPC"
     assert p.free_points == 1
-    move_to(realm, p, "haelion_city", 0.0, 12.0)
+    move_to(realm, p, "haelion", *near("npc_trainer_selene", 0.0, -2.0))
     ev = await send(ws, "respec", {})
     st = next(e for e in ev["d"]["list"] if e["k"] == "stats")
     assert st["free_points"] == 6 and st["attributes"] == attributes(DATA, "warrior", 1)

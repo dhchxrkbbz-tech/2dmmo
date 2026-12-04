@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import DATA, as_city, join as ws_join, move_to, recv_until
+from conftest import DATA, near, as_city, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.items import Item
@@ -202,7 +202,7 @@ async def test_ws_salvage_assigns_uid_and_persists(ws, realm):
     offhand = p.equip["offhand"].uid
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_NEAR_NPC"
-    move_to(realm, p, "haelion_city", -8.0, 4.0)
+    move_to(realm, p, "haelion", *near("npc_blacksmith_doran", 0.0, -2.0))
     await ws.send(json.dumps({"t": "enhance", "d": {"uid": offhand}}))
     assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "NOT_ENOUGH_GOLD"
 

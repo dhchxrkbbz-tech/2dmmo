@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, join as ws_join, move_to, recv_until
+from conftest import DATA, WILD, near, poi, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.persist import Persistence
 from haelion_server.db import repository as repo
@@ -77,8 +77,9 @@ def mutate(data_dir, fn):  # noqa: F811
     (lambda o: o[CHARMS]["objectives"][0].__setitem__("item", "enhance_shard"), "not a quest item"),
     (lambda o: o[CHARMS]["objectives"][0]["from"][0].__setitem__("chance", 1.5), "'chance' must be in"),
     (lambda o: o[CHARMS]["objectives"][0].__setitem__("from", []), "'from' must be"),
-    (lambda o: o[RUINS]["objectives"][0].__setitem__("pos", [999, 0]), "inside the region bounds"),
-    (lambda o: o[RUINS]["objectives"][0].__setitem__("region", "nowhere"), "unknown region"),
+    (lambda o: o[RUINS]["objectives"][0].__setitem__("zone", "nowhere"), "unknown area zone"),
+    (lambda o: o[RUINS]["objectives"][0].pop("zone"), "missing field 'zone'"),
+    (lambda o: o["daily_ember_hunt"]["objectives"][0].__setitem__("zone", "nowhere"), "unknown area zone"),
     (lambda o: o[ROAD]["objectives"][0].__setitem__("type", "dance"), "objective 'type' must be"),
     (lambda o: o[ROAD]["objectives"].append({"type": "clear_dungeon"}), "missing field 'dungeon'"),
     (lambda o: o[ROAD]["rewards"].__setitem__("choices", [{"base": "ghost", "rarity": "rare"}]), "known gear 'base'"),
@@ -122,7 +123,7 @@ def test_talk_objective_and_turn_in_rewards(gv):
     s, p = at(gv, SCOUT)
     p.quests[ROAD] = {"status": "active", "progress": [0], "completed_at": 0}
     assert code(quests.turn_in, gv, p, ROAD) == "QUEST_INCOMPLETE"
-    sid = next(e.id for e in gv.npc_ents)
+    sid = next(e.id for e in gv.npc_ents if e.proto == SCOUT)
     d = npcs.dialog(gv, p, sid)
     assert d["quests"]["turn_in"] == [ROAD]
     gold, xp = p.gold, p.xp
@@ -190,7 +191,7 @@ def test_collect_drops_pickup_and_turn_in_with_choice(gv, ct):
 
 def test_turn_in_bag_full_changes_nothing(data_dir):  # noqa: F811
     gd = mutate(data_dir, lambda o: o[CHARMS]["rewards"].__setitem__("items", [{"base": "sword_t1", "rarity": "common"}]))
-    w = World(gd, "haelion_city")
+    w = World(gd, "haelion")
     s, p, _ = enter(w, [row(i + 1, "boots_t1_a", bag=i) for i in range(1, inv.BAG_SIZE)])
     p.bag[0] = Item(900, "skeleton_charm", "common", 1, bound=True, qty=3)
     p.quests[CHARMS] = {"status": "active", "progress": [0], "completed_at": 0}
@@ -208,17 +209,17 @@ def test_turn_in_bag_full_changes_nothing(data_dir):  # noqa: F811
 def test_explore_objective_completes_on_entering_zone(gv):
     s, p = at(gv, SCOUT)
     p.quests[RUINS] = {"status": "active", "progress": [0], "completed_at": 0}
-    place(gv, p, -34.0, -35.0)
+    place(gv, p, *WILD)
     tick(gv)
     assert p.quests[RUINS]["progress"] == [0]
-    place(gv, p, -34.0, -43.0)
+    place(gv, p, *poi("greenvale_ruins"))
     tick(gv)
     assert p.quests[RUINS]["progress"] == [1] and evs(s, "quest")[-1]["status"] == "ready"
 
 
 def test_clear_dungeon_objective(data_dir):  # noqa: F811
     gd = mutate(data_dir, lambda o: o[ROAD].__setitem__("objectives", [{"type": "clear_dungeon", "dungeon": "crypt"}]))
-    w = World(gd, "haelion_city")
+    w = World(gd, "haelion")
     s, p = at(w, ELDER)
     assert quests.accept(w, p, ROAD) == []
     quests.on_dungeon_clear(w, p, "other")
@@ -255,7 +256,7 @@ def test_log_full_and_abandon(data_dir):  # noqa: F811
     def add(o):
         for i in range(quests.MAX_ACTIVE + 1):
             o[f"filler{i}"] = {**o[RUINS], "min_level": 1}
-    w = World(mutate(data_dir, add), "greenvale")
+    w = World(mutate(data_dir, add), "haelion")
     s, p = at(w, SCOUT)
     for i in range(quests.MAX_ACTIVE):
         quests.accept(w, p, f"filler{i}")
@@ -293,7 +294,7 @@ async def test_ws_quest_log_accept_turn_in_errors(ws, realm):
     log = await recv_until(ws, lambda m: m["t"] == "quest_log")
     assert log["d"] == {"active": [], "completed": []}
     p = realm.all_players()[0]
-    move_to(realm, p, "haelion_city", -4.0, -3.0)
+    move_to(realm, p, "haelion", *near("npc_elder_maren", 1.0, 0.0))
     await ws.send(json.dumps({"t": "quest_accept", "d": {"quest": ROAD}}))
     ev = await recv_until(ws, lambda m: m["t"] == "ev" and any(e["k"] == "quest" for e in m["d"]["list"]))
     assert {"k": "quest", "id": ROAD, "status": "active", "progress": [0]} in ev["d"]["list"]

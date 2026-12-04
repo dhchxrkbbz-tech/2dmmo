@@ -73,14 +73,14 @@ def test_invalid_json_and_missing_file(data_dir):
 
 
 @pytest.mark.parametrize("fn,expect", [
-    (lambda o: o["mob_spawns"][0].__setitem__("mob", "ghost"), "greenvale: mob_spawns\\[0\\]: unknown mob 'ghost'"),
+    (lambda o: o["mob_spawns"][0].__setitem__("mob", "ghost"), "crypt_of_whispers: mob_spawns\\[0\\]: unknown mob 'ghost'"),
     (lambda o: o["obstacles"][0].__setitem__("shape", "hex"), "obstacles\\[0\\]: 'shape' must be"),
     (lambda o: o["obstacles"][0].__setitem__("pos", [999, 0]), "obstacles\\[0\\]: 'pos' must be inside bounds"),
     (lambda o: o.__setitem__("spawn", [999, 0]), "spawn and respawn must be inside bounds"),
     (lambda o: o.pop("respawn"), "missing field 'respawn'"),
 ])
 def test_broken_region_fails(data_dir, fn, expect):
-    p = data_dir / "regions" / "greenvale.json"
+    p = data_dir / "regions" / "crypt_of_whispers.json"
     obj = json.loads(p.read_text(encoding="utf-8"))
     fn(obj)
     p.write_text(json.dumps(obj), encoding="utf-8")

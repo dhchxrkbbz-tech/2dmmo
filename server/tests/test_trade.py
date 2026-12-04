@@ -243,7 +243,7 @@ async def test_distance_death_and_region_cancel(db):
     assert msgs(sb, "trade")[-1]["reason"] == "death"
     a.state = "idle"
     start(realm, a, b)
-    realm.transfer(b, "greenvale", None)
+    realm._relocate(b, realm.worlds["sample"], 5.0, 5.0, 0.0)
     assert msgs(sa, "trade")[-1]["reason"] == "region" and realm.trades.of(a) is None
 
 

@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from conftest import DATA
+from conftest import DATA, POIS, flat
 from haelion_server.data import DataError, load_game_data
 from haelion_server.world.region import Region
 from haelion_server.world.world import World
@@ -191,7 +191,7 @@ def test_projectile_ability_casts_then_hits(cw):
 
 @pytest.fixture
 def aw():
-    return World(DATA, rng=FixedRng())
+    return flat(World(DATA, rng=FixedRng()))
 
 
 def test_ai_uses_abilities_by_cooldown(aw):
@@ -234,28 +234,29 @@ def test_wolf_pack_shares_aggro(aw):
                                   and not DATA.regions[r].get("dev")])
 def test_spawn_placement_is_valid(rid):
     reg = DATA.regions[rid]
-    region = Region.from_data(reg)
+    region = Region.from_data(reg, DATA.terrains[reg["terrain"]])
     (x0, z0), (x1, z1) = reg["bounds"]["min"], reg["bounds"]["max"]
     for sp in reg["mob_spawns"]:
         (cx, cz), r = sp["pos"], sp["radius"]
         assert x0 + r <= cx <= x1 - r and z0 + r <= cz <= z1 - r, sp
         assert not region.blocked(cx, cz, 0.5), sp
-        for ex in reg["exits"]:
-            assert math.hypot(cx - ex["pos"][0], cz - ex["pos"][1]) > r + 20, sp
+        assert not region.in_safe_zone(cx, cz) and not region.spot(cx, cz).safe, sp
         assert math.hypot(cx - reg["spawn"][0], cz - reg["spawn"][1]) > r + 20, sp
     w = World(DATA, rid)
-    assert 40 <= len(w.mobs) <= 60
+    assert 80 <= len(w.mobs) <= 100
     for m in w.mobs:
         assert not region.blocked(m.x, m.z, 0.5) and x0 <= m.x <= x1 and z0 <= m.z <= z1
 
 
 def test_levels_rise_away_from_the_city_gate():
-    reg = DATA.regions["greenvale"]
-    gate_z = reg["spawn"][1]
-    pts = sorted((gate_z - sp["pos"][1], DATA.mobs[sp["mob"]]["level"]) for sp in reg["mob_spawns"])
+    reg = DATA.regions["haelion"]
+    zones = DATA.terrains["haelion"].zones
+    gate_z = POIS["north_gate"]["pos"][1]
+    wild = [sp for sp in reg["mob_spawns"] if not zones.at(*sp["pos"]).pvp]
+    pts = sorted((gate_z - sp["pos"][1], DATA.mobs[sp["mob"]]["level"]) for sp in wild)
     near, far = pts[:4], pts[-4:]
     assert max(lv for _, lv in near) <= 6 and min(lv for _, lv in far) >= 6
-    assert {sp["mob"] for sp in reg["mob_spawns"]} == {
+    assert {sp["mob"] for sp in wild} == {
         "skeleton_warrior", "bandit_cutthroat", "forest_wolf", "cultist_acolyte", "grave_knight", "bandit_chieftain",
         "dire_wolf", "cultist_zealot", "bandit_marauder"}
 

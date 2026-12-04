@@ -114,7 +114,7 @@ async def test_six_bots_party_dungeon_chat_trade_arena(cheat_url):
         for cl in (a, b, c):
             await cl.send("dungeon_leave")
             out = await cl.wait(lambda m: m["t"] == "region_change" and not m["d"].get("instance"))
-            assert out["d"]["region"] == "greenvale"
+            assert out["d"]["region"] == "haelion"
 
         await d.send("arena_queue", {"mode": "1v1"})
         await e.send("arena_queue", {"mode": "1v1"})

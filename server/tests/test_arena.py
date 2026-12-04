@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, move_to
+from conftest import DATA, FEATURES, WILD, move_to, poi
 from haelion_server.combat.damage import roll_damage
 from haelion_server.db import repository as repo
 from haelion_server.persist import Persistence
@@ -63,12 +63,11 @@ def two(realm=None):
 
 def test_data_arena_and_wastes():
     ring = DATA.regions["arena_ring"]
-    assert ring["instance"] and not ring.get("pvp") and not ring.get("safe") and not ring["mob_spawns"]
+    assert ring["instance"] and not ring["mob_spawns"]
     assert len(ring["arena"]["team_starts"][0]) == len(ring["arena"]["team_starts"][1]) == 3
-    w = DATA.regions["ember_wastes"]
-    assert w["pvp"] and w["safe_zones"][0]["radius"] == 10 and w["ground"] == "terrain_ember_ground_01"
-    assert w["bounds"] == {"min": (-60, -60), "max": (60, 60)}
-    assert {e["to_region"] for e in DATA.regions["greenvale"]["exits"]} == {"haelion_city", "ember_wastes"}
+    zones = {(z["type"], z.get("id")) for z in FEATURES["zones"]}
+    assert ("pvp", "ember_wastes") in zones and ("safe", "wastes_arrival") in zones
+    assert "ember_wastes" in DATA.regions["haelion"]["zone_names"]
 
 
 def test_elo_math():
@@ -205,7 +204,7 @@ def test_match_start_normalizes_stats_and_places_teams():
     assert msgs(sb, "region_change")[-1]["arena"]["team"] == 1
     starts = DATA.regions["arena_ring"]["arena"]["team_starts"]
     assert (a.x, a.z) == tuple(starts[0][0]) and (b.x, b.z) == tuple(starts[1][0])
-    assert a.arena.origin[0] == "haelion_city" and a.char_id in duel.players
+    assert a.arena.origin[0] == "haelion" and a.char_id in duel.players
     tick(realm)
     assert {"k": "arena", "state": "countdown", "until_tick": duel.phase_end, "team": 0} in evs(sa, "arena")
     snap = [e for s in msgs(sa, "snap") for e in s["ents"] if e["id"] == b.id][0]
@@ -235,8 +234,8 @@ def test_pvp_damage_mult_and_heal_rules_in_the_fight():
     fight(realm, duel)
     w = duel.world
     assert w.combat._valid(a, b, False) and not w.combat._valid(a, b, True) and w.combat._valid(a, a, True)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.0, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.0, PVP_AT[1])
     rng = random.Random(3)
     w.combat.rng = random.Random(3)
     exp, _ = roll_damage(a.atk, 1.0, b.defense, CFG["level"], a.crit, DATA.balance["damage"], rng)
@@ -296,9 +295,9 @@ def test_win_updates_rating_and_returns_everyone():
     tick(realm, ENDED - 20)
     assert b.state == "dead" and b.region == "arena_ring"
     tick(realm, 30)
-    assert a.arena is None and a.instance is None and a.region == origin[0] == "haelion_city"
+    assert a.arena is None and a.instance is None and a.region == origin[0] == "haelion"
     assert (a.x, a.z) == (origin[1], origin[2]) and a.hp == origin[4] and a.duel_level == 0 and not a.pvp
-    assert b.state == "idle" and b.hp > 0 and b.region == "haelion_city" and b.atk != arena_stats(DATA, "warrior")[1]["attack"]
+    assert b.state == "idle" and b.hp > 0 and b.region == "haelion" and b.atk != arena_stats(DATA, "warrior")[1]["attack"]
     assert not realm.instances and not realm.arena.duels
     assert msgs(sa, "region_change")[-1]["self"]["arena"] == {"1v1": 1516, "3v3": 1500}
 
@@ -339,7 +338,7 @@ def test_disconnect_mid_match_is_a_loss():
     assert duel.phase == "ended" and a.arena_rating["1v1"] == 1516
     assert any(e["state"] == "ended" and e["winner"] == 0 for e in evs(sa, "arena"))
     tick(realm, ENDED)
-    assert not realm.instances and a.region == "haelion_city"
+    assert not realm.instances and a.region == "haelion"
 
 
 def test_disconnect_while_queued_or_pending():
@@ -381,7 +380,7 @@ async def test_rating_and_pvp_kills_persist(db):
     await per.save([a, b])
     rows = [await db.run(repo.get_character, c["id"]) for c in chars]
     assert (rows[0]["arena_1v1"], rows[1]["arena_1v1"], rows[0]["arena_3v3"]) == (1516, 1484, 1500)
-    assert rows[0]["region"] == "haelion_city"
+    assert rows[0]["region"] == "haelion"
     realm2 = new_realm()
     _, p2, st = enter(realm2, chars[0]["id"], **{**rows[0]})
     assert st["arena"] == {"1v1": 1516, "3v3": 1500} and p2.pvp_kills == 0
@@ -389,14 +388,19 @@ async def test_rating_and_pvp_kills_persist(db):
 
 # --- S-033: open PvP zone ---------------------------------------------------------------------------------------
 
+PVP_AT = (1330.0, 300.0)  # inside the Ember Wastes pvp zone, clear of mobs and of the safe arrival circle
+ARRIVAL = poi("wastes_arrival")
+
+
 def wastes(n=2, level=20):
     realm = new_realm()
     out = []
     for i in range(n):
         s, p, _ = enter(realm, i + 1, level=level)
         p.level = level
-        move_to(realm, p, "ember_wastes", 0.0, 0.0)
+        move_to(realm, p, "haelion", *PVP_AT)
         out.append((s, p))
+    tick(realm)
     return realm, out
 
 
@@ -404,36 +408,45 @@ def test_pvp_zone_flag_events_and_entstate():
     realm = new_realm()
     s, p, _ = enter(realm, 1)
     q_s, q, _ = enter(realm, 2)
-    move_to(realm, q, "ember_wastes", 0.0, 0.0)
-    move_to(realm, p, "ember_wastes", 2.0, 0.0)
-    assert p.pvp and q.pvp
+    move_to(realm, q, "haelion", *PVP_AT)
+    move_to(realm, p, "haelion", PVP_AT[0] + 2.0, PVP_AT[1])
+    assert not p.pvp
     tick(realm)
-    assert {"k": "pvp_zone", "on": True} in evs(s, "pvp_zone") and p.region == "ember_wastes"
+    assert p.pvp and q.pvp
+    assert {"k": "pvp_zone", "on": True} in evs(s, "pvp_zone")
     ents = [e for sn in msgs(s, "snap") for e in sn["ents"] if e["id"] == q.id]
     assert ents[0]["pvp"] is True
-    move_to(realm, p, "greenvale", 0.0, -86.0)
+    place(realm.of(p), p, *WILD)
+    tick(realm)
+    assert not p.pvp and {"k": "pvp_zone", "on": False} in evs(s, "pvp_zone")
+    place(realm.of(p), p, *PVP_AT)
+    tick(realm)
+    assert p.pvp
+    move_to(realm, p, "sample", *DATA.regions["sample"]["spawn"])
     rc = max(i for i, m in enumerate(s.sent) if m[0] == "region_change")  # world_time/weather follow it (W-005)
     assert not p.pvp and s.sent[rc - 1] == ("ev", {"tick": realm.tick_no, "list": [{"k": "pvp_zone", "on": False}]})
     assert {m[0] for m in s.sent[rc + 1:]} <= {"world_time", "weather"}
 
 
-def test_gate_pair_links_greenvale_and_wastes():
+def test_wastes_arrival_is_safe_and_leaving_it_is_not():
     realm = new_realm()
-    s, p, _ = enter(realm, 1)
-    move_to(realm, p, "greenvale", 0.0, -92.0)
+    s, p, _ = enter(realm, 1, level=20)
+    p.waypoints.add("wastes_arrival")
+    realm.teleport(p, "wastes_arrival")
     tick(realm)
-    assert p.region == "ember_wastes" and (p.x, p.z) == (0.0, -49.0)
-    gate = DATA.regions["ember_wastes"]["exits"][0]
-    place(realm.of(p), p, gate["pos"][0], gate["pos"][1])
+    assert (p.x, p.z) == ARRIVAL and not p.pvp
+    zone = [e for e in evs(s, "zone")][-1]
+    assert zone["id"] == "ember_wastes" and zone["kind"] == "safe"
+    place(realm.of(p), p, ARRIVAL[0], ARRIVAL[1] - 60)
     tick(realm)
-    assert p.region == "greenvale" and (p.x, p.z) == (0.0, -86.0)
+    assert p.pvp and [e for e in evs(s, "zone")][-1]["kind"] == "pvp"
 
 
 def test_pvp_damage_rules_in_the_zone():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.5, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.5, PVP_AT[1])
     assert w.combat._valid(a, b, False) and w.combat._valid(b, a, False) and not w.combat._valid(a, a, False)
     realm.parties.invite(a, b.name)
     realm.parties.accept(b, realm.parties.of(a).id)
@@ -446,16 +459,16 @@ def test_pvp_damage_rules_in_the_zone():
 def test_zone_hit_with_own_gear_and_mult():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.5, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.5, PVP_AT[1])
     w.combat.rng = random.Random(9)
     exp, _ = roll_damage(a.atk, 1.0, b.defense, a.level, a.crit, DATA.balance["damage"], random.Random(9))
     hp = b.hp
     w.combat._apply(a, b, HIT)
     assert hp - b.hp == max(1, round(exp * PVP["damage_mult"]))
     w.combat.rng = random.Random(1)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.5, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.5, PVP_AT[1])
     b.hp = b.hp_max
     w.combat.act(a, "attack", (b.x, b.z), (0.0, 0.0))
     assert b.hp < b.hp_max
@@ -464,14 +477,14 @@ def test_zone_hit_with_own_gear_and_mult():
 def test_safe_zone_blocks_damage_both_ways():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
-    place(w, a, 0.0, -49.0)
-    place(w, b, 2.0, 0.0)
+    place(w, a, *ARRIVAL)
+    place(w, b, *PVP_AT)
     assert not w.combat._valid(a, b, False) and not w.combat._valid(b, a, False)
     hp = a.hp
     w.combat._apply(b, a, HIT)
     w.combat._apply(a, b, HIT)
     assert a.hp == hp and b.hp == b.hp_max
-    place(w, a, 0.0, -30.0)
+    place(w, a, PVP_AT[0] + 1.0, PVP_AT[1])
     assert w.combat._valid(b, a, False)
 
 
@@ -479,12 +492,14 @@ def test_no_pvp_outside_the_zone():
     realm = new_realm()
     (sa, a, _), (sb, b, _) = enter(realm, 1), enter(realm, 2)
     for p in (a, b):
-        move_to(realm, p, "greenvale", 0.0, 0.0)
-    place(realm.of(a), a, 0.0, 0.0)
-    place(realm.of(b), b, 1.0, 0.0)
+        move_to(realm, p, "haelion", *WILD)
+    place(realm.of(a), a, *WILD)
+    place(realm.of(b), b, WILD[0] + 1.0, WILD[1])
+    tick(realm)
     assert not realm.of(a).combat._valid(a, b, False)
     for p in (a, b):
-        move_to(realm, p, "haelion_city", 0.0, 0.0)
+        move_to(realm, p, "haelion", *poi("player_spawn"))
+    tick(realm)
     assert not realm.of(a).combat._valid(a, b, False)
 
 
@@ -496,9 +511,8 @@ def kill(w, a, b):
 def test_pvp_kill_rewards_and_d18_respawn():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.0, 0.0)
-    b.last_city = "haelion_city"
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.0, PVP_AT[1])
     gold = a.gold
     kill(w, a, b)
     assert a.pvp_kills == 1 and a.gold == gold + PVP["kill_gold"] and b.pvp_kills == 0
@@ -506,14 +520,14 @@ def test_pvp_kill_rewards_and_d18_respawn():
     assert {"k": "pvp_kill", "id": b.id, "gold": PVP["kill_gold"], "kills": 1} in evs(sa, "pvp_kill")
     assert not [e for e in realm.of(b).entities.values() if e.kind == "loot"] and not b.loot
     tick(realm, 110)
-    assert b.region == "haelion_city" and b.state != "dead" and b.hp == b.hp_max
+    assert (b.x, b.z) == tuple(w.region.respawn) and b.state != "dead" and b.hp == b.hp_max
 
 
 def test_pvp_kill_same_victim_cooldown():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.0, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.0, PVP_AT[1])
     kill(w, a, b)
     assert a.pvp_kills == 1
     for _ in range(2):
@@ -531,8 +545,8 @@ def test_pvp_kill_level_difference_gives_nothing():
     realm, ((sa, a), (sb, b)) = wastes()
     w = realm.of(a)
     b.level = a.level - PVP["max_level_diff"] - 1
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.0, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.0, PVP_AT[1])
     kill(w, a, b)
     assert a.pvp_kills == 0 and a.gold == 0
     b.state, b.hp = "idle", b.hp_max
@@ -544,11 +558,11 @@ def test_pvp_kill_level_difference_gives_nothing():
 def test_pvp_kill_quest_objective():
     realm, ((sa, a), (sb, b), *_) = wastes(2)
     q = DATA.quests["daily_ember_hunt"]
-    assert q["objectives"][0] == {"type": "pvp_kill", "region": "ember_wastes", "count": 3}
+    assert q["objectives"][0] == {"type": "pvp_kill", "zone": "ember_wastes", "count": 3}
     w = realm.of(a)
     a.quests = {"daily_ember_hunt": {"status": "active", "progress": [0], "completed_at": 0}}
-    place(w, a, 0.0, 0.0)
-    place(w, b, 1.0, 0.0)
+    place(w, a, *PVP_AT)
+    place(w, b, PVP_AT[0] + 1.0, PVP_AT[1])
     for n in range(1, 4):
         b.state, b.hp = "idle", b.hp_max
         a.pvp_recent.clear()
