@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless integration test against a running server started with HAELION_DEV_CHEATS=1:
 ## godot --headless --path client -s res://tests/quest_smoke.gd
-## Accepts "A Word at the Gate" from Elder Maren, talks to Scout Tavian in greenvale, turns it in,
+## Accepts "A Word at the Gate" from Elder Maren, talks to Scout Tavian near the Greenvale gate, turns it in,
 ## then accepts and abandons the next chain quest, and re-enters to check the persisted log.
 
 var _fails := 0
@@ -54,7 +54,7 @@ func _enter(net: Node, char_id: int) -> World:
 func _goto(world: World, region: String, x: float, z: float) -> void:
 	await _req(world.net, "dev_goto", {"region": region, "x": x, "z": z})
 	var deadline := Time.get_ticks_msec() + 5000
-	while Time.get_ticks_msec() < deadline and str(world.enter_data.region) != region:
+	while Time.get_ticks_msec() < deadline and (str(world.enter_data.region) != region or world._server_pos == null or Vector2(world._server_pos[0], world._server_pos[1]).distance_to(Vector2(x, z)) > 3.0):
 		await process_frame
 	await _wait(1.0)
 
@@ -82,7 +82,7 @@ func _run() -> void:
 	var q: QuestState = world.quests
 	var panel: NpcWindow = world.npc_panel
 
-	await _goto(world, "haelion_city", -2.5, -4.0)
+	await _goto(world, "haelion", 649.0, 1306.5)
 	var maren := _npc_id(world, "elder_maren")
 	_check(maren >= 0 and world.views[maren].marker == "available", "Maren shows the ! marker")
 	world.set_aim(world._npc_pos[maren])
@@ -96,7 +96,7 @@ func _run() -> void:
 	_check(panel.is_open() and panel._quest_list.get_child(0).text.begins_with("?"), "dialog list refreshed to in-progress")
 	panel.close()
 
-	await _goto(world, "greenvale", 6.0, 82.0)
+	await _goto(world, "haelion", 708.0, 1148.0)
 	var tavian := _npc_id(world, "scout_tavian")
 	world.talk_nearest()
 	await _wait(0.8)

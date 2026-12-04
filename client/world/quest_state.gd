@@ -128,15 +128,16 @@ func marker(proto: String, level: int) -> String:
 	return best
 
 
-## Ground points of unfinished explore objectives in `region`: [{"pos": Vector2, "radius": float}].
-func objective_points(region: String) -> Array:
+## Ground points of unfinished explore objectives whose zone is in `shapes` (zone id -> {pos, radius}):
+## [{"pos": Vector2, "radius": float}].
+func objective_points(shapes: Dictionary) -> Array:
 	var out := []
 	for id in active:
 		var objs: Array = data[id].objectives
 		for i in objs.size():
 			var o: Dictionary = objs[i]
-			if str(o.type) == "explore" and str(o.region) == region and active[id][i] < need(o):
-				out.append({"pos": Vector2(float(o.pos[0]), float(o.pos[1])), "radius": float(o.radius)})
+			if str(o.type) == "explore" and shapes.has(str(o.zone)) and active[id][i] < need(o):
+				out.append(shapes[str(o.zone)])
 	return out
 
 
@@ -206,11 +207,11 @@ static func objective_text(o: Dictionary, n: int) -> String:
 		"talk":
 			return "Speak to %s" % NpcDialog.display_name(str(o.npc))
 		"explore":
-			return "Explore %s" % Travel.pretty(str(o.region))
+			return "Explore %s" % Travel.pretty(str(o.zone))
 		"clear_dungeon":
 			return "Clear %s" % Travel.pretty(str(o.dungeon))
 		"pvp_kill":
-			return "Defeat players in %s: %s" % [Travel.pretty(str(o.region)), count]
+			return "Defeat players in %s: %s" % [Travel.pretty(str(o.zone)), count]
 	return str(o.type)
 
 

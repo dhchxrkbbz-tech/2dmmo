@@ -10,7 +10,6 @@ const GROUND_COLORS := {
 }
 const ROAD_COLOR := Color("#b39b72")
 const OBSTACLE_COLOR := Color("#2f3a2a")
-const SAFE_TINT := Color(0.3, 0.8, 1.0, 0.28)
 const DOT_COLORS := {"player": Color("#6fb7ff"), "mob": Color("#e04a3a"), "party": Color("#5df07a"), "hostile": Color("#ff2a6a")}
 const NPC_ICONS := {
 	"available": {"glyph": "!", "color": Color("#ffd24a")},
@@ -59,8 +58,6 @@ static func layers(region: Dictionary) -> Array:
 		out.append("roads")
 	if not region.get("obstacles", []).is_empty():
 		out.append("obstacles")
-	if not region.get("safe_zones", []).is_empty():
-		out.append("safe_zones")
 	if not region.get("waypoints", []).is_empty():
 		out.append("waypoints")
 	if not region.get("exits", []).is_empty():
@@ -97,9 +94,6 @@ static func render(region: Dictionary, px: int = TEX_PX) -> Image:
 	if layer.has("roads"):
 		for r in region.roads:
 			_segment(img, _pt(r["from"], c, ppm, size), _pt(r.to, c, ppm, size), float(r.width) * ppm * 0.5, ROAD_COLOR)
-	if layer.has("safe_zones"):
-		for z in region.safe_zones:
-			_disc(img, _pt(z.pos, c, ppm, size), float(z.radius) * ppm, SAFE_TINT, true)
 	if layer.has("obstacles"):
 		for ob in region.obstacles:
 			var p := _pt(ob.pos, c, ppm, size)

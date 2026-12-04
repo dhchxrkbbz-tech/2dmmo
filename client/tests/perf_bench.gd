@@ -13,7 +13,7 @@ var _frame := 0
 var _times: Array = []
 var _t0 := 0
 var _spawn := Vector2.ZERO
-var _region_id := "greenvale"
+var _region_id := "haelion"
 var _build_ms := 0.0
 var _mem0 := 0.0
 var _cpu := 0.0
@@ -25,7 +25,7 @@ func _init() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var a := OS.get_cmdline_user_args()
-	_region_id = a[0] if a.size() > 0 else "greenvale"
+	_region_id = a[0] if a.size() > 0 else "haelion"
 	var n_players := int(a[1]) if a.size() > 1 else 30
 	var n_mobs := int(a[2]) if a.size() > 2 else 20
 	_start.call_deferred(n_players, n_mobs)

@@ -6,7 +6,6 @@
   "spawn": [0, 4],
   "respawn": [0, 4],
   "ground": "terrain_sanctum_floor_01",
-  "city": false,
   "exits": [
     { "id": "sanctum_exit", "pos": [0, -2], "radius": 2.5 }
   ],

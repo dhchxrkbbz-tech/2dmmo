@@ -89,7 +89,7 @@ func _run() -> void:
 			x = p[0]
 			z = p[1]
 		_check(absf(x - c[6]) < 1e-9 and absf(z - c[7]) < 1e-9, "prediction parity: %s (%.9f, %.9f)" % [c[0], x, z])
-	var plain := MoveStep.build(RegionData.load_region("greenvale"))
+	var plain := MoveStep.build(RegionData.load_region("crypt_of_whispers"))
 	_check(not plain.has("terrain"), "regions without terrain are unchanged")
 
 	_check(t.colliders.solid_count() > 100 and t.colliders.slow(129.51, 192.39) == 0.6 and t.colliders.slow(120, 50) == 1.0, "object colliders and bush slow")

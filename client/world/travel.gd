@@ -1,6 +1,6 @@
 class_name Travel
 extends RefCounted
-## Pure helpers for regions and waypoints: display names, safe-zone checks, teleport list model.
+## Pure helpers for regions and waypoints: display names, area shapes, teleport list model.
 
 const REGION_DIR := "res://data/regions"
 const ERRORS := {
@@ -18,31 +18,9 @@ static func region_name(region: Dictionary) -> String:
 	return pretty(str(region.get("id", "")))
 
 
-## Banner shown on entering a region; instance ids ("crypt#3") show the template name.
+## Banner shown on entering an instance or the dev region; instance ids ("crypt#3") show the template name.
 static func banner_text(region: Dictionary) -> String:
-	var text := region_name(region)
-	if bool(region.get("pvp", false)):
-		text += "  (PvP zone)"
-	elif bool(region.get("safe", false)):
-		text += "  (Safe zone)"
-	return text
-
-
-static func in_safe_zone(region: Dictionary, pos: Vector2) -> bool:
-	if bool(region.get("safe", false)):
-		return true
-	for z in region.get("safe_zones", []):
-		var c: Array = z.pos
-		if pos.distance_to(Vector2(float(c[0]), float(c[1]))) <= float(z.radius):
-			return true
-	return false
-
-
-## Short HUD label for the current spot: "Safe zone", "PvP zone" or "".
-static func zone_label(region: Dictionary, pos: Vector2) -> String:
-	if in_safe_zone(region, pos):
-		return "Safe zone"
-	return "PvP zone - players can attack you!" if bool(region.get("pvp", false)) else ""
+	return region_name(region)
 
 
 ## Discovered waypoints of the given regions, grouped by region then sorted by id:
@@ -63,7 +41,29 @@ static func waypoint_list(regions: Dictionary, discovered: Array) -> Array:
 	return out
 
 
-static func all_regions() -> Dictionary:
+## Named `area` zones of a world map (data/world/<terrain>/features.json) as id -> {pos, radius}:
+## circles as given, polygons by centroid and farthest vertex.
+static func area_shapes(terrain: String) -> Dictionary:
+	var out := {}
+	var features := RegionData.read_json("res://data/world/%s/features.json" % terrain)
+	for z in features.get("zones", []):
+		if str(z.get("type", "")) != "area" or not z.has("id"):
+			continue
+		if str(z.get("shape", "")) == "circle":
+			out[str(z.id)] = {"pos": Vector2(float(z.center[0]), float(z.center[1])), "radius": float(z.radius)}
+		elif z.has("points") and not z.points.is_empty():
+			var c := Vector2.ZERO
+			for p in z.points:
+				c += Vector2(float(p[0]), float(p[1]))
+			c /= float(z.points.size())
+			var r := 0.0
+			for p in z.points:
+				r = maxf(r, c.distance_to(Vector2(float(p[0]), float(p[1]))))
+			out[str(z.id)] = {"pos": c, "radius": r}
+	return out
+
+
+static func all_regions()-> Dictionary:
 	var out := {}
 	for f in DirAccess.get_files_at(REGION_DIR):
 		if f.ends_with(".json"):

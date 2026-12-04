@@ -56,9 +56,12 @@ var _last_gold := -1  ## gold after the previous change; -1 until the first inve
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
 var _names := {}  ## entity id -> character name (EntState.name of players)
 var _char_ids := {}  ## entity id -> character id (EntState.char_id of players)
-var _pvp := {}  ## entity id -> true for players flagged `pvp` (PvP region or arena)
+const RING_MAX_RADIUS := 150.0  ## larger explore zones are shown on the map only
+var _pvp := {}  ## entity id -> bool from the `pvp` delta (absent = false); true for PvP-flagged players
 
 var _region := {}
+var _quest_shapes := {}  ## area zone id -> {pos, radius} of the current region's terrain map
+var zone_state := ZoneState.new()
 var _held_snaps := SnapBuffer.new()
 var boss_state := BossState.new()
 var boss_bar: BossBar
@@ -223,7 +226,7 @@ func _ready() -> void:
 	state.attach(net)
 	quests.attach(net)
 	state.apply_enter(enter_data)
-	hud.show_banner(Travel.banner_text(region))
+	_banner_for_region(region, str(enter_data.get("instance", "")))
 	tip_card.trigger("first_login")
 	boss_bar = BossBar.new()
 	hud.add_child(boss_bar)
@@ -495,8 +498,7 @@ func _process(delta: float) -> void:
 	_update_boss()
 	_update_raid()
 	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, party, raid_state, Time.get_unix_time_from_system())
-	var zone := Travel.zone_label(_region, _vis_pos)
-	hud.set_zone(zone, zone.begins_with("PvP"))
+	hud.set_zone(zone_state.label(), zone_state.pvp_on)
 	_update_maps()
 	_close_far_npc_panel()
 	_sync_talk()
@@ -532,7 +534,7 @@ func _update_maps() -> void:
 			mobs.append(at)
 	party_pos.append_array(party.positions(seen))
 	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "party": party_pos, "hostile": hostile, "mobs": mobs, "npcs": npcs,
-		"objectives": quests.objective_points(str(_region.get("id", "")).split("#")[0])}
+		"objectives": quests.objective_points(_quest_shapes)}
 	minimap.set_dynamic(snap, state.waypoints)
 	teleport_panel.map.set_dynamic(snap, state.waypoints)
 
@@ -615,6 +617,7 @@ func _update_aim() -> void:
 
 func _set_region(region: Dictionary, start: Array) -> void:
 	_region = region
+	_quest_shapes = Travel.area_shapes(str(region.terrain)) if region.has("terrain") else {}
 	if _level != null:
 		_level.queue_free()
 	_level = LevelBuilder.build(region)
@@ -631,6 +634,12 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	_server_pos = [float(start[0]), float(start[1])]
 	_vis_pos = Vector2(start[0], start[1])
 	camera.follow(Vector3(start[0], 0, start[1]))
+
+
+## Instances and the dev region name themselves; the world's names come from `zone` events.
+func _banner_for_region(region: Dictionary, instance: String) -> void:
+	if instance != "" or bool(region.get("dev", false)):
+		hud.show_banner(Travel.banner_text(region))
 
 
 func _on_region_change(d: Dictionary) -> void:
@@ -676,7 +685,8 @@ func _on_region_change(d: Dictionary) -> void:
 	_set_region(region, start)
 	_set_map_region()
 	_refresh_quest_world()
-	hud.show_banner(Travel.banner_text(region))
+	zone_state.reset()
+	_banner_for_region(region, str(d.get("instance", "")))
 	hud.set_loading(false)
 	for held in _held_snaps.drain():
 		_apply_snap(held)
@@ -706,7 +716,7 @@ func _apply_ent(e: Dictionary) -> void:
 	if e.has("char_id"):
 		_char_ids[id] = int(e.char_id)
 	if e.has("pvp"):
-		_pvp[id] = true
+		_pvp[id] = bool(e.pvp)
 	if loots.has(id):
 		if e.has("pos"):
 			loots[id].position = Vector3(e.pos[0], _gy(e.pos[0], e.pos[1]), e.pos[1])
@@ -791,8 +801,9 @@ func _refresh_quest_world() -> void:
 		views[id].set_marker(quests.marker(views[id].proto, state.level))
 	for c in _quest_marks.get_children():
 		c.queue_free()
-	for p in quests.objective_points(str(enter_data.get("region", "")).split("#")[0]):
-		_quest_marks.add_child(_objective_ring(p.pos, p.radius))
+	for p in quests.objective_points(_quest_shapes):
+		if p.radius <= RING_MAX_RADIUS:
+			_quest_marks.add_child(_objective_ring(p.pos, p.radius))
 
 
 func _objective_ring(at: Vector2, radius: float) -> MeshInstance3D:
@@ -880,6 +891,20 @@ func _on_ev(d: Dictionary) -> void:
 				if id == my_id:
 					_my_state = "idle"
 					_lock_inputs = 0
+					if ev.has("pos"):
+						_server_pos = [float(ev.pos[0]), float(ev.pos[1])]
+						predictor.pending.clear()
+						predictor.reconcile(predictor.ack, _server_pos)
+						_vis_pos = predictor.pos
+						camera.follow(Vector3(_vis_pos.x, 0, _vis_pos.y))
+			"zone":
+				if zone_state.apply_zone(ev) and zone_state.banner_text() != "":
+					hud.show_banner(zone_state.banner_text())
+				var am := get_node_or_null("/root/AudioManager")
+				if am != null:
+					am.play_zone_music(zone_state.id)
+			"pvp_zone":
+				zone_state.apply_pvp(bool(ev.get("on", false)))
 			"cd":
 				combat.apply_cd(ev, int(d.get("tick", 0)))
 
@@ -992,7 +1017,7 @@ func my_team() -> int:
 
 ## "foe", "team", "party" or "" for another player's entity (see PvpMarks).
 func relation_of(id: int) -> String:
-	return PvpMarks.relation(my_team(), int(_teams.get(id, -1)), _pvp.has(id), party.is_member(int(_char_ids.get(id, -1))))
+	return PvpMarks.relation(my_team(), int(_teams.get(id, -1)), bool(_pvp.get(id, false)), party.is_member(int(_char_ids.get(id, -1))))
 
 
 func _refresh_marks() -> void:

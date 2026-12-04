@@ -51,7 +51,7 @@ func _setup_character(user: String) -> int:
 	world.net = net
 	root.add_child(world)
 	await create_timer(0.5).timeout
-	await _req(net, "dev_goto", {"region": "haelion_city", "x": -2.5, "z": -4.0})
+	await _req(net, "dev_goto", {"region": "haelion", "x": 649.0, "z": 1306.5})
 	await create_timer(1.0).timeout
 	world.talk_nearest()
 	await create_timer(0.5).timeout

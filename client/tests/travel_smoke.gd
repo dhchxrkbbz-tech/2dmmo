@@ -1,8 +1,8 @@
 extends SceneTree
-## Headless integration test against a running server:
+## Headless integration test against a running server started with HAELION_DEV_CHEATS=1:
 ## godot --headless --path client -s res://tests/travel_smoke.gd
-## A walker discovers the city plaza and the greenvale gate waypoints; the World scene then
-## opens the teleport panel, travels across regions and checks the region_change polish.
+## A walker discovers the plaza and the Greenvale gate waypoints; the World scene then opens the
+## teleport panel and travels inside the single world region (no region_change, no rebuild).
 
 const NetClient := preload("res://net/net_client.gd")
 
@@ -41,26 +41,10 @@ func _connect(net: Node) -> void:
 		await process_frame
 
 
-func _walk(walker: Node, st: Dictionary, shadow: Predictor, target: Vector2, stop_on_change: bool) -> void:
-	for i in 1200:
-		if st.changed:
-			st.changed = false
-			shadow.reset(MoveStep.build(RegionData.load_region(st.region)), float(st.pos[0]), float(st.pos[1]))
-			if stop_on_change:
-				return
-		var d := target - shadow.pos
-		if d.length() < 0.5 and not stop_on_change:
-			return
-		d = d.normalized() if d.length() > 0.001 else Vector2.DOWN
-		var inp := shadow.input(d.x, d.y)
-		walker.send("input", {"seq": inp.seq, "move": [inp.mx, inp.mz], "yaw": 0.0, "act": null, "target": null})
-		await create_timer(0.05).timeout
-
-
-func _wait_region(world: World, region: String) -> bool:
+func _wait_pos(world: World, target: Vector2) -> bool:
 	var deadline := Time.get_ticks_msec() + 5000
 	while Time.get_ticks_msec() < deadline:
-		if str(world.enter_data.region) == region and not world.hud.is_loading() and world._region.get("id", "") == region:
+		if world.predictor.pos.distance_to(target) < 5.0:
 			return true
 		await process_frame
 	return false
@@ -75,23 +59,15 @@ func _run() -> void:
 	var r: Array = await _req(walker, "char_create", {"name": "Tr%d" % (randi() % 1000000), "class": "warrior"})
 	_char_id = int(r[1].char.id)
 	r = await _req(walker, "enter_world", {"char_id": _char_id})
-	var enter: Dictionary = r[1]
 	var seen := []
 	walker.on("ev", func(d: Dictionary) -> void:
 		for ev in d.get("list", []):
 			if str(ev.get("k", "")) == "waypoint":
 				seen.append(str(ev.id)))
-	var st := {"region": str(enter.region), "pos": enter.self.pos, "changed": false}
-	walker.on("region_change", func(d: Dictionary) -> void:
-		st.region = str(d.region)
-		st.pos = d.self.pos
-		st.changed = true)
-	var shadow := Predictor.new(MoveStep.build(RegionData.load_region(st.region)), RegionData.player_speed(), float(st.pos[0]), float(st.pos[1]))
-	await _walk(walker, st, shadow, Vector2(0, 8), false)
-	await _walk(walker, st, shadow, Vector2(0, -36), true)
-	_check(st.region == "greenvale", "walked through the south gate into greenvale")
-	await _walk(walker, st, shadow, Vector2(0, 78), false)
-	await _wait(0.4)
+	walker.send("dev_goto", {"region": "haelion", "x": 758.0, "z": 1345.0})
+	await _wait(1.0)
+	walker.send("dev_goto", {"region": "haelion", "x": 700.0, "z": 1134.0})
+	await _wait(1.0)
 	_check(seen.has("haelion_plaza") and seen.has("greenvale_gate"), "waypoint events for plaza and gate: %s" % str(seen))
 	walker.close()
 	walker.queue_free()
@@ -109,12 +85,12 @@ func _run() -> void:
 	var panel: TeleportPanel = world.teleport_panel
 	var hud: Hud = world.hud
 	_check(world.state.waypoints.has("haelion_plaza") and world.state.waypoints.has("greenvale_gate"), "state has both waypoints")
-	_check(hud.banner_text() == "Greenvale" or hud.banner_text() == "", "entry banner uses the region name")
+	_check(world.zone_state.id != "", "zone event names the entry zone: %s" % world.zone_state.id)
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_M
 	key.pressed = true
 	world._unhandled_input(key)
-	_check(panel.visible and panel._rows.get_child_count() >= 4, "M opens the panel with region headers and buttons")
+	_check(panel.visible and panel._rows.get_child_count() >= 3, "M opens the panel with the world header and buttons")
 	_check(panel.mouse_filter == Control.MOUSE_FILTER_STOP, "panel consumes mouse input")
 	panel.close()
 
@@ -124,18 +100,22 @@ func _run() -> void:
 	await _wait(0.8)
 	_check(fails.size() == 1 and fails[0].contains("not discovered"), "undiscovered waypoint error is readable: %s" % str(fails))
 
+	var evs := []
+	net.on("ev", func(d: Dictionary) -> void: evs.append_array(d.list))
+	var region_node: Variant = world._region
 	panel.travel("haelion_plaza")
-	_check(await _wait_region(world, "haelion_city"), "region_change to haelion_city applied")
-	var pos := world.predictor.pos
-	_check(pos.distance_to(Vector2(0, 8)) < 5.0, "predictor reset near the plaza: %s" % str(pos))
-	_check(hud.banner_text() == "Haelion City  (Safe zone)", "region banner shown")
-	await _wait(0.3)
-	_check(hud.zone_text() == "Safe zone", "safe-zone indicator in the city")
+	_check(await _wait_pos(world, Vector2(758, 1345)), "teleport moved the player to the plaza: %s %s" % [str(world.predictor.pos), str(fails)])
+	await _wait(0.6)
+	_check(world._region == region_node and not hud.is_loading(), "no world rebuild on teleport")
+	_check(world.zone_state.kind == "safe" and hud.zone_text() == "Safe zone", "safe-zone indicator in the city")
+	_check(hud.banner_text().contains("Haelion"), "zone banner shown: %s %s" % [hud.banner_text(), str(evs.slice(0, 6))])
 	_check(not panel.visible, "panel closed after travel")
 
 	panel.travel("greenvale_gate")
-	_check(await _wait_region(world, "greenvale"), "teleport back to greenvale")
-	_check(world.predictor.pos.distance_to(Vector2(0, 78)) < 5.0, "arrived at the gate waypoint")
+	_check(await _wait_pos(world, Vector2(700, 1134)), "teleport to the gate waypoint")
+	await _wait(0.6)
+	_check(world._region == region_node and str(world.enter_data.region) == "haelion", "still the same region")
+	_check(hud.zone_text() == "", "no safe indicator in the wild")
 	world.queue_free()
 	await process_frame
 	net.close()

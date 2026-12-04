@@ -41,9 +41,9 @@ func _run() -> void:
 	lvl = LevelBuilder.build(region)
 	_check(lvl.get_child_count() == 2, "defaults: grass ground + 1 visible obstacle")
 	lvl.free()
-	var city := RegionData.load_region("haelion_city")
+	var city := RegionData.load_region("sunken_bastion")
 	var cc := MoveStep.build(city)
-	_check(cc.circles.size() + cc.boxes.size() == city.obstacles.size(), "city collision set = all obstacles")
+	_check(cc.circles.size() + cc.boxes.size() == city.obstacles.size(), "instance collision set = all obstacles")
 	_walls()
 	quit(1 if _fails > 0 else 0)
 

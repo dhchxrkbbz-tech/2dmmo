@@ -17,5 +17,5 @@ func _init() -> void:
 		print(("PASS " if ok else "FAIL ") + "map " + id)
 		if not ok:
 			fails += 1
-	print("PASS regions=%d" % regions.size() if regions.size() >= 7 else "FAIL region count")
+	print("PASS regions=%d" % regions.size() if regions.size() >= 6 else "FAIL region count")
 	quit(fails)

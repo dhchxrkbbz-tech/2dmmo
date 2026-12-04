@@ -45,7 +45,7 @@ func _run() -> void:
 	world.net = net
 	root.add_child(world)
 	await create_timer(0.5).timeout
-	await _req(net, "dev_goto", {"region": "haelion_city", "x": -6.0, "z": 6.0})
+	await _req(net, "dev_goto", {"region": "haelion", "x": 738.0, "z": 1329.0})
 	await create_timer(1.0).timeout
 	var state: PlayerState = world.state
 	net.send("dev_loot", {"base": "bone_dust", "qty": 10})

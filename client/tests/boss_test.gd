@@ -97,8 +97,8 @@ func _boss() -> void:
 
 
 func _dungeon() -> void:
-	_check(DungeonState.nearby("greenvale", Vector2(-34, -44)) == "crypt_of_whispers", "portal detected")
-	_check(DungeonState.nearby("greenvale", Vector2(-34, -38)) == "" and DungeonState.nearby("haelion_city", Vector2(-34, -44)) == "", "outside portal radius / wrong region")
+	_check(DungeonState.nearby("haelion", Vector2(598, 768)) == "crypt_of_whispers", "portal detected")
+	_check(DungeonState.nearby("haelion", Vector2(598, 774)) == "" and DungeonState.nearby("arena_ring", Vector2(598, 768)) == "", "outside portal radius / wrong region")
 	_check(DungeonState.title("crypt_of_whispers") == "Crypt of Whispers" and DungeonState.info("crypt_of_whispers").begins_with("Solo"), "title and info")
 	var st := DungeonState.new()
 	st.set_instance("crypt_of_whispers#3")

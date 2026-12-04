@@ -101,9 +101,9 @@ func _run() -> void:
 	_check(await _until(func() -> bool: return not ar.in_match and str(world._region.get("id", "")) != "arena_ring", 10.0), "returned to the world after the match")
 	_check(await _until(func() -> bool: return world.state.level > 0 and ar.rating("1v1") == int(ar.result.new)), "rating persists in CharState after return")
 
-	var wastes := RegionData.load_region("ember_wastes")
-	a.send("dev_goto", {"region": "ember_wastes", "x": float(wastes.spawn[0]), "z": float(wastes.spawn[1])})
+	a.send("dev_goto", {"region": "haelion", "x": 1400.0, "z": 250.0})
 	_check(await _until(func() -> bool: return ov.zone_text().contains("PvP zone"), 8.0), "entering the wastes shows the PvP banner")
-	a.send("dev_goto", {"region": "greenvale", "x": 0.0, "z": 0.0})
+	_check(await _until(func() -> bool: return world.zone_state.pvp_on and world.hud.zone_text().begins_with("PvP"), 4.0), "HUD PvP indicator on")
+	a.send("dev_goto", {"region": "haelion", "x": 700.0, "z": 1134.0})
 	_check(await _until(func() -> bool: return ov.zone_text().contains("left the PvP"), 8.0), "leaving shows the exit message")
 	quit(1 if _fails > 0 else 0)

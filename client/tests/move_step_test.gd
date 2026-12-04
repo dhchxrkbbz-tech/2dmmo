@@ -34,9 +34,9 @@ func _run() -> void:
 	_check(_near(MoveStep.step(col, -1.55, 0, -1, 0, sp), -1.6, 0), "box push-out")
 	_check(_near(MoveStep.resolve(col, -3.0, 0.3, 0.4), -3, 1.4), "inside box: nearest face exit")
 	_check(_near(MoveStep.step(col, 9.5, 0, 1, 0, sp), 9.6, 0), "bounds clamp")
-	var region := RegionData.load_region("greenvale")
+	var region := RegionData.load_region("haelion")
 	_check(not region.is_empty() and RegionData.player_speed() == 5.0, "res://data region + balance load")
-	for id in ["greenvale", "haelion_city", "ashen_sanctum", "sunken_bastion", "crypt_of_whispers"]:
+	for id in ["haelion", "ashen_sanctum", "sunken_bastion", "crypt_of_whispers"]:
 		var shared := RegionData.read_json(ProjectSettings.globalize_path("res://").path_join("../shared/data/regions/%s.json" % id))
 		_check(shared.is_empty() or shared == RegionData.load_region(id), "client/data matches shared/data: %s (run sync_data.bat if not)" % id)
 	var p := Predictor.new(col, sp, 0.0, 0.0)

@@ -29,19 +29,17 @@ func _init() -> void:
 	_check(small.center == Vector2.ZERO, "follow centres a region smaller than the view")
 
 	_check(MapModel.layers({"roads": [1], "obstacles": []}) == ["ground", "roads"], "layers: only present ones")
-	_check(MapModel.layers({"obstacles": [1], "waypoints": [1], "exits": [1], "safe_zones": [1]}) == ["ground", "obstacles", "safe_zones", "waypoints", "exits"], "layers: draw order")
+	_check(MapModel.layers({"obstacles": [1], "waypoints": [1], "exits": [1]}) == ["ground", "obstacles", "waypoints", "exits"], "layers: draw order")
 	_check(MapModel.npc_icon("available").glyph == "!" and MapModel.npc_icon("ready").glyph == "?", "npc marker icons")
 	_check(MapModel.npc_icon("active").color != MapModel.npc_icon("ready").color and MapModel.npc_icon("").is_empty(), "active greyed, none empty")
 	_check(MapModel.dot_color("player") != MapModel.dot_color("mob") and MapModel.dot_color("x") == MapModel.dot_color("mob"), "dot colours")
 	_check(MapModel.ground_color("terrain_grass_02") == MapModel.GROUND_COLORS.grass and MapModel.ground_color("zzz") == Color("#55595e"), "ground colour lookup")
 
 	var region := {"bounds": {"min": [-50, -25], "max": [50, 25]}, "ground": "terrain_cobble_01",
-		"roads": [{"from": [-50, 0], "to": [50, 0], "width": 4}], "obstacles": [{"shape": "circle", "pos": [0, 10], "radius": 2}],
-		"safe_zones": [{"pos": [30, 0], "radius": 8}]}
+		"roads": [{"from": [-50, 0], "to": [50, 0], "width": 4}], "obstacles": [{"shape": "circle", "pos": [0, 10], "radius": 2}]}
 	var img := MapModel.render(region, 200)
 	_check(img.get_size() == Vector2i(200, 100), "render keeps aspect")
 	_check(img.get_pixel(100, 50) == MapModel.ROAD_COLOR, "road drawn at centre")
 	_check(img.get_pixel(100, 70) == MapModel.OBSTACLE_COLOR, "obstacle drawn (z=10 -> below centre)")
 	_check(img.get_pixel(10, 10) == MapModel.ground_color("terrain_cobble_01"), "ground colour at corner")
-	_check(img.get_pixel(160, 50) != MapModel.ROAD_COLOR, "safe zone tints road")
 	quit(_fails)

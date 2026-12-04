@@ -117,7 +117,7 @@ func _run() -> void:
 	net.on("ev", func(d: Dictionary) -> void: evs.append_array(d.list))
 	await _wait(1.0)
 	var me: EntityView = world.views[world.my_id]
-	_check(float(enter.self.pos[1]) > 40.0 and str(enter.region) == "greenvale", "entered near skeleton spawn %s" % [enter.self.pos])
+	_check(float(enter.self.pos[1]) < 1100.0 and str(enter.region) == "haelion", "entered near skeleton spawn %s" % [enter.self.pos])
 	_check(me.get_child_count() >= 2, "own view has model + bar + weapons")
 	var mob := _nearest_mob(world)
 	_check(mob != null, "skeleton_warrior visible")

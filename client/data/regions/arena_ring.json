@@ -52,7 +52,6 @@
     -11,
     0
   ],
-  "city": false,
   "obstacles": [
     {
       "prop": "arena_wall",

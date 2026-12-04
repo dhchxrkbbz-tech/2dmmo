@@ -1,12 +1,11 @@
 {
-  "_note": "Instance template of the dungeon crypt_of_whispers (dungeons.json). Never a world of its own: every run is a fresh copy. Mobs do not respawn. Walls are axis-aligned boxes (prop crypt_wall, size = collision extents). Layout, south to north: entrance hall (spawn/respawn, exit zone), corridor, pillar room with the pack and the elite, corridor, boss arena (z 66..92). Exits have no target: stepping into one leaves the dungeon (back to the entrance portal in greenvale).",
+  "_note": "Instance template of the dungeon crypt_of_whispers (dungeons.json). Never a world of its own: every run is a fresh copy. Mobs do not respawn. Walls are axis-aligned boxes (prop crypt_wall, size = collision extents). Layout, south to north: entrance hall (spawn/respawn, exit zone), corridor, pillar room with the pack and the elite, corridor, boss arena (z 66..92). Exits have no target: stepping into one leaves the dungeon (back to the entrance portal in the world).",
   "id": "crypt_of_whispers",
   "instance": true,
   "bounds": { "min": [-22, -10], "max": [22, 100] },
   "spawn": [0, 4],
   "respawn": [0, 4],
   "ground": "terrain_crypt_floor_01",
-  "city": false,
   "exits": [
     { "id": "crypt_exit", "pos": [0, -2], "radius": 2.5 }
   ],

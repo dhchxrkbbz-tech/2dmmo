@@ -65,6 +65,11 @@ func music_for(d: Dictionary) -> String:
 	return ARENA_TRACK if d.has("arena") and manifest.music.has(ARENA_TRACK) else ""
 
 
+## Zone music: plays the zone's own track when the manifest has one, else keeps the current track.
+func play_zone_music(zone_id: String) -> bool:
+	return manifest.music.has(zone_id) and play_music(zone_id)
+
+
 func play_sfx(event: String) -> bool:
 	var spec: Dictionary = manifest.sfx.get(event, {})
 	if spec.is_empty():

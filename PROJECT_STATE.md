@@ -130,7 +130,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Átvett tételek A-tól (2026-12-04, a felhasználó kérésére; A a W-007c után nem kezd új feladatba):**
-- [ ] H-001 A kliens átállítása a folyamatos világra (W-007c után): egy `haelion` régió zónákkal; `zone` esemény; nincs régióváltás a világban, csak az instance-okba; a változások listája a W-007c commitjaiban és a `docs/PROTOCOL.md` változásnaplójában van.
+- [x] H-001 A kliens átállítása a folyamatos világra (W-007c után): egy `haelion` régió zónákkal; `zone` esemény; nincs régióváltás a világban, csak az instance-okba. Kész: `ZoneState` (zóna-banner, HUD safe/PvP jelző, zónazene ha van a manifestben), `pvp` delta (hiányzó = false), quest `explore`/`pvp_kill` `zone`-alapú (`Travel.area_shapes`), respawn/teleport a régión belül, `client/data` szinkron, smoke-ok `haelion`-ra. A `manifest.json` zenéi a régi id-ket (`haelion_city`, `greenvale`, `ember_wastes`) használják: ezek egyeznek a zóna-id-kkel, külön `haelion` track nincs.
 - [x] H-002 Utolsó generátor-kör (`tools/worldgen/`):
   - hidak: a pivot y = deck_y − deck·sy hídtípusonként;
   - falvégek a tornyokba süllyesztve (r≈1,8, 7,6 m-es osztás);

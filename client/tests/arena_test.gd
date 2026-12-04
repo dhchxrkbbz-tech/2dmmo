@@ -65,7 +65,7 @@ func _run() -> void:
 	_check(results[1].outcome == -1 and results[2].outcome == 0, "loss and draw outcomes")
 	a.result["at_ms"] = Time.get_ticks_msec() - ArenaState.RESULT_MS - 1
 	_check(not a.result_visible(), "result expires")
-	a.apply_enter({"region": "greenvale", "self": {}})
+	a.apply_enter({"region": "haelion", "self": {}})
 	_check(not a.in_match and a.team == -1 and a.phase == "", "leaving the arena clears the match")
 	a.apply_event({"k": "pvp_zone", "on": true})
 	a.apply_event({"k": "pvp_kill", "id": 5, "gold": 12, "kills": 3})
