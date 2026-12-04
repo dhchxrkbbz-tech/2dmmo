@@ -1,0 +1,23 @@
+{
+  "tips": [
+    {"id": "first_login_1", "trigger": "first_login", "text": "Move with WASD and aim with the mouse. Hold the left mouse button to attack."},
+    {"id": "first_login_2", "trigger": "first_login", "text": "Press C for your character panel and I for your inventory."},
+    {"id": "first_combat_1", "trigger": "first_combat", "text": "Hold the left mouse button to attack. Use the right mouse button with Q, E, R or F for abilities."},
+    {"id": "first_combat_2", "trigger": "first_combat", "text": "Abilities have cooldowns. Mix them with basic attacks and keep an eye on your health."},
+    {"id": "first_dodge_1", "trigger": "first_dodge", "text": "Space dodges and briefly makes you invulnerable. You have 2 charges that recharge over time."},
+    {"id": "first_dodge_2", "trigger": "first_dodge", "text": "Watch for red telegraphs on the ground and dodge out before the hit lands."},
+    {"id": "first_loot_1", "trigger": "first_loot", "text": "Walk over loot to pick it up. Open your inventory with I to equip gear."},
+    {"id": "first_loot_2", "trigger": "first_loot", "text": "Compare new gear in the inventory before equipping. Sell what you do not need to a vendor."},
+    {"id": "first_level_up_1", "trigger": "first_level_up", "text": "Level up! Open the character panel with C to spend your new stat points."},
+    {"id": "first_level_up_2", "trigger": "first_level_up", "text": "Each level makes you stronger and unlocks better gear and new areas."},
+    {"id": "first_npc_1", "trigger": "first_npc", "text": "Walk up to a villager to talk. Some offer quests, others sell or craft items."},
+    {"id": "first_quest_1", "trigger": "first_quest", "text": "Accepted quests are tracked on screen. Return to the quest giver to claim your reward."},
+    {"id": "first_quest_2", "trigger": "first_quest", "text": "Quests give experience, gold and gear. Finish them as you explore."},
+    {"id": "first_dungeon_1", "trigger": "first_dungeon", "text": "Dungeons are tougher than the open world. Bring healing and learn the boss attack patterns."},
+    {"id": "first_dungeon_2", "trigger": "first_dungeon", "text": "Bosses change phases as they lose health. Keep dodging and stay out of marked areas."},
+    {"id": "first_party_1", "trigger": "first_party", "text": "Party members share the fight and the rewards. Use party chat to coordinate."},
+    {"id": "first_party_2", "trigger": "first_party", "text": "Stay close to your party so you share experience and can heal each other."},
+    {"id": "first_death_1", "trigger": "first_death", "text": "You fell! You will respawn shortly. Dodge more often and retreat before your health runs out."},
+    {"id": "first_death_2", "trigger": "first_death", "text": "Check your gear in the inventory (I). Better equipment makes tough fights easier."}
+  ]
+}
