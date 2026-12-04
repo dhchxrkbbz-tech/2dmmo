@@ -23,7 +23,7 @@ QUEST_OVERHEAD_S = 90.0
 DUNGEON_OVERHEAD_S = 150.0
 DAILY_PERIOD_S = 3 * 3600
 STEP_S = 30.0
-OFFHAND = {"shield": "shield", "bow": "quiver", "mace": "tome"}
+OFFHAND = {"sword": "shield", "bow": "quiver", "mace": "tome"}
 
 
 def _gear(data: GameData, class_id: str, level: int) -> dict[str, SimpleNamespace]:

@@ -170,7 +170,7 @@
     "scale": 1.4,
     "abilities": ["lich_cone", "lich_circle", "lich_beam"],
     "level": 12,
-    "hp": 13400,
+    "hp": 13450,
     "attack": 4,
     "defense": 18,
     "move_speed_mps": 3.2,
