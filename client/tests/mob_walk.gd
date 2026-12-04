@@ -3,7 +3,7 @@ extends RefCounted
 ## Test helper: a raw walker connection leaves haelion_city through the south gate and walks
 ## to the nearest skeleton spawn in greenvale (obeys the same collision as the server).
 
-const LEGS := [[0.0, -36.0], [-22.0, 64.0]]  ## city gate, then the greenvale skeleton spawn
+const LEGS := [[0.0, -36.0], [0.0, 62.0], [-22.0, 62.0]]  ## city gate, then the greenvale skeleton spawn (straight lines clear of trees)
 const CITY_LEGS := 1
 
 
