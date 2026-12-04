@@ -222,3 +222,8 @@ def stamp_blend(nz, nx, res, pts, hw, shoulder, h, dl):
         best[sl] = np.minimum(best[sl], d)
     den = np.maximum(sw, 1e-12)
     return infl, swh / den, swd / den, best
+
+
+# bridge_stone_large (client kit): 24 m abutment to abutment, deck flat +2.0 m over the middle 16 m, 4 m ramps at both ends
+BRIDGE_ARCH = {"bridge_stone_large": {"length": 24.0, "width": 6.0, "rise": 2.0, "flat": 16.0, "ramp": 4.0,
+                                      "sx": (0.75, 1.5)}}

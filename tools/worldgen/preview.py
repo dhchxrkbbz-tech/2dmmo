@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, str(Path(__file__).parent))
+
 KIND = {"tree": (16, 70, 22), "rock": (120, 118, 122), "bush": (80, 140, 55), "decor": (225, 195, 60),
         "building": (210, 40, 40)}
 ZONE_COL = {"safe": (80, 220, 255), "pvp": (255, 60, 60), "level": (255, 255, 255), "area": (255, 230, 80)}
@@ -56,6 +58,8 @@ def render(d, max_px=2048, labels=True):
     light /= np.linalg.norm(light)
     shade = np.clip((nrm * light[:, None, None]).sum(0), 0, 1)
     tint = np.array([BIOME_TINT.get(n, (120, 120, 120)) for n in names], dtype=np.float32)[bi]
+    from util import blur
+    tint = np.stack([blur(tint[..., c], 7.0 / res) for c in range(3)], axis=-1)
     t = np.clip((h - meta["height_min"]) / max(meta["height_max"] - meta["height_min"], 1e-6), 0, 1)[..., None]
     base = tint * (0.8 + 0.5 * t)
     steep = np.clip((np.hypot(gx, gz) - 0.6) / 0.6, 0, 1)[..., None]

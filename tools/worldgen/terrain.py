@@ -1,7 +1,7 @@
 """Terrain synthesis: noise, hills/ridges, erosion, rivers, lakes, fords, pads, roads."""
 import math
 import numpy as np
-from util import (blur, smoothstep, fbm, ridged, bilinear, catmull_rom, resample, smooth1d,
+from util import (BRIDGE_ARCH, blur, smoothstep, fbm, ridged, bilinear, catmull_rom, resample, smooth1d,
                   dist_to_polyline, poly_sdf, rect_sdf, stamp_nearest, stamp_blend)
 
 
@@ -247,6 +247,25 @@ def build_terrain(layout, res):
     pad_dist = np.full(H.shape, np.inf)
     pad_path = np.full(H.shape, np.inf)
     def apply_pad(pd, H):
+        if "points" in pd:   # polygon pad: evaluated in its bounding window only
+            P = np.array(pd["points"], float)
+            m = int(math.ceil((pd.get("blend", 6.0) + 12.0) / res))
+            i0, i1 = max(int(P[:, 0].min() / res) - m, 0), min(int(P[:, 0].max() / res) + m + 1, nx)
+            j0, j1 = max(int(P[:, 1].min() / res) - m, 0), min(int(P[:, 1].max() / res) + m + 1, nz)
+            win = (slice(j0, j1), slice(i0, i1))
+            sdf = poly_sdf(X[win], Z[win], P)
+            Hw = H[win]
+            tgt = pd.get("height", "auto")
+            if isinstance(tgt, str):
+                inside = sdf < 0
+                base = float(Hw[inside].mean()) if inside.any() else float(bilinear(H, res, *P.mean(axis=0)))
+                tgt = base + float(tgt[4:] or 0)
+            H[win] = Hw + (tgt - Hw) * (1 - smoothstep(sdf / pd.get("blend", 6.0)))
+            pad_dist[win] = np.minimum(pad_dist[win], sdf)
+            if pd.get("ground", "paved") == "paved":
+                pad_path[win] = np.minimum(pad_path[win], sdf)
+            pads.append({**pd, "height": round(float(tgt), 3)})
+            return H
         sdf = rect_sdf(X, Z, pd["center"], pd["size"], pd.get("yaw_deg", 0.0))
         tgt = pd.get("height", "auto")
         if isinstance(tgt, str):
@@ -265,6 +284,7 @@ def build_terrain(layout, res):
     # ---- roads
     roads = []
     bridges = []
+    bridge_prof = {}
     road_edge = np.full(H.shape, np.inf)
     spans_by_road = {}
     for br in layout.get("bridges", []):
@@ -296,16 +316,35 @@ def build_terrain(layout, res):
                 while w1 < len(pts) - 1 and wet[w1 + 1]:
                     w1 += 1
                 m = max(1, int(round(sp.get("land_margin", 1.5) / step)))
+                arch = BRIDGE_ARCH.get(sp.get("prop"))
                 i0, i1 = max(w0 - m, 0), min(w1 + m, len(pts) - 1)
+                if arch:   # abutments at the model ends (ground level), the wet run inside the flat middle
+                    wl = float(s[w1] - s[w0])
+                    sxa = min(max((wl + 2.0) / arch["flat"], arch["sx"][0]), arch["sx"][1])
+                    sc_ = float(s[w0] + s[w1]) / 2
+                    i0 = int(np.argmin(np.abs(s - (sc_ - arch["length"] * sxa / 2))))
+                    i1 = int(np.argmin(np.abs(s - (sc_ + arch["length"] * sxa / 2))))
                 jj = (int(pts[j][1] / res), int(pts[j][0] / res))
                 surf = float(max(river_S[jj] if river_edge[jj] <= 0.3 else 0.0, lake_level[jj] if lake_sdf[jj] <= 0.3 else 0.0))
                 ha = float(bilinear(H, res, *pts[i0]))
                 hb = float(bilinear(H, res, *pts[i1]))
-                deck = max(ha, hb, surf + 0.6) + sp.get("deck_lift", 0.15)
-                p[i0:i1 + 1] = deck
+                extra = {}
+                if arch:
+                    base = max(ha, hb, surf + 0.6 - arch["rise"])
+                    deck = base + arch["rise"]
+                    u = np.abs(s[i0:i1 + 1] - sc_)
+                    ramp_l = arch["ramp"] * sxa
+                    prof = base + arch["rise"] * np.clip((arch["length"] * sxa / 2 - u) / ramp_l, 0, 1)
+                    extra = {"base_y": round(base, 3), "flat_m": round(arch["flat"] * sxa, 2),
+                             "ramp_m": round(ramp_l, 2), "sx": round(sxa, 4)}
+                else:
+                    deck = max(ha, hb, surf + 0.6) + sp.get("deck_lift", 0.15)
+                    prof = np.full(i1 - i0 + 1, deck)
+                p[i0:i1 + 1] = prof
                 skip[i0:i1 + 1] = True
                 spans.append({"kind": "bridge", "id": sp["id"], "i0": i0, "i1": i1})
-                bridges.append({"id": sp["id"], "road": rd["id"], "a": [round(float(pts[i0][0]), 2), round(float(pts[i0][1]), 2)],
+                bridge_prof[sp["id"]] = prof
+                bridges.append({**extra, "id": sp["id"], "road": rd["id"], "a": [round(float(pts[i0][0]), 2), round(float(pts[i0][1]), 2)],
                                 "b": [round(float(pts[i1][0]), 2), round(float(pts[i1][1]), 2)],
                                 "deck_y": round(deck, 3), "width": sp["width"], "prop": sp.get("prop", "bridge_stone")})
             else:
@@ -331,7 +370,7 @@ def build_terrain(layout, res):
         for sp_ in spans:
             if sp_["kind"] != "bridge":
                 continue
-            p[sp_["i0"]:sp_["i1"] + 1] = next(b["deck_y"] for b in bridges if b["id"] == sp_["id"])
+            p[sp_["i0"]:sp_["i1"] + 1] = bridge_prof[sp_["id"]]
             for i in range(sp_["i0"] - 1, -1, -1):
                 p[i] = min(max(p[i], p[i + 1] - lim_g), p[i + 1] + lim_g)
             for i in range(sp_["i1"] + 1, len(p)):

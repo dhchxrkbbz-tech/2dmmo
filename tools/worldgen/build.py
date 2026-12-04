@@ -12,7 +12,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from terrain import build_terrain  # noqa: E402
-from scatter import BIOMES, BIOMES_WORLD, compute_slope, biome_field, build_splat, build_grass, scatter  # noqa: E402
+from util import blur  # noqa: E402
+from scatter import BIOMES, BIOMES_WORLD, compute_slope, biome_field, build_splat, build_grass, scatter, parcel_dirt  # noqa: E402
 
 VERSION = "0.2.0"
 CHUNK_M = 64
@@ -54,7 +55,12 @@ def generate(layout, out):
     hmin, hmax = float(H.min()), float(H.max())
     slope = compute_slope(H, res)
     names = list(biomes)
-    bidx, edge = biome_field(layout, T["X"], T["Z"], seed, biomes)
+    bidx, edge = biome_field(layout, T["X"], T["Z"], seed, biomes, H)
+    if layout.get("soft_forest_splat") and "forest" in names:
+        T["forest_w"] = blur((bidx == names.index("forest")).astype(np.float64), layout["soft_forest_splat"] / res)
+    fd = parcel_dirt(layout, T)
+    if fd is not None:
+        T["field_dirt"] = fd
     splat = build_splat(layout, T, slope, bidx, names, seed)
     grass = build_grass(T, slope, splat, bidx, names, edge, seed, biomes)
     lap("base maps")
@@ -95,8 +101,10 @@ def generate(layout, out):
                        "depth": r["depth"]})
     info = {b["id"]: b for b in T["bridges"]}
     bridges = [{"id": o["bridge"], "pos": o["pos"], "y": o["y"], "yaw": o["yaw"], "scale": o["scale"],
-                "deck_y": o["y"], "a": info[o["bridge"]]["a"], "b": info[o["bridge"]]["b"],
-                "width": info[o["bridge"]]["width"], "prop": o["id"]} for o in objs if o.get("bridge")]
+                "deck_y": info[o["bridge"]]["deck_y"], "a": info[o["bridge"]]["a"], "b": info[o["bridge"]]["b"],
+                "width": info[o["bridge"]]["width"], "prop": o["id"],
+                **{k: info[o["bridge"]][k] for k in ("base_y", "flat_m", "ramp_m") if k in info[o["bridge"]]}}
+               for o in objs if o.get("bridge")]
     _dump(out / "water.json", {"version": 1, "flow": "river points run downstream (first = upstream)",
                                "rivers": rivers, "lakes": T["lakes"], "fords": T["fords"], "bridges": bridges})
     roads = [{"id": r["id"], "type": r["type"], "width": r["width"], "max_grade": r["max_grade"],

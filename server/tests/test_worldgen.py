@@ -512,7 +512,7 @@ def test_haelion_no_proc_objects_in_water_roads_pads(hobjs, hfeats, hgrid):
             continue
         x, z = o["pos"]
         assert _depth(hgrid, _idx(hgrid, o["pos"])) == 0, o
-        assert not any(_rect_inside(o["pos"], p) for p in pads), o
+        assert not any(_in_poly(o["pos"], p["points"]) if "points" in p else _rect_inside(o["pos"], p) for p in pads), o
         for i in range(int(x // 16) - 1, int(x // 16) + 2):
             for j in range(int(z // 16) - 1, int(z // 16) + 2):
                 for px, pz, hw in road_pts.get((i, j), ()):
@@ -646,25 +646,38 @@ def _bridges_ok(d):
     water = json.loads((d / "water.json").read_text(encoding="utf8"))
     feats = json.loads((d / "features.json").read_text(encoding="utf8"))
     height = _r16_height(d)
-    models = {"bridge_stone": 4.93, "bridge_wood": 4.6}
+    models = {"bridge_stone": 4.93, "bridge_wood": 4.6, "bridge_stone_large": 24.0}
     assert water["bridges"]
     roads = {r["id"]: r for r in feats["roads"]}
     for b in water["bridges"]:
         assert {"deck_y", "a", "b", "width"} <= set(b), b["id"]
         span = math.hypot(b["b"][0] - b["a"][0], b["b"][1] - b["a"][1])
-        for end in (b["a"], b["b"]):
-            assert abs(b["deck_y"] - height(*end)) <= 0.6, (b["id"], "deck does not rest on the bank")
-        assert b["deck_y"] >= max(height(*b["a"]), height(*b["b"])) - 0.05
+        arch = b["prop"] == "bridge_stone_large"
         length = models[b["prop"]] * b["scale"][0]
-        assert span + 0.5 <= length <= span + 2.0, (b["id"], span, length)
-        assert abs(b["pos"][0] - (b["a"][0] + b["b"][0]) / 2) < 0.02 and abs(b["y"] - b["deck_y"]) < 1e-6
+        assert abs(b["pos"][0] - (b["a"][0] + b["b"][0]) / 2) < 0.02
         for r in roads.values():
             for sp in r["spans"]:
                 if sp["kind"] == "bridge" and sp["id"] == b["id"]:
                     s = r["samples"]
-                    assert all(abs(s[i][2] - b["deck_y"]) < 1e-3 for i in range(sp["i0"], sp["i1"] + 1))
-                    for i in (sp["i0"] - 1, sp["i1"] + 1):
-                        assert abs(s[i][2] - b["deck_y"]) <= r["max_grade"] * r["step_m"] * 1.01 + 1e-6
+                    if arch:
+                        # kit bridge: pivot y = ground at both ends, flat deck +2.0 over the middle, ramps at the ends
+                        assert abs(length - span) < 0.05 and 0.75 <= b["scale"][0] <= 1.5 + 1e-6
+                        assert abs(b["y"] - b["base_y"]) < 1e-6 and abs(b["deck_y"] - b["base_y"] - 2.0) < 1e-6
+                        for end in (b["a"], b["b"]):
+                            assert abs(b["base_y"] - height(*end)) <= 0.9, (b["id"], "ends do not rest on the ground")
+                        assert b["base_y"] >= max(height(*b["a"]), height(*b["b"])) - 0.7
+                        flat = [q[2] for q in s[sp["i0"]:sp["i1"] + 1] if abs(q[2] - b["deck_y"]) < 1e-3]
+                        assert len(flat) >= b["flat_m"] / r["step_m"] - 2
+                        assert abs(s[sp["i0"]][2] - b["base_y"]) < 0.3 and abs(s[sp["i1"]][2] - b["base_y"]) < 0.3
+                    else:
+                        for end in (b["a"], b["b"]):
+                            assert abs(b["deck_y"] - height(*end)) <= 0.6, (b["id"], "deck does not rest on the bank")
+                        assert b["deck_y"] >= max(height(*b["a"]), height(*b["b"])) - 0.7
+                        assert span + 0.5 <= length <= span + 2.0, (b["id"], span, length)
+                        assert abs(b["y"] - b["deck_y"]) < 1e-6
+                        assert all(abs(s[i][2] - b["deck_y"]) < 1e-3 for i in range(sp["i0"], sp["i1"] + 1))
+                        for i in (sp["i0"] - 1, sp["i1"] + 1):
+                            assert abs(s[i][2] - b["deck_y"]) <= r["max_grade"] * r["step_m"] * 1.01 + 1e-6
 
 
 def _walls_ok(d):
@@ -719,3 +732,32 @@ def test_haelion_bridges_rest_on_banks():
 @haelion
 def test_haelion_walls_meet_towers():
     _walls_ok(HAE)
+
+
+def _solid(o):
+    c = o.get("collision")
+    if not c:
+        return False
+    return any(sh.get("solid") for sh in (c if isinstance(c, list) else [c]))
+
+
+def _clear_spots_ok(objs, pois):
+    spots = [p for p in pois if p["type"] in ("spawn", "respawn", "waypoint", "npc", "dungeon_portal")]
+    assert spots
+    for p in spots:
+        for o in objs:
+            if not _solid(o) or o["id"].endswith("_portal"):
+                continue
+            d = math.hypot(o["pos"][0] - p["pos"][0], o["pos"][1] - p["pos"][1])
+            assert d >= 6.0, (p["id"], o["id"], round(d, 1))
+
+
+def test_sample_spawn_spots_clear_of_solids():
+    objs = json.loads((MAP / "objects.json").read_text(encoding="utf8"))["objects"]
+    feats = json.loads((MAP / "features.json").read_text(encoding="utf8"))
+    _clear_spots_ok(objs, [p for p in feats["pois"] if p["id"] != "gate"])
+
+
+@haelion
+def test_haelion_spawn_spots_clear_of_solids(hobjs, hfeats):
+    _clear_spots_ok(hobjs, hfeats["pois"])

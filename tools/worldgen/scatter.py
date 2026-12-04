@@ -1,7 +1,7 @@
 """Derived maps (slope, splat, grass, biome) and object placement."""
 import math
 import numpy as np
-from util import smoothstep, fbm, bilinear, circle_sdf, poly_sdf
+from util import BRIDGE_ARCH, smoothstep, fbm, bilinear, circle_sdf, poly_sdf, blur
 
 TREES = ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01", "tree_pine_02",
          "tree_willow_01", "tree_autumn_01", "tree_autumn_02", "tree_blossom_01", "tree_dead_01", "tree_dead_02"]
@@ -129,7 +129,7 @@ REEDS_WORLD = {"props": ["reeds_01", "reeds_02", "fern"], "density": 3.0, "scale
 RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
 
 
-BRIDGE_MODELS = {"bridge_stone": (4.93, 2.5), "bridge_wood": (4.6, 2.5)}   # model length, width (long axis = local X)
+BRIDGE_MODELS = {"bridge_stone": (4.93, 2.5), "bridge_wood": (4.6, 2.5), "bridge_stone_large": (24.0, 6.0)}   # model length, width (long axis = local X)
 
 
 def compute_slope(H, res):
@@ -143,13 +143,27 @@ def _warp(X, Z, seed):
     return X + 6 * fbm(X, Z, 40, 2, seed + 11), Z + 6 * fbm(X, Z, 40, 2, seed + 12)
 
 
-def biome_field(layout, X, Z, seed, biomes):
+def biome_field(layout, X, Z, seed, biomes, H=None):
+    """Biome index + edge weight. layout "biome_warp" {amp, wavelength} domain-warps the zone shapes (organic borders);
+    a zone key "height_bias" [ref_y, gain] shifts its border with elevation (borders follow contour lines)."""
     names = list(biomes)
     idx = np.full(np.shape(X), names.index(layout.get("default_biome", "meadow")), dtype=np.int32)
     edge = np.ones(np.shape(X))
-    Xw, Zw = _warp(X, Z, seed)
+    wc = layout.get("biome_warp")
+    if wc:
+        a, wl = wc["amp"], wc["wavelength"]
+        dX = a * fbm(X, Z, wl, 3, seed + 21) + 0.5 * a * fbm(X, Z, wl / 4, 2, seed + 23) + 0.2 * a * fbm(X, Z, wl / 12, 2, seed + 25)
+        dZ = a * fbm(X, Z, wl, 3, seed + 22) + 0.5 * a * fbm(X, Z, wl / 4, 2, seed + 24) + 0.2 * a * fbm(X, Z, wl / 12, 2, seed + 26)
+        Xw, Zw = X + dX, Z + dZ
+    else:
+        Xw, Zw = _warp(X, Z, seed)
     for z in layout.get("biome_zones", []):
-        sdf = circle_sdf(Xw, Zw, z["center"], z["radius"]) if z["shape"] == "circle" else poly_sdf(Xw, Zw, z["points"])
+        Xz, Zz = Xw, Zw
+        if wc and "warp" in z:   # per-zone warp factor (man-made zones keep their shape)
+            Xz, Zz = X + dX * z["warp"], Z + dZ * z["warp"]
+        sdf = circle_sdf(Xz, Zz, z["center"], z["radius"]) if z["shape"] == "circle" else poly_sdf(Xz, Zz, z["points"])
+        if z.get("height_bias") and H is not None:
+            sdf = sdf - z["height_bias"][1] * (H - z["height_bias"][0])
         m = sdf < 0
         idx[m] = names.index(z["biome"])
         edge[m] = smoothstep(-sdf[m] / z.get("edge_blend", 10.0))
@@ -204,8 +218,13 @@ def _splat(layout, T, slope, biome_idx, biome_names, seed, scale, rows):
     snow = smoothstep((H - snow_h + 2.0 * jit) / 10) * (1 - 0.7 * rock) if snow_h is not None else np.zeros(H.shape)
     patch = fbm(X, Z, 14, 3 if scale == 1 else 5, seed + 31)
     dirt = np.clip(0.15 + 0.45 * patch + 0.12 * jit, 0, 1) * 0.6
-    forest = np.array([n == "forest" for n in biome_names])[bidx]
+    if "forest_w" in T:   # soft forest floor tint instead of the hard biome edge
+        forest = T["forest_w"] if scale == 1 else _up(T["forest_w"], res, X, Z)
+    else:
+        forest = np.array([n == "forest" for n in biome_names])[bidx]
     dirt = dirt + 0.25 * forest
+    if "field_dirt" in T:
+        dirt = np.maximum(dirt, T["field_dirt"] if scale == 1 else _up(T["field_dirt"], res, X, Z))
     path = np.maximum(1 - smoothstep((re + path_a) / path_w), 1 - smoothstep((pp + path_a - 0.1) / path_w))
     dirt = np.maximum(dirt, 0.8 * (1 - smoothstep((re - 0.3) / 3.0)))
     grass = np.clip(1 - dirt, 0.05, 1)
@@ -251,6 +270,8 @@ def structures(layout, T):
             x, z = st["pos"]
             sc = st.get("scale", 1.0)
             y = y_at(x, z) + (float(bilinear(T["water_depth"], res, x, z)) if st.get("on_water") else 0.0)
+            if st.get("surface"):
+                y = float(bilinear(T["water_surface"], res, x, z))
             out.append({"id": st["id"], "kind": st.get("kind", "building"), "pos": [x, z], "y": round(y, 3),
                         "yaw": round(math.radians(st.get("yaw_deg", 0.0)), 4), "scale": sc,
                         "collision": st.get("collision"), "src": "layout"})
@@ -268,16 +289,68 @@ def structures(layout, T):
                 out.append({"id": pid, "kind": "building",
                             "pos": [round(x + off * c, 2), round(z - off * sn, 2)], "y": y0,
                             "yaw": round(yw + yo, 4), "scale": 1.0, "collision": col, "src": "layout"})
+        elif st["type"] == "fill":
+            # props on a grid inside a polygon (field tiles); rows aligned with the first polygon edge
+            P = np.array(st["polygon"], float)
+            e = P[1] - P[0]
+            ang = math.atan2(e[1], e[0])
+            ca, sa = math.cos(ang), math.sin(ang)
+            R = np.array([[ca, sa], [-sa, ca]])
+            Q = P @ R.T
+            step = st.get("step", 4.0)
+            gx, gz = np.meshgrid(np.arange(Q[:, 0].min() + step / 2, Q[:, 0].max(), step),
+                                 np.arange(Q[:, 1].min() + step / 2, Q[:, 1].max(), step))
+            pts = np.stack([gx.ravel(), gz.ravel()], axis=1)
+            keep = poly_sdf(pts[:, 0], pts[:, 1], Q) < -st.get("margin", 2.0)
+            for q in pts[keep] @ R:
+                out.append({"id": st["id"], "kind": "decor", "pos": [round(float(q[0]), 2), round(float(q[1]), 2)],
+                            "y": round(y_at(*q), 3), "yaw": round(-ang, 4), "scale": 1.0, "collision": None,
+                            "src": "layout"})
+        elif st["type"] == "terrace_wall":
+            # retaining wall pieces (kit: 4 x 1 x 3 m, earth on -Z, face +Z) along a terrace polygon, faces outward;
+            # "skip" = [x, z, r] circles left open (ramps), "stairs" = [x, z] nearest tile becomes the stairs piece
+            P = np.array(st["polygon"], float)
+            cen = P.mean(axis=0)
+            for i in range(len(P)):
+                a0, b0 = P[i], P[(i + 1) % len(P)]
+                t = (b0 - a0) / float(np.hypot(*(b0 - a0)))
+                nrm = np.array([-t[1], t[0]])
+                if float(nrm @ ((a0 + b0) / 2 - cen)) < 0:
+                    a0, b0, t, nrm = b0, a0, -t, -nrm
+                L = float(np.hypot(*(b0 - a0)))
+                n = max(1, int(round(L / 4.0)))
+                sx = L / n / 4.0
+                for k in range(n):
+                    pc = a0 + t * (k + 0.5) * L / n
+                    if any(math.hypot(pc[0] - g[0], pc[1] - g[1]) < g[2] for g in st.get("skip", [])):
+                        continue
+                    pid = st["id"]
+                    if any(math.hypot(pc[0] - g[0], pc[1] - g[1]) < 2.2 for g in st.get("stairs", [])):
+                        pid = st["stairs_id"]
+                    pos = pc - nrm * 0.5
+                    foot = pc + nrm * 2.5
+                    out.append({"id": pid, "kind": "building", "pos": [round(float(pos[0]), 2), round(float(pos[1]), 2)],
+                                "y": round(y_at(*foot), 3), "yaw": round(math.atan2(-t[1], t[0]), 4),
+                                "scale": [round(sx, 4), 1.0, 1.0],
+                                "collision": _box(pos, [4.0 * sx, 3.0 if pid != st["id"] else 1.0]), "src": "layout"})
         elif st["type"] == "row":
             a, b = np.array(st["from"], float), np.array(st["to"], float)
             L = float(np.hypot(*(b - a)))
-            n = max(1, int(L // st["spacing"]))
             t = (b - a) / L
-            for i in range(n + 1):
-                p = a + t * (L * i / n)
+            chain = st.get("chain")   # pieces of length "spacing" scaled to tile the line exactly, centred in their slots
+            n = max(1, int(round(L / st["spacing"]))) if chain else max(1, int(L // st["spacing"]))
+            for i in range(n if chain else n + 1):
+                p = a + t * (L * (i + 0.5) / n if chain else L * i / n)
+                yv = y_at(*p)
+                if st.get("surface"):
+                    yv = float(bilinear(T["water_surface"], res, *p))
+                sc = [round(L / n / st["spacing"], 4), 1.0, 1.0] if chain else st.get("scale", 1.0)
+                col = st.get("collision")
+                if chain and col and col.get("shape") == "box":
+                    col = {**col, "size": [round(col["size"][0] * sc[0], 3), col["size"][1]]}
                 out.append({"id": st["id"], "kind": st.get("kind", "decor"), "pos": [round(p[0], 2), round(p[1], 2)],
-                            "y": round(y_at(*p), 3), "yaw": round(math.radians(st.get("yaw_deg", 0.0)) + (math.atan2(-t[1], t[0]) if st.get("along") else 0.0), 4),
-                            "scale": st.get("scale", 1.0), "collision": st.get("collision"), "src": "layout"})
+                            "y": round(yv, 3), "yaw": round(math.radians(st.get("yaw_deg", 0.0)) + (math.atan2(-t[1], t[0]) if st.get("along") else 0.0), 4),
+                            "scale": sc, "collision": col, "src": "layout"})
         elif st["type"] == "wall":
             # nodes carry a tower each; wall pieces run from tower edge to tower edge, tiled to the exact length;
             # "gaps" lists node indices i where no wall runs between node i and i + 1 (a gate stands there)
@@ -321,14 +394,18 @@ def structures(layout, T):
         d = pb - pa
         span = float(np.hypot(*d))
         d = d / span
-        L, Wd = span + 1.0, br["width"]   # ~0.5 m overlap onto land at each end
         c = (pa + pb) / 2
-        model_len, model_w = BRIDGE_MODELS[br.get("prop", "bridge_stone")]
+        pid = br.get("prop", "bridge_stone")
+        model_len, model_w = BRIDGE_MODELS[pid]
+        if pid in BRIDGE_ARCH:   # kit bridge: pivot at end-ground height, abutment to abutment = model length * sx
+            L, Wd, yv = span, br["width"], info["base_y"]
+            sc = [round(span / model_len, 4), 1.0, round(Wd / model_w, 4)]
+        else:
+            L, Wd, yv = span + 1.0, br["width"], info["deck_y"]   # ~0.5 m overlap onto land at each end
+            sc = [round(L / model_len, 4), 1.0, round(Wd / model_w, 4)]
         rail = [_box(c, [L, 0.3], (0, sg * (Wd / 2 - 0.2))) for sg in (-1, 1)]
-        out.append({"id": br.get("prop", "bridge_stone"), "kind": "building",
-                    "pos": [round(float(c[0]), 2), round(float(c[1]), 2)], "y": info["deck_y"],
-                    "yaw": round(math.atan2(-d[1], d[0]), 4),
-                    "scale": [round(L / model_len, 4), 1.0, round(Wd / model_w, 4)], "collision": rail,
+        out.append({"id": pid, "kind": "building", "pos": [round(float(c[0]), 2), round(float(c[1]), 2)], "y": yv,
+                    "yaw": round(math.atan2(-d[1], d[0]), 4), "scale": sc, "collision": rail,
                     "src": "layout", "bridge": br["id"]})
     return out
 
@@ -352,6 +429,9 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     W, D = layout["size_m"]
     objs = structures(layout, T)
     spawn_c = [(p["pos"], p.get("radius", 10.0)) for p in layout.get("pois", []) if p["type"] in ("spawn", "mob_spawn", "clearing")]
+    # waypoints, NPC spots, respawns and portals stay free of procedural solids (>= 6 m)
+    spawn_c += [(p["pos"], max(p.get("radius", 6.0), 6.0)) for p in layout.get("pois", [])
+                if p["type"] in ("respawn", "waypoint", "npc", "dungeon_portal")]
     placed = {}
 
     def add(x, z, r):
@@ -387,7 +467,7 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     for i in rngc.permutation(len(xx))[:layout.get("cliff_cap", 6000)]:
         ix, iz = int(xx[i]), int(zz[i])
         x, z = (ix + 0.5) * res, (iz + 0.5) * res
-        if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or not free(x, z, 2.6):
+        if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or T["pad_dist"][iz, ix] < 4 or not free(x, z, 2.6):
             continue
         add(x, z, 2.6)
         objs.append({"id": "cliff_wall" if rngc.uniform() < 0.5 else "cliff_wall_b", "kind": "rock",
@@ -462,3 +542,20 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
                          "y": round(float(bilinear(H, res, x, z)), 3), "yaw": round(float(yaws[i]), 3),
                          "scale": round(sc, 3), "collision": col, "src": "proc"})
     return objs
+
+
+def parcel_dirt(layout, T):
+    """Per-pixel tilled-soil weight from layout "parcels" [{points, dirt}] (soft 1.5 m edge); None if there are none."""
+    parcels = layout.get("parcels")
+    if not parcels:
+        return None
+    res, nx, nz = T["res"], T["nx"], T["nz"]
+    out = np.zeros((nz, nx), dtype=np.float32)
+    for pc in parcels:
+        P = np.array(pc["points"], float)
+        i0, i1 = max(int(P[:, 0].min() / res) - 3, 0), min(int(P[:, 0].max() / res) + 4, nx)
+        j0, j1 = max(int(P[:, 1].min() / res) - 3, 0), min(int(P[:, 1].max() / res) + 4, nz)
+        sdf = poly_sdf(T["X"][j0:j1, i0:i1], T["Z"][j0:j1, i0:i1], P)
+        w = (pc["dirt"] * (1 - smoothstep(sdf / 1.5))).astype(np.float32)
+        out[j0:j1, i0:i1] = np.maximum(out[j0:j1, i0:i1], w)
+    return out
