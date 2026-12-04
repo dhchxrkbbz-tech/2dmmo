@@ -1,4 +1,4 @@
-"""Parametric nature kit (Greenvale): trees, bushes, ferns, rocks, fences, bridges, portals, small decor.
+﻿"""Parametric nature kit (Greenvale): trees, bushes, ferns, rocks, fences, bridges, portals, small decor.
 Z up, ground at z=0, footprint centred on the origin. Every builder ends in c.finish_static."""
 import math
 import random
@@ -146,7 +146,7 @@ def tree(kind, seed, name):
         tufts(mb, rng, 1.0, 3)
     elif kind == "pine":
         h = rng.uniform(5.2, 6.0)
-        mb.tube((0, 0, -.05), (0, 0, h), [(0, .45, .42), (.1, .36, .34), (1, .1, .1)], 10, B,
+        mb.tube((0, 0, -.05), (0, 0, h - 1.0), [(0, .45, .42), (.1, .36, .34), (1, .15, .15)], 10, B,
                 [(0.1, BARK[0]), (1, BARK[1])], 2)
         roots(mb, rng, 0.45, 4, height=.3)
         tiers = 7
