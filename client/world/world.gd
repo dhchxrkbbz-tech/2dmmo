@@ -38,6 +38,7 @@ var _last_gold := -1  ## gold after the previous change; -1 until the first inve
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
 
 var _region := {}
+var _held_snaps := SnapBuffer.new()
 var _level: Node3D
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
@@ -456,6 +457,7 @@ func _on_region_change(d: Dictionary) -> void:
 	if region.is_empty():
 		push_error("World: region data missing for '%s' (run client/sync_data.bat)" % d.get("region", "?"))
 		hud.set_loading(false)
+		_held_snaps.drain()
 		return
 	for id in views.keys() + loots.keys():
 		_remove(id)
@@ -483,11 +485,18 @@ func _on_region_change(d: Dictionary) -> void:
 	_refresh_quest_world()
 	hud.show_banner(Travel.banner_text(region))
 	hud.set_loading(false)
+	for held in _held_snaps.drain():
+		_apply_snap(held)
 
 
 func _on_snap(d: Dictionary) -> void:
 	if hud.is_loading():
+		_held_snaps.push(d)
 		return
+	_apply_snap(d)
+
+
+func _apply_snap(d: Dictionary) -> void:
 	_server_tick = int(d.get("tick", _server_tick))
 	_tick_clock = _clock
 	for e in d.get("ents", []):
