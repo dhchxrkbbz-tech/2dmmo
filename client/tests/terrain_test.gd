@@ -22,8 +22,8 @@ const CASES := [
 	["flat_free", 120, 50, 1, 0, 4, 121.0, 50.0],
 	["tree_circle", 163.53, 130.39, 1, 0, 20, 165.74, 130.39],
 	["bush_slow", 127.50999999999999, 192.39, 1, 0, 12, 129.91000000000003, 192.39],
-	["wall_box", 24.0, 147.0, 0, 1, 20, 24.791057147370047, 148.8999999999479],
-	["bridge_rail", 66.42, 105.02, 0.926084583837229, 0.3773159731299835, 30, 67.80912687575584, 105.585973959695],
+	["wall_box", 24.0, 147.0, 0, 1, 20, 24.877064476162346, 148.9],
+	["bridge_rail", 66.68, 105.13, 0.926084583837229, 0.3773159731299835, 30, 68.07828236096435, 105.67378896110161],
 	["edge_clamp", 0.6, 100, -1, 0, 10, 0.4, 100.0],
 ]
 
@@ -45,11 +45,11 @@ func _run() -> void:
 	var sum := 0
 	for v in png.samples:
 		sum += v
-	_check(png.w == 400 and png.depth == 16 and png.samples[0] == 5302 and png.samples[12345] == 7378 and sum == 2213603595, "16-bit PNG decode matches server decoder")
+	_check(png.w == 400 and png.depth == 16 and png.samples[0] == 5302 and png.samples[12345] == 7378 and sum == 2213527927, "16-bit PNG decode matches server decoder")
 	_check(PngRaw.decode_gray(PackedByteArray([1, 2, 3])).is_empty(), "garbage is not a PNG")
 
 	var t := TerrainData.get_map("sample")
-	_check(t != null and t.w == 400 and is_equal_approx(t.size_m.x, 200.0) and t.objects.size() == 1069, "sample map loads")
+	_check(t != null and t.w == 400 and is_equal_approx(t.size_m.x, 200.0) and t.objects.size() == 1068, "sample map loads")
 	if t == null:
 		quit(1)
 		return
@@ -61,18 +61,18 @@ func _run() -> void:
 		var ok := absf(t.height(s[0], s[1]) - s[2]) < 1e-9 and absf(t.depth(s[0], s[1]) - s[3]) < 1e-9 \
 			and absf(t.slope_deg(s[0], s[1]) - s[4]) < 1e-9 and absf(t.water_mult(s[0], s[1]) - s[5]) < 1e-9
 		_check(ok, "terrain sample at (%s, %s) equals server" % [s[0], s[1]])
-	_check(t.swimming(60, 100) and not t.swimming(130.19, 129.74) and t.depth(66.42, 105.02) == 0.0 and t.water_depth_raw(66.42, 105.02) > 0.5, "swim / ford / bridge deck")
-	var dk := t.deck_height(66.42, 105.02)
-	_check(not is_nan(dk) and absf(dk - 9.772) < 1e-6 and t.ground(66.42, 105.02) > t.height(66.42, 105.02), "bridge centre stands on the deck")
-	var ax := cos(1.1839)
-	var az := -sin(1.1839)
-	_check(not is_nan(t.deck_height(66.42 + ax * 6.5, 105.02 + az * 6.5)) and not is_nan(t.deck_height(66.42 - ax * 6.5, 105.02 - az * 6.5)), "bridge ends are on the deck")
-	_check(is_nan(t.deck_height(66.42 + ax * 8.0, 105.02 + az * 8.0)) and is_nan(t.deck_height(60, 100)) and t.ground(60, 100) == t.height(60, 100), "off the bridge the ground is the terrain")
+	_check(t.swimming(60, 100) and not t.swimming(130.19, 129.74) and t.depth(66.68, 105.13) == 0.0 and t.water_depth_raw(66.68, 105.13) > 0.5, "swim / ford / bridge deck")
+	var dk := t.deck_height(66.68, 105.13)
+	_check(not is_nan(dk) and absf(dk - 9.681) < 1e-6 and t.ground(66.68, 105.13) > t.height(66.68, 105.13), "bridge centre stands on the deck")
+	var ax := cos(1.1799)
+	var az := -sin(1.1799)
+	_check(not is_nan(t.deck_height(66.68 + ax * 4.5, 105.13 + az * 4.5)) and not is_nan(t.deck_height(66.68 - ax * 4.5, 105.13 - az * 4.5)), "bridge ends are on the deck")
+	_check(is_nan(t.deck_height(66.68 + ax * 6.0, 105.13 + az * 6.0)) and is_nan(t.deck_height(60, 100)) and t.ground(60, 100) == t.height(60, 100), "off the bridge the ground is the terrain")
 	var cross_ok := true
 	for i in 21:
-		var f := -6.5 + 13.0 * i / 20.0
-		var bx := 66.42 + ax * f
-		var bz := 105.02 + az * f
+		var f := -4.5 + 9.0 * i / 20.0
+		var bx := 66.68 + ax * f
+		var bz := 105.13 + az * f
 		cross_ok = cross_ok and not t.swimming(bx, bz) and t.ground(bx, bz) >= dk - 1e-9
 	_check(cross_ok, "walking across the bridge stays out of the water")
 	_check(t.normal(104.4, 82.0).y < 0.99 and t.normal(104.4, 82.0).y > 0.9 and absf(t.normal(33.33, 171.9).length() - 1.0) < 1e-6, "heightmap normals")
@@ -97,7 +97,7 @@ func _run() -> void:
 	_check(TerrainChunks.lod_for(10.0) == 0 and TerrainChunks.lod_for(100.0) == 1 and TerrainChunks.lod_for(180.0) == 2, "LOD by distance")
 	var chunks := TerrainChunks.new()
 	chunks.setup(t, ShaderMaterial.new(), TerrainWater.new(t))
-	_check(chunks.cols == 7 and chunks.rows == 7, "200 m map = 7x7 chunks")
+	_check(chunks.ring.cols == 7 and chunks.ring.rows == 7, "200 m map = 7x7 chunks")
 	var want := chunks.wanted(Vector2(100, 100))
 	_check(want.size() == 49 and want[0][0] == Vector2i(3, 3) and want[0][1] == 0 and want[-1][1] >= 1, "wanted chunks sorted nearest first with LOD")
 	var near_far := chunks.wanted(Vector2(8, 8))
@@ -113,8 +113,10 @@ func _run() -> void:
 	for j in 33:
 		seam = seam and v0[j * 33 + 32].is_equal_approx(a[j * 33])
 	_check(seam, "neighbouring chunks share their edge vertices")
-	chunks.update_focus(Vector2(100, 100))
-	_check(chunks.chunk_count() == TerrainChunks.BUILDS_PER_FRAME and chunks.lod_of(Vector2i(3, 3)) == 0, "chunk builds are budgeted per frame")
+	var bud := StreamBudget.new()
+	bud.start(4.0, 2)
+	var pend := chunks.update_focus(Vector2(100, 100), bud)
+	_check(pend and chunks.chunk_count() == 2 and chunks.lod_of(Vector2i(3, 3)) == 0, "chunk builds are budgeted per frame")
 	chunks.free()
 
 	var water := TerrainWater.new(t)
@@ -127,10 +129,21 @@ func _run() -> void:
 	var xf := TerrainProps.placement(ob)
 	_check(xf.origin.is_equal_approx(Vector3(10, 5, 20)) and (xf.basis * Vector3(0, 0, 1)).is_equal_approx(Vector3(1, 0, 0)) and (xf.basis * Vector3(1, 0, 0)).is_equal_approx(Vector3(0, 0, -2)), "placement: yaw 0 front +z, forward (sin, cos), scale in local axes")
 	var props := TerrainProps.new()
-	props.build(t.objects)
-	_check(props.individual_count + props.batched_instances == 1069, "every object is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
+	props.setup(t)
+	var big := StreamBudget.new()
+	big.start(60000.0)
+	var guard := 0
+	while props.update_focus(Vector2(100, 100), big) and guard < 100:
+		big.start(60000.0)
+		guard += 1
+	_check(props.individual_count + props.batched_instances == 1068, "every object is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
 	_check(props.multimesh_count < 400, "multimesh count stays small")
 	props.free()
+
+	_run_binary(t)
+	_run_ring()
+	_run_decorate()
+	_run_haelion()
 
 	var env := EnvironmentState.new()
 	var got: Array = []
@@ -146,3 +159,142 @@ func _run() -> void:
 
 	print("terrain_test: %d failure(s)" % _fails)
 	quit(1 if _fails > 0 else 0)
+
+
+## The raw companions sample exactly like the PNG decode.
+func _run_binary(t: TerrainData) -> void:
+	var ok := true
+	for n in ["height", "water"]:
+		var png := PngRaw.decode_gray(FileAccess.get_file_as_bytes("res://data/world/sample/%s.png" % n))
+		var raw := FileAccess.get_file_as_bytes("res://data/world/sample/%s.r16" % n)
+		ok = ok and raw.size() == png.samples.size() * 2
+		for i in range(0, png.samples.size(), 97):
+			ok = ok and raw.decode_u16(i * 2) == png.samples[i]
+	var sl := PngRaw.decode_gray(FileAccess.get_file_as_bytes("res://data/world/sample/slope.png"))
+	var sraw := FileAccess.get_file_as_bytes("res://data/world/sample/slope.r8")
+	for i in range(0, sl.samples.size(), 97):
+		ok = ok and sraw[i] == sl.samples[i]
+	var hp := PngRaw.decode_gray(FileAccess.get_file_as_bytes("res://data/world/sample/height.png"))
+	_check(ok and t.raw_height(37, 211) == hp.samples[211 * t.w + 37] and t.density_image() != null, "binary rasters equal the PNG decode")
+	_check(t.water_any(0, 0, 399, 399) and not t.water_any(390, 0, 399, 5), "water_any row compare")
+
+
+## Ring streaming with a fake camera path: no chunk built twice, far chunks freed, budget respected.
+func _run_ring() -> void:
+	var ring := ChunkRing.new().setup(Vector2(1536, 1536), Vector2.ZERO, 32.0, 200.0, 260.0)
+	var built := {}
+	var dup := 0
+	ring.build_fn = func(c: Vector2i, _lod: int, _old: Variant) -> bool:
+		if built.has(c):
+			dup += 1
+		built[c] = true
+		return true
+	ring.free_fn = func(c: Vector2i, _p: Variant) -> void: built.erase(c)
+	var bud := StreamBudget.new()
+	var worst_builds := 0
+	var max_dist := 0.0
+	var max_chunks := 0
+	var pos := Vector2(100, 100)
+	for frame in 400:
+		pos += Vector2(4.5, 4.5)
+		bud.start(4.0, 3)
+		var before := ring.builds
+		ring.update(pos, bud)
+		worst_builds = maxi(worst_builds, ring.builds - before)
+		max_chunks = maxi(max_chunks, ring.chunk_count())
+		for c in built:
+			max_dist = maxf(max_dist, ring.center(c).distance_to(pos))
+	_check(dup == 0, "ring: no chunk built twice along the path")
+	_check(worst_builds <= 3, "ring: per-frame budget respected (%d builds max)" % worst_builds)
+	_check(max_dist <= 260.0 and max_chunks < 220, "ring: chunks are freed beyond 260 m (%d kept at most)" % max_chunks)
+	for _i in 200:
+		bud.start(4.0, 50)
+		ring.update(pos, bud)
+	var near_all := true
+	for w in ring.wanted(pos):
+		near_all = near_all and ring.has_chunk(w[0])
+	_check(near_all and ring.frees > 0, "ring: everything inside the build radius ends up built")
+	ring.clear()
+	_check(built.is_empty() and ring.chunk_count() == 0, "ring: clear frees all")
+
+
+## Waterfall props get the animated shader, reeds count as foliage.
+func _run_decorate() -> void:
+	var fall := Node3D.new()
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var src := StandardMaterial3D.new()
+	src.resource_name = "waterfall_water"
+	bm.material = src
+	mi.mesh = bm
+	fall.add_child(mi)
+	var n := TerrainProps.decorate(fall, "waterfall", false)
+	var mat := mi.get_surface_override_material(0)
+	_check(n == 1 and mat is ShaderMaterial and (mat as ShaderMaterial).shader == WaterfallMaterial.SHADER, "waterfall prop gets the waterfall shader")
+	fall.free()
+	_check(TerrainProps.is_wind({"id": "reeds_01", "kind": "decor"}) and TerrainProps.is_wind({"id": "tree_oak", "kind": "tree"}) and not TerrainProps.is_wind({"id": "rock_small", "kind": "rock"}), "reeds count as wind foliage")
+	var reeds := Node3D.new()
+	var rm := MeshInstance3D.new()
+	var rb := BoxMesh.new()
+	rb.material = StandardMaterial3D.new()
+	rm.mesh = rb
+	reeds.add_child(rm)
+	var rn := TerrainProps.decorate(reeds, "reeds_01", TerrainProps.is_wind({"id": "reeds_01", "kind": "decor"}))
+	_check(rn == 1 and rm.get_surface_override_material(0) is ShaderMaterial, "reeds get the foliage wind material")
+	reeds.free()
+
+
+## The 1.5 km map: binary load, chunk index, bridge deck from a / b / width, and the load + chunk build cost.
+func _run_haelion() -> void:
+	var t0 := Time.get_ticks_msec()
+	var t := TerrainData.get_map("haelion")
+	var load_ms := Time.get_ticks_msec() - t0
+	_check(t != null and t.w == 1536 and t.objects.size() > 30000, "haelion loads (%d ms)" % load_ms)
+	if t == null:
+		return
+	var idx := 0
+	for k in t.obj_chunks:
+		idx += t.obj_chunks[k].size()
+	_check(idx == t.objects.size() and t.obj_chunk_m == 64.0, "objects_chunks.json indexes every object")
+	var great: Dictionary = t.water.bridges[0]
+	var dk := t.deck_height(great.pos[0], great.pos[1])
+	_check(absf(dk - float(great.deck_y)) < 1e-9 and t.depth(great.pos[0], great.pos[1]) == 0.0 and t.water_depth_raw(great.pos[0], great.pos[1]) > 0.5, "great bridge deck from a / b / width")
+	var ws := TerrainWorld.new()
+	var tm := Time.get_ticks_usec()
+	ws._make_material(t)
+	var mat_ms := (Time.get_ticks_usec() - tm) / 1000.0
+	var cm := Time.get_ticks_usec()
+	var worst := 0.0
+	for c in [Vector2i(21, 40), Vector2i(26, 41), Vector2i(10, 10)]:
+		var a := Time.get_ticks_usec()
+		TerrainChunks.build_mesh(t, c.x, c.y, 0)
+		worst = maxf(worst, (Time.get_ticks_usec() - a) / 1000.0)
+	var wm := Time.get_ticks_usec()
+	var water := TerrainWater.new(t)
+	water.build_chunk(26, 41)
+	var water_ms := (Time.get_ticks_usec() - wm) / 1000.0
+	print("INFO haelion: material %.0f ms, LOD0 mesh worst %.2f ms, river water chunk %.2f ms (%d ms total)" % [mat_ms, worst, water_ms, (Time.get_ticks_usec() - cm) / 1000])
+	ws.free()
+
+	var tw := TerrainWorld.new()
+	var ts := Time.get_ticks_msec()
+	tw.setup(t)
+	root.add_child(tw)
+	var setup_ms := Time.get_ticks_msec() - ts
+	var times: Array = []
+	var focus := Vector3(700, 0, 1327)
+	for frame in 240:
+		focus.x += 0.6 if frame > 60 else 0.0
+		var a := Time.get_ticks_usec()
+		tw.update_focus(focus)
+		times.append((Time.get_ticks_usec() - a) / 1000.0)
+	for fi in times.size():
+		if times[fi] > 12.0:
+			print("INFO slow frame %d: %.1f ms" % [fi, times[fi]])
+	var steady: Array = times.slice(100)
+	steady.sort()
+	var first := times.duplicate()
+	first.sort()
+	print("INFO haelion streaming: setup %d ms, per-frame update max %.1f ms, steady-state p50 %.2f / max %.2f ms, chunks %d terrain / %d props / %d grass, %d own nodes + %d batched" % [setup_ms, first[-1], steady[steady.size() / 2], steady[-1], tw.chunks.chunk_count(), tw.props.ring.chunk_count(), tw.grass.ring.chunk_count(), tw.props.individual_count, tw.props.batched_instances])
+	_check(tw.chunks.chunk_count() > 50 and tw.props.ring.chunk_count() > 10 and tw.grass.ring.chunk_count() > 0 and steady[-1] < 12.0, "streaming around the city spawn builds terrain, props and grass within the frame budget (the first use of a model GLB may spike)")
+	tw.queue_free()

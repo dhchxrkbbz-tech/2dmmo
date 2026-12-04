@@ -5,7 +5,11 @@ extends Node3D
 
 const SHADER := preload("res://shaders/terrain.gdshader")
 const REFOCUS_M := 3.0
+const PROPS_SIGNAL_MS := 500
 
+signal props_changed  ## streamed props were added / removed (rebind occluder fade and prop physics)
+
+var budget := StreamBudget.new()
 var data: TerrainData
 var chunks := TerrainChunks.new()
 var props := TerrainProps.new()
@@ -13,6 +17,8 @@ var grass := TerrainGrass.new()
 var material: ShaderMaterial
 var _last_focus := Vector2(INF, INF)
 var _pending := true
+var _props_dirty := false
+var _last_props_signal := 0
 
 
 ## "Level" node for LevelBuilder.build: the terrain world below a plain Node3D (props stay direct children for the
@@ -37,22 +43,37 @@ func setup(d: TerrainData) -> void:
 	chunks.setup(d, material, TerrainWater.new(d))
 	add_child(chunks)
 	props.name = "Props"
-	props.build(d.objects)
+	props.setup(d)
+	props.changed.connect(_on_props_changed)
 	add_child(props)
 	grass.name = "Grass"
 	grass.setup(d)
 	add_child(grass)
-	if not props.missing.is_empty():
-		push_warning("TerrainWorld: no model for %s (fallback shapes)" % [props.missing])
 
 
+## Streams terrain, water, props and grass around the focus within one shared per-frame budget (StreamBudget).
 func update_focus(pos: Vector3) -> void:
 	var f := Vector2(pos.x, pos.z)
+	_emit_props_changed()
 	if not _pending and f.distance_to(_last_focus) < REFOCUS_M:
 		return
 	_last_focus = f
-	_pending = chunks.update_focus(f)
-	grass.update_focus(f)
+	budget.start()
+	_pending = chunks.update_focus(f, budget)
+	_pending = props.update_focus(f, budget) or _pending
+	_pending = grass.update_focus(f, budget) or _pending
+
+
+## `props_changed` fires at most every PROPS_SIGNAL_MS: rebinding the tagged props walks the whole level tree.
+func _on_props_changed() -> void:
+	_props_dirty = true
+
+
+func _emit_props_changed() -> void:
+	if _props_dirty and Time.get_ticks_msec() - _last_props_signal >= PROPS_SIGNAL_MS:
+		_props_dirty = false
+		_last_props_signal = Time.get_ticks_msec()
+		props_changed.emit()
 
 
 func set_interactors(points: Array) -> void:

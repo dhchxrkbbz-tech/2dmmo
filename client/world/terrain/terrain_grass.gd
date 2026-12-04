@@ -1,26 +1,25 @@
 class_name TerrainGrass
 extends Node3D
-## Instanced grass (D-43) from grass.png: one MultiMesh per 32 m chunk near the focus, built on demand (grass is
-## the only high-count content) and freed beyond FREE_RADIUS. Positions: GrassMaterial.positions_from_density on the
-## chunk's crop of the density map, blades from prop_grass_clump's mesh.
+## Instanced grass (D-43) from the grass density raster: one MultiMesh per 32 m chunk near the focus, built on demand
+## (grass is the only high-count content) and freed beyond FREE_RADIUS. Positions: GrassMaterial.positions_from_density
+## on the chunk's crop of the density map, blades from prop_grass_clump's mesh.
 
 const CLUMP := "res://assets/generated/props/prop_grass_clump.glb"
 const PER_M2 := 2.0
 const BUILD_RADIUS := 55.0
 const FREE_RADIUS := 85.0
-const BUILDS_PER_FRAME := 1
 
 var instance_count := 0
+var ring := ChunkRing.new()
 var _data: TerrainData
 var _density: Image
 var _mesh: Mesh
 var _material: ShaderMaterial
-var _cells := {}  ## Vector2i -> MultiMeshInstance3D (null = no grass in that chunk)
 
 
 func setup(d: TerrainData) -> bool:
 	_data = d
-	_density = d.image("grass.png")
+	_density = d.density_image()
 	var scene := load(CLUMP) as PackedScene if ResourceLoader.exists(CLUMP) else null
 	if _density == null or scene == null:
 		return false
@@ -33,6 +32,9 @@ func setup(d: TerrainData) -> bool:
 		stack.append_array(n.get_children())
 	inst.free()
 	_material = GrassMaterial.make()
+	ring.setup(d.size_m, d.origin_m, TerrainChunks.CHUNK_M, BUILD_RADIUS, FREE_RADIUS)
+	ring.build_fn = _build
+	ring.free_fn = _free
 	return _mesh != null
 
 
@@ -40,37 +42,17 @@ func material() -> ShaderMaterial:
 	return _material
 
 
-func update_focus(focus: Vector2) -> void:
-	if _mesh == null:
-		return
-	var f := focus - _data.origin_m
-	var span := ceili(BUILD_RADIUS / TerrainChunks.CHUNK_M) + 1
-	var cx := floori(f.x / TerrainChunks.CHUNK_M)
-	var cz := floori(f.y / TerrainChunks.CHUNK_M)
-	var builds := 0
-	for j in range(cz - span, cz + span + 1):
-		for i in range(cx - span, cx + span + 1):
-			var c := Vector2i(i, j)
-			if _cells.has(c) or i < 0 or j < 0 or i * TerrainChunks.CHUNK_M >= _data.size_m.x or j * TerrainChunks.CHUNK_M >= _data.size_m.y:
-				continue
-			if _center(c).distance_to(focus) > BUILD_RADIUS or builds >= BUILDS_PER_FRAME:
-				continue
-			builds += 1
-			_cells[c] = _build(c)
-	for c in _cells.keys():
-		if _center(c).distance_to(focus) > FREE_RADIUS:
-			var mmi: MultiMeshInstance3D = _cells[c]
-			if mmi != null:
-				instance_count -= mmi.multimesh.instance_count
-				mmi.queue_free()
-			_cells.erase(c)
+func update_focus(focus: Vector2, budget: StreamBudget) -> bool:
+	return _mesh != null and ring.update(focus, budget)
 
 
-func _center(c: Vector2i) -> Vector2:
-	return _data.origin_m + Vector2((c.x + 0.5) * TerrainChunks.CHUNK_M, (c.y + 0.5) * TerrainChunks.CHUNK_M)
+func _free(_c: Vector2i, mmi: MultiMeshInstance3D) -> void:
+	if mmi != null:
+		instance_count -= mmi.multimesh.instance_count
+		mmi.queue_free()
 
 
-func _build(c: Vector2i) -> MultiMeshInstance3D:
+func _build(c: Vector2i, _lod: int, _old: Variant) -> MultiMeshInstance3D:
 	var d := _data
 	var x0 := d.origin_m.x + c.x * TerrainChunks.CHUNK_M
 	var z0 := d.origin_m.y + c.y * TerrainChunks.CHUNK_M

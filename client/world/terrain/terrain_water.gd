@@ -64,6 +64,8 @@ func build_chunk(cx: int, cz: int) -> ArrayMesh:
 	var z0 := d.origin_m.y + cz * TerrainChunks.CHUNK_M
 	var x1 := minf(x0 + TerrainChunks.CHUNK_M, d.origin_m.x + d.size_m.x)
 	var z1 := minf(z0 + TerrainChunks.CHUNK_M, d.origin_m.y + d.size_m.y)
+	if not d.water_any(floori(x0 / d.res) - 1, floori(z0 / d.res) - 1, ceili(x1 / d.res), ceili(z1 / d.res)):
+		return null
 	var nx := ceili((x1 - x0) / STEP)
 	var nz := ceili((z1 - z0) / STEP)
 	var depth := PackedFloat32Array()
@@ -76,7 +78,11 @@ func build_chunk(cx: int, cz: int) -> ArrayMesh:
 			any = any or v > MIN_DEPTH
 	if not any:
 		return null
-	var per := {}  ## bucket -> {v: PackedVector3Array}
+	var per := {}  ## bucket -> PackedVector3Array
+	var blocks := {}
+	var hts := PackedFloat32Array()
+	hts.resize(depth.size())
+	hts.fill(NAN)
 	for j in nz:
 		for i in nx:
 			var k := j * (nx + 1) + i
@@ -90,13 +96,19 @@ func build_chunk(cx: int, cz: int) -> ArrayMesh:
 			var xb := minf(x0 + (i + 1) * STEP, x1)
 			var za := minf(z0 + j * STEP, z1)
 			var zb := minf(z0 + (j + 1) * STEP, z1)
-			var b := bucket_at((xa + xb) * 0.5, (za + zb) * 0.5)
+			var bkey := (j >> 2) * 64 + (i >> 2)  # flow bucket per 4 x 4 m block
+			if not blocks.has(bkey):
+				blocks[bkey] = bucket_at(x0 + ((i >> 2) * 4 + 2) * STEP, z0 + ((j >> 2) * 4 + 2) * STEP)
+			var b: int = blocks[bkey]
 			if not per.has(b):
 				per[b] = PackedVector3Array()
-			var pa := Vector3(xa, d.height(xa, za) + da, za)
-			var pb := Vector3(xb, d.height(xb, za) + db, za)
-			var pc := Vector3(xa, d.height(xa, zb) + dc, zb)
-			var pe := Vector3(xb, d.height(xb, zb) + de, zb)
+			for kk in [k, k + 1, k + nx + 1, k + nx + 2]:
+				if is_nan(hts[kk]):
+					hts[kk] = d.height(minf(x0 + (kk % (nx + 1)) * STEP, x1), minf(z0 + (kk / (nx + 1)) * STEP, z1))
+			var pa := Vector3(xa, hts[k] + da, za)
+			var pb := Vector3(xb, hts[k + 1] + db, za)
+			var pc := Vector3(xa, hts[k + nx + 1] + dc, zb)
+			var pe := Vector3(xb, hts[k + nx + 2] + de, zb)
 			per[b].append_array(PackedVector3Array([pa, pb, pc, pb, pe, pc]))
 	var mesh := ArrayMesh.new()
 	for b in per:

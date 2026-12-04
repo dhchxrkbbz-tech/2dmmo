@@ -1,56 +1,133 @@
 class_name TerrainProps
 extends Node3D
-## objects.json -> scene nodes. Props the client treats individually (occluder fade for trees / walls / towers,
-## cosmetic physics for barrels / bushes: OccluderFade, PropPhysics meta tags) become own nodes; everything else
-## (flowers, ferns, mushrooms, rocks, ...) is batched into one MultiMesh per prop part and 32 m cell.
+## objects.json -> scene nodes, streamed per 64 m chunk (objects_chunks.json) in a ring around the focus. Props the client
+## treats individually (occluder fade for trees / walls / towers, cosmetic physics for barrels / bushes: OccluderFade,
+## PropPhysics meta tags) become own nodes; everything else (flowers, ferns, mushrooms, rocks, ...) is batched into one
+## MultiMesh per prop part and chunk. A chunk is filled object by object under the frame budget, so a dense chunk never
+## costs a frame spike; a chunk freed half-built is just dropped.
 ## Yaw: model front +z, forward = (sin yaw, cos yaw); scale is a number or [sx, sy, sz] in the model's local axes.
 
-const CELL_M := 32.0
+signal changed  ## a chunk was completed or freed (the world rebinds occluder fade / prop physics)
+
+const BUILD_RADIUS := 200.0
+const FREE_RADIUS := 260.0
 const WIND_KINDS := ["tree", "bush"]
 
-var individual_count := 0
+var data: TerrainData
+var ring := ChunkRing.new()
+var individual_count := 0  ## live counts (they drop when a chunk is freed)
 var multimesh_count := 0
 var batched_instances := 0
 var missing: Array = []  ## prop ids without a GLB (fallback boxes / cylinders)
 var _parts := {}  ## prop id -> Array of {mesh: Mesh, xf: Transform3D} (null = no GLB)
+var _work: Array = []  ## chunk jobs not finished yet, nearest first
 
 
-func build(objects: Array) -> void:
-	var groups := {}  ## id -> {cell Vector2i -> Array[Transform3D]}
-	var small_ids := {}
-	for ob in objects:
-		var id: String = ob.id
-		var tagged := OccluderFade.is_occluder(id) or PropPhysics.kind_of(id) != ""
-		if not tagged and _parts_of(id, ob.kind in WIND_KINDS) != null:
-			var cell := Vector2i(floori(ob.pos[0] / CELL_M), floori(ob.pos[1] / CELL_M))
-			if not groups.has(id):
-				groups[id] = {}
-			if not groups[id].has(cell):
-				groups[id][cell] = []
-			groups[id][cell].append(placement(ob))
-			if id in LevelBuilder.SMALL_DECOR:
-				small_ids[id] = true
-			continue
-		add_child(_individual(ob))
-		individual_count += 1
-	for id in groups:
-		for cell in groups[id]:
-			var xfs: Array = groups[id][cell]
-			for part in _parts[id]:
-				var mm := MultiMesh.new()
-				mm.transform_format = MultiMesh.TRANSFORM_3D
-				mm.mesh = part.mesh
-				mm.instance_count = xfs.size()
-				for i in xfs.size():
-					mm.set_instance_transform(i, xfs[i] * part.xf)
-				var mmi := MultiMeshInstance3D.new()
-				mmi.multimesh = mm
-				if small_ids.has(id):
-					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					mmi.visibility_range_end = LevelBuilder.SMALL_VISIBLE_RANGE + CELL_M
-				add_child(mmi)
-				multimesh_count += 1
-			batched_instances += xfs.size()
+func setup(d: TerrainData) -> void:
+	data = d
+	ring.setup(d.size_m, d.origin_m, d.obj_chunk_m, BUILD_RADIUS, FREE_RADIUS)
+	ring.build_fn = _start_chunk
+	ring.free_fn = _free_chunk
+	# Models load in background threads while the map builds; the first use of a prop then finds it (nearly) ready.
+	for id in d.meta.get("object_stats", {}).get("by_id", d.objects_ids()):
+		var path: String = LevelBuilder.PROP_DIR % id
+		if ResourceLoader.exists(path):
+			ResourceLoader.load_threaded_request(path)
+
+
+## Starts missing chunks (cheap: an empty container + the object list) and fills the queued ones while the budget lasts.
+## Returns true while work is left.
+func update_focus(focus: Vector2, budget: StreamBudget) -> bool:
+	var pending := ring.update(focus, budget)
+	while not _work.is_empty() and budget.allow():
+		_pump_one(_work[0])
+		budget.spent()
+	return pending or not _work.is_empty()
+
+
+func _start_chunk(c: Vector2i, _lod: int, _old: Variant) -> Dictionary:
+	var node := Node3D.new()
+	node.name = "Props_%d_%d" % [c.x, c.y]
+	add_child(node)
+	var job := {"node": node, "ids": data.obj_chunks.get("%d,%d" % [c.x, c.y], []), "next": 0, "groups": {}, "small": {},
+		"individual": 0, "multimeshes": 0, "batched": 0}
+	_work.append(job)
+	return job
+
+
+func _free_chunk(_c: Vector2i, job: Dictionary) -> void:
+	_work.erase(job)
+	individual_count -= job.individual
+	multimesh_count -= job.multimeshes
+	batched_instances -= job.batched
+	job.node.queue_free()
+	changed.emit()
+
+
+## One object of a job; the job's multimeshes are created after its last object.
+func _pump_one(job: Dictionary) -> void:
+	var ids: Array = job.ids
+	if job.next < ids.size():
+		_place(job, data.objects[int(ids[job.next])])
+		job.next += 1
+	if job.next >= ids.size():
+		_flush(job)
+		_work.erase(job)
+		changed.emit()
+
+
+func _place(job: Dictionary, ob: Dictionary) -> void:
+	var id: String = ob.id
+	var tagged := OccluderFade.is_occluder(id) or PropPhysics.kind_of(id) != ""
+	if not tagged and _parts_of(id, is_wind(ob)) != null:
+		if not job.groups.has(id):
+			job.groups[id] = []
+		job.groups[id].append(placement(ob))
+		if id in LevelBuilder.SMALL_DECOR:
+			job.small[id] = true
+		return
+	job.node.add_child(_individual(ob))
+	job.individual += 1
+	individual_count += 1
+
+
+func _flush(job: Dictionary) -> void:
+	for id in job.groups:
+		var xfs: Array = job.groups[id]
+		for part in _parts[id]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part.mesh
+			mm.instance_count = xfs.size()
+			for i in xfs.size():
+				mm.set_instance_transform(i, xfs[i] * part.xf)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			if job.small.has(id):
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi.visibility_range_end = LevelBuilder.SMALL_VISIBLE_RANGE + ring.chunk_m
+			job.node.add_child(mmi)
+			job.multimeshes += 1
+			multimesh_count += 1
+		job.batched += xfs.size()
+		batched_instances += xfs.size()
+	job.groups.clear()
+
+
+## Trees, bushes and reeds sway in the wind.
+static func is_wind(ob: Dictionary) -> bool:
+	return ob.kind in WIND_KINDS or str(ob.id).begins_with("reeds_")
+
+
+## Material swaps of a freshly instantiated prop model: wind for foliage, animated water for waterfall props.
+## Returns the number of surfaces changed.
+static func decorate(model: Node, id: String, wind: bool) -> int:
+	var n := 0
+	if wind:
+		n += FoliageMaterial.apply(model)
+	if id.begins_with("waterfall"):
+		n += WaterfallMaterial.apply(model)
+	return n
 
 
 ## World transform of an object: position (x, y, z) * yaw * local scale.
@@ -69,8 +146,7 @@ func _individual(ob: Dictionary) -> Node3D:
 	var scene: PackedScene = LevelBuilder._scene(LevelBuilder.PROP_DIR % id)
 	if scene != null:
 		var model := scene.instantiate() as Node3D
-		if ob.kind in WIND_KINDS:
-			FoliageMaterial.apply(model)
+		decorate(model, id, is_wind(ob))
 		if id in LevelBuilder.SMALL_DECOR:
 			LevelBuilder._cull_small(model)
 		node.add_child(model)
@@ -128,8 +204,7 @@ func _parts_of(id: String, wind: bool) -> Variant:
 		_parts[id] = null
 		return null
 	var root := scene.instantiate() as Node3D
-	if wind:
-		FoliageMaterial.apply(root)
+	decorate(root, id, wind)
 	var out: Array = []
 	_collect(root, Transform3D.IDENTITY, out)
 	root.free()

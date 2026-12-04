@@ -3,6 +3,8 @@ extends RefCounted
 ## Generated map data (client/data/world/<map>/, synced from shared/world/<map>/) with the same height / water / slope
 ## queries and movement rules as the server (server/src/haelion_server/world/terrain.py). Keep both in sync.
 ## All maths in 64-bit floats, pixel-centre convention, bilinear sampling (shared/world/README.md).
+## Rasters are read from the raw little-endian companions (height.r16, water.r16, slope.r8, grass.r8) as one byte copy
+## and sampled in place (decode_u16); the PNGs are only the fallback when a map has no binaries.
 
 const DIR := "res://data/world/%s/"
 const BRIDGE_LENGTH_M := 4.93
@@ -24,15 +26,18 @@ var objects: Array = []
 var water: Dictionary = {}
 var features: Dictionary = {}
 var colliders: TerrainColliders
+var obj_chunk_m := 64.0
+var obj_chunks: Dictionary = {}  ## "cx,cz" -> Array of indices into `objects` (objects_chunks.json)
 var max_slope_deg := 40.0
 var shore_depth := 0.1
 var wade_depth := 0.9
 var swim_depth := 1.2
 var wade_mult := 0.6
 var swim_mult := 0.7
-var _height: PackedInt32Array
-var _water: PackedInt32Array
-var _slope: PackedInt32Array
+var _height: PackedByteArray  # uint16 LE, row-major
+var _water: PackedByteArray  # uint16 LE
+var _slope: PackedByteArray  # uint8
+var _grass: Image  # L8 density, null if the map has none
 var _decks: Array = []  # [cx, cz, half length, half width, cos, sin, deck y]
 
 
@@ -49,21 +54,57 @@ static func load_map(id: String) -> TerrainData:
 	if meta_d.is_empty():
 		push_error("TerrainData: %s missing (run client/sync_data.bat)" % dir)
 		return null
+	var w := int(meta_d.width_px)
+	var h := int(meta_d.height_px)
 	var rasters := {}
-	for n in ["height", "water", "slope"]:
-		var r := PngRaw.decode_gray(FileAccess.get_file_as_bytes(dir + n + ".png"))
-		if r.is_empty() or r.w != int(meta_d.width_px) or r.h != int(meta_d.height_px):
-			push_error("TerrainData: %s%s.png does not match meta.json" % [dir, n])
+	for n in [["height", 2], ["water", 2], ["slope", 1], ["grass", 1]]:
+		var raw := _load_raster(dir, n[0], n[1], w, h)
+		if raw.is_empty() and n[0] != "grass":
+			push_error("TerrainData: %s%s raster missing or does not match meta.json" % [dir, n[0]])
 			return null
-		rasters[n] = r.samples
+		rasters[n[0]] = raw
 	var t := TerrainData.new()
 	t._init_from(id, meta_d, rasters.height, rasters.water, rasters.slope,
 		RegionData.read_json(dir + "objects.json").get("objects", []), RegionData.read_json(dir + "water.json"),
 		RegionData.read_json(dir + "features.json"), RegionData.read_json("res://data/balance.json").get("terrain", {}))
+	if not rasters.grass.is_empty():
+		t._grass = Image.create_from_data(w, h, false, Image.FORMAT_L8, rasters.grass)
+	t._index_objects(RegionData.read_json(dir + "objects_chunks.json"))
 	return t
 
 
-func _init_from(id: String, meta_d: Dictionary, height: PackedInt32Array, water_r: PackedInt32Array, slope: PackedInt32Array,
+## Raster bytes (w * h * bytes_per_sample, little-endian): the raw companion, else the PNG re-encoded; empty when
+## neither exists or the size is wrong.
+static func _load_raster(dir: String, name: String, bytes_per: int, w: int, h: int) -> PackedByteArray:
+	var raw := FileAccess.get_file_as_bytes(dir + name + (".r16" if bytes_per == 2 else ".r8"))
+	if raw.is_empty():
+		var r := PngRaw.decode_gray(FileAccess.get_file_as_bytes(dir + name + ".png"))
+		if r.is_empty() or r.w != w or r.h != h:
+			return PackedByteArray()
+		raw.resize(w * h * bytes_per)
+		for i in r.samples.size():
+			if bytes_per == 2:
+				raw.encode_u16(i * 2, r.samples[i])
+			else:
+				raw[i] = r.samples[i]
+	return raw if raw.size() == w * h * bytes_per else PackedByteArray()
+
+
+## objects_chunks.json (64 m cells -> object indices); built from `objects` when the file is missing.
+func _index_objects(idx: Dictionary) -> void:
+	if idx.has("chunks"):
+		obj_chunk_m = float(idx.chunk_m)
+		obj_chunks = idx.chunks
+		return
+	for i in objects.size():
+		var ob: Dictionary = objects[i]
+		var key := "%d,%d" % [floori(ob.pos[0] / obj_chunk_m), floori(ob.pos[1] / obj_chunk_m)]
+		if not obj_chunks.has(key):
+			obj_chunks[key] = []
+		obj_chunks[key].append(i)
+
+
+func _init_from(id: String, meta_d: Dictionary, height: PackedByteArray, water_r: PackedByteArray, slope: PackedByteArray,
 		objs: Array, water_d: Dictionary, feat: Dictionary, rules: Dictionary) -> void:
 	map_id = id
 	meta = meta_d
@@ -89,12 +130,27 @@ func _init_from(id: String, meta_d: Dictionary, height: PackedInt32Array, water_
 	wade_mult = float(rules.get("wade_mult", wade_mult))
 	swim_mult = float(rules.get("swim_mult", swim_mult))
 	for b in water_d.get("bridges", []):
-		_decks.append([float(b.pos[0]), float(b.pos[1]), float(b.scale[0]) * BRIDGE_LENGTH_M / 2,
-			float(b.scale[2]) * BRIDGE_WIDTH_M / 2, cos(float(b.yaw)), sin(float(b.yaw)), float(b.get("deck_y", b.get("y", NAN)))])
+		_decks.append(_deck_of(b))
 	colliders = TerrainColliders.build(objs)
 
 
-func _bilinear(arr: PackedInt32Array, x: float, z: float) -> float:
+## Deck rectangle of a bridge: the a-b abutment segment and `width` when present (generator >= W-007a), else the scaled model.
+## [cx, cz, half length, half width, cos, sin, deck y] with the yaw convention (local x axis = (cos, -sin)).
+static func _deck_of(b: Dictionary) -> Array:
+	var dy := float(b.get("deck_y", b.get("y", NAN)))
+	if b.has("a") and b.has("b") and b.has("width"):
+		var ax := float(b.a[0])
+		var az := float(b.a[1])
+		var dx := float(b.b[0]) - ax
+		var dz := float(b.b[1]) - az
+		var len := sqrt(dx * dx + dz * dz)
+		if len > 1e-9:
+			return [ax + dx / 2, az + dz / 2, len / 2, float(b.width) / 2, dx / len, -dz / len, dy]
+	return [float(b.pos[0]), float(b.pos[1]), float(b.scale[0]) * BRIDGE_LENGTH_M / 2, float(b.scale[2]) * BRIDGE_WIDTH_M / 2,
+		cos(float(b.yaw)), sin(float(b.yaw)), dy]
+
+
+func _bilinear(arr: PackedByteArray, x: float, z: float) -> float:
 	var u := minf(maxf(x / res - 0.5, 0.0), w - 1.0)
 	var v := minf(maxf(z / res - 0.5, 0.0), h - 1.0)
 	var i := mini(int(u), w - 2)
@@ -102,8 +158,8 @@ func _bilinear(arr: PackedInt32Array, x: float, z: float) -> float:
 	var fu := u - i
 	var fv := v - j
 	var k := j * w + i
-	var top := arr[k] * (1 - fu) + arr[k + 1] * fu
-	var bot := arr[k + w] * (1 - fu) + arr[k + w + 1] * fu
+	var top := arr.decode_u16(k * 2) * (1 - fu) + arr.decode_u16(k * 2 + 2) * fu
+	var bot := arr.decode_u16((k + w) * 2) * (1 - fu) + arr.decode_u16((k + w) * 2 + 2) * fu
 	return top * (1 - fv) + bot * fv
 
 
@@ -189,7 +245,36 @@ func speed_mult(x: float, z: float) -> float:
 
 ## Raw rasters for the mesh builders (read-only use).
 func raw_height(ix: int, iz: int) -> int:
-	return _height[iz * w + ix]
+	return _height.decode_u16((iz * w + ix) * 2)
+
+
+## Is any water pixel set in the pixel rectangle [ix0, ix1] x [iz0, iz1] (clamped)? Row compares run natively.
+func water_any(ix0: int, iz0: int, ix1: int, iz1: int) -> bool:
+	ix0 = maxi(ix0, 0)
+	iz0 = maxi(iz0, 0)
+	ix1 = mini(ix1, w - 1)
+	iz1 = mini(iz1, h - 1)
+	if ix1 < ix0 or iz1 < iz0:
+		return false
+	var zeros := PackedByteArray()
+	zeros.resize((ix1 - ix0 + 1) * 2)
+	for j in range(iz0, iz1 + 1):
+		if _water.slice((j * w + ix0) * 2, (j * w + ix1 + 1) * 2) != zeros:
+			return true
+	return false
+
+
+## Distinct prop ids of the map's objects (meta.object_stats has them for generated maps; this is the fallback).
+func objects_ids() -> Array:
+	var seen := {}
+	for ob in objects:
+		seen[ob.id] = true
+	return seen.keys()
+
+
+## Grass density map (L8, one pixel per raster pixel), or null.
+func density_image() -> Image:
+	return _grass
 
 
 func image(name: String) -> Image:

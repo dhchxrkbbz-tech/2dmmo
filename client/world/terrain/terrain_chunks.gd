@@ -7,24 +7,25 @@ extends Node3D
 const CHUNK_M := 32.0
 const LOD_STEP := [1.0, 2.0, 4.0]
 const LOD_DIST := [72.0, 130.0]  ## chunk-centre distance up to which LOD 0 / LOD 1 apply
-const LOAD_RADIUS := 215.0  ## beyond this (camera far plane is 200 m) a chunk is not kept
+const BUILD_RADIUS := 200.0  ## the camera far plane is 200 m
+const FREE_RADIUS := 260.0
 const SKIRT_PER_STEP := 1.5
-const BUILDS_PER_FRAME := 2
 
 var data: TerrainData
 var material: ShaderMaterial
 var water: TerrainWater
-var cols := 0
-var rows := 0
-var _chunks := {}  ## Vector2i -> {mi: MeshInstance3D, lod: int}
+var ring := ChunkRing.new()
+var _water_todo: Array = []  ## chunks whose water surface is still to be built
 
 
 func setup(d: TerrainData, mat: ShaderMaterial, water_builder: TerrainWater = null) -> void:
 	data = d
 	material = mat
 	water = water_builder
-	cols = ceili(d.size_m.x / CHUNK_M)
-	rows = ceili(d.size_m.y / CHUNK_M)
+	ring.setup(d.size_m, d.origin_m, CHUNK_M, BUILD_RADIUS, FREE_RADIUS)
+	ring.lod_fn = lod_for
+	ring.build_fn = _build_chunk
+	ring.free_fn = _free_chunk
 
 
 static func lod_for(dist: float) -> int:
@@ -34,61 +35,52 @@ static func lod_for(dist: float) -> int:
 
 
 func chunk_center(c: Vector2i) -> Vector2:
-	return data.origin_m + Vector2((c.x + 0.5) * CHUNK_M, (c.y + 0.5) * CHUNK_M)
+	return ring.center(c)
 
 
-## Chunks within LOAD_RADIUS of a ground position, nearest first, as [Vector2i, lod] pairs.
+## Chunks within BUILD_RADIUS of a ground position, nearest first, as [Vector2i, lod, dist].
 func wanted(focus: Vector2) -> Array:
-	var out: Array = []
-	var span := ceili((LOAD_RADIUS + CHUNK_M) / CHUNK_M)
-	var f := focus - data.origin_m
-	var cx := floori(f.x / CHUNK_M)
-	var cz := floori(f.y / CHUNK_M)
-	for j in range(maxi(cz - span, 0), mini(cz + span + 1, rows)):
-		for i in range(maxi(cx - span, 0), mini(cx + span + 1, cols)):
-			var c := Vector2i(i, j)
-			var d := chunk_center(c).distance_to(focus)
-			if d <= LOAD_RADIUS:
-				out.append([c, lod_for(d), d])
-	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
-	return out
+	return ring.wanted(focus)
 
 
-## Creates / re-LODs the nearest missing chunks (at most BUILDS_PER_FRAME) and frees the far ones.
+## Creates / re-LODs the nearest missing chunks while the budget lasts and frees the far ones.
 ## Returns true while more chunk work is pending.
-func update_focus(focus: Vector2) -> bool:
-	var want := wanted(focus)
-	var keep := {}
-	var builds := 0
-	var pending := false
-	for w in want:
-		var c: Vector2i = w[0]
-		keep[c] = true
-		var rec: Dictionary = _chunks.get(c, {})
-		if not rec.is_empty() and rec.lod == w[1]:
-			continue
-		if builds >= BUILDS_PER_FRAME:
-			pending = true
-			continue
-		builds += 1
-		_set_chunk(c, w[1], rec)
-	for c in _chunks.keys():
-		if not keep.has(c):
-			_chunks[c].mi.queue_free()
-			_chunks.erase(c)
-	return pending
+func update_focus(focus: Vector2, budget: StreamBudget) -> bool:
+	var pending := ring.update(focus, budget)
+	while not _water_todo.is_empty() and budget.allow():
+		_add_water(_water_todo.pop_front())
+		budget.spent()
+	return pending or not _water_todo.is_empty()
 
 
 func chunk_count() -> int:
-	return _chunks.size()
+	return ring.chunk_count()
 
 
 func lod_of(c: Vector2i) -> int:
-	return _chunks[c].lod if _chunks.has(c) else -1
+	return ring.lod_of(c)
 
 
-func _set_chunk(c: Vector2i, lod: int, rec: Dictionary) -> void:
-	var mi: MeshInstance3D = rec.get("mi")
+func _free_chunk(c: Vector2i, mi: MeshInstance3D) -> void:
+	_water_todo.erase(c)
+	mi.queue_free()
+
+
+## Water surface of a freshly built chunk, in a later budget slot than its terrain mesh.
+func _add_water(c: Vector2i) -> void:
+	var mi: MeshInstance3D = ring.payload_of(c)
+	var wm: ArrayMesh = water.build_chunk(c.x, c.y)
+	if mi == null or wm == null:
+		return
+	var wi := MeshInstance3D.new()
+	wi.name = "Water"
+	wi.mesh = wm
+	wi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_child(wi)
+
+
+func _build_chunk(c: Vector2i, lod: int, old: Variant) -> MeshInstance3D:
+	var mi: MeshInstance3D = old
 	if mi == null:
 		mi = MeshInstance3D.new()
 		mi.name = "Chunk_%d_%d" % [c.x, c.y]
@@ -96,15 +88,9 @@ func _set_chunk(c: Vector2i, lod: int, rec: Dictionary) -> void:
 		mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC
 		add_child(mi)
 	mi.mesh = build_mesh(data, c.x, c.y, lod)
-	if rec.is_empty():
-		var wm: ArrayMesh = water.build_chunk(c.x, c.y) if water != null else null
-		if wm != null:
-			var wi := MeshInstance3D.new()
-			wi.name = "Water"
-			wi.mesh = wm
-			wi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.add_child(wi)
-	_chunks[c] = {"mi": mi, "lod": lod}
+	if old == null and water != null:
+		_water_todo.append(c)
+	return mi
 
 
 ## Heightfield mesh of chunk (cx, cz) at a LOD: grid + skirt, world-space vertices.
@@ -116,17 +102,30 @@ static func build_mesh(d: TerrainData, cx: int, cz: int, lod: int) -> ArrayMesh:
 	var z1 := minf(z0 + CHUNK_M, d.origin_m.y + d.size_m.y)
 	var nx := ceili((x1 - x0) / step)
 	var nz := ceili((z1 - z0) / step)
+	# One height sample per raster cell over the chunk plus a 1-cell margin (normals use +-res differences), then
+	# vertices and normals are read from it: far fewer bilinear lookups than sampling every vertex five times.
+	var res := d.res
+	var gx := roundi((x1 - x0) / res) + 3
+	var gz := roundi((z1 - z0) / res) + 3
+	var grid := PackedFloat64Array()
+	grid.resize(gx * gz)
+	for j in gz:
+		for i in gx:
+			grid[j * gx + i] = d.height(x0 + (i - 1) * res, z0 + (j - 1) * res)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	verts.resize((nx + 1) * (nz + 1))
 	norms.resize((nx + 1) * (nz + 1))
 	for j in nz + 1:
 		var z := minf(z0 + j * step, z1)
+		var gj := roundi((z - z0) / res) + 1
 		for i in nx + 1:
 			var x := minf(x0 + i * step, x1)
+			var gi := roundi((x - x0) / res) + 1
 			var k := j * (nx + 1) + i
-			verts[k] = Vector3(x, d.height(x, z), z)
-			norms[k] = d.normal(x, z)
+			var g := gj * gx + gi
+			verts[k] = Vector3(x, grid[g], z)
+			norms[k] = Vector3(grid[g - 1] - grid[g + 1], 2.0 * res, grid[g - gx] - grid[g + gx]).normalized()
 	var idx := PackedInt32Array()
 	for j in nz:
 		for i in nx:

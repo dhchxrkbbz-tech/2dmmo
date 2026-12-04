@@ -1,0 +1,12 @@
+{
+  "_note": "Dev-only whole-world region (W-007b): the 1536 m haelion map, terrain/water/collision from shared/world/haelion/. 'dev' = not linked from any exit, reached with dev_goto. Spawn = player_spawn POI (700, 1327) of features.json moved 5 m south: the generator put the statue_fountain (solid, r 2.6) on it. No mobs yet: W-007c moves them into the world.",
+  "id": "haelion",
+  "terrain": "haelion",
+  "dev": true,
+  "bounds": {"min": [0, 0], "max": [1536, 1536]},
+  "spawn": [700, 1332],
+  "respawn": [700, 1350],
+  "city": false,
+  "obstacles": [],
+  "mob_spawns": []
+}

@@ -624,6 +624,10 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.ground(p.x, p.y)
 	occluders.bind(_level)
 	prop_physics.bind(_level)
+	if _terrain_world != null:
+		_terrain_world.props_changed.connect(func() -> void:
+			occluders.bind(_level)
+			prop_physics.bind(_level))
 	_server_pos = [float(start[0]), float(start[1])]
 	_vis_pos = Vector2(start[0], start[1])
 	camera.follow(Vector3(start[0], 0, start[1]))
