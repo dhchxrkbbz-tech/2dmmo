@@ -56,6 +56,7 @@ class Realm:
         self._dungeon_of = {d["region"]: did for did, d in data.dungeons.items()}
         self.parties = Parties(self)
         self.trades = Trades(self)
+        self.urgent_saves: dict[int, Any] = {}  # entity id -> player Persistence saves on the next tick, not at the 30 s batch
         self.arena = Arena(self)
         self.waypoints: dict[str, tuple[str, Waypoint]] = {
             wp.id: (rid, wp) for rid, w in self.worlds.items() for wp in w.region.waypoints}

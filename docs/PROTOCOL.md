@@ -97,9 +97,11 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 ```
 {"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
  "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
- "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
+ "name"?: str, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
 ```
-- A `kind` és a `proto` csak az első megjelenéskor szerepel. A `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
+- A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
+- `name`: játékosnál (`kind:"player"`) mindig benne van, a karakter neve (névcímkéhez).
+- Barát vagy ellenség: külön mező nincs. A kliens a `party` üzenet tagjaiból (`char_id`, `name`) és az aréna `team` mezőjéből számolja, hogy kit jelöl barátként.
 - `proto`: játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`), NPC-nél az NPC id-je, lootnál az item base id-je vagy `"gold"`.
 - `eq`: `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots` slotra (a gyűrű nem látszik). Az entitás első megjelenésekor mindig benne van (mobnál, NPC-nél, lootnál és üres felszerelésnél `{}`); ha változik, a teljes dict újra elküldésre kerül.
 - `boss: true`: a boss mob (`kind:"mob"`).
@@ -487,7 +489,8 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 
 | Irány | t | d | Megjegyzés |
 |---|---|---|---|
-| C→S | `dev_set_level` | `{"level", "gold"?}` | szint és arany beállítása |
+| C→S | `dev_set_level` | `{"level", "gold"?}` | szint és arany beállítása; utána `stats`, `xp`, `level` és `gold` esemény jön, és a szint azonnal mentődik |
+| C→S és S→C | `dev_boss_hp` | C→S: `{"pct": 1..100}`; S→C: `{"id","hp","hp_max"}` | a régió (instance) bossának HP-ja a megadott százalékra áll, így a fázisváltás, az addok és a jelölések igény szerint előidézhetők; ha nincs élő boss, `INVALID_INPUT` hiba jön |
 | C→S és S→C | `dev_stats` | C→S: `{"reset"?}`; S→C: tick-költség, `players`, `instances` | `rid`-del válaszol |
 | C→S | `dev_warp` | `{"id", "entrance"?}` | teleport egy dungeon bejáratához; `INVALID_INPUT` ismeretlen dungeonra, instance-ban vagy halottként |
 | C→S | `dev_goto` | `{"region","x","z"}` | teleport egy nem-instance régió pontjára |
@@ -498,3 +501,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 
 - v0 (2026-12-02): fejlesztési változatok, lásd git history
 - v1 (2026-12-02): első lezárt spec
+- v1 (2026-12-04): az EntState kiegészült a `name` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)

@@ -36,6 +36,13 @@ def grant_xp(world: Any, combat: Any, p: Player, amount: int) -> None:
     if p.level > start:
         combat._emit(p.x, p.z, {"k": "level", "id": p.id, "level": p.level})
         refresh_stats(world, combat, p, heal=True)
+        save_soon(world, p)
+
+
+def save_soon(world: Any, p: Player) -> None:
+    """A level change must survive a crash, so it is saved on the next tick instead of the periodic batch."""
+    if world.realm is not None:
+        world.realm.urgent_saves[p.id] = p
 
 
 def credited(world: Any, mob: Entity) -> dict[int, float]:

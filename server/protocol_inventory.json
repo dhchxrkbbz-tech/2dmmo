@@ -65,6 +65,12 @@
         "recipe"
       ]
     },
+    "dev_boss_hp": {
+      "dev_only": true,
+      "fields": [
+        "pct"
+      ]
+    },
     "dev_goto": {
       "dev_only": true,
       "fields": [
@@ -519,6 +525,7 @@
     "char_create_ok",
     "char_list_ok",
     "chat",
+    "dev_boss_hp",
     "dev_loot",
     "dev_spawn",
     "dev_stats",

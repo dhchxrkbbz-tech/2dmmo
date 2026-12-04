@@ -33,10 +33,18 @@ class Persistence:
         self._tasks: set[asyncio.Task] = set()
 
     def tick(self, tick: int) -> None:
+        urgent = getattr(self.world, "urgent_saves", None)
         if tick % self.interval_ticks == 0:
-            task = asyncio.get_running_loop().create_task(self.save(self.world.all_players()))
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
+            batch = self.world.all_players()
+        elif urgent:
+            batch = list(urgent.values())
+        else:
+            return
+        if urgent:
+            urgent.clear()
+        task = asyncio.get_running_loop().create_task(self.save(batch))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     async def save(self, players: list[Player]) -> None:
         rows, sigs = [], []

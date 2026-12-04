@@ -13,6 +13,8 @@ def _val(f: str, v: Any) -> Any:
 
 def _full(eid: int, e: Entity) -> dict[str, Any]:
     ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)})
+    if e.kind == "player":
+        ent["name"] = e.name
     if e.kind == "loot":
         ent["rarity"] = e.rarity
     elif e.boss:

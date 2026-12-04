@@ -44,6 +44,10 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
         p.free_points = max(0, p.free_points + (level - p.level) * per)
         p.level, p.xp = level, 0
         progression.refresh_stats(world, world.combat, p, heal=True)
+        world.combat._emit_own(p, {"k": "xp", "amt": 0, "xp": p.xp, "xp_next": progression.xp_next(world.data, p.level)})
+        world.combat._emit(p.x, p.z, {"k": "level", "id": p.id, "level": p.level})
+        world.combat._emit_own(p, {"k": "gold", "gold": p.gold})
+        progression.save_soon(world, p)
 
     async def dev_warp(session: Session, env: Envelope) -> None:
         """Stand in a dungeon's entrance portal (outside instances only)."""
@@ -99,6 +103,18 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
             world.spawn_mob({"mob": mob, "pos": (p.x, p.z), "radius": radius})
         await session.send("dev_spawn", {"count": count}, env.rid)
 
+    async def dev_boss_hp(session: Session, env: Envelope) -> None:
+        """Set the current instance's boss to `pct` % HP, so phase changes, adds and marks can be triggered on demand."""
+        p = player_of(session)
+        fight = getattr(realm.of(p), "boss_fight", None)
+        if fight is None or fight.boss.state == "dead":
+            raise ProtocolError("INVALID_INPUT", "no living boss in this region")
+        pct = _int(env.d.get("pct"), 1, 100, "pct")
+        b = fight.boss
+        b.hp = max(1, round(b.hp_max * pct / 100))
+        realm.of(p).combat._touch(b)
+        await session.send("dev_boss_hp", {"id": b.id, "hp": b.hp, "hp_max": b.hp_max}, env.rid)
+
     async def dev_stats(session: Session, env: Envelope) -> None:
         out = loop_stats(bool(env.d.get("reset"))) if loop_stats else {}
         out.update(players=len(realm.all_players()), instances=len(realm.instances))
@@ -109,4 +125,5 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
     dispatcher.register("dev_goto", dev_goto)
     dispatcher.register("dev_loot", dev_loot)
     dispatcher.register("dev_spawn", dev_spawn)
+    dispatcher.register("dev_boss_hp", dev_boss_hp)
     dispatcher.register("dev_stats", dev_stats)

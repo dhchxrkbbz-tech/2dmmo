@@ -13,7 +13,7 @@ async def ask(ws, t, d, want=None):
     return await recv_until(ws, lambda m: m["t"] == "error" or m["t"] == want)
 
 
-CHEATS = ("dev_set_level", "dev_warp", "dev_stats")
+CHEATS = ("dev_set_level", "dev_warp", "dev_stats", "dev_boss_hp")
 
 
 def test_cheats_off_by_default(monkeypatch):
@@ -62,6 +62,29 @@ async def test_dev_spawn_puts_a_pack_around_the_player(cheat_url):
         while len(seen) < 5:
             snap = await recv_until(ws, lambda m: m["t"] == "snap")
             seen |= {e["id"] for e in snap["d"]["ents"] if e.get("proto") == "forest_wolf"}
+
+
+async def test_dev_set_level_tells_the_client(cheat_url):
+    async with connect(cheat_url) as ws:
+        await join(ws, "devev", "DevEv")
+        await ws.send('{"t":"dev_set_level","d":{"level":12,"gold":5000}}')
+        kinds: dict = {}
+        while not {"xp", "level", "gold", "stats"} <= kinds.keys():
+            m = await recv_until(ws, lambda m: m["t"] == "ev")
+            kinds.update({e["k"]: e for e in m["d"]["list"]})
+        assert kinds["gold"]["gold"] == 5000 and kinds["level"]["level"] == 12 and kinds["xp"]["xp"] == 0
+
+
+async def test_dev_boss_hp_triggers_a_phase(cheat_url):
+    async with connect(cheat_url) as ws:
+        await join(ws, "devboss", "DevBoss")
+        assert (await ask(ws, "dev_boss_hp", {"pct": 50}))["d"]["code"] == "INVALID_INPUT"
+        await ask(ws, "dev_set_level", {"level": 12}, "ev")
+        await ask(ws, "dev_warp", {"id": "crypt_of_whispers"}, "region_change")
+        await ask(ws, "dungeon_enter", {"id": "crypt_of_whispers"}, "region_change")
+        reply = await ask(ws, "dev_boss_hp", {"pct": 50}, "dev_boss_hp")
+        assert reply["t"] == "dev_boss_hp" and reply["d"]["hp"] == round(reply["d"]["hp_max"] / 2)
+        assert (await ask(ws, "dev_boss_hp", {"pct": 0}))["d"]["code"] == "INVALID_INPUT"
 
 
 async def test_dev_set_level_needs_world(cheat_url):
