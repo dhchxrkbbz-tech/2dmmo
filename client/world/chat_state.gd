@@ -104,6 +104,8 @@ static func format_line(line: Dictionary, with_time: bool = true) -> String:
 	var col: String = COLORS.get(ch, COLORS.say)
 	var text := escape(str(line.get("text", "")))
 	var who := escape(str(line.get("from", "")))
+	if int(line.get("from_id", -1)) >= 0 and who != "" and not line.get("mine", false):
+		who = "[url=%d|%s]%s[/url]" % [int(line.from_id), who, who]
 	var body := text
 	if ch == "whisper":
 		body = "To %s: %s" % [escape(str(line.get("to", ""))), text] if line.get("mine", false) else "From %s: %s" % [who, text]

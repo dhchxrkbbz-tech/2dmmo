@@ -28,7 +28,12 @@ var quest_log: QuestLog
 var quest_tracker: QuestTracker
 var teleport_panel: TeleportPanel
 var chat_box: ChatBox
+var friends_panel: FriendsPanel
+var trade_window: TradeWindow
+var trade_prompt: TradePrompt
+var player_menu: PlayerMenu
 var _talk_id := -1
+var _players := {}  ## entity id -> true for other players (RMB menu hover)
 
 var _region := {}
 var _level: Node3D
@@ -56,6 +61,7 @@ var _pickup_ms := -ERROR_WINDOW_MS
 
 const ERROR_WINDOW_MS := 1500
 const NPC_LEAVE_MARGIN := 1.5
+const PLAYER_HOVER_RADIUS := 1.2
 
 
 func setup(data: Dictionary) -> void:
@@ -123,6 +129,27 @@ func _ready() -> void:
 	chat_box.setup(state, net, hud.show_message)
 	chat_box.set_identity(str(me.get("name", "")), int(me.get("id", -1)))
 	chat_box.chat.line_added.connect(_on_chat_line)
+	friends_panel = FriendsPanel.new()
+	hud.add_child(friends_panel)
+	friends_panel.setup(state, net)
+	friends_panel.friends.request_received.connect(func(n: String) -> void: hud.show_message("%s sent you a friend request (O)" % n))
+	friends_panel.friends.became_friend.connect(func(n: String) -> void: hud.show_message("%s is now your friend" % n))
+	trade_window = TradeWindow.new()
+	hud.add_child(trade_window)
+	trade_window.setup(state, net)
+	trade_window.toast = hud.show_message
+	trade_prompt = TradePrompt.new()
+	hud.add_child(trade_prompt)
+	trade_prompt.setup(net, trade_window.trade)
+	trade_prompt.toast = hud.show_message
+	player_menu = PlayerMenu.new()
+	hud.add_child(player_menu)
+	player_menu.add_entry("Trade", _menu_trade)
+	player_menu.add_entry("Add friend", func(_e: int, n: String) -> void: friends_panel.add_by_name(n))
+	player_menu.add_entry("Whisper", func(_e: int, n: String) -> void: chat_box.focus_input("/w %s " % n))
+	friends_panel.whisper_hook = func(n: String) -> void: chat_box.focus_input("/w %s " % n)
+	friends_panel.trade_hook = trade_window.request_trade
+	chat_box.name_click = func(n: String, cid: int, at: Vector2) -> void: player_menu.open(-1, n, at, cid)
 	state.xp_changed.connect(_refresh_xp)
 	state.enhance_done.connect(_on_enhance_done)
 	state.level_changed.connect(_on_level_changed)
@@ -151,6 +178,7 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()
+		player_menu.close()
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
 				if camera != null:
@@ -162,7 +190,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not click_pickup() and not click_npc():
 					press_act("attack")
 			MOUSE_BUTTON_RIGHT:
-				press_act("ab1")
+				if not click_player(event.position):
+					press_act("ab1")
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_Q:
@@ -187,6 +216,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				pickup_nearest()
 			KEY_T:
 				talk_nearest()
+			KEY_O:
+				friends_panel.toggle()
 			KEY_ENTER, KEY_KP_ENTER:
 				chat_box.toggle()
 
@@ -210,6 +241,36 @@ func click_pickup() -> bool:
 	_suppress_attack = true
 	pickup(id)
 	return true
+
+
+## Other-player entity id under the mouse ground point, or -1.
+func hovered_player() -> int:
+	if _aim_point == null:
+		return -1
+	var pos := {}
+	for id in _players:
+		if views.has(id):
+			pos[id] = Vector2(views[id].position.x, views[id].position.z)
+	return LootPick.hover_id(pos, _aim_point, PLAYER_HOVER_RADIUS)
+
+
+## RMB on a player opens the shared player menu instead of casting. EntState carries no name or
+## character id (PROTOCOL gap), so the menu usually opens for an unnamed player.
+func click_player(at: Vector2) -> bool:
+	var id := hovered_player()
+	if id < 0:
+		return false
+	player_menu.open(id, "", at)
+	return true
+
+
+func _menu_trade(_entity: int, pname: String, char_id: int) -> void:
+	if char_id < 0:
+		char_id = int(friends_panel.friends.find_by_name(pname).get("char_id", -1))
+	if char_id < 0:
+		hud.show_message("Unknown player id - trade from the friends list or by clicking their name in chat.")
+		return
+	trade_window.request_trade(char_id)
 
 
 ## Z: picks up the nearest loot within pickup range.
@@ -331,7 +392,7 @@ func _send_input() -> void:
 
 
 func _read_move() -> Vector2:
-	if chat_box.is_typing():
+	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return Vector2.ZERO
 	var fwd := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	var right := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
@@ -434,6 +495,8 @@ func _apply_ent(e: Dictionary) -> void:
 		views[id] = v
 		if id != my_id:
 			_interp[id] = EntityInterp.new()
+			if str(e.kind) == "player":
+				_players[id] = true
 	var pos: Variant = null
 	if e.has("pos"):
 		pos = [float(e.pos[0]), float(e.pos[1])]
@@ -611,6 +674,7 @@ func _remove(id: int) -> void:
 		loots.erase(id)
 		_loot_pos.erase(id)
 	_npc_pos.erase(id)
+	_players.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

@@ -5,6 +5,7 @@ extends PanelContainer
 const SIZE := Vector2(420, 190)
 
 var chat := ChatState.new()
+var name_click: Callable  ## (name: String, char_id: int, screen_pos: Vector2) -> void, for clicks on player names
 var _state: PlayerState
 var _net: Node
 var _log: RichTextLabel
@@ -29,6 +30,8 @@ func setup(state: PlayerState, net: Node, toast: Callable = Callable()) -> void:
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.selection_enabled = false
+	_log.meta_underlined = false
+	_log.meta_clicked.connect(_on_name_clicked)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
 	box.add_child(_log)
@@ -99,6 +102,12 @@ func _on_line(line: Dictionary) -> void:
 	_log.append_text(ChatState.format_line(line) + "\n")
 	while _log.get_paragraph_count() > ChatState.MAX_LINES:
 		_log.remove_paragraph(0)
+
+
+func _on_name_clicked(meta: Variant) -> void:
+	var parts := str(meta).split("|", false, 1)
+	if parts.size() == 2 and name_click.is_valid():
+		name_click.call(parts[1], int(parts[0]), get_viewport().get_mouse_position())
 
 
 func _refresh_channel() -> void:

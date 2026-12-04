@@ -45,7 +45,7 @@ func _run() -> void:
 	c.on_chat({"ch": "whisper", "from": "me", "from_id": 1, "text": "yo", "to": "Bob"})
 	_check(c.last_whisper == "Alice" and c.lines[1].mine, "own whisper echo does not change /r target")
 	_check(ChatState.format_line(c.lines[1], false).contains("To Bob: yo"), "own whisper shown as To")
-	_check(ChatState.format_line(c.lines[0], false).contains("From Alice: psst"), "incoming whisper shown as From")
+	_check(ChatState.format_line(c.lines[0], false).contains("From [url=7|Alice]Alice[/url]: psst"), "incoming whisper shown as From, name clickable")
 	_check(ChatState.format_line({"ch": "say", "from": "A", "text": "[b]x[/b]"}, false).contains("[lb]b]"), "bbcode escaped")
 	for i in 250:
 		c.add_system("line %d" % i)
