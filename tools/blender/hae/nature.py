@@ -216,7 +216,7 @@ def bush(kind, seed, name):
     c.finish_static(mb, name, 512, 6.0, wear=wear)
 
 
-def rock_shape(mb, rng, centre, radii, mossy=0.0, p=3.5, sub=3, taper=0.0, jit=0.08):
+def rock_shape(mb, rng, centre, radii, mossy=0.0, p=3.5, sub=1, taper=0.0, jit=0.16):
     """Blocky rounded-cube rock; vertices dark at the bottom, light on top, moss on up-facing patches."""
     tmp = bmesh.new()
     bmesh.ops.create_icosphere(tmp, subdivisions=sub, radius=1.0)
@@ -243,7 +243,7 @@ def rock_shape(mb, rng, centre, radii, mossy=0.0, p=3.5, sub=3, taper=0.0, jit=0
             col = _mix("#766F66", "#9A9284", (zt - .75) * 3)
         if mossy and co.z > .35 and zt > .55 and rng.random() < mossy + (co.z - .35):
             col = _mix("#4E7A2E", "#8DB444", rng.random())
-        mb.colors[v] = col
+        mb.colors[v] = _mix(col, "#2E2A26", rng.uniform(0, .22)) if rng.random() < .5 else _mix(col, "#B8AE9C", rng.uniform(0, .18))
 
 
 def rock(kind, seed, name):
@@ -251,24 +251,24 @@ def rock(kind, seed, name):
     rng = random.Random(seed)
     mb = c.MeshBuilder()
     if kind == "large":
-        rock_shape(mb, rng, (0, 0, 0), (1.5, 1.4, 1.5), .0, sub=3, taper=.2, jit=.1)
+        rock_shape(mb, rng, (0, 0, 0), (1.5, 1.4, 1.5), .0, sub=2, taper=.2, jit=.14)
         rock_shape(mb, rng, (.8, -.9, 0), (.65, .6, .6), .0, sub=2, taper=.1)
-        rock_shape(mb, rng, (-.5, .3, .7), (.9, .8, .75), .5, sub=2, taper=.35, jit=.1)
+        rock_shape(mb, rng, (-.5, .3, .7), (.9, .8, .75), .5, sub=2, taper=.35, jit=.14)
     elif kind == "medium":
-        rock_shape(mb, rng, (0, 0, 0), (.85, .8, .8), .0, sub=3, taper=.25)
+        rock_shape(mb, rng, (0, 0, 0), (.85, .8, .8), .0, sub=2, taper=.25)
         rock_shape(mb, rng, (.7, -.4, 0), (.4, .4, .38), .3, sub=2)
     elif kind == "small":
-        rock_shape(mb, rng, (0, 0, 0), (.38, .34, .3), .0, sub=2, taper=.2)
-        rock_shape(mb, rng, (.4, .1, 0), (.22, .2, .16), .2, sub=2)
-        rock_shape(mb, rng, (-.2, -.35, 0), (.18, .2, .15), .0, sub=2)
+        rock_shape(mb, rng, (0, 0, 0), (.38, .34, .3), .0, sub=1, taper=.2)
+        rock_shape(mb, rng, (.4, .1, 0), (.22, .2, .16), .2, sub=1)
+        rock_shape(mb, rng, (-.2, -.35, 0), (.18, .2, .15), .0, sub=1)
     elif kind == "mossy":
         for x, y, r, h in ((0, 0, 1.0, .9), (1.0, .5, .7, .65), (-.8, .8, .6, .55), (.2, -1.0, .75, .6), (-1.0, -.6, .45, .4)):
-            rock_shape(mb, rng, (x, y, 0), (r, r * .95, h), .75, sub=2, taper=.25)
+            rock_shape(mb, rng, (x, y, 0), (r, r * .95, h), .5, sub=2, taper=.25)
         tufts(mb, rng, 1.5, 4, .9)
     elif kind == "spire":
         for x, y, r, h, tp in ((0, 0, .55, 3.0, .75), (.6, .4, .4, 2.0, .7), (-.55, .35, .38, 1.5, .65),
                                (.2, -.6, .45, 1.2, .6), (-.7, -.5, .3, .8, .5)):
-            rock_shape(mb, rng, (x, y, 0), (r, r * .9, h), .0, p=3.0, sub=2, taper=tp, jit=.05)
+            rock_shape(mb, rng, (x, y, 0), (r, r * .9, h), .0, p=3.0, sub=1, taper=tp, jit=.05)
     c.finish_static(mb, name, 512, 6.0, wear=("wild", {"dirt": .25, "moss": .25}))
 
 
