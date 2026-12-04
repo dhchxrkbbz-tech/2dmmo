@@ -27,6 +27,7 @@ var quests: QuestState
 var quest_log: QuestLog
 var quest_tracker: QuestTracker
 var teleport_panel: TeleportPanel
+var chat_box: ChatBox
 var _talk_id := -1
 
 var _region := {}
@@ -117,6 +118,11 @@ func _ready() -> void:
 	teleport_panel.setup(state, net)
 	teleport_panel.failed.connect(hud.show_message)
 	state.waypoint_discovered.connect(func(id: String) -> void: hud.show_message("Waypoint discovered: %s" % Travel.pretty(id)))
+	chat_box = ChatBox.new()
+	hud.add_child(chat_box)
+	chat_box.setup(state, net, hud.show_message)
+	chat_box.set_identity(str(me.get("name", "")), int(me.get("id", -1)))
+	chat_box.chat.line_added.connect(_on_chat_line)
 	state.xp_changed.connect(_refresh_xp)
 	state.enhance_done.connect(_on_enhance_done)
 	state.level_changed.connect(_on_level_changed)
@@ -144,6 +150,7 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
+		get_viewport().gui_release_focus()
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
 				if camera != null:
@@ -180,6 +187,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				pickup_nearest()
 			KEY_T:
 				talk_nearest()
+			KEY_ENTER, KEY_KP_ENTER:
+				chat_box.toggle()
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
@@ -322,6 +331,8 @@ func _send_input() -> void:
 
 
 func _read_move() -> Vector2:
+	if chat_box.is_typing():
+		return Vector2.ZERO
 	var fwd := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	var right := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
 	var axes := IsoCamera.ground_axes()
@@ -545,6 +556,15 @@ func _on_ev(d: Dictionary) -> void:
 					_lock_inputs = 0
 			"cd":
 				combat.apply_cd(ev, int(d.get("tick", 0)))
+
+
+## Speech bubble for `say` lines. EntState carries no character id (PROTOCOL gap), so only our own
+## character can be resolved to an entity.
+func _on_chat_line(line: Dictionary) -> void:
+	if str(line.ch) != "say" or int(line.from_id) != int(enter_data.get("self", {}).get("id", -2)):
+		return
+	if views.has(my_id):
+		ChatBubble.show_on(views[my_id], str(line.text))
 
 
 func _refresh_xp() -> void:

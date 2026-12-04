@@ -101,7 +101,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-017 Minimap és világtérkép: régió-elrendezés, waypointok, questcélok, saját pozíció.
 
 **Backlog (M4)** (a felhasználó kérésére az A session írta; az M3 után következik; a protokoll az S-026–S-033 elkészültével kerül a `docs/PROTOCOL.md`-be):
-- [ ] C-018 Chat UI: csatornák, whisper, rendszerüzenetek, buborék a fej felett (`say`).
+- [x] C-018 Chat UI: csatornák, whisper, rendszerüzenetek, buborék a fej felett (`say`). `world/chat_state.gd` (parse: /s /p /g /w /r, 200 soros napló, hibaszövegek), `ui/chat_box.gd` (Enter fókusz, Esc elenged, csatornaszínek, rendszersorok + toast), `world/chat_bubble.gd` (4 s buborék). Protokoll-hiány (A): az EntState-ben nincs `char_id`/név, ezért a `from_id` csak a saját karakterhez oldható fel entity-re, mások buborékja nincs. Tesztek: `chat_test`, `chat_smoke`.
 - [ ] C-019 Party UI: meghívás (jobb klikk a játékosra vagy név alapján), party-keretek (HP, név), vezetői funkciók, tagok jelölése a minimapon.
 - [ ] C-020 Barátlista és trade ablak (két oldal, zárolás, megerősítés).
 - [ ] C-021 Csoportos dungeon és raid UI: belépés party-val, raid-keretek (5–10 fő), csapatmechanikák jelzése (célpont-jelölő, szétválás vagy összeállás jelzés), lockout-kijelzés.
