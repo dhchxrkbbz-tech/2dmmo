@@ -27,6 +27,21 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/window_title="Haelion"
 
+[shader_globals]
+
+wind_dir={
+"type": "vec2",
+"value": Vector2(1, 0.3)
+}
+wind_strength={
+"type": "float",
+"value": 0.35
+}
+fx_quality={
+"type": "int",
+"value": 2
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

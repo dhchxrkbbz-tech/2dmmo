@@ -136,7 +136,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] V-002 Animációk (D-33, D-34):
   - teljes mozgás-, harci, élet- és mob-specifikus készlet Blenderben;
   - Godotban procedurális réteg: IK lábtámasztás a terepen, dőlés, légzés, másodlagos mozgás, blend-tree.
-- [ ] V-003 Shaderek (`client/shaders/`):
+- [x] V-003 Shaderek (`client/shaders/`): kész, headless fordítás-ellenőrzés + helper tesztek (`client/tests/shaders_test.gd`); vizuális ellenőrzés a visual_queue-ban; hookok V-009-re: `WorldFx.step` az EntityView lépéseiből, `FoliageMaterial.apply/shake`, `GrassMaterial.set_interactors`, `Wind.set_wind` (V-005).
   - instancolt fű széllel és szétnyílással;
   - fa- és bokor-szél vertex colorral;
   - terep-anyag magasság alapú keveréssel és triplanár sziklával;

@@ -1,0 +1,87 @@
+extends SceneTree
+## Shader + helper test. godot --headless --path client -s res://tests/shaders_test.gd
+## The dummy renderer still parses/type-checks shaders: errors print "SHADER ERROR" + "Shader compilation failed" and the
+## uniform list comes back empty (checked here). GPU-side GLSL compile is only covered by the windowed visual checks.
+
+const GrassMaterial := preload("res://shaders/grass_material.gd")
+const FoliageMaterial := preload("res://shaders/foliage_material.gd")
+const WaterMaterial := preload("res://shaders/water_material.gd")
+const Wind := preload("res://shaders/wind.gd")
+const WorldFx := preload("res://shaders/fx/world_fx.gd")
+const SHADERS := ["grass", "foliage_wind", "terrain", "water"]
+
+var _fails := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok:
+		_fails += 1
+
+
+func _run() -> void:
+	for n in SHADERS:
+		var sh: Shader = load("res://shaders/%s.gdshader" % n)
+		_check(sh != null and sh.get_mode() == Shader.MODE_SPATIAL, n + " loads as spatial")
+		var uniforms := sh.get_shader_uniform_list()
+		_check(uniforms.size() > 3, n + " exposes uniforms (%d)" % uniforms.size())
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		var mi := MeshInstance3D.new()
+		mi.mesh = BoxMesh.new()
+		mi.material_override = mat
+		root.add_child(mi)
+	await process_frame
+
+	var gm := GrassMaterial.make()
+	GrassMaterial.set_interactors(gm, [Vector3(1, 0, 2), Vector3(3, 0, 4)], 1.5)
+	var arr: PackedVector4Array = gm.get_shader_parameter("interactors")
+	_check(arr.size() == 8 and arr[0] == Vector4(1, 0, 2, 1.5) and arr[2].w == 0.0, "grass interactors packed")
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	GrassMaterial.scatter(mm, PackedVector3Array([Vector3.ZERO, Vector3(1, 0, 1)]), 5)
+	_check(mm.instance_count == 2 and mm.use_custom_data, "grass scatter")
+	var img := Image.create(4, 4, false, Image.FORMAT_L8)
+	img.fill(Color(1, 1, 1))
+	var pos := GrassMaterial.positions_from_density(img, Vector2(4, 4), func(_x, _z): return 2.0, 1.0, 1)
+	_check(pos.size() > 8 and pos[0].y == 2.0, "grass density positions")
+
+	var holder := Node3D.new()
+	var fm := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	var src := StandardMaterial3D.new()
+	src.albedo_texture = GradientTexture2D.new()
+	src.ao_texture = GradientTexture2D.new()
+	box.material = src
+	fm.mesh = box
+	holder.add_child(fm)
+	root.add_child(holder)
+	_check(FoliageMaterial.apply(holder) == 1, "foliage apply count")
+	var applied := fm.get_surface_override_material(0) as ShaderMaterial
+	_check(applied != null and applied.get_shader_parameter("use_orm_tex") == true and applied.get_shader_parameter("albedo_tex") == src.albedo_texture, "foliage keeps textures")
+	FoliageMaterial.apply(holder)
+	_check(fm.get_surface_override_material(0) == applied, "foliage material cached")
+	FoliageMaterial.shake(holder, 1.0, 0.1)
+
+	var wm := WaterMaterial.make(Vector2(0, 1))
+	_check(wm.get_shader_parameter("normal_a") is NoiseTexture2D and wm.get_shader_parameter("flow_dir") == Vector2(0, 1), "water material")
+
+	Wind.set_wind(Vector2(1, 0), 0.5)
+	Wind.set_quality(2)
+
+	var fx := WorldFx.new()
+	root.add_child(fx)
+	fx.step(Vector3(0, 0, 0), 0.5, "dirt")
+	fx.step(Vector3(1, 0, 0), 0.5, "water")
+	fx.leaves(Vector3.ZERO)
+	fx._process(0.1)
+	_check(fx.get_child_count() == WorldFx.DECALS + 3 * WorldFx.POOL, "fx pools built")
+	_check(fx._decals[0].visible, "footprint decal shown")
+
+	print("shaders_test: %d failure(s)" % _fails)
+	quit(1 if _fails > 0 else 0)
