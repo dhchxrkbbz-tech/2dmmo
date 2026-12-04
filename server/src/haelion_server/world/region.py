@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .terrain import Terrain
+from .zones import Spot, ZoneMap
 
 CELL_M = 4.0
 REACH_M = 1.2  # a solid is registered this far beyond its outline: no body that blocks is wider
@@ -11,13 +12,11 @@ REACH_M = 1.2  # a solid is registered this far beyond its outline: no body that
 
 @dataclass(frozen=True)
 class Exit:
+    """Leaves a dungeon (instance templates only): the world has no exits between places."""
     id: str
     x: float
     z: float
     radius: float
-    to_region: str
-    to_exit: str
-    arrive: tuple[float, float]
 
 
 @dataclass(frozen=True)
@@ -102,24 +101,27 @@ class Region:
     circles: tuple[tuple[float, float, float], ...]
     boxes: tuple[tuple[float, float, float, float], ...]
     mob_spawns: tuple[Mapping[str, Any], ...]
-    city_zone: tuple[float, float, float] | None = None
-    city: bool = False
-    safe: bool = False
     instance: bool = False
     boss_spawn: Mapping[str, Any] | None = None
     exits: tuple[Exit, ...] = ()
     waypoints: tuple[Waypoint, ...] = ()
-    pvp: bool = False
-    safe_zones: tuple[tuple[float, float, float], ...] = ()
+    zone_names: Mapping[str, str] = field(default_factory=dict)
     terrain: Terrain | None = field(default=None, compare=False, repr=False)
     colliders: Colliders | None = field(default=None, compare=False, repr=False)
     dev: bool = False
 
-    def in_safe_zone(self, x: float, z: float) -> bool:
-        return any(math.hypot(x - cx, z - cz) <= r for cx, cz, r in self.safe_zones)
+    @property
+    def zones(self) -> ZoneMap | None:
+        return self.terrain.zones if self.terrain is not None else None
 
-    def exit(self, exit_id: str) -> Exit:
-        return next(e for e in self.exits if e.id == exit_id)
+    def spot(self, x: float, z: float) -> Spot | None:
+        """Zones at a spot; None where the region has none (instances)."""
+        zm = self.zones
+        return zm.at(x, z) if zm is not None else None
+
+    def in_safe_zone(self, x: float, z: float) -> bool:
+        zm = self.zones
+        return zm is not None and zm.safe_at(x, z)
 
     @classmethod
     def from_data(cls, d: Mapping[str, Any], terrain: Terrain | None = None) -> "Region":
@@ -137,15 +139,11 @@ class Region:
             max_x=d["bounds"]["max"][0], max_z=d["bounds"]["max"][1],
             spawn=tuple(d["spawn"]), respawn=tuple(d["respawn"]),
             circles=tuple(circles), boxes=tuple(boxes), mob_spawns=tuple(d["mob_spawns"]),
-            city_zone=(*zone["pos"], zone["radius"]) if (zone := d.get("city_zone")) else None,
-            city=d["city"], safe=d.get("safe", False), instance=d.get("instance", False),
+            instance=d.get("instance", False),
             boss_spawn=d.get("boss_spawn"),
-            exits=tuple(Exit(e["id"], *e["pos"], e["radius"], e.get("to_region", ""), e.get("to_exit", ""),
-                             tuple(e.get("arrive", (0.0, 0.0))))
-                        for e in d.get("exits", ())),
+            exits=tuple(Exit(e["id"], *e["pos"], e["radius"]) for e in d.get("exits", ())),
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
-            pvp=d.get("pvp", False),
-            safe_zones=tuple((*z["pos"], z["radius"]) for z in d.get("safe_zones", ())),
+            zone_names=d.get("zone_names", {}),
             terrain=terrain, colliders=_terrain_colliders(terrain) if terrain is not None else None,
             dev=d.get("dev", False),
         )

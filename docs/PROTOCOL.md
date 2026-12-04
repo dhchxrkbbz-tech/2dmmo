@@ -63,11 +63,11 @@ A `proto` szám törő változásnál nő; a jelenlegi érték 1. A kitiltás (`
 A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je; a kettő nem ugyanaz. Az entity id minden régióváltáskor megváltozik, és az összes régióban egyedi.
 
 **`world_enter`:**
-- A `self` mentett `pos`, `yaw` és `hp` értékeket tartalmaz. Új karakter, ismeretlen régióban lévő karakter, érvénytelen mentett pozíció vagy 0 HP esetén a spawnponton jelenik meg, teli HP-val (új karakter a `haelion_city` (0, 0) pontján).
+- A `self` mentett `pos`, `yaw` és `hp` értékeket tartalmaz. Új karakter, ismeretlen régióban lévő karakter, érvénytelen mentett pozíció vagy 0 HP esetén a spawnponton jelenik meg, teli HP-val (új karakter a `haelion` világ spawnpontján, a főváros piacterén).
 - Ha a karakter élő instance-ban volt, oda tér vissza (`instance` mezővel, például `crypt_of_whispers#3`; a `region` ilyenkor a template id-je). Ha az instance már nem létezik, a portálnál jelenik meg.
 
 **`region_change`:**
-- Jön kijárati zónába lépéskor, régiók közötti teleportkor, dungeon be- és kilépéskor, aréna be- és kilépéskor, és halál után, ha az újraéledés másik régióban történik (`last_city`).
+- Jön dungeon be- és kilépéskor, aréna be- és kilépéskor és `dev_goto`/`dev_warp` régióváltáskor. A játékvilág egyetlen folyamatos régió (`haelion`, D-35/D-36): a helyek között (város, Greenvale, Ember Wastes) nincs kijárat és nincs `region_change`, a halál utáni újraéledés is a világon belül marad (az `ev` `respawn` eseménye állítja a pozíciót). Az aktív régiók: `haelion` (a világ) és a dev `sample`; instance-template: a dungeonok, a raid és az aréna.
 - A kliens törli az összes régi entitást, betölti az új régió JSON-ját (instance esetén a `region` template id alapján), és a predikciót a `self.pos` értékre állítja. Utána friss snapshotok jönnek. Az `inventory` nem jön újra.
 - Az `instance` mező csak instance-on belül szerepel. Az `arena` mező csak aréna-meccsben (lásd 6.15).
 - A `lockouts` a `self`-ben van (lásd 6.10), mint a `world_enter`-ben.
@@ -99,13 +99,13 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
  "hp", "hp_max", "state": "idle"|"move"|"swim"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
  "name"?: str, "char_id"?: int, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
 ```
-- A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
+- A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `team` és `rarity` szintén csak az első megjelenéskor. A `pvp` a teljes (első) bejegyzésben csak `true` értékkel van meg (hiánya: `false`), és változáskor delta-ként jön (`pvp: true|false`), mert a zónahatár átlépésével változik.
 - `name` és `char_id`: játékosnál (`kind:"player"`) mindig benne van; a karakter neve (névcímkéhez) és id-je (`trade_request`, `party_kick` és hasonló hívásokhoz). A `char_id` nem azonos az entity id-vel.
 - Barát vagy ellenség: külön mező nincs. A kliens a `party` üzenet tagjaiból (`char_id`, `name`) és az aréna `team` mezőjéből számolja, hogy kit jelöl barátként.
 - `proto`: játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`), NPC-nél az NPC id-je, lootnál az item base id-je vagy `"gold"`.
 - `eq`: `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots` slotra (a gyűrű nem látszik). Az entitás első megjelenésekor mindig benne van (mobnál, NPC-nél, lootnál és üres felszerelésnél `{}`); ha változik, a teljes dict újra elküldésre kerül.
 - `boss: true`: a boss mob (`kind:"mob"`).
-- `pvp: true`: játékosnál PvP-régióban vagy arénában. `team`: arénában a csapat száma.
+- `pvp: true`: játékosnál a PvP-zónában (a safe pontjain kívül) vagy arénában. `team`: arénában a csapat száma.
 - `rarity`: csak `kind:"loot"` esetén, az item ritkasága.
 - NPC entity (`kind:"npc"`): statikus, nem támadható; `hp`/`hp_max` mindig 1, `state:"idle"`, `eq:{}`: tartalmatlan, a kliens hagyja figyelmen kívül. A modell az `npcs.json` `model` mezője, a név az `npc_dialog`-ban jön.
 - Loot entity (`kind:"loot"`): csak a gazdája snapshotjában jelenik meg; a `hp`, `state`, `eq` tartalmatlan; 60 s után eltűnik (`gone`).
@@ -177,7 +177,8 @@ Az `ev` listában az alábbi eseményfajták (`k`) szerepelnek. A "Címzett" osz
 | `lockout` | `raid`, `until` | saját | a raid-boss megölésekor |
 | `friend` | `char_id`, `name`?, `class`?, `level`?, `online`?, `status`? | saját | kérés vagy elfogadás: teljes mezők; törlés: `status:"removed"`; be/kilépés: `online` |
 | `arena` | `state`: `countdown`\|`fight`\|`ended`, `until_tick`?, `team`?, `winner`?, `rating`? | saját (a `fight` a meccs minden játékosának) | `ended`: `winner` 0\|1\|null (null = döntetlen), `rating` {"old","new"} |
-| `pvp_zone` | `on`: bool | saját | PvP-régióba lépéskor `true`, kilépéskor (közvetlenül a `region_change` előtt) `false` |
+| `pvp_zone` | `on`: bool | saját | a PvP-zóna biztonságos pontjain kívülre lépéskor `true`, kilépéskor `false` (a zónahatár átlépése után a következő tickben; instance-ba váltáskor közvetlenül a `region_change` előtt) |
+| `zone` | `id`: str\|null, `name`: str, `kind`: `safe`\|`pvp`\|`wild`, `level`?: [lo, hi] | saját | belépéskor (a `world_enter` utáni első tickben) és minden zónaváltáskor: a játékos legkisebb körülvevő névvel ellátott területe (`id`, `name`; `null`/`""` a területen kívül), `kind` = `safe` (biztonságos zóna: nincs harc), `pvp` (PvP-zóna) vagy `wild`; `level` az ajánlott szintsáv, ha van. Instance-ban nincs `zone` esemény |
 | `pvp_kill` | `id`, `gold`, `kills` | saját | utána egy `gold` esemény |
 
 Az XP, a loot és az egyes események részletes szabályait a 6. fejezet adja.
@@ -257,18 +258,18 @@ A receptek definíciója a `recipes.json`-ban van; a crafter `npc_dialog` válas
 | C→S | `quest_turn_in` | `{"quest","choice"?}` | a leadó NPC közelében; választható jutalomnál a `choice` index kötelező; jutalom csak akkor jár, ha minden elfér a táskában | `QUEST_NOT_ACTIVE`, `NOT_NEAR_NPC`, `QUEST_INCOMPLETE`, `INVALID_INPUT`, `BAG_FULL` |
 | C→S | `quest_abandon` | `{"quest"}` | | `QUEST_NOT_ACTIVE` |
 
-- Céltípusok: `kill` (a mobot sebző játékosok kapják meg, mint az XP-t), `talk` (az `npc_interact` teljesíti), `explore` (a zónába lépve), `collect` (a haladás a táskában lévő darabszám), `clear_dungeon`, `pvp_kill {"region","count"}`.
+- Céltípusok: `kill` (a mobot sebző játékosok kapják meg, mint az XP-t), `talk` (az `npc_interact` teljesíti), `explore {"zone"}` (a névvel ellátott terület zónájában állva; `zone` = a `features.json` `area` zóna id-je, például `old_ruins`), `collect` (a haladás a táskában lévő darabszám), `clear_dungeon`, `pvp_kill {"zone","count"}` (a megadott zónában, PvP-zónában történt gyilkosság).
 - A quest-itemek leadáskor eltűnnek a táskából. A napi questek 00:00 UTC-kor nullázódnak.
 
 ### 6.8 Utazás (waypoint, teleport)
 
 | Irány | t | d | Megkötés | Hibák |
 |---|---|---|---|---|
-| C→S | `teleport` | `{"id": waypoint_id}` | régión belül csak a pozíció változik, régiók között `region_change` jön | `INVALID_INPUT`, `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` |
+| C→S | `teleport` | `{"id": waypoint_id}` | csak a pozíció változik (a világ egy régió), `region_change` nem jön | `INVALID_INPUT`, `NOT_AT_WAYPOINT`, `NOT_DISCOVERED`, `IN_COMBAT` |
 
-- A hibákat a szerver ebben a sorrendben ellenőrzi: `INVALID_INPUT` (ismeretlen id, halott karakter), `NOT_AT_WAYPOINT` (a karakter nincs városban, és egy felfedezett waypoint sugarán belül sem), `NOT_DISCOVERED` (a cél nincs felfedezve), `IN_COMBAT` (az elmúlt 5 s-ben sebzést kapott vagy okozott).
+- A hibákat a szerver ebben a sorrendben ellenőrzi: `INVALID_INPUT` (ismeretlen id, halott karakter), `NOT_AT_WAYPOINT` (a karakter nincs biztonságos zónában, és egy felfedezett waypoint sugarán belül sem), `NOT_DISCOVERED` (a cél nincs felfedezve), `IN_COMBAT` (az elmúlt 5 s-ben sebzést kapott vagy okozott).
 - Az első felfedezéskor `waypoint` esemény jön; a CharState `waypoints` mezője a felfedezett id-ket adja. A waypoint id-k globálisan egyediek.
-- Régióváltás kijárati zónán át (`exits`) automatikus, nincs külön üzenet.
+- A waypointok a `haelion` régió `waypoints` listájában vannak (a `features.json` `waypoint` POI-jaiból): `haelion_plaza`, `east_bank`, `lake_shore`, `greenvale_gate`, `greenvale_crossroads`, `greenvale_ruins`, `wastes_arrival`. A korábbi (W-007c előtti) mentések felfedezett waypointjai közül ezek maradnak.
 
 ### 6.9 Dungeonök és bossok
 
@@ -279,7 +280,7 @@ A receptek definíciója a `recipes.json`-ban van; a crafter `npc_dialog` válas
 
 - Belépéskor `region_change` jön `instance` mezővel (például `crypt_of_whispers#3`); a `region` a template id.
 - A dungeon a party közös instance-át hozza létre, vagy ahhoz csatlakoztat. A solo kripta solo marad. Ha valaki bent kilép a partyból, `expelled` `dungeon` eseményt kap, és 30 s múlva kikerül.
-- Kilépés: `dungeon_leave` vagy az instance kijárati zónája; mindkét esetben a portál `arrive` pontjára kerül a karakter. Halál instance-on belül: a karakter a bejáratnál éled újra, a mobok nem élednek újra.
+- Kilépés: `dungeon_leave` vagy az instance kijárati zónája; mindkét esetben a portál `arrive` pontjára kerül a karakter a világban (`entrance.region` = `haelion`, a portál a `features.json` `dungeon_portal` POI-ja). Halál instance-on belül: a karakter a bejáratnál éled újra, a mobok nem élednek újra.
 - Életciklus: az üres instance 300 s múlva megszűnik; a teljesített instance akkor, amikor a játékos kilép. Teljesítéskor `dungeon` `cleared` esemény jön.
 - Az instance-on belül is a party szabályai szerint jár a közös XP, a quest-jóváírás és a loot.
 - Boss: fázisok 100%, 60% és 30% HP-nál; a 2. fázisban addok jönnek; 180 s után enrage (3× sebzés); nem húzható ki; ha minden játékos meghal vagy kilép, a boss reseteli magát (`boss` `phase:0`). Minden további játékos után a boss +80% HP-t és +20% sebzést kap. Az egyedi boss-loot legendary és kötött, nem adható el.
@@ -364,12 +365,12 @@ A receptek definíciója a `recipes.json`-ban van; a crafter `npc_dialog` válas
 
 ### 6.16 Nyílt PvP
 
-Nincs saját üzenettípus; a viselkedés a régió-JSON `pvp`/`safe_zones` mezőin és az eseményeken át jelenik meg.
+Nincs saját üzenettípus; a viselkedés a világtérkép zónáin (`shared/world/haelion/features.json` `zones`) és az eseményeken (`pvp_zone`, `zone`) át jelenik meg.
 
-- Az `ember_wastes` régió `pvp: true`; a Greenvale `wastes_gate` kijáratán át érhető el, a `[0,-94]` pontnál.
-- `safe_zones: [{"pos","radius"}]`: ezeken belül senki nem sebez és nem sebződik, a mobokat is beleértve.
-- A party- és raidtagok egymásnak barátságosak. A játékosok egymásnak okozott sebzése 0,6-szoros (`balance.json` → `pvp.damage_mult`); a mobokra ez nem vonatkozik. Az EntState `pvp:true` jelöli a PvP-régióban lévő játékosokat.
-- Események: `pvp_zone` (be/kilépés), `pvp_kill` (jutalom), utána `gold`. Visszaélés elleni szabály: ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, 5-nél nagyobb szintkülönbségnél sem jár semmi. Halál: az utolsó városban (`last_city`) éled újra, loot nem esik.
+- Zónatípusok: `safe` (a főváros fala, a rakpart és a `wastes_arrival` érkezési kör): ezen belül nincs harc: a játékos nem támadhat és nem használhat képességet (a kitérés megy), és senki nem sebez és nem sebződik, a mobokat is beleértve. `pvp` (`ember_wastes`): ebben a játékosok a safe pontjain kívül egymást sebezhetik. `level`: ajánlott szintsáv (átfedésnél az utolsó érvényes). `area`: névvel ellátott hely (`zone` esemény, `explore`/`pvp_kill` quest-cél); a legkisebb körülvevő számít.
+- Az Ember Wastes csak az `ember_gate` hágón át járható, nincs külön régió; a `wastes_arrival` waypoint (a biztonságos érkezési kör közepe) a teleport célja.
+- A party- és raidtagok egymásnak barátságosak. A játékosok egymásnak okozott sebzése 0,6-szoros (`balance.json` → `pvp.damage_mult`); a mobokra ez nem vonatkozik. Az EntState `pvp:true` jelöli a PvP-zónában (a safe pontjain kívül) lévő játékosokat.
+- Események: `pvp_zone` (be/kilépés), `pvp_kill` (jutalom), utána `gold`. Visszaélés elleni szabály: ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, 5-nél nagyobb szintkülönbségnél sem jár semmi. Halál: a világ újraéledési pontján (`respawn_haelion`, a fővárosban) éled újra, loot nem esik.
 
 ### 6.17 Napszak és időjárás
 
@@ -381,7 +382,7 @@ Mindkettő csak látvány (D-45): a szerver szinkronizálja, játékszabályt ne
 | S→C | `weather` | `{"zone": str, "season": "spring"\|"summer"\|"autumn"\|"winter", "kind": "clear"\|"cloudy"\|"rain"\|"storm"\|"fog"\|"snow", "intensity": 0..1, "wind": {"dir": [x, z], "strength": 0..1}, "until_ms": int, "fade_s": number}` | a zóna jelenlegi időjárása; `wind.dir` egységvektor a talajsíkon; `until_ms` a következő váltás ideje (szerver unix idő, ms); `fade_s` az átúszás ideje (a kliens ennyi idő alatt vált az előző állapotról; `balance`-tól független, a `weather.json` `transition_s`-e) |
 
 - `world_time` jön `world_enter` és `region_change` után közvetlenül, utána minden `balance.world.time_sync_s` másodpercben (60) az összes játékosnak. A nap kb. 25%-a éjszaka: a fázishatárok a `balance.world.phases` értékei (a nap `t`-értékei, ahol a fázis kezdődik): `dawn` 0,125, `day` 0,1875, `dusk` 0,8125, `night` 0,875 (az éjszaka az éjfélen át tart: `t` ≥ `night` vagy `t` < `dawn`). Az idő a szerver faliórájából jön (`t = (unix_s mod day_s) / day_s`), újraindítással nem ugrik.
-- `weather` jön `world_enter` és `region_change` után (a `world_time` után), és a zóna játékosainak minden váltáskor. Zóna jelenleg egy normál régió (`zone` = régió id; később zónapoligonok); az évszak zónánként fix. Instance-ban (dungeon, aréna) nincs `weather` üzenet: a kliens a `region_change.instance` mezőből tudja, hogy zárt térben van, és ott időjárást nem mutat. Ha a régiónak nincs zónája a `weather.json`-ban, szintén nem jön üzenet.
+- `weather` jön `world_enter` és `region_change` után (a `world_time` után), minden időjárás-zónaváltáskor (a játékos átlépett egy másik zónába: a kliens `fade_s` alatt vált) és a zóna játékosainak minden időjárásváltáskor. Az időjárás-zónák a világ területeihez kötődnek (`weather.json` `regions.<régió>.areas`: a `features.json` névvel ellátott területei → időjárás-zóna; a legkisebb listázott körülvevő terület számít, különben a `default`): `valley` (város, mezők, tavasz), `hills` (Greenvale és a kripta környéke, nyár), `peaks` (Grey Peaks, Mirror Lake: hegyvidék, tél, hó), `wastes` (Ember Wastes, ősz), `sample` (dev). A `weather.zone` az időjárás-zóna id-je (nem régió id). Az évszak zónánként fix. Instance-ban (dungeon, aréna) nincs `weather` üzenet: a kliens a `region_change.instance` mezőből tudja, hogy zárt térben van, és ott időjárást nem mutat.
 - Az állapotgép (`shared/data/weather.json`): a szerver az évszak súlyai (és a zóna felülírásai) szerint húzza a következő `kind`-ot, a `kinds.<kind>.duration_s` [min, max] közötti ideig tartja, a `intensity` és a `wind.strength` a kind tartományából jön. A sorozat a szerver indulásától kezdve determinisztikus (seedelt), újraindításkor újraindul.
 
 ## 7 Adatfájlok
@@ -412,14 +413,13 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
 - `decor`: `[{"prop","pos","yaw","scale"}]`, csak megjelenítés, ütközés nélkül.
 - `visual`: az akadály opcionális mezője (lásd `obstacles`).
-- `terrain`: `"<map>"`, a `shared/world/<map>/` mappa neve (formátum: `shared/world/README.md`): magasság, víz, lejtő és `objects.json` ütközők. A kliens és a szerver ugyanazt olvassa; a szabályok a 4. fejezetben. A régiónak normál (nem instance, nem város) régiónak kell lennie; a `bounds` nem lépheti túl a térképet. Terepes régióban az `obstacles` lehet üres.
-- `dev`: bool (alapérték `false`); fejlesztői régió: egyetlen kijárat sem vezet ide, `dev_goto`-val érhető el (jelenleg: `sample`).
-- `pvp`: bool, PvP-régió. `safe_zones`: `[{"pos","radius"}]` (lásd 6.16).
+- `terrain`: `"<map>"`, a `shared/world/<map>/` mappa neve (formátum: `shared/world/README.md`): magasság, víz, lejtő és `objects.json` ütközők. A kliens és a szerver ugyanazt olvassa; a szabályok a 4. fejezetben. A régiónak normál (nem instance) régiónak kell lennie; a `bounds` nem lépheti túl a térképet. Terepes régióban az `obstacles` lehet üres; a térkép `features.json` zónái adják a safe/PvP szabályokat, a szint- és névzónákat.
+- `dev`: bool (alapérték `false`); fejlesztői régió, `dev_goto`-val érhető el (jelenleg: `sample`). A `haelion` nem dev.
+- `zone_names`: `{"<area zóna id>": "megjelenített név"}`: a `zone` esemény `name` mezője.
 - `arena`: `{"team_starts": [[[x,z],...],[[x,z],...]]}`, csapatonként a kezdőpozíciók (csak az aréna-régióban).
-- `exits`: `[{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`, a kijárati zónák.
+- `exits`: `[{"id","pos","radius"}]`, csak instance-template-ben: a dungeon kijárata (a világban nincsenek kijáratok).
 - `waypoints`: `[{"id","pos","radius"}]`; az id-k globálisan egyediek.
-- `city`: bool, város. `safe`: bool, safe régió (mob spawn nem lehet benne, támadás eldobva).
-- `city_zone`: `{"pos": [x, z], "radius"}`; a játékos ebben a zónában frissíti a `last_city` értékét, vagyis az újraéledési várost.
+- A W-007c-vel megszűnt a régió-JSON `city`, `safe`, `city_zone`, `pvp`, `safe_zones` és a nem-instance `exits`: a város (safe), a PvP-zóna és a névzónák a térkép zónái. A `last_city` (CharState, mentés) mindig `haelion`.
 - Szerveroldali mezők (`mob_spawns`, `boss_spawn`) a kliensnek nem szükségesek.
 
 ## 8 Hibakódok
@@ -519,11 +519,11 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 |---|---|---|---|
 | C→S | `dev_set_level` | `{"level", "gold"?}` | szint és arany beállítása; utána `stats`, `xp`, `level` és `gold` esemény jön, és a szint azonnal mentődik |
 | C→S | `dev_time` | `{"t": 0..1}` | a napszak átállítása mindenkinek; utána mindenki kap egy `world_time` üzenetet; hibás `t` esetén `INVALID_INPUT` hiba jön |
-| C→S | `dev_weather` | `{"kind", "intensity"?: 0..1, "wind"?: {"dir":[x,z], "strength": 0..1}, "fade_s"?: 0..120}` | a saját régió időjárása 10 percre a megadottra áll, utána a seedelt sorozat folytatódik; a régió minden játékosa kap egy `weather` üzenetet. Instance-ban, vagy ismeretlen `kind` esetén `INVALID_INPUT` hiba jön |
+| C→S | `dev_weather` | `{"kind", "intensity"?: 0..1, "wind"?: {"dir":[x,z], "strength": 0..1}, "fade_s"?: 0..120}` | a saját időjárás-zóna időjárása 10 percre a megadottra áll, utána a seedelt sorozat folytatódik; a régió minden játékosa kap egy `weather` üzenetet. Instance-ban, vagy ismeretlen `kind` esetén `INVALID_INPUT` hiba jön |
 | C→S és S→C | `dev_boss_hp` | C→S: `{"pct": 1..100}`; S→C: `{"id","hp","hp_max"}` | a régió (instance) bossának HP-ja a megadott százalékra áll, így a fázisváltás, az addok és a jelölések igény szerint előidézhetők; ha nincs élő boss, `INVALID_INPUT` hiba jön |
 | C→S és S→C | `dev_stats` | C→S: `{"reset"?}`; S→C: tick-költség, `players`, `instances` | `rid`-del válaszol |
 | C→S | `dev_warp` | `{"id", "entrance"?}` | teleport egy dungeon bejáratához; `INVALID_INPUT` ismeretlen dungeonra, instance-ban vagy halottként |
-| C→S | `dev_goto` | `{"region","x","z"}` | teleport egy nem-instance régió pontjára |
+| C→S | `dev_goto` | `{"region","x","z"}` | teleport egy nem-instance régió pontjára (`haelion` vagy `sample`; a világ POI-pontjai a `features.json`-ban) |
 | C→S és S→C | `dev_spawn` | C→S: `{"mob","count"}` (normál vagy elit mob, boss nem); S→C: `{"count"}` | mobok idézése a játékos köré terheléses teszthez; `rid`-del válaszol |
 | C→S és S→C | `dev_loot` | C→S: `{"gold"}` vagy `{"base","rarity"?,"qty"?}`; S→C: `{"id"}` | személyes ground loot a lábánál; a válasz a loot entity id |
 
@@ -535,3 +535,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v1 (2026-12-04): irány és támadás-rögzítés (W-004): az `input` opcionális `strafe` mezője, az EntState `yaw` a test iránya, `balance.combat.action_root_ms` (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): terep (W-003): a régió-JSON `terrain` és `dev` mezője, EntState `state: "swim"`, `balance.terrain`/`balance.body`, a lejtő-, víz-, ütközés- és testblokkolási szabályok a 4. fejezetben (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): napszak és időjárás (W-005): S→C `world_time` és `weather` (6.17), `balance.world`, `shared/data/weather.json` (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-04): folyamatos világ (W-007c, D-35/D-36): a `haelion` az egyetlen játékvilág-régió (`greenvale`, `haelion_city`, `ember_wastes` megszűnt, nincsenek kijáratok és `region_change` a helyek között); S→C `zone` esemény; a `pvp_zone` zónaalapú (6.16); `weather.zone` időjárás-zóna id (6.17, `weather.json` `regions`); `explore`/`pvp_kill` quest-cél `zone` mezővel; régió-JSON `zone_names`, a `city`/`safe`/`city_zone`/`pvp`/`safe_zones` megszűnt; a dungeon-portálok a világban (a `proto` 1 marad; a kliensnek a régió-id-k és a quest-célmezők változását kell követnie)

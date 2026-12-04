@@ -7,7 +7,7 @@ from .entities import Entity, Player
 def on_kill(world: Any, killer: Entity, victim: Player) -> None:
     """Open-world pvp kill (S-033). Death itself follows D-18 (respawn in the last city, nothing dropped); the killer
     earns a counter point, gold and quest credit unless the victim is a repeat target (10 min) or too far apart in level."""
-    if world.arena is not None or not world.region.pvp or not isinstance(killer, Player):
+    if world.arena is not None or not isinstance(killer, Player) or not killer.pvp:
         return
     cfg, now = world.data.balance["pvp"], world.clock()
     last = killer.pvp_recent.get(victim.char_id)

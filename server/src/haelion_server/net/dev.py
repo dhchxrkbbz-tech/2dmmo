@@ -124,9 +124,9 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
         realm.env.set_time(t)
 
     async def dev_weather(session: Session, env: Envelope) -> None:
-        """Force the weather of the player's region (not in instances) for 10 minutes."""
+        """Force the weather of the player's weather zone (not in instances) for 10 minutes."""
         p = player_of(session)
-        if p.instance is not None or p.region not in realm.env.zones:
+        if p.instance is not None or p.wzone not in realm.env.zones:
             raise ProtocolError("INVALID_INPUT", "no weather here")
         kind = env.d.get("kind")
         if kind not in environment.KINDS:
@@ -147,7 +147,7 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
         fade_s = None if fade is None else _num(fade)
         if fade_s is not None and not 0 <= fade_s <= 120:
             raise ProtocolError("INVALID_INPUT", "fade_s must be in 0..120")
-        realm.env.force_weather(p.region, kind, intensity, wind, fade_s)
+        realm.env.force_weather(p.wzone, kind, intensity, wind, fade_s)
 
     async def dev_stats(session: Session, env: Envelope) -> None:
         out = loop_stats(bool(env.d.get("reset"))) if loop_stats else {}

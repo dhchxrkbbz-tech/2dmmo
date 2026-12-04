@@ -1,5 +1,5 @@
 """Time of day and weather (W-005, D-45): a day is `balance.world.day_s` of real time, derived from the wall clock;
-weather is a seeded state machine per zone. Both are cosmetic and only announced to the clients."""
+weather is a seeded state machine per weather zone (weather.json: a region's areas map to weather zones). Both are cosmetic and only announced to the clients."""
 import math
 import random
 from collections.abc import Callable, Mapping
@@ -62,7 +62,8 @@ class Weather:
 
 
 class Environment:
-    """The realm's clock and weather: `world_time` and `weather` messages on entering a region and on change."""
+    """The realm's clock and weather: `world_time` and `weather` messages on entering a region, on crossing into another
+    weather zone and on change."""
 
     def __init__(self, realm: Any, clock: Callable[[], float] | None = None, seed: str = "haelion") -> None:
         self.realm = realm
@@ -90,6 +91,22 @@ class Environment:
         for p in self.realm.all_players():
             p.session.send_nowait("world_time", msg)
 
+    def zone_for(self, region_id: str, spot: Any) -> str | None:
+        """Weather zone at a spot: that of its smallest area that has one, else the region's default."""
+        cfg = self.realm.data.weather.get("regions", {}).get(region_id)
+        if cfg is None:
+            return None
+        return next((cfg["areas"][a] for a in spot.areas if a in cfg["areas"]), cfg["default"])
+
+    def on_move(self, p: Any, region_id: str, spot: Any) -> None:
+        wz = self.zone_for(region_id, spot)
+        if wz is not None and wz != p.wzone:
+            p.wzone = wz
+            p.session.send_nowait("weather", self.zones[wz].message())
+
+    def _players_in(self, zone: str) -> list[Any]:
+        return [p for p in self.realm.all_players() if p.instance is None and p.wzone == zone]
+
     def force_weather(self, zone: str, kind: str, intensity: float, wind: tuple[float, float, float] | None,
                       fade_s: float | None, hold_s: float = 600.0) -> dict[str, Any]:
         """Dev: set a zone's weather for `hold_s` seconds, then the seeded sequence resumes."""
@@ -102,15 +119,17 @@ class Environment:
             wz.fade_s = fade_s
         wz.until_ms = round((self.clock() + hold_s) * 1000)
         msg = wz.message()
-        for p in self.realm.worlds[zone].players.values():
+        for p in self._players_in(zone):
             p.session.send_nowait("weather", msg)
         return msg
 
     def enter(self, p: Any) -> None:
-        """Right after `world_enter` / `region_change`: the clock, and the weather of the region (none in an instance)."""
+        """Right after `world_enter` / `region_change`: the clock, and the weather where the player stands (none in an
+        instance)."""
         p.session.send_nowait("world_time", self.time_msg(self.clock()))
-        if p.instance is None and (wz := self.zones.get(p.region)) is not None:
-            p.session.send_nowait("weather", wz.message())
+        p.wzone = ""
+        if p.instance is None and (spot := self.realm.of(p).region.spot(p.x, p.z)) is not None:
+            self.on_move(p, p.region, spot)
 
     def tick(self) -> None:
         now = self.clock()
@@ -123,5 +142,5 @@ class Environment:
         for zone, wz in self.zones.items():
             if wz.advance(now_ms):
                 msg = wz.message()
-                for p in self.realm.worlds[zone].players.values():
+                for p in self._players_in(zone):
                     p.session.send_nowait("weather", msg)

@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .zones import ZoneMap
+
 
 BRIDGE_LENGTH_M, BRIDGE_WIDTH_M = 4.93, 2.5  # the unscaled bridge_stone model (shared/world/README.md)
 
@@ -125,7 +127,8 @@ def _read_raw(path: Path, typecode: str, count: int, sha: str | None) -> array:
 
 class Terrain:
     def __init__(self, meta: dict[str, Any], height: array, water: array, slope: array, objects: list[dict[str, Any]],
-                 bridges: list[dict[str, Any]], rules: TerrainRules) -> None:
+                 bridges: list[dict[str, Any]], rules: TerrainRules, zones: ZoneMap | None = None,
+                 pois: list[dict[str, Any]] | None = None) -> None:
         self.res = float(meta["resolution_m"])
         self.w, self.h = int(meta["width_px"]), int(meta["height_px"])
         self.h_min, self.h_span = float(meta["height_min"]), float(meta["height_max"]) - float(meta["height_min"])
@@ -134,6 +137,8 @@ class Terrain:
         self.objects = objects
         self.colliders: Any = None  # spatial hash of `objects`, built once by the first Region that uses this terrain
         self.rules = rules
+        self.zones = zones
+        self.pois = pois or []
         # (cx, cz, half length, half width, cos, sin): above these decks the river runs underneath, not around the walker
         self._decks = [_deck(b) for b in bridges]
 
@@ -154,6 +159,7 @@ class Terrain:
             objects = [{k: o[k] for k in SERVER_OBJECT_KEYS if k in o}
                        for o in json.loads((folder / "objects.json").read_bytes())["objects"] if o.get("collision")]
             bridges = json.loads((folder / "water.json").read_text(encoding="utf-8")).get("bridges", [])
+            features = json.loads((folder / "features.json").read_bytes())
             n = int(meta["width_px"]) * int(meta["height_px"])
             hashes = meta.get("files_sha256", {})
             rasters = {}
@@ -169,7 +175,8 @@ class Terrain:
                 rasters[name] = (w, h, d, samples)
         except (OSError, ValueError, KeyError, zlib.error, struct.error) as e:
             raise TerrainError(f"{folder}: {e}") from None
-        return cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules)
+        return cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules,
+                   ZoneMap(features.get("zones", [])), features.get("pois", []))
 
     def _bilinear(self, arr: array, x: float, z: float) -> float:
         u = min(max(x / self.res - 0.5, 0.0), self.w - 1.0)

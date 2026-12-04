@@ -4,7 +4,7 @@ from ..wire import Shared
 from .entities import Entity, Player
 from .spatial import SpatialGrid
 
-FIELDS = ("pos", "yaw", "hp", "hp_max", "state", "eq")
+FIELDS = ("pos", "yaw", "hp", "hp_max", "state", "eq", "pvp")  # `pvp` changes with the zone: a delta carries it, a full entry only when true
 
 
 def _val(f: str, v: Any) -> Any:
@@ -12,7 +12,7 @@ def _val(f: str, v: Any) -> Any:
 
 
 def _full(eid: int, e: Entity) -> dict[str, Any]:
-    ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS, e.sig)})
+    ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS[:-1], e.sig)})
     if e.kind == "player":
         ent["name"], ent["char_id"] = e.name, e.char_id
     if e.kind == "loot":

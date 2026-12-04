@@ -1,5 +1,5 @@
 {
-  "_note": "Quests (S-020, content S-025). type: main/side/daily (daily: repeatable once per UTC day). giver/turn_in are npc ids with the quest_giver role (turn_in defaults to giver). objectives: kill {mob,count}, collect {item,count,from:[{mob,chance}]} (item is a quest_item base; drops as personal ground loot, taken on turn-in), talk {npc}, explore {region,pos,radius}, clear_dungeon {dungeon}. rewards: xp, gold, items (all given) and/or choices (pick one via quest_turn_in 'choice'); rarity is fixed, ilvl = base req_level. The main chain (type main) is linear: each main quest lists the previous one as its only prerequisite and min_level never decreases along it. Reward xp is tuned against balance.xp with server/tools/pacing.py.",
+  "_note": "Quests (S-020, content S-025). type: main/side/daily (daily: repeatable once per UTC day). giver/turn_in are npc ids with the quest_giver role (turn_in defaults to giver). objectives: kill {mob,count}, collect {item,count,from:[{mob,chance}]} (item is a quest_item base; drops as personal ground loot, taken on turn-in), talk {npc}, explore {zone} (an area zone id of the world map, satisfied while standing inside it), pvp_kill {zone,count}, clear_dungeon {dungeon}. rewards: xp, gold, items (all given) and/or choices (pick one via quest_turn_in 'choice'); rarity is fixed, ilvl = base req_level. The main chain (type main) is linear: each main quest lists the previous one as its only prerequisite and min_level never decreases along it. Reward xp is tuned against balance.xp with server/tools/pacing.py.",
   "main_road_warning": {
     "name": "A Word at the Gate",
     "type": "main",
@@ -158,7 +158,7 @@
     "type": "side",
     "giver": "scout_tavian",
     "min_level": 2,
-    "objectives": [{"type": "explore", "region": "greenvale", "pos": [-34, -52], "radius": 10}],
+    "objectives": [{"type": "explore", "zone": "old_ruins"}],
     "rewards": {"xp": 75, "gold": 30},
     "dialog": {
       "offer": "Scout the ruins in the north-west and report back.",
@@ -212,7 +212,7 @@
     "type": "side",
     "giver": "warden_corvin",
     "min_level": 9,
-    "objectives": [{"type": "explore", "region": "greenvale", "pos": [45, -20], "radius": 8}],
+    "objectives": [{"type": "explore", "zone": "eastern_watch"}],
     "rewards": {"xp": 110, "gold": 70},
     "dialog": {
       "offer": "I have not heard from the eastern watch. Ride out and see what happened to it.",
@@ -295,7 +295,7 @@
     "type": "daily",
     "giver": "warden_corvin",
     "min_level": 18,
-    "objectives": [{"type": "pvp_kill", "region": "ember_wastes", "count": 3}],
+    "objectives": [{"type": "pvp_kill", "zone": "ember_wastes", "count": 3}],
     "rewards": {"xp": 300, "gold": 200},
     "dialog": {
       "offer": "The Ember Wastes breed rivals. Bring down three other adventurers there, and I will pay for the proof.",

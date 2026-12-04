@@ -6,7 +6,6 @@
   "bounds": {"min": [0, 0], "max": [200, 200]},
   "spawn": [58, 139],
   "respawn": [58, 139],
-  "city": false,
   "obstacles": [],
   "mob_spawns": [
     {"mob": "forest_wolf", "pos": [60, 38], "radius": 10, "count": 4},

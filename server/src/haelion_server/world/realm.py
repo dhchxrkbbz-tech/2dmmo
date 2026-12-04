@@ -81,7 +81,7 @@ class Realm:
         return player, state
 
     def _enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
-        """Unknown or missing regions fall back to the capital; a dead character wakes up in its last city.
+        """Unknown or missing regions fall back to the world; a dead character wakes up at the world's respawn spot.
         A character saved inside a dungeon rejoins its instance if it still exists, else stands at the portal."""
         rid = CITY
         if char.get("entered"):
@@ -96,9 +96,6 @@ class Realm:
                 char = {**char, "region": region, "pos_x": ent["arrive"][0], "pos_z": ent["arrive"][1], "yaw": 0.0}
             if region in self.worlds:
                 rid = region
-                if char["hp"] <= 0:
-                    last = char.get("last_city")
-                    rid = last if last in self.worlds and self.worlds[last].region.city else CITY
         return self.worlds[rid].enter(session, char)
 
     def _own_instance(self, char_id: int, did: str) -> Instance | None:
@@ -130,14 +127,11 @@ class Realm:
             w.tick(tick)
         for w in worlds:
             pending, w.transfers = w.transfers, []
-            for p, rid, exit_id in pending:
-                if rid:
-                    self.transfer(p, rid, exit_id)
-                else:
-                    try:
-                        self.dungeon_leave(p)
-                    except TravelError:
-                        pass
+            for p in pending:
+                try:
+                    self.dungeon_leave(p)
+                except TravelError:
+                    pass
         self._reap_instances()
         self._expel_non_members()
         self.parties.tick()
@@ -252,20 +246,6 @@ class Realm:
         inst = self.instances[iid] = Instance(iid, "", 0, world, arena=duel)
         return inst
 
-    def transfer(self, p: Player, rid: str, exit_id: str | None) -> None:
-        """Move a player to another region: arrive at the target exit (facing away), or respawn when exit_id is None."""
-        dst = self.worlds[rid]
-        if self.of(p).players.get(p.id) is not p:
-            return
-        if exit_id is None:
-            (x, z), yaw, p.hp = dst.region.respawn, 0.0, p.hp_max
-        else:
-            ex = dst.region.exit(exit_id)
-            (x, z), yaw = ex.arrive, math.atan2(ex.arrive[0] - ex.x, ex.arrive[1] - ex.z)
-        self._relocate(p, dst, x, z, yaw)
-        if exit_id is None:
-            dst.combat._emit(x, z, {"k": "respawn", "id": p.id, "pos": [round(x, 2), round(z, 2)]})
-
     def in_combat(self, p: Player) -> bool:
         return self.of(p).tick_no - p.combat_tick < round(COMBAT_LOCK_S * self.tick_rate)
 
@@ -273,7 +253,7 @@ class Realm:
         self.trades.cancel_for(p, "region")
         self.expel.pop(p.char_id, None)
         src = self.of(p)
-        if src.region.pvp and not dst.region.pvp:
+        if p.pvp and dst.arena is None:
             p.session.send_nowait("ev", {"tick": self.tick_no, "list": [{"k": "pvp_zone", "on": False}]})
         src.release(p)
         src.combat.projectiles = [pr for pr in src.combat.projectiles if pr.owner is not p]
@@ -295,9 +275,9 @@ class Realm:
         w = self.of(p)
         if p.state == "dead":
             raise TravelError("INVALID_INPUT", "dead characters cannot teleport")
-        if not w.region.city and not any(
+        if not w.region.in_safe_zone(p.x, p.z) and not any(
                 wp.id in p.waypoints and math.hypot(p.x - wp.x, p.z - wp.z) <= wp.radius for wp in w.region.waypoints):
-            raise TravelError("NOT_AT_WAYPOINT", "stand at a discovered waypoint or in a city")
+            raise TravelError("NOT_AT_WAYPOINT", "stand at a discovered waypoint or in a safe zone")
         if wp_id not in p.waypoints:
             raise TravelError("NOT_DISCOVERED", "waypoint not discovered yet")
         if w.tick_no - p.combat_tick < round(COMBAT_LOCK_S * self.tick_rate):

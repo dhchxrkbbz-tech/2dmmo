@@ -18,13 +18,13 @@ from . import inventory, loot, npcs, quests, raid
 from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
-CITY = "haelion_city"
+CITY = "haelion"
 
 
 class World:
     """Simulation of one region: its entities, spatial grid, AI, combat and loot. A Realm routes players between regions."""
 
-    def __init__(self, data: GameData, region_id: str = "greenvale", tick_rate: int = 20, rng: Any = None,
+    def __init__(self, data: GameData, region_id: str = CITY, tick_rate: int = 20, rng: Any = None,
                  realm: Any = None, ids: Iterator[int] | None = None, instance_id: str | None = None) -> None:
         self.data = data
         self.realm = realm
@@ -35,7 +35,7 @@ class World:
         self.arena: Any = None  # the running arena Duel when this world is an arena instance
         self.clock = (lambda: realm.utc()) if realm is not None else time.time
         self._ids = ids if ids is not None else itertools.count(1)
-        self.transfers: list[tuple[Player, str, str | None]] = []  # (player, region, target exit id; None = respawn)
+        self.transfers: list[Player] = []  # players standing in a dungeon exit: leave the dungeon
         self._wp_ids = {w["id"] for r in data.regions.values() for w in r.get("waypoints", ())}
         self.combat = Combat(self, rng)
         self.item_rng = random.Random()  # loot rolls and enhancement outcomes
@@ -109,13 +109,14 @@ class World:
         for _ in range(20):
             a, d = self._rng.uniform(0, math.tau), sp["radius"] * math.sqrt(self._rng.random())
             x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
-            if not self.region.blocked(x, z, 0.5) and not self.region.swim_at(x, z):
-                break
-        return x, z
+            if self._standable(x, z):
+                return x, z
+        return cx, cz
 
-    def in_city(self, p: Player) -> bool:
-        zone = self.region.city_zone
-        return zone is not None and math.hypot(p.x - zone[0], p.z - zone[1]) <= zone[2]
+    def _standable(self, x: float, z: float) -> bool:
+        t = self.region.terrain
+        return not self.region.blocked(x, z, 0.5) and not self.region.swim_at(x, z) and (
+            t is None or t.slope_deg(x, z) <= t.rules.max_slope_deg)
 
     def has_char(self, char_id: int) -> bool:
         return any(p.char_id == char_id for p in self.players.values())
@@ -156,9 +157,6 @@ class World:
         bag, equip = inventory.load(self.data, char.get("items", ()))
         _, stats = stats_for(self.data, char["class"], char["level"], alloc, equip)
         hp_max = stats["hp"]
-        last_city = char.get("last_city")
-        if last_city not in self.data.regions or not self.data.regions[last_city]["city"]:
-            last_city = CITY
         x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
         if char.get("entered"):
             sx, sz = char["pos_x"], char["pos_z"]
@@ -169,13 +167,13 @@ class World:
                 (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
                    xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, gold=char.get("gold", 0), bag=bag, equip=equip,
-                   eq=inventory.visible(self.data, equip), last_city=last_city, session=session, char_id=char["id"],
+                   eq=inventory.visible(self.data, equip), last_city=CITY, session=session, char_id=char["id"],
                    region=self.region.id, instance=self.instance_id, name=char.get("name", ""),
                    waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    body_r=float(self.data.balance["body"]["player_radius_m"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
-                   atk_speed=stats["atk_speed"], pvp=self.region.pvp, pvp_kills=char.get("pvp_kills", 0),
+                   atk_speed=stats["atk_speed"], pvp_kills=char.get("pvp_kills", 0),
                    arena_rating={m: char.get(f"arena_{m}", self.data.balance["arena"]["start_rating"])
                                  for m in self.data.balance["arena"]["modes"]})
         p.quests = quests.load(self, char.get("quests", ()))
@@ -184,8 +182,6 @@ class World:
         self._add(p)
         self.players[p.id] = p
         session.player = p
-        if self.region.pvp:
-            self.combat._emit_own(p, {"k": "pvp_zone", "on": True})
         p.saved_sig = save_sig(p, self.region.id) if char.get("entered") else None
         return p, char_state(self.data, char, p)
 
@@ -211,11 +207,9 @@ class World:
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
         p.state, p.stun_until, p.iframe_until, p.sent_ack = "idle", 0, 0, None
-        p.pvp = self.region.pvp or self.arena is not None
+        p.pvp, p.spot = self.arena is not None, None
         self._add(p)
         self.players[p.id] = p
-        if self.region.pvp:
-            self.combat._emit_own(p, {"k": "pvp_zone", "on": True})
 
     def teleport_to(self, p: Player, x: float, z: float) -> None:
         p.x, p.z = x, z
@@ -225,8 +219,28 @@ class World:
         self.grid.update(p.id, x, z)
         p.refresh_sig()
 
+    def _zone(self, p: Player) -> None:
+        """Zone bookkeeping of one player: the pvp flag, the `zone` event and the weather zone, each on change."""
+        spot = self.region.spot(p.x, p.z)
+        old = p.spot
+        if spot is None or spot == old:
+            return
+        p.spot = spot
+        if spot.pvp != p.pvp and self.arena is None:
+            p.pvp = spot.pvp
+            p.refresh_sig()
+            self.combat._emit_own(p, {"k": "pvp_zone", "on": spot.pvp})
+        if old is None or (old.area, old.safe, old.pvp, old.level) != (spot.area, spot.safe, spot.pvp, spot.level):
+            ev = {"k": "zone", "id": spot.area, "name": self.region.zone_names.get(spot.area, spot.area or ""),
+                  "kind": "safe" if spot.safe else "pvp" if spot.pvp else "wild"}
+            if spot.level is not None:
+                ev["level"] = list(spot.level)
+            self.combat._emit_own(p, ev)
+        if self.realm is not None:
+            self.realm.env.on_move(p, self.region.id, spot)
+
     def _travel(self, p: Player) -> None:
-        """Waypoint discovery and exit zones for one living player."""
+        """Waypoint discovery and dungeon exit zones for one living player."""
         for wp in self.region.waypoints:
             if wp.id not in p.waypoints and math.hypot(p.x - wp.x, p.z - wp.z) <= wp.radius:
                 p.waypoints.add(wp.id)
@@ -234,7 +248,7 @@ class World:
         if self.realm is not None:
             for ex in self.region.exits:
                 if math.hypot(p.x - ex.x, p.z - ex.z) <= ex.radius:
-                    self.transfers.append((p, ex.to_region, ex.to_exit))
+                    self.transfers.append(p)
                     return
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
@@ -323,9 +337,8 @@ class World:
             self._step(p)
         for p in self.players.values():
             loot.expire(self, p)
-            if p.last_city != self.region.id and self.in_city(p):
-                p.last_city = self.region.id
             if p.state != "dead":
+                self._zone(p)
                 self._travel(p)
                 if p.quests:
                     quests.on_tick(self, p)

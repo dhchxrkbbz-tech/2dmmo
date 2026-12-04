@@ -74,7 +74,7 @@ class Combat:
             aim: float | None = None) -> None:
         """`aim` is the cursor direction of the input: where the action goes when it has no target (and the dodge when
         there is no move)."""
-        if self.locked(p) or p.state == "swim" or (act != "dodge" and self.w.region.safe):
+        if self.locked(p) or p.state == "swim" or (act != "dodge" and self.w.region.in_safe_zone(p.x, p.z)):
             return
         tick = self.w.tick_no
         if act == "dodge":
@@ -212,14 +212,15 @@ class Combat:
 
     def hostile(self, a: Entity, b: Entity) -> bool:
         """Can player `a` hurt player `b`? Only opposing arena teams during the fight, or non-party players in a
-        pvp region outside its safe zones."""
+        pvp zone outside its safe spots."""
         if a is b or a.kind != "player" or b.kind != "player":
             return False
         if (duel := self.w.arena) is not None:
             return duel.phase == "fight" and a.arena.team != b.arena.team
-        if not self.w.region.pvp or self.w.realm is None or self.w.realm.parties.same(a, b):
-            return False
-        return not self.w.region.in_safe_zone(a.x, a.z) and not self.w.region.in_safe_zone(b.x, b.z)
+        if not (a.pvp and b.pvp) or self.w.realm is None or self.w.realm.parties.same(a, b):
+            return False  # `pvp` follows the zone each tick; the exact check below only runs for players in the pvp zone
+        sa, sb = self.w.region.spot(a.x, a.z), self.w.region.spot(b.x, b.z)
+        return sa is not None and sa.pvp and sb is not None and sb.pvp
 
     def _valid(self, src: Entity, e: Entity, heal: bool) -> bool:
         if e.state == "dead" or e.kind == "npc":
@@ -264,8 +265,7 @@ class Combat:
             return
         if self.w.realm is not None and self.w.realm.parties.same(src, dst):
             return
-        if self.w.region.safe_zones and (self.w.region.in_safe_zone(src.x, src.z)
-                                         or self.w.region.in_safe_zone(dst.x, dst.z)):
+        if self.w.region.in_safe_zone(src.x, src.z) or self.w.region.in_safe_zone(dst.x, dst.z):
             return
         amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.duel_level or src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
@@ -364,12 +364,7 @@ class Combat:
                 del self.dead[eid]
             elif e.kind == "player":
                 if self.w.arena is None and tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
-                    if self.w.realm is not None and self.w.instance_id is None \
-                            and e.last_city != self.w.region.id and e.last_city in self.w.realm.worlds:
-                        self.w.transfers.append((e, e.last_city, None))
-                        del self.dead[eid]
-                    else:
-                        self._respawn(e, *self.w.region.respawn)
+                    self._respawn(e, *self.w.region.respawn)
             elif self.w.instance_id is None and tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
                 self._respawn(e, *self.w.spawn_pos(e.spawn))
             elif tick >= t0 + self.ticks(DESPAWN_S) and eid not in self._despawned:

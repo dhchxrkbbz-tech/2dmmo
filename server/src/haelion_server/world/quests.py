@@ -1,5 +1,4 @@
 import json
-import math
 from typing import Any
 
 from ..items import roll_item
@@ -98,12 +97,13 @@ def on_dungeon_clear(world: Any, p: Player, dungeon: str) -> None:
 
 
 def on_pvp_kill(world: Any, p: Player) -> None:
-    _advance(world, p, "pvp_kill", lambda o: o["region"] == world.region.id)
+    areas = p.spot.areas if p.spot is not None else ()
+    _advance(world, p, "pvp_kill", lambda o: o["zone"] in areas)
 
 
 def on_tick(world: Any, p: Player) -> None:
-    rid = world.region.id
-    _advance(world, p, "explore", lambda o: o["region"] == rid and math.hypot(p.x - o["pos"][0], p.z - o["pos"][1]) <= o["radius"])
+    if p.spot is not None:
+        _advance(world, p, "explore", lambda o: o["zone"] in p.spot.areas)
 
 
 def on_item(world: Any, p: Player, base: str) -> None:

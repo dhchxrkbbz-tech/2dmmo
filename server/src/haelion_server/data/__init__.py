@@ -598,7 +598,7 @@ def _int(c: _Checker, d: dict[str, Any], key: str, *, min_: int) -> int:
 
 
 def _check_quest_objective(c: _Checker, o: Any, npcs: dict[str, Any], mobs: dict[str, Any],
-                           regions: dict[str, Any], items: dict[str, Any]) -> None:
+                           areas: frozenset[str], items: dict[str, Any]) -> None:
     if not isinstance(o, dict):
         c.fail("must be an object")
     t = o.get("type")
@@ -623,20 +623,13 @@ def _check_quest_objective(c: _Checker, o: Any, npcs: dict[str, Any], mobs: dict
         if c.text(o, "npc") not in npcs:
             c.fail(f"unknown npc '{o['npc']}'")
     elif t == "explore":
-        reg = regions.get(c.text(o, "region"))
-        if reg is None:
-            c.fail(f"unknown region '{o['region']}'")
-        x, z = _pair(c, o, "pos")
-        (x0, z0), (x1, z1) = reg["bounds"]["min"], reg["bounds"]["max"]
-        if not (x0 <= x <= x1 and z0 <= z <= z1):
-            c.fail("'pos' must be inside the region bounds")
-        c.num(o, "radius", positive=True)
+        if c.text(o, "zone") not in areas:
+            c.fail(f"unknown area zone '{o['zone']}'")
     elif t == "clear_dungeon":
         c.text(o, "dungeon")
     elif t == "pvp_kill":
-        reg = regions.get(c.text(o, "region"))
-        if reg is None or not reg.get("pvp"):
-            c.fail("'region' must be a pvp region")
+        if c.text(o, "zone") not in areas:
+            c.fail(f"unknown area zone '{o['zone']}'")
         _int(c, o, "count", min_=1)
     else:
         c.fail("objective 'type' must be kill, collect, talk, explore, clear_dungeon or pvp_kill")
@@ -654,7 +647,7 @@ def _check_reward_items(c: _Checker, lst: Any, key: str, items: dict[str, Any]) 
 
 
 def _check_quests(quests: dict[str, Any], npcs: dict[str, Any], mobs: dict[str, Any],
-                  regions: dict[str, Any], items: dict[str, Any]) -> None:
+                  areas: frozenset[str], items: dict[str, Any]) -> None:
     for qid, q in quests.items():
         c = _Checker("quests.json", qid)
         if not isinstance(q, dict):
@@ -675,7 +668,7 @@ def _check_quests(quests: dict[str, Any], npcs: dict[str, Any], mobs: dict[str, 
         if not isinstance(objs, list) or not objs:
             c.fail("'objectives' must be a non-empty list")
         for i, o in enumerate(objs):
-            _check_quest_objective(_Checker("quests.json", f"{qid}: objectives[{i}]"), o, npcs, mobs, regions, items)
+            _check_quest_objective(_Checker("quests.json", f"{qid}: objectives[{i}]"), o, npcs, mobs, areas, items)
         rw = c.obj(q, "rewards")
         c.num(rw, "xp", min_=0)
         c.num(rw, "gold", min_=0)
@@ -826,13 +819,6 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
         spawn, respawn = _pair(c, reg, "spawn"), _pair(c, reg, "respawn")
         if not inside(spawn) or not inside(respawn):
             c.fail("spawn and respawn must be inside bounds")
-        if not isinstance(reg.get("city"), bool):
-            c.fail("'city' must be true or false")
-        if "city_zone" in reg:
-            zone = c.obj(reg, "city_zone")
-            if not inside(_pair(c, zone, "pos")):
-                c.fail("city_zone.pos must be inside bounds")
-            c.num(zone, "radius", positive=True)
         if "ground" in reg and reg["ground"] not in GROUND_TILES:
             c.fail(f"'ground' must be one of {sorted(GROUND_TILES)}")
         roads = reg.get("roads", [])
@@ -863,8 +849,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.fail("'dev' must be true or false")
         if "terrain" in reg and (not isinstance(reg["terrain"], str) or not re.fullmatch(r"[a-z0-9_]+", reg["terrain"])):
             c.fail("'terrain' must name a folder under shared/world/")
-        if "terrain" in reg and (reg.get("instance") or reg["city"]):
-            c.fail("a terrain region must be a normal, non-city region")
+        if "terrain" in reg and reg.get("instance"):
+            c.fail("a terrain region must be a normal region")
         obstacles = reg.get("obstacles")
         if not isinstance(obstacles, list):
             c.fail("'obstacles' must be a list")
@@ -904,28 +890,14 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.text(bs, "boss")
             if not reg.get("instance") or not inside(_pair(c, bs, "pos")):
                 c.fail("'boss_spawn' belongs in an instance template, with 'pos' inside bounds")
-        if not isinstance(reg.get("safe", False), bool):
-            c.fail("'safe' must be true or false")
-        if reg.get("safe") and spawns:
-            c.fail("a safe region cannot have mob_spawns")
         inst = reg.get("instance", False)
         if not isinstance(inst, bool):
             c.fail("'instance' must be true or false")
-        if inst and (reg["city"] or reg.get("safe") or reg.get("waypoints")):
-            c.fail("an instance template cannot be a city, a safe region or have waypoints")
-        if not isinstance(reg.get("pvp", False), bool):
-            c.fail("'pvp' must be true or false")
-        zones = reg.get("safe_zones", [])
-        if not isinstance(zones, list):
-            c.fail("'safe_zones' must be a list")
-        for i, z in enumerate(zones):
-            zc = _Checker("regions", f"{rid}: safe_zones[{i}]")
-            if not isinstance(z, dict) or not inside(_pair(zc, z, "pos")):
-                zc.fail("must be an object with 'pos' inside bounds")
-            zc.num(z, "radius", positive=True)
+        if inst and reg.get("waypoints"):
+            c.fail("an instance template cannot have waypoints")
         if "arena" in reg:
-            if not inst or reg.get("pvp") or spawns:
-                c.fail("an arena template must be an instance without 'pvp' and mob_spawns")
+            if not inst or spawns:
+                c.fail("an arena template must be an instance without mob_spawns")
             starts = c.obj(reg, "arena").get("team_starts")
             if not isinstance(starts, list) or len(starts) != 2 or len(starts[0]) != len(starts[1]) or not starts[0]:
                 c.fail("arena.team_starts must be two equally long, non-empty lists of [x, z]")
@@ -935,7 +907,9 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                         c.fail("arena start points must be inside bounds")
         if inst and not reg.get("exits") and "arena" not in reg:
             c.fail("an instance template needs at least one exit (leaving the dungeon)")
-        for key, fields in (("exits", ("id",) if inst else ("id", "to_region", "to_exit")), ("waypoints", ("id",))):
+        if reg.get("exits") and not inst:
+            c.fail("only an instance template has exits (leaving the dungeon)")
+        for key in ("exits", "waypoints"):
             items = reg.get(key, [])
             if not isinstance(items, list):
                 c.fail(f"'{key}' must be a list")
@@ -943,40 +917,23 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                 ic = _Checker("regions", f"{rid}: {key}[{i}]")
                 if not isinstance(it, dict):
                     ic.fail("must be an object")
-                for f in fields:
-                    ic.text(it, f)
+                ic.text(it, "id")
                 if not inside(_pair(ic, it, "pos")):
                     ic.fail("'pos' must be inside bounds")
                 ic.num(it, "radius", positive=True)
-                if key == "exits" and not inst:
-                    arrive = _pair(ic, it, "arrive")
-                    if not inside(arrive):
-                        ic.fail("'arrive' must be inside bounds")
-                    if math.hypot(arrive[0] - it["pos"][0], arrive[1] - it["pos"][1]) <= it["radius"]:
-                        ic.fail("'arrive' must lie outside the exit's own radius")
             if len({it["id"] for it in items}) != len(items):
                 c.fail(f"duplicate {key} id")
     wp_ids = [w["id"] for reg in regions.values() for w in reg.get("waypoints", [])]
     if len(set(wp_ids)) != len(wp_ids):
         raise DataError("regions: waypoint ids must be unique across all regions")
+    if "haelion" not in regions or regions["haelion"].get("dev"):
+        raise DataError("regions: 'haelion' (the world, the default entry region) is required and not dev-only")
     for rid, reg in regions.items():
-        for ex in reg.get("exits", []) if not reg.get("instance") else ():
-            target = regions.get(ex["to_region"])
-            if target is None or target.get("instance") or ex["to_exit"] not in {e["id"] for e in target.get("exits", [])}:
-                raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to unknown {ex['to_region']}/{ex['to_exit']}")
-    if "haelion_city" not in regions:
-        raise DataError("regions: 'haelion_city' (the default entry region) is required")
-    dev = {rid for rid, r in regions.items() if r.get("dev")}
-    for rid, reg in regions.items():
-        for ex in reg.get("exits", []) if not reg.get("instance") else ():
-            if ex["to_region"] in dev:
-                raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to the dev-only region {ex['to_region']}")
-    for d in dev:
-        if regions[d].get("instance"):
-            raise DataError(f"regions: {d}: an instance template cannot be dev-only")
+        if reg.get("dev") and reg.get("instance"):
+            raise DataError(f"regions: {rid}: an instance template cannot be dev-only")
 
 
-def _check_weather(w: dict[str, Any], regions: dict[str, Any]) -> None:
+def _check_weather(w: dict[str, Any], regions: dict[str, Any], areas_of: dict[str, frozenset[str]]) -> None:
     c = _Checker("weather.json", "")
     c.num(w, "transition_s", min_=0)
     kinds = c.obj(w, "kinds")
@@ -999,15 +956,28 @@ def _check_weather(w: dict[str, Any], regions: dict[str, Any]) -> None:
         c.fail(f"'seasons' must be exactly {list(SEASONS)}")
     for s, d in seasons.items():
         weights(_Checker("weather.json", f"seasons.{s}"), d)
-    for zone, spec in c.obj(w, "zones").items():
+    zones = c.obj(w, "zones")
+    for zone, spec in zones.items():
         zc = _Checker("weather.json", f"zones.{zone}")
-        if zone not in regions or regions[zone].get("instance"):
-            zc.fail("a zone must be a normal region")
         if not isinstance(spec, dict) or spec.get("season") not in SEASONS:
             zc.fail(f"'season' must be one of {list(SEASONS)}")
         weights(zc, spec.get("weights", {}))
         if sum({**seasons[spec["season"]], **spec.get("weights", {})}.values()) <= 0:
             zc.fail("the weights must not all be 0")
+    for rid, cfg in c.obj(w, "regions").items():
+        rc = _Checker("weather.json", f"regions.{rid}")
+        reg = regions.get(rid)
+        if reg is None or reg.get("instance") or "terrain" not in reg:
+            rc.fail("must be a normal region with a terrain")
+        if rc.text(cfg, "default") not in zones:
+            rc.fail("'default' must be a weather zone")
+        areas = areas_of.get(reg["terrain"], frozenset())
+        for area, zone in rc.obj(cfg, "areas").items():
+            if area not in areas or zone not in zones:
+                rc.fail(f"'areas.{area}': needs an area zone of the terrain and a weather zone")
+    for rid, reg in regions.items():
+        if not reg.get("instance") and rid not in w["regions"]:
+            raise DataError(f"weather.json: region '{rid}' has no weather zones")
 
 
 def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any]) -> dict[str, Terrain]:
@@ -1183,13 +1153,17 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_economy(balance, items)
     _check_sets(sets, items)
     _check_npcs(npcs, regions, items)
-    _check_quests(quests, npcs, mobs, regions, items)
+    terrains = _load_terrains(root, regions, balance)
+    areas_of = {name: t.zones.area_ids for name, t in terrains.items()}
+    for rid, reg in regions.items():
+        if bad := set(reg.get("zone_names", ())) - areas_of.get(reg.get("terrain"), frozenset()):
+            raise DataError(f"regions: {rid}: zone_names for unknown area zones {sorted(bad)}")
+    _check_quests(quests, npcs, mobs, frozenset().union(*areas_of.values()), items)
     _check_recipes(recipes, items)
     _check_bosses(bosses, mobs, abilities)
     _check_dungeons(dungeons, regions, mobs, bosses)
     weather = _load_json(root / "weather.json")
-    _check_weather(weather, regions)
-    terrains = _load_terrains(root, regions, balance)
+    _check_weather(weather, regions, areas_of)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
                                            recipes, dungeons, bosses)), terrains=terrains,
                     weather=_freeze(weather))

@@ -7,7 +7,7 @@ PLAYER_RADIUS = 0.4
 MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
-Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...]]
+Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool]
 
 
 @dataclass
@@ -21,7 +21,7 @@ class Entity:
     hp: int
     hp_max: int
     state: str = "idle"
-    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", ())
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False)
     eq: tuple[tuple[str, str], ...] = ()
     level: int = 1
     atk: float = 0.0
@@ -46,7 +46,7 @@ class Entity:
     speed_mult: float = 1.0
     cd_mult: float = 1.0
     scripted: bool = False  # moved by a boss mechanic (fixate add), skipped by MobAI
-    pvp: bool = False  # stands in a region where players can hurt each other (pvp zone or arena)
+    pvp: bool = False  # stands in a pvp zone (outside its safe spots) or fights in an arena
     duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
     root_until: int = 0  # movement is ignored until this tick (action root, W-004)
     body_r: float = 0.0  # radius of the body that blocks other bodies (D-44); 0 = the default of its kind
@@ -61,7 +61,7 @@ class Entity:
 
     def refresh_sig(self) -> None:
         """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""
-        sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq)
+        sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq, self.pvp)
         if sig != self.sig:
             self.sig = sig
 
@@ -85,8 +85,10 @@ class Player(Entity):
     bag: list = field(default_factory=list)
     equip: dict = field(default_factory=dict)
     alloc: dict[str, int] = field(default_factory=lambda: {"str": 0, "dex": 0, "int": 0, "vit": 0})
-    last_city: str = "haelion_city"
+    last_city: str = "haelion"
     region: str = ""
+    spot: Any = None  # zones.Spot at the last position check (None: not checked yet, or an instance)
+    wzone: str = ""  # weather zone the client was last told about
     instance: str | None = None
     name: str = ""
     waypoints: set[str] = field(default_factory=set)

@@ -1,12 +1,286 @@
 {
-  "_note": "Dev-only whole-world region (W-007b): the 1536 m haelion map, terrain/water/collision from shared/world/haelion/. 'dev' = not linked from any exit, reached with dev_goto. Spawn = player_spawn POI (700, 1327) of features.json moved 5 m south: the generator put the statue_fountain (solid, r 2.6) on it. No mobs yet: W-007c moves them into the world.",
+  "_note": "The seamless world (D-35, W-007c): terrain, water, collision, zones (safe city, pvp Ember Wastes, level bands, named areas) come from shared/world/haelion/ (shared/world/README.md). Spawn = player_spawn POI, respawn = respawn_haelion POI. waypoints and mob_spawns are copied from the map's features.json POIs (a few mob groups moved up to 10 m to walkable ground; test_world checks the offsets); zone_names = display names of the named area zones.",
   "id": "haelion",
   "terrain": "haelion",
-  "dev": true,
-  "bounds": {"min": [0, 0], "max": [1536, 1536]},
-  "spawn": [700, 1332],
-  "respawn": [700, 1350],
-  "city": false,
+  "bounds": {
+    "min": [
+      0,
+      0
+    ],
+    "max": [
+      1536,
+      1536
+    ]
+  },
+  "spawn": [
+    748.0,
+    1327.0
+  ],
+  "respawn": [
+    738.0,
+    1345.0
+  ],
+  "zone_names": {
+    "haelion_city": "Haelion",
+    "haelion_upper_town": "Upper Town",
+    "haelion_quay": "Quay",
+    "old_ruins": "Old Ruins",
+    "eastern_watch": "Eastern Watch",
+    "greenvale_crossroads": "Greenvale Crossroads",
+    "mirror_lake": "Mirror Lake",
+    "grey_peaks": "Grey Peaks",
+    "greenvale": "Greenvale",
+    "haelion_fields": "Haelion Fields",
+    "ember_wastes": "Ember Wastes"
+  },
+  "waypoints": [
+    {
+      "id": "haelion_plaza",
+      "pos": [
+        758.0,
+        1345.0
+      ],
+      "radius": 6
+    },
+    {
+      "id": "east_bank",
+      "pos": [
+        884,
+        1335
+      ],
+      "radius": 5
+    },
+    {
+      "id": "lake_shore",
+      "pos": [
+        836,
+        350
+      ],
+      "radius": 6
+    },
+    {
+      "id": "greenvale_gate",
+      "pos": [
+        700,
+        1134
+      ],
+      "radius": 4
+    },
+    {
+      "id": "greenvale_crossroads",
+      "pos": [
+        700,
+        900
+      ],
+      "radius": 4
+    },
+    {
+      "id": "greenvale_ruins",
+      "pos": [
+        598,
+        757
+      ],
+      "radius": 4
+    },
+    {
+      "id": "wastes_arrival",
+      "pos": [
+        1330,
+        484
+      ],
+      "radius": 5
+    }
+  ],
   "obstacles": [],
-  "mob_spawns": []
+  "mob_spawns": [
+    {
+      "mob": "skeleton_warrior",
+      "pos": [
+        625.0,
+        1080.0
+      ],
+      "radius": 8,
+      "count": 4
+    },
+    {
+      "mob": "skeleton_warrior",
+      "pos": [
+        784.0,
+        1065.0
+      ],
+      "radius": 10,
+      "count": 4
+    },
+    {
+      "mob": "bandit_cutthroat",
+      "pos": [
+        670.0,
+        1026.0
+      ],
+      "radius": 8,
+      "count": 4
+    },
+    {
+      "mob": "bandit_cutthroat",
+      "pos": [
+        745.0,
+        990.0
+      ],
+      "radius": 8,
+      "count": 4
+    },
+    {
+      "mob": "forest_wolf",
+      "pos": [
+        580.0,
+        945.0
+      ],
+      "radius": 10,
+      "count": 4
+    },
+    {
+      "mob": "forest_wolf",
+      "pos": [
+        835.0,
+        945.0
+      ],
+      "radius": 10,
+      "count": 4
+    },
+    {
+      "mob": "cultist_acolyte",
+      "pos": [
+        610.0,
+        864.0
+      ],
+      "radius": 8,
+      "count": 3
+    },
+    {
+      "mob": "cultist_acolyte",
+      "pos": [
+        790.0,
+        864.0
+      ],
+      "radius": 8,
+      "count": 3
+    },
+    {
+      "mob": "dire_wolf",
+      "pos": [
+        520.0,
+        825.0
+      ],
+      "radius": 8,
+      "count": 4
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        700.0,
+        735.0
+      ],
+      "radius": 12,
+      "count": 5
+    },
+    {
+      "mob": "grave_knight",
+      "pos": [
+        592.0,
+        714.0
+      ],
+      "radius": 6,
+      "count": 2
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        824,
+        729
+      ],
+      "radius": 6,
+      "count": 3
+    },
+    {
+      "mob": "bandit_chieftain",
+      "pos": [
+        835.0,
+        684.0
+      ],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        1234,
+        268
+      ],
+      "radius": 4,
+      "count": 8
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        1426.0,
+        249.0
+      ],
+      "radius": 4,
+      "count": 8
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        1218.0,
+        419.0
+      ],
+      "radius": 4,
+      "count": 8
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        1442.0,
+        419.0
+      ],
+      "radius": 4,
+      "count": 8
+    },
+    {
+      "mob": "bandit_marauder",
+      "pos": [
+        1298.0,
+        164.0
+      ],
+      "radius": 4,
+      "count": 5
+    },
+    {
+      "mob": "cultist_zealot",
+      "pos": [
+        1384,
+        155
+      ],
+      "radius": 4,
+      "count": 5
+    },
+    {
+      "mob": "bandit_chieftain",
+      "pos": [
+        1330.0,
+        130.0
+      ],
+      "radius": 3,
+      "count": 1
+    },
+    {
+      "mob": "grave_knight",
+      "pos": [
+        1178,
+        187
+      ],
+      "radius": 5,
+      "count": 2
+    }
+  ]
 }

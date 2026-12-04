@@ -1,5 +1,5 @@
 {
-  "_note": "Weather (W-005, D-45): cosmetic only. Each zone (a normal region for now) has a fixed season and a state machine: it draws the next kind by weight, holds it for a random duration in kinds[kind].duration_s and tells the clients to fade over transition_s. seasons.<s> = base weights per kind; zones.<region>.weights overrides single kinds of its season. intensity and wind.strength are drawn per state from the kind's ranges (0..1).",
+  "_note": "Weather (W-005, D-45, W-007c): cosmetic only. Each weather zone has a fixed season and a state machine: it draws the next kind by weight, holds it for a random duration in kinds[kind].duration_s and tells the clients to fade over transition_s. seasons.<s> = base weights per kind; zones.<zone>.weights overrides single kinds of its season. intensity and wind.strength are drawn per state from the kind's ranges (0..1). regions.<region> maps the named area zones of the region's terrain (features.json) to weather zones: a spot has the weather zone of the smallest area around it that is listed, else `default`.",
   "transition_s": 20,
   "kinds": {
     "clear":  { "duration_s": [600, 1500], "intensity": [0.0, 0.0], "wind": [0.05, 0.3] },
@@ -16,9 +16,17 @@
     "winter": { "clear": 25, "cloudy": 30, "snow": 35, "fog": 10 }
   },
   "zones": {
-    "haelion_city": { "season": "spring" },
-    "greenvale": { "season": "summer" },
-    "ember_wastes": { "season": "autumn", "weights": { "clear": 45, "fog": 0, "rain": 5, "storm": 15 } },
+    "valley": { "season": "spring" },
+    "hills": { "season": "summer" },
+    "peaks": { "season": "winter", "weights": { "clear": 35, "cloudy": 25, "snow": 30, "fog": 10 } },
+    "wastes": { "season": "autumn", "weights": { "clear": 45, "fog": 0, "rain": 5, "storm": 15 } },
     "sample": { "season": "winter" }
+  },
+  "regions": {
+    "haelion": {
+      "default": "hills",
+      "areas": { "haelion_city": "valley", "haelion_fields": "valley", "greenvale": "hills", "grey_peaks": "peaks", "mirror_lake": "peaks", "ember_wastes": "wastes" }
+    },
+    "sample": { "default": "sample", "areas": {} }
   }
 }

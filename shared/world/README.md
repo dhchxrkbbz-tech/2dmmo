@@ -50,6 +50,9 @@ Model orientation notes: `city_wall`, `bridge_*` have their long axis on local X
 - POI types: `spawn`, `respawn`, `waypoint`, `poi`, `npc` (`npc` = id in `npcs.json`), `mob_spawn` (`mob`, `count`, `spawn_radius`; `radius` = cleared forest radius), `dungeon_portal` (`dungeon`), `reserved` (flat pads kept free for future content).
 - `needs_assets.json`: props used but not in `client/assets/generated/props/` yet (`assets`: description, collision `footprint`, `size_m`, `count`) and `kit_promised` (ids the client kits will deliver; collision footprints used here are assumptions to be confirmed).
 
+## Use by the server (W-007c)
+`haelion` is the only world region (`shared/data/regions/haelion.json`, `terrain: "haelion"`): the server reads `zones` for the rules (`safe` = no combat, `pvp` = players may fight outside safe spots, `level` bands, named `area` zones for the `zone` event, `explore` / `pvp_kill` quests and the weather zones of `shared/data/weather.json`; the smallest area around a spot wins) and copies POIs into data: waypoints (`waypoint`), NPC positions (`npc`), dungeon portals (`dungeon_portal`), mob groups (`mob_spawn`; a few moved up to 10 m so that the whole spawn disc is walkable). `tests/test_zones.py` checks that the data and the map still agree.
+
 ## Keep-outs honoured by procedural objects
 Roads (width/2 + margin), water, flattened pads, spawn / mob-spawn circles, slopes > 38 deg (except rocks placed deliberately on cliffs).
 
