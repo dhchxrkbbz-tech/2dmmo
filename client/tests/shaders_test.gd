@@ -77,9 +77,11 @@ func _run() -> void:
 	TerrainLayersScript.apply(tm)
 	for u in ["layer_albedo", "layer_normal", "layer_orm"]:
 		var ta := tm.get_shader_parameter(u) as TextureLayered
-		_check(ta != null and ta.get_layers() == 6 and ta.get_width() == 512 and ta.get_height() == 512 and ta.has_mipmaps(), u + " 6 layers 512 mipmapped")
+		_check(ta != null and ta.get_layers() == 6 and ta.get_width() == 1024 and ta.get_height() == 1024 and ta.has_mipmaps(), u + " 6 layers 1024 mipmapped")
 	var fmt := (tm.get_shader_parameter("layer_albedo") as TextureLayered).get_format()
-	_check(fmt == Image.FORMAT_RGB8 or fmt == Image.FORMAT_RGBA8, "layer format %d" % fmt)
+	_check(fmt == Image.FORMAT_RGB8 or fmt == Image.FORMAT_RGBA8 or fmt == Image.FORMAT_DXT1 or fmt == Image.FORMAT_DXT5 or fmt == Image.FORMAT_BPTC_RGBA, "layer format %d" % fmt)
+	for u in ["height_weight", "anti_noise_scale", "detail_scale", "detail_strength", "detail_fade_start", "detail_fade_end", "blend_sharpness"]:
+		_check(tm.shader.get_shader_uniform_list().any(func(d): return d.name == u), "terrain uniform " + u)
 
 	Wind.set_wind(Vector2(1, 0), 0.5)
 	Wind.set_quality(2)

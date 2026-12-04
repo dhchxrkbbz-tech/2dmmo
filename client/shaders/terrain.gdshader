@@ -7,8 +7,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 //   control_a = splat.png (RGBA = grass, dirt, rock/cliff, path), control_b = splat2.png (R = sand/bank, G = snow). Linear filter,
 //     no mipmaps needed. Layer index order = array layer order: 0 grass, 1 dirt, 2 rock, 3 path, 4 sand, 5 snow.
 //   terrain_origin / terrain_size = meta.json origin_m / size_m (sample: 0,0 / 200,200). Pixel-centre sampling matches uv = (world - origin)/size.
-//   layer_albedo / layer_normal / layer_orm: Texture2DArray, 6 layers (albedo sRGB, normal OpenGL +Y, ORM R=AO G=rough B=metal).
-//   lscale[i] = metres per tile; height for blending = weight + ORM.R*0.5 + layer_height_lbias[i].
+//   layer_albedo / layer_normal / layer_orm: Texture2DArray, 6 layers (albedo sRGB, normal OpenGL +Y, ORM R=AO G=rough B=height).
+//   lscale[i] = metres per tile; height for blending = weight + ORM.B(height)*height_weight + bias; blend zone 2/blend_sharpness.
 //   rock_* = single textures, triplanar where the mesh slope is between slope_start..slope_end degrees (D-41: cliffs > 40).
 //   macro_tex = large-scale tileable greyscale noise to break tiling. Far distance blends a 0.21x scale sample.
 // fx_quality global (0/1/2): 0 = no normal maps / far blend / rock normals.
@@ -24,11 +24,17 @@ uniform vec2 terrain_size = vec2(200.0, 200.0);
 uniform sampler2DArray layer_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_orm : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec3 layer_scale_a = vec3(3.0, 3.0, 4.0);
-uniform vec3 layer_scale_b = vec3(2.5, 3.0, 3.0);
+uniform vec3 layer_scale_a = vec3(3.0, 3.0, 3.0);
+uniform vec3 layer_scale_b = vec3(3.0, 3.0, 3.0);
 uniform vec3 layer_height_bias_a = vec3(0.0);
 uniform vec3 layer_height_bias_b = vec3(0.0);
-uniform float blend_sharpness : hint_range(1.0, 32.0) = 8.0;
+uniform float blend_sharpness : hint_range(1.0, 32.0) = 8.0; // blend zone = 2 / sharpness in height units
+uniform float height_weight : hint_range(0.0, 2.0) = 0.8;
+uniform float anti_noise_scale = 23.0;
+uniform float detail_scale = 4.3;
+uniform float detail_strength : hint_range(0.0, 2.0) = 0.6;
+uniform float detail_fade_start = 8.0;
+uniform float detail_fade_end = 24.0;
 uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
 
 uniform sampler2D rock_albedo : source_color, filter_linear_mipmap, repeat_enable;
@@ -84,6 +90,9 @@ void fragment() {
 	}
 
 	float far = smoothstep(far_blend_start, far_blend_end, v_dist);
+	float near = 1.0 - smoothstep(detail_fade_start, detail_fade_end, v_dist);
+	float anti_mix = smoothstep(0.35, 0.65, texture(macro_tex, w_pos.xz / anti_noise_scale + vec2(0.3, 0.7)).r);
+	mat2 anti_rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 	vec3 alb[6];
 	vec3 orm[6];
 	vec3 nrm[6];
@@ -96,16 +105,29 @@ void fragment() {
 		hts[i] = 0.0;
 		if (wts[i] > 0.001) {
 			vec2 uv = w_pos.xz / lscale[i];
-			alb[i] = texture(layer_albedo, vec3(uv, float(i))).rgb;
-			orm[i] = texture(layer_orm, vec3(uv, float(i))).rgb;
+			float li = float(i);
+			alb[i] = texture(layer_albedo, vec3(uv, li)).rgb;
+			orm[i] = texture(layer_orm, vec3(uv, li)).rgb;
 			if (fx_quality > 0) {
-				nrm[i] = texture(layer_normal, vec3(uv, float(i))).rgb;
+				nrm[i] = texture(layer_normal, vec3(uv, li)).rgb;
+				// anti-tiling: rotated + offset second sample, blended by low-frequency noise
+				vec2 uv2 = anti_rot * uv * 0.83 + vec2(0.37, 0.61);
+				vec3 a2 = texture(layer_albedo, vec3(uv2, li)).rgb;
+				vec3 o2 = texture(layer_orm, vec3(uv2, li)).rgb;
+				vec3 n2 = texture(layer_normal, vec3(uv2, li)).rgb;
+				n2.xy = vec2(0.5) + (n2.xy - 0.5) * anti_rot;
+				alb[i] = mix(alb[i], a2, anti_mix);
+				orm[i] = mix(orm[i], o2, anti_mix);
+				nrm[i] = mix(nrm[i], n2, anti_mix);
+				if (near > 0.0) {
+					vec2 nd = texture(layer_normal, vec3(uv * detail_scale, li)).rg - 0.5;
+					nrm[i].xy += nd * detail_strength * near;
+				}
+				if (far > 0.0) {
+					alb[i] = mix(alb[i], texture(layer_albedo, vec3(uv * far_scale_mul, li)).rgb, far * 0.6);
+				}
 			}
-			if (fx_quality > 0 && far > 0.0) {
-				vec2 uv2 = uv * far_scale_mul;
-				alb[i] = mix(alb[i], texture(layer_albedo, vec3(uv2, float(i))).rgb, far * 0.6);
-			}
-			hts[i] = wts[i] + orm[i].r * 0.5 + lbias[i];
+			hts[i] = wts[i] + orm[i].b * height_weight + lbias[i];
 			hmax = max(hmax, hts[i]);
 		}
 	}
@@ -115,7 +137,7 @@ void fragment() {
 	vec3 tn = vec3(0.0);
 	for (int i = 0; i < 6; i++) {
 		if (wts[i] > 0.001) {
-			float b = pow(max(hts[i] - hmax + 0.35, 0.0) / 0.35, blend_sharpness * 0.5) * wts[i];
+			float b = max(hts[i] - hmax + 2.0 / blend_sharpness, 0.0);
 			tot += b;
 			col += alb[i] * b;
 			o += orm[i] * b;
@@ -153,7 +175,9 @@ void fragment() {
 	}
 
 	float m = texture(macro_tex, w_pos.xz / macro_scale).r;
+	float m2 = texture(macro_tex, w_pos.xz / (macro_scale * 0.31) + vec2(0.5)).r;
 	col *= mix(1.0, m * 1.6 + 0.2, macro_strength);
+	col *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 0.93), vec3(1.04, 0.99, 0.95), m2), macro_strength);
 
 	ALBEDO = col * (1.0 - 0.3 * wetness);
 	AO = o.r;
