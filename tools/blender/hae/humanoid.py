@@ -186,11 +186,11 @@ def make_rig():
 
 
 def pose(lean=0, twist=0, head=0, tilt=0, al=(0, 0), el=0, ar=(0, 0), er=0,
-         ll=0, kl=0, lr=0, kr=0, hx=0, hy=0, hz=0, pitch=0, yaw=0):
+         ll=0, kl=0, lr=0, kr=0, hx=0, hy=0, hz=0, pitch=0, yaw=0, roll=0, sl=0, sr=0):
     """Pose in body terms (degrees, metres). Positive lean/head/arm/leg = forward; arms are
     (forward raise, adduction); el/er = elbow flex; kl/kr = knee flex; hy positive = backward."""
     rot = {
-        "Hips": (pitch, 0, yaw),
+        "Hips": (pitch, roll, yaw),
         "Spine": (lean * 0.3, tilt * 0.3, twist * 0.3),
         "Chest": (lean * 0.4, tilt * 0.4, twist * 0.4),
         "UpperChest": (lean * 0.3, tilt * 0.3, twist * 0.3),
@@ -200,8 +200,8 @@ def pose(lean=0, twist=0, head=0, tilt=0, al=(0, 0), el=0, ar=(0, 0), er=0,
         "RightUpperArm": (-ar[0], -ar[1], 0),
         "LeftLowerArm": (-el, 0, 0),
         "RightLowerArm": (-er, 0, 0),
-        "LeftUpperLeg": (-ll, 0, 0),
-        "RightUpperLeg": (-lr, 0, 0),
+        "LeftUpperLeg": (-ll, -sl, 0),
+        "RightUpperLeg": (-lr, sr, 0),
         "LeftLowerLeg": (kl, 0, 0),
         "RightLowerLeg": (kr, 0, 0),
         "LeftFoot": ((ll - kl) * 0.7, 0, 0),
@@ -241,8 +241,8 @@ def animate(rig):
             lean=20, twist=12 * sn, hz=-0.04 + 0.04 * math.cos(2 * p), head=-8, yaw=-5 * sn)))
     hold("run", keys, "LINEAR")
 
-    # attack: 0.6 s overhead right-hand slash with a lunge.
-    hold("attack", [
+    # attack: 0.6 s overhead right-hand slash with a lunge (attack_1 is the same clip, combo name).
+    attack_keys = [
         (0, dict(REST)),
         (5, dict(ar=(165, -10), er=85, al=(35, 20), el=30, lean=-14, twist=-28, head=6, hz=-0.05,
                  ll=-15, lr=18, kr=10, kl=10)),
@@ -251,7 +251,9 @@ def animate(rig):
         (11, dict(ar=(35, 14), er=20, al=(-10, 20), el=35, lean=26, twist=28, head=-10, hz=-0.13, hy=-0.1,
                   lr=46, kr=26, ll=-30, kl=20)),
         (18, dict(REST)),
-    ])
+    ]
+    hold("attack", attack_keys)
+    hold("attack_1", attack_keys)
 
     # cast: 0.8 s gather, raise, thrust.
     hold("cast", [
@@ -294,3 +296,6 @@ def animate(rig):
         (28, dict(lying)),
         (36, dict(lying, hy=0.01)),
     ])
+
+    from hae import anim_extra
+    anim_extra.animate_extra(hold, REST)

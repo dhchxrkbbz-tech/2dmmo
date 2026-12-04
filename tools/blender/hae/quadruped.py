@@ -90,12 +90,42 @@ def animate(rig):
                                  hz=-.03 + .045 * math.cos(2 * p), jaw=6)))
     hold("run", keys, "LINEAR")
 
-    hold("attack", [
+    bite = [
         (0, {}),
         (5, dict(lean=-14, head=-22, jaw=38, hy=.08, hz=.03, fl=-20, fr=-20, hl=-8, hr=-8, tail=-10)),
         (8, dict(lean=22, head=16, jaw=40, hy=-.3, hz=-.06, fl=40, fr=35, hl=-20, hr=-25, khl=25, khr=25, tail=-18)),
         (10, dict(lean=26, head=22, jaw=0, hy=-.32, hz=-.08, fl=38, fr=34, hl=-22, hr=-26, khl=28, khr=28, tail=-18)),
         (18, {}),
+    ]
+    hold("attack", bite)
+    hold("bite", bite)
+
+    keys = []
+    for i in range(17):
+        p = 2 * math.pi * i / 16
+        sn, cs = math.sin(p), math.cos(p)
+        keys.append((i * 2, dict(fl=26 * sn, hr=26 * sn, fr=-26 * sn, hl=-26 * sn,
+                                 kfl=40 * max(0, cs), khr=40 * max(0, cs), kfr=40 * max(0, -cs), khl=40 * max(0, -cs),
+                                 lean=2 + 2 * math.sin(2 * p), head=-2 - 2 * math.sin(2 * p), tail=-8, tailz=14 * sn,
+                                 hz=-.01 + .015 * math.cos(2 * p), jaw=2)))
+    hold("walk", keys, "LINEAR")
+
+    hold("pounce", [  # 0.9 s crouch, leap, land
+        (0, {}),
+        (6, dict(lean=-6, head=14, jaw=6, hy=.1, hz=-.14, fl=-26, fr=-26, hl=24, hr=24, khl=50, khr=50, tail=-6)),
+        (10, dict(lean=18, head=-6, jaw=36, hy=-.55, hz=.26, fl=52, fr=52, hl=-34, hr=-34, khl=10, khr=10, tail=-20)),
+        (15, dict(lean=26, head=10, jaw=40, hy=-.7, hz=.12, fl=34, fr=34, hl=-18, hr=-18, tail=-18)),
+        (20, dict(lean=22, head=16, jaw=10, hy=-.5, hz=-.1, fl=40, fr=38, hl=-12, hr=-12, khl=30, khr=30)),
+        (27, {}),
+    ])
+
+    hold("howl", [  # 2 s: rear the head back, hold, lower
+        (0, {}),
+        (12, dict(lean=-16, head=-36, jaw=34, hz=.02, fl=-10, fr=-10, hl=6, hr=6, tail=14)),
+        (20, dict(lean=-18, head=-42, jaw=38, hz=.03, fl=-10, fr=-10, hl=6, hr=6, tail=16)),
+        (42, dict(lean=-18, head=-42, jaw=34, hz=.03, fl=-10, fr=-10, hl=6, hr=6, tail=16)),
+        (54, dict(lean=-6, head=-12, jaw=10)),
+        (60, {}),
     ])
 
     hold("hit", [
