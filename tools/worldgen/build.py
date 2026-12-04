@@ -93,8 +93,10 @@ def generate(layout, out):
                for p, s, w in zip(r["pts"][::4], r["S"][::4], r["width"][::4])]
         rivers.append({"id": r["id"], "point_fields": ["x", "z", "surface_y", "width"], "points": pts,
                        "depth": r["depth"]})
-    bridges = [{"id": o["bridge"], "pos": o["pos"], "y": o["y"], "yaw": o["yaw"], "scale": o["scale"]}
-               for o in objs if o.get("bridge")]
+    info = {b["id"]: b for b in T["bridges"]}
+    bridges = [{"id": o["bridge"], "pos": o["pos"], "y": o["y"], "yaw": o["yaw"], "scale": o["scale"],
+                "deck_y": o["y"], "a": info[o["bridge"]]["a"], "b": info[o["bridge"]]["b"],
+                "width": info[o["bridge"]]["width"], "prop": o["id"]} for o in objs if o.get("bridge")]
     _dump(out / "water.json", {"version": 1, "flow": "river points run downstream (first = upstream)",
                                "rivers": rivers, "lakes": T["lakes"], "fords": T["fords"], "bridges": bridges})
     roads = [{"id": r["id"], "type": r["type"], "width": r["width"], "max_grade": r["max_grade"],
@@ -105,10 +107,27 @@ def generate(layout, out):
     _dump(out / "features.json", {"version": 1, "zones": layout.get("zones", []), "pois": layout.get("pois", []),
                                   "pads": T["pads"], "roads": roads})
 
+    needs = layout.get("needs_assets")
+    if needs is not None:
+        have = {f.name[5:-4] for f in (ROOT / "client" / "assets" / "generated" / "props").glob("prop_*.glb")}
+        used = {}
+        for o in objs:
+            used[o["id"]] = used.get(o["id"], 0) + 1
+        kit = set(layout.get("kit_assets", []))
+        missing = sorted(set(used) - have - kit)
+        unknown = [m for m in missing if m not in needs]
+        assert not unknown, f"props without a needs_assets entry: {unknown}"
+        _dump(out / "needs_assets.json", {
+            "version": 1, "note": "Props used by objects.json that have no client/assets/generated/props/prop_<id>.glb "
+            "yet. footprint = collision shape at scale 1 (null = none); size_m = approximate [x, y, z] metres.",
+            "kit_promised": sorted(kit & set(used) - have),
+            "assets": {m: {"description": needs[m][0], "footprint": needs[m][1], "size_m": needs[m][2],
+                           "count": used[m]} for m in missing}})
     files = {}
     for f in ["height.png", "slope.png", "water.png", "splat.png", "splat2.png", "grass.png", "biome.png",
               "height.r16", "water.r16", "slope.r8", "grass.r8",
-              "objects.json", "objects_chunks.json", "water.json", "features.json"]:
+              "objects.json", "objects_chunks.json", "water.json", "features.json"] + (
+            ["needs_assets.json"] if layout.get("needs_assets") is not None else []):
         files[f] = hashlib.sha256((out / f).read_bytes()).hexdigest()
     levels = sorted({round(float(r["S"].max()), 2) for r in T["rivers"]} | {round(l["level"], 2) for l in T["lakes"]})
     meta = {"format_version": 1, "generator_version": VERSION, "map": layout["name"], "seed": seed,
@@ -163,7 +182,7 @@ def main():
     print(f"generated {a.map} in {time.time() - t0:.1f}s -> {out}")
     if not a.no_preview:
         from preview import render
-        render(out)
+        render(out, 2048 if layout["size_m"][0] > 600 else 1024)
 
 
 if __name__ == "__main__":

@@ -163,9 +163,9 @@
     66,
     105
    ],
-   "length": 14,
    "width": 4.5,
-   "prop": "bridge_stone"
+   "prop": "bridge_stone",
+   "land_margin": 1.5
   }
  ],
  "pads": [
@@ -310,76 +310,58 @@
   {
    "type": "wall",
    "prop": "city_wall",
-   "from": [
-    22,
-    150
-   ],
-   "to": [
-    102,
-    150
-   ],
    "segment": 4.0,
    "gaps": [
-    {
-     "at": [
-      62,
-      150
-     ],
-     "width": 22.8
-    }
+    1
+   ],
+   "nodes": [
+    [
+     22,
+     150
+    ],
+    [
+     53.2,
+     150
+    ],
+    [
+     70.8,
+     150
+    ],
+    [
+     102,
+     150
+    ]
    ]
   },
   {
    "type": "wall",
    "prop": "city_wall",
-   "from": [
-    22,
-    150
-   ],
-   "to": [
-    22,
-    172
-   ],
-   "segment": 4.0
+   "segment": 4.0,
+   "nodes": [
+    [
+     22,
+     150
+    ],
+    [
+     22,
+     172
+    ]
+   ]
   },
   {
    "type": "wall",
    "prop": "city_wall",
-   "from": [
-    102,
-    150
-   ],
-   "to": [
-    102,
-    172
-   ],
-   "segment": 4.0
-  },
-  {
-   "type": "prop",
-   "id": "tower_round",
-   "pos": [
-    22,
-    150
-   ],
-   "collision": {
-    "shape": "circle",
-    "r": 2.6,
-    "solid": true
-   }
-  },
-  {
-   "type": "prop",
-   "id": "tower_round",
-   "pos": [
-    102,
-    150
-   ],
-   "collision": {
-    "shape": "circle",
-    "r": 2.6,
-    "solid": true
-   }
+   "segment": 4.0,
+   "nodes": [
+    [
+     102,
+     150
+    ],
+    [
+     102,
+     172
+    ]
+   ]
   },
   {
    "type": "prop",
@@ -415,32 +397,6 @@
      "solid": true
     }
    ]
-  },
-  {
-   "type": "prop",
-   "id": "tower_round",
-   "pos": [
-    53.2,
-    150
-   ],
-   "collision": {
-    "shape": "circle",
-    "r": 2.6,
-    "solid": true
-   }
-  },
-  {
-   "type": "prop",
-   "id": "tower_round",
-   "pos": [
-    70.8,
-    150
-   ],
-   "collision": {
-    "shape": "circle",
-    "r": 2.6,
-    "solid": true
-   }
   },
   {
    "type": "prop",

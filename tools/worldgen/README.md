@@ -12,16 +12,24 @@ tools/worldgen/.venv/Scripts/python tools/worldgen/preview.py shared/world/sampl
 ```
 Single-threaded numpy, no GPU, no windows. Same layout + seed gives byte-identical rasters and `objects.json` on the same machine (`meta.json` stores `height_sha256` and per-file sha256; `server/tests/test_worldgen.py` regenerates and compares).
 
+## haelion
+```
+tools/worldgen/.venv/Scripts/python tools/worldgen/design_haelion.py          # writes shared/world/haelion/layout.json
+tools/worldgen/.venv/Scripts/python tools/worldgen/build.py haelion           # ~90 s, ~1 GB RAM peak; preview.png 2048 px
+tools/worldgen/.venv/Scripts/python tools/worldgen/build.py haelion --res 4 --out DIR --no-preview   # ~7 s layout iteration
+```
+`design_haelion.py` generates the repetitive parts of the layout (wall node paths, house rows, mob branch paths); `layout.json` is the committed input. Timing (meta `timing_s` is cumulative): terrain ~50 s (erosion, rivers, roads), base maps ~10 s, objects ~3 s, splat 3072² in 256-row bands ~25 s.
+
 ## Pipeline
 1. fBm base noise + hills (optional anisotropic `cliff`: steeper falloff on one side) + ridged ridge lines.
 2. Droplet hydraulic erosion (vectorised, result low-passed) + thermal erosion.
 3. Rivers (spline, width/depth, monotonically falling surface, banks, floodplain), lakes (polygon), fords (raised bed).
 4. Flat pads (rectangles, `height` number or `"auto"`, smooth `blend`; `ground`: `paved` splats as road, `dirt` does not).
-5. Roads/paths: spline polyline (an item `{"serpentine": {"to":[x,z],"legs":n,"amplitude":m}}` expands to switchbacks), profile smoothed and clamped to `max_grade`, cut into terrain with `shoulder` blend; bridge and ford spans are not carved; `join_end` anchors a path to another road.
-6. Water depth, slope, splat, grass, biome rasters; objects by biome density rules (instances per 100 m^2) with keep-outs, cliff walls on slopes >= 45 deg (`src: "cliff"`), explicit `structures` (wall lines with gaps, single props) and bridges/ford stones.
+5. Roads/paths (bridges: span = the wet run of the road + land margin, deck on the higher bank, grade-limited approach ramps; pads with `late: true` are levelled after the roads): spline polyline (an item `{"serpentine": {"to":[x,z],"legs":n,"amplitude":m}}` expands to switchbacks), profile smoothed and clamped to `max_grade`, cut into terrain with `shoulder` blend; bridge and ford spans are not carved; `join_end` anchors a path to another road.
+6. Water depth, slope, splat, grass, biome rasters; objects by biome density rules (instances per 100 m^2) with keep-outs, cliff walls on slopes >= 45 deg (`src: "cliff"`), explicit `structures` (`wall` = `nodes` with a tower each and `gaps` = node indices without wall (gates), `house`, `row`, `prop` incl. `on_water`) and bridges/ford stones.
 
 ## layout.json keys
-`name, seed, size_m, resolution_m, splat_scale (int, default 1: splat maps at that multiple of the height resolution; weights are evaluated on the fine grid from bilinearly upsampled inputs plus small-scale boundary noise, path edges stay crisp), noise, erosion, default_biome, biome_zones[circle|polygon + biome + edge_blend], hills, ridges, rivers, lakes, fords, bridges, pads, roads, structures, zones, pois, snow_height`. See `shared/world/sample/layout.json` for a working example. Biome density tables live in `scatter.py` (`BIOMES`).
+`biome_set` (`sample` | `world`), `cliff_cap`, `kit_assets`, `needs_assets`, `name, seed, size_m, resolution_m, splat_scale (int, default 1: splat maps at that multiple of the height resolution; weights are evaluated on the fine grid from bilinearly upsampled inputs plus small-scale boundary noise, path edges stay crisp), noise, erosion, default_biome, biome_zones[circle|polygon + biome + edge_blend], hills, ridges, rivers, lakes, fords, bridges, pads, roads, structures, zones, pois, snow_height`. See `shared/world/sample/layout.json` for a working example. Biome density tables live in `scatter.py` (`BIOMES`).
 
 ## needs_assets
 None beyond the props the client session already listed (cliff_wall, cliff_wall_b, boulder_river, ford_stones, grass_clump). Not placed yet: `cliff_corner`, `grass_tall` (grass is instanced client-side from `grass.png`).

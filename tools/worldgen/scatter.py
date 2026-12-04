@@ -20,13 +20,16 @@ PROPS.update({
 })
 
 PROPS.update({
-    "tree_pine_snow": ("tree", 0.4, True, 0, 1.8), "tree_charred": ("tree", 0.35, True, 0, 1.4),
-    "rock_snow_medium": ("rock", 0.8, True, 0, 0.9), "rock_snow_large": ("rock", 1.4, True, 0, 1.5),
-    "rock_lava": ("rock", 0.9, True, 0, 1.0), "rock_basalt_spire": ("rock", 0.8, True, 0, 1.0),
-    "obsidian_shard": ("rock", 1.0, True, 0, 1.1), "lava_crack": ("decor", None, False, 0, 1.2),
-    "ash_vent": ("decor", None, False, 0, 1.0), "reeds": ("decor", None, False, 0, 0.5),
-    "haystack": ("decor", 1.2, True, 0, 1.6), "scarecrow": ("decor", 0.3, True, 0, 0.8),
-    "ruin_pillar": ("rock", 0.7, True, 0, 0.9),
+    "tree_pine_snow_01": ("tree", 0.4, True, 0, 1.8), "tree_pine_snow_02": ("tree", 0.4, True, 0, 1.8),
+    "tree_burnt_01": ("tree", 0.35, True, 0, 1.4), "tree_burnt_02": ("tree", 0.35, True, 0, 1.4),
+    "rock_snow_small": ("rock", 0.5, True, 0, 0.6), "rock_snow_large": ("rock", 1.4, True, 0, 1.5),
+    "rock_volcanic_small": ("rock", 0.5, True, 0, 0.6), "rock_volcanic_large": ("rock", 1.2, True, 0, 1.3),
+    "rock_volcanic_spire": ("rock", 0.8, True, 0, 1.0),
+    "lava_crack_01": ("decor", None, False, 0, 1.2), "lava_crack_02": ("decor", None, False, 0, 1.2),
+    "ash_pile": ("decor", None, False, 0, 1.0), "reeds_01": ("decor", None, False, 0, 0.5),
+    "reeds_02": ("decor", None, False, 0, 0.5), "haystack": ("decor", 1.2, True, 0, 1.6),
+    "field_wheat": ("decor", None, False, 0, 2.2), "field_cabbage": ("decor", None, False, 0, 2.2),
+    "scarecrow": ("decor", 0.3, True, 0, 0.8), "lake_shore_rocks": ("rock", 1.0, True, 0, 1.1),
 })
 
 # density = instances per 100 m^2; edge = thinned toward the zone border (soft forest edge)
@@ -77,10 +80,12 @@ BIOMES_WORLD = {
         {"props": ["scarecrow"], "density": 0.004, "scale": [1.0, 1.1]},
         {"props": ["bush_green", "bush_flowering"], "density": 0.05, "scale": [0.8, 1.1]},
         {"props": ["flowers_yellow", "flowers_white"], "density": 0.3, "scale": [0.8, 1.2]},
+        {"props": ["field_wheat", "field_cabbage"], "clusters_per_km2": 14, "radius": 14, "per_cluster": 9,
+         "density": 1, "scale": [1.0, 1.0], "space": 2.2},
         {"props": ["tree_oak", "tree_birch_01"], "density": 0.008, "scale": [0.9, 1.2]}]},
     "forest": {"grass": 0.5, "rules": [
         {"props": ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01", "tree_pine_02"],
-         "density": 2.5, "scale": [0.85, 1.35], "edge": True, "space": 2.6},
+         "density": 3.4, "scale": [0.85, 1.35], "edge": True, "space": 1.5},
         {"props": ["bush_green", "bush_green_02", "bush_berry"], "density": 0.7, "scale": [0.8, 1.3], "edge": True},
         {"props": ["fern"], "density": 1.0, "scale": [0.8, 1.4]},
         {"props": ["mushroom_red", "mushroom_brown"], "density": 0.15, "scale": [0.8, 1.3]},
@@ -88,7 +93,7 @@ BIOMES_WORLD = {
         {"props": ["rock_medium", "rock_small"], "density": 0.05, "scale": [0.8, 1.3]}]},
     "hills": {"grass": 0.7, "rules": [
         {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.9, "scale": [0.9, 1.4], "fade_y": [45.0, 90.0],
-         "space": 2.4},
+         "space": 1.6},
         {"props": ["tree_oak", "tree_birch_02", "tree_autumn_01"], "density": 0.3, "scale": [0.9, 1.3],
          "fade_y": [30.0, 60.0]},
         {"props": ["rock_medium", "rock_large"], "density": 0.25, "scale": [0.8, 1.4]},
@@ -98,30 +103,33 @@ BIOMES_WORLD = {
         {"props": ["rock_spire", "rock_large"], "density": 0.8, "scale": [0.9, 1.5], "slope_min": 42, "slope_max": 90}]},
     "mountain": {"grass": 0.35, "rules": [
         {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.85, "scale": [0.9, 1.5], "fade_y": [60.0, 125.0],
-         "space": 2.4},
-        {"props": ["tree_pine_snow"], "density": 0.7, "scale": [0.9, 1.4], "min_y": 100.0, "fade_y": [100.0, 175.0],
-         "space": 2.4},
+         "space": 1.6},
+        {"props": ["tree_pine_snow_01", "tree_pine_snow_02"], "density": 0.7, "scale": [0.9, 1.4], "min_y": 100.0, "fade_y": [100.0, 175.0],
+         "space": 1.6},
         {"props": ["rock_medium", "rock_large"], "density": 0.35, "scale": [0.8, 1.5], "max_y": 105.0},
-        {"props": ["rock_snow_medium", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "min_y": 105.0},
+        {"props": ["rock_snow_small", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "min_y": 105.0},
         {"props": ["rock_medium", "rock_large", "rock_small"], "density": 1.4, "scale": [0.8, 1.6],
          "slope_min": 28, "slope_max": 38},
         {"props": ["rock_spire"], "density": 0.5, "scale": [0.9, 1.6], "slope_min": 38, "slope_max": 90},
         {"props": ["bush_green"], "density": 0.05, "scale": [0.8, 1.1], "max_y": 70.0}]},
     "volcanic": {"grass": 0.0, "rules": [
-        {"props": ["rock_lava", "rock_large", "rock_medium"], "density": 0.55, "scale": [0.8, 1.6]},
-        {"props": ["rock_basalt_spire", "rock_spire"], "density": 0.3, "scale": [0.9, 1.7]},
-        {"props": ["obsidian_shard"], "density": 0.08, "scale": [0.8, 1.4]},
-        {"props": ["tree_charred", "tree_dead_01", "tree_dead_02"], "density": 0.3, "scale": [0.8, 1.3], "space": 2.5},
-        {"props": ["lava_crack"], "density": 0.35, "scale": [0.8, 1.6]},
-        {"props": ["ash_vent"], "density": 0.06, "scale": [0.8, 1.4]},
-        {"props": ["rock_lava", "rock_basalt_spire", "rock_large"], "density": 1.2, "scale": [0.8, 1.5],
+        {"props": ["rock_volcanic_small", "rock_volcanic_large", "rock_large"], "density": 0.55, "scale": [0.8, 1.6]},
+        {"props": ["rock_volcanic_spire", "rock_spire"], "density": 0.3, "scale": [0.9, 1.7]},
+        {"props": ["rock_volcanic_large"], "density": 0.08, "scale": [0.8, 1.4]},
+        {"props": ["tree_burnt_01", "tree_burnt_02", "tree_dead_01", "tree_dead_02"], "density": 0.3, "scale": [0.8, 1.3], "space": 2.5},
+        {"props": ["lava_crack_01", "lava_crack_02"], "density": 0.35, "scale": [0.8, 1.6]},
+        {"props": ["ash_pile"], "density": 0.06, "scale": [0.8, 1.4]},
+        {"props": ["rock_volcanic_small", "rock_volcanic_spire", "rock_volcanic_large"], "density": 1.2, "scale": [0.8, 1.5],
          "slope_min": 28, "slope_max": 38}]},
     "city": {"grass": 0.0, "rules": []},
 }
 BOULDERS = {"props": ["boulder_river"], "density": 0.5, "scale": [0.8, 1.4], "near_water": [1.2, 3.0]}
 REEDS = {"props": ["fern", "flowers_white"], "density": 4.0, "scale": [0.9, 1.5], "near_water": [0.8, 5.0]}
-REEDS_WORLD = {"props": ["reeds", "fern"], "density": 3.0, "scale": [0.9, 1.5], "near_water": [0.8, 4.0]}
+REEDS_WORLD = {"props": ["reeds_01", "reeds_02", "fern"], "density": 3.0, "scale": [0.9, 1.5], "near_water": [0.8, 4.0]}
 RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
+
+
+BRIDGE_MODELS = {"bridge_stone": (4.93, 2.5), "bridge_wood": (4.6, 2.5)}   # model length, width (long axis = local X)
 
 
 def compute_slope(H, res):
@@ -233,6 +241,7 @@ def structures(layout, T):
     """Explicit objects from layout: wall lines, single props, bridges."""
     H, res = T["H"], T["res"]
     out = []
+    towers = set()
 
     def y_at(x, z):
         return float(bilinear(H, res, x, z))
@@ -241,7 +250,8 @@ def structures(layout, T):
         if st["type"] == "prop":
             x, z = st["pos"]
             sc = st.get("scale", 1.0)
-            out.append({"id": st["id"], "kind": st.get("kind", "building"), "pos": [x, z], "y": round(y_at(x, z), 3),
+            y = y_at(x, z) + (float(bilinear(T["water_depth"], res, x, z)) if st.get("on_water") else 0.0)
+            out.append({"id": st["id"], "kind": st.get("kind", "building"), "pos": [x, z], "y": round(y, 3),
                         "yaw": round(math.radians(st.get("yaw_deg", 0.0)), 4), "scale": sc,
                         "collision": st.get("collision"), "src": "layout"})
         elif st["type"] == "house":
@@ -269,20 +279,32 @@ def structures(layout, T):
                             "y": round(y_at(*p), 3), "yaw": round(math.radians(st.get("yaw_deg", 0.0)) + (math.atan2(-t[1], t[0]) if st.get("along") else 0.0), 4),
                             "scale": st.get("scale", 1.0), "collision": st.get("collision"), "src": "layout"})
         elif st["type"] == "wall":
-            a, b = np.array(st["from"], float), np.array(st["to"], float)
-            L = float(np.hypot(*(b - a)))
-            t = (b - a) / L
-            yaw = math.atan2(-t[1], t[0])
-            seg = st.get("segment", 4.0)
-            n = int(L // seg)
-            sx = L / n / seg
-            for i in range(n):
-                c = a + t * (i + 0.5) * L / n
-                if any(np.hypot(*(c - np.array(g["at"]))) < g["width"] / 2 + seg / 2 * sx * 0.5 for g in st.get("gaps", [])):
+            # nodes carry a tower each; wall pieces run from tower edge to tower edge, tiled to the exact length;
+            # "gaps" lists node indices i where no wall runs between node i and i + 1 (a gate stands there)
+            nodes = [np.array(n, float) for n in st["nodes"]]
+            rt, seg, tid = st.get("tower_r", 2.6), st.get("segment", 4.0), st.get("tower", "tower_round")
+            for n in nodes:
+                key = (round(float(n[0]), 1), round(float(n[1]), 1))
+                if key not in towers:
+                    towers.add(key)
+                    out.append({"id": tid, "kind": "building", "pos": [round(float(n[0]), 2), round(float(n[1]), 2)],
+                                "y": round(y_at(*n), 3), "yaw": 0.0, "scale": 1.0,
+                                "collision": {"shape": "circle", "r": rt, "solid": True}, "src": "layout"})
+            for i in range(len(nodes) - 1):
+                if i in st.get("gaps", []):
                     continue
-                out.append({"id": st["prop"], "kind": "building", "pos": [round(c[0], 2), round(c[1], 2)],
-                            "y": round(y_at(*c), 3), "yaw": round(yaw, 4), "scale": [round(sx, 3), 1.0, 1.0],
-                            "collision": _box(c, [seg * sx, 1.4]), "src": "layout"})
+                a0, b0 = nodes[i], nodes[i + 1]
+                t = (b0 - a0) / float(np.hypot(*(b0 - a0)))
+                a1, b1 = a0 + t * rt, b0 - t * rt
+                L = float(np.hypot(*(b1 - a1)))
+                n = max(1, int(round(L / seg)))
+                sx = L / n / seg
+                yaw = math.atan2(-t[1], t[0])
+                for k in range(n):
+                    c = a1 + t * (k + 0.5) * L / n
+                    out.append({"id": st["prop"], "kind": "building", "pos": [round(float(c[0]), 2), round(float(c[1]), 2)],
+                                "y": round(y_at(*c), 3), "yaw": round(yaw, 4), "scale": [round(sx, 4), 1.0, 1.0],
+                                "collision": _box(c, [seg * sx, 1.4]), "src": "layout"})
     for fd in T["fords"]:
         rv = next(r for r in T["rivers"] if r["id"] == fd["river"])
         k = int(np.argmin(np.hypot(*(rv["pts"] - np.array(fd["pos"])).T)))
@@ -294,20 +316,19 @@ def structures(layout, T):
                     "y": round(fd["surface"] - fd["depth"], 3), "yaw": round(math.atan2(-n[1], n[0]), 4),
                     "scale": [round(span / 4.53, 3), 1.0, 1.0], "collision": None, "src": "layout", "ford": fd["id"]})
     for br in layout.get("bridges", []):
-        road = next(r for r in T["roads"] if r["id"] == br["road"])
-        sp = next(s for s in road["spans"] if s["id"] == br["id"])
-        i0, i1 = sp["i0"], sp["i1"]
-        ic = (i0 + i1) // 2
-        d = road["pts"][min(i1 + 1, len(road["pts"]) - 1)] - road["pts"][max(i0 - 1, 0)]
-        d = d / np.hypot(*d)
-        yaw = math.atan2(-d[1], d[0])
-        L, Wd = br["length"], br["width"]
-        c = road["pts"][ic]
-        model_len, model_w = (4.93, 2.5) if br.get("prop", "bridge_stone") == "bridge_stone" else (4.6, 2.5)
-        rail = [_box(c, [L, 0.3], (0, s * (Wd / 2 - 0.2))) for s in (-1, 1)]
-        out.append({"id": br.get("prop", "bridge_stone"), "kind": "building", "pos": [round(float(c[0]), 2), round(float(c[1]), 2)],
-                    "y": round(float(road["y"][ic]), 3), "yaw": round(yaw, 4),
-                    "scale": [round(L / model_len, 3), 1.0, round(Wd / model_w, 3)], "collision": rail,
+        info = next(x for x in T["bridges"] if x["id"] == br["id"])
+        pa, pb = np.array(info["a"]), np.array(info["b"])
+        d = pb - pa
+        span = float(np.hypot(*d))
+        d = d / span
+        L, Wd = span + 1.0, br["width"]   # ~0.5 m overlap onto land at each end
+        c = (pa + pb) / 2
+        model_len, model_w = BRIDGE_MODELS[br.get("prop", "bridge_stone")]
+        rail = [_box(c, [L, 0.3], (0, sg * (Wd / 2 - 0.2))) for sg in (-1, 1)]
+        out.append({"id": br.get("prop", "bridge_stone"), "kind": "building",
+                    "pos": [round(float(c[0]), 2), round(float(c[1]), 2)], "y": info["deck_y"],
+                    "yaw": round(math.atan2(-d[1], d[0]), 4),
+                    "scale": [round(L / model_len, 4), 1.0, round(Wd / model_w, 4)], "collision": rail,
                     "src": "layout", "bridge": br["id"]})
     return out
 
@@ -347,6 +368,11 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
 
     for o in objs:
         add(*_blockers(o))
+        if o.get("bridge"):
+            hl = BRIDGE_MODELS[o["id"]][0] * o["scale"][0] / 2
+            ux, uz = math.cos(o["yaw"]), -math.sin(o["yaw"])
+            for t in np.arange(-hl - 2.5, hl + 2.5 + 0.1, 2.5):
+                add(o["pos"][0] + ux * t, o["pos"][1] + uz * t, 3.5)
     rules = []
     for bn in biome_names:
         for r in biomes[bn]["rules"]:

@@ -1,6 +1,6 @@
 # shared/world – generated world data
 
-One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/worldgen/build.py <map>` from `layout.json` (hand-authored control file). Outputs are deterministic per seed. The client terrain/water code and the server read the same files.
+One folder per map: `sample/` (200 x 200 m test area) and `haelion/` (the 1536 x 1536 m world, W-007a). Produced by `python tools/worldgen/build.py <map>` from `layout.json` (hand-authored control file). Outputs are deterministic per seed. The client terrain/water code and the server read the same files.
 
 ## Conventions
 - Ground plane is X-Z, metres, Y up. `yaw` 0 = model front faces +z; forward = (sin yaw, cos yaw). Local +x axis of a model after yaw = (cos yaw, -sin yaw).
@@ -14,7 +14,7 @@ One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/
 | `height.png` | 16-bit gray | `y = height_min + v / 65535 * (height_max - height_min)` |
 | `slope.png` | 8-bit gray | slope in degrees x 2 (v / 2 = degrees). Walkable <= 40 deg (D-41) |
 | `water.png` | 16-bit gray | water **depth** in metres: `v / 65535 * water_depth_max`; 0 = dry. Water surface y = terrain y + depth. Shallow (< ~1.0 m) is wadeable, deeper is swim |
-| `water.json` | json | `rivers`: id, depth, points `[x, z, surface_y, width]` (ordered downstream; surface decreases monotonically); `lakes`: id, polygon, level, depth; `fords`: id, river, pos, length, depth, surface; `bridges`: id, pos, y (deck height), yaw, scale |
+| `water.json` | json | `rivers`: id, depth, points `[x, z, surface_y, width]` (ordered downstream; surface decreases monotonically); `lakes`: id, polygon, level, depth; `fords`: id, river, pos, length, depth, surface; `bridges`: id, prop, `pos` (span centre), `y` = `deck_y` (deck height), `yaw`, `scale`, `a` / `b` (abutment points `[x, z]`, bank to bank along the road, ~1.5 m of land on each side of the wet run), `width`. The deck rests on the higher bank (`deck_y` = max(bank heights, water + 0.6 m) + 0.15) and the road ramps up to it within its max grade; walkers on the deck are the points within `width / 2` of the segment a-b. |
 | `height.r16`, `water.r16` | raw | little-endian uint16, row-major (row = z), `width_px` x `height_px`; the same values as `height.png` / `water.png` (same encodings). No header; load with a straight byte copy. `meta.height_sha256` = sha256 of `height.r16` |
 | `slope.r8`, `grass.r8` | raw | uint8, row-major, same values as `slope.png` / `grass.png` |
 | `objects_chunks.json` | json | spatial index of `objects.json`: `{"chunk_m":64,"cols","rows","chunks":{"cx,cz":[object indices]}}`; chunk = `floor(x / 64), floor(z / 64)` (edge objects clamp to the last chunk). Lets the client stream props per chunk without scanning the whole list |
@@ -35,7 +35,20 @@ One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/
 - `{"shape":"circle","r":m,"solid":true}`; bushes are `"solid":false` with `"slow":0.6` (movement factor, D-44).
 - `{"shape":"box","size":[w,d],"offset":[ox,oz],"solid":true}`: size and offset in the object's local axes (before yaw), world metres (scale already applied). Gate collision is two pillar boxes so the passage stays open; bridge collision is two railing boxes; sizes are estimated from model bounding boxes and may need a tweak.
 
-Model orientation notes: `city_wall`, `bridge_*` have their long axis on local X (yaw = atan2(-dz, dx) of the run direction, already applied); `city_gate` passage runs along local z, width along x. Bridge `scale` stretches the model to the span (`[length/4.93, 1, width/2.5]` for `bridge_stone`).
+Model orientation notes: `city_wall`, `bridge_*` have their long axis on local X (yaw = atan2(-dz, dx) of the run direction, already applied); `city_gate` passage runs along local z, width along x. Bridge `scale` stretches the model to the span: `[(|ab| + 1) / model_len, 1, width / 2.5]` with model_len 4.93 (`bridge_stone`) or 4.6 (`bridge_wood`). Walls: `city_wall` pieces run from tower edge to tower edge (tower radius = collision r 2.6), tiled to the exact length (`scale[0]` = piece length / 4 m, ends meet within 0.01 m); every wall node has a `tower_round`, and both sides of a gate do.
+
+## Binary and chunk files
+`height.r16`, `water.r16` (uint16 LE) and `slope.r8`, `grass.r8` (uint8) are raw row-major copies of the PNG data: no header, `width_px * height_px` samples, same encodings (`meta.json`: `binary_encoding`, sha256 per file; `height_sha256` is the hash of `height.r16`). Load these in the game, the PNGs are for tools and previews. `objects_chunks.json` indexes `objects.json` by 64 m chunk (`"cx,cz": [object indices]`, `cx = floor(x / 64)`) so the client can build props per chunk. `meta.object_stats` lists the object count per id and the busiest chunk.
+
+## haelion (W-007a)
+1536 x 1536 m, 1.0 m/px (`height.r16` 1536², 4.7 MB), splat 3072² (0.5 m/px, `splat_scale` 2). x east, z south. Authored by `tools/worldgen/design_haelion.py` -> `layout.json`.
+- South centre: river valley, fields and the capital (walls x 500..818, z 1240..1415, three gates: north `(700,1240)`, south `(700,1415)`, bridge gate `(818,1335)`; lower town + quay on the river (river x ~ 852), `great_bridge` over it; upper town on a hill (terraces `upper_terrace`, `keep_terrace`, `keep_yard`) with the keep at `(586,1318)`; market plaza `(700,1335)` = `player_spawn`).
+- North of it the wooded hill country (Greenvale content: all `mob_spawn` POIs of `greenvale.json` mapped with `x = 700 + 3 gx`, `z = 900 + 3 gz`; ruins + crypt portal at `(598,768)`), the main river (`main`, from `mirror_lake` through the hills to the city and out east) with tributaries `west_brook`, `east_brook`, `south_creek`, fords (`ford_main`) and bridges (`great_bridge`, `creek_bridge`).
+- North: mountains (snow above `snow_height` 118 m), `mirror_lake` (level 100), serpentine passes `north_pass` (to the lake and `sunken_bastion` portal) and `sanctum_road` (to the `ashen_sanctum` portal), waterfall on the lake outflow.
+- North-east corner: Ember Wastes (biome `volcanic`, pvp zone polygon along a rim; the only walkable entry is the pass at `(1330,528)` with `ember_gate`; safe arrival circle at `(1330,484)`; the 8 `mob_spawn` groups of `ember_wastes.json` mapped with `x = 1330 + 3.2 rx`, `z = 300 - 3.4 rz`).
+- `features.json` zones: `safe` (polygon `haelion`, circle `wastes_arrival`), `pvp` (`ember_wastes`), `level` bands `range [lo, hi]` (polygons; the last matching zone wins where they overlap), named `area` zones (`id`): `haelion_city`, `haelion_upper_town`, `haelion_quay`, `old_ruins`, `eastern_watch`, `greenvale_crossroads`, `mirror_lake`, `grey_peaks`, `greenvale`, `haelion_fields`, `ember_wastes`. Zone shapes: `polygon` (`points`), `circle` (`center`, `radius`), `rect`.
+- POI types: `spawn`, `respawn`, `waypoint`, `poi`, `npc` (`npc` = id in `npcs.json`), `mob_spawn` (`mob`, `count`, `spawn_radius`; `radius` = cleared forest radius), `dungeon_portal` (`dungeon`), `reserved` (flat pads kept free for future content).
+- `needs_assets.json`: props used but not in `client/assets/generated/props/` yet (`assets`: description, collision `footprint`, `size_m`, `count`) and `kit_promised` (ids the client kits will deliver; collision footprints used here are assumptions to be confirmed).
 
 ## Keep-outs honoured by procedural objects
 Roads (width/2 + margin), water, flattened pads, spawn / mob-spawn circles, slopes > 38 deg (except rocks placed deliberately on cliffs).

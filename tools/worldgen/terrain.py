@@ -35,7 +35,11 @@ def _ridges(layout, X, Z, seed):
         pts = catmull_rom(rd["points"], per_seg=8)
         d = dist_to_polyline(X, Z, pts)
         prof = 1 - smoothstep(d / rd["width"])
-        crest = ridged(X, Z, rd.get("wavelength", 60.0), 5, seed + 900 + k)
+        wl = rd.get("wavelength", 60.0)
+        # rotate + warp the lattice so value-noise crests do not line up with the map axes
+        Xr = X * 0.825 - Z * 0.565 + 0.45 * wl * fbm(X, Z, wl * 3.0, 2, seed + 930 + k)
+        Zr = X * 0.565 + Z * 0.825 + 0.45 * wl * fbm(X, Z, wl * 3.0, 2, seed + 960 + k)
+        crest = ridged(Xr, Zr, wl, 5, seed + 900 + k)
         h += rd["height"] * prof * (0.55 + 0.9 * crest)
     return h
 
@@ -171,6 +175,28 @@ def build_terrain(layout, res):
     T = {"X": X, "Z": Z, "nx": nx, "nz": nz, "res": res}
     step = min(res, 1.0)
 
+    # ---- lakes
+    lakes = []
+    lake_sdf = np.full(H.shape, np.inf)
+    lake_level = np.zeros(H.shape)
+    for lk in layout.get("lakes", []):
+        poly = lk["polygon"]
+        sdf = poly_sdf(X, Z, poly)
+        level = lk.get("level")
+        if level is None:
+            pa = np.array(poly)
+            level = float(np.mean(bilinear(H, res, pa[:, 0], pa[:, 1]))) - 0.3
+        bank, valley, shore = lk.get("bank", 3.0), lk.get("valley", 10.0), lk.get("shore_m", 4.0)
+        F = level + 0.4 + 0.05 * np.maximum(sdf, 0)
+        wf = 1 - smoothstep((sdf - bank) / valley)
+        Hf = H + (F - H) * wf
+        bed = level - lk["depth"] * smoothstep(-sdf / shore)
+        new = np.where(sdf < 0, bed, level + (Hf - level) * smoothstep(sdf / bank))
+        H = np.where(sdf < bank + valley, new, H)
+        lake_level = np.where(sdf < lake_sdf, level, lake_level)
+        lake_sdf = np.minimum(lake_sdf, sdf)
+        lakes.append({"id": lk["id"], "polygon": poly, "level": level, "depth": lk["depth"]})
+
     # ---- rivers
     rivers = []
     river_edge = np.full(H.shape, np.inf)
@@ -204,28 +230,6 @@ def build_terrain(layout, res):
         river_edge = np.minimum(river_edge, edge)
         rivers.append({"id": rv["id"], "pts": pts, "S": S, "width": width, "depth": depth, "step": step})
 
-    # ---- lakes
-    lakes = []
-    lake_sdf = np.full(H.shape, np.inf)
-    lake_level = np.zeros(H.shape)
-    for lk in layout.get("lakes", []):
-        poly = lk["polygon"]
-        sdf = poly_sdf(X, Z, poly)
-        level = lk.get("level")
-        if level is None:
-            pa = np.array(poly)
-            level = float(np.mean(bilinear(H, res, pa[:, 0], pa[:, 1]))) - 0.3
-        bank, valley, shore = lk.get("bank", 3.0), lk.get("valley", 10.0), lk.get("shore_m", 4.0)
-        F = level + 0.4 + 0.05 * np.maximum(sdf, 0)
-        wf = 1 - smoothstep((sdf - bank) / valley)
-        Hf = H + (F - H) * wf
-        bed = level - lk["depth"] * smoothstep(-sdf / shore)
-        new = np.where(sdf < 0, bed, level + (Hf - level) * smoothstep(sdf / bank))
-        H = np.where(sdf < bank + valley, new, H)
-        lake_level = np.where(sdf < lake_sdf, level, lake_level)
-        lake_sdf = np.minimum(lake_sdf, sdf)
-        lakes.append({"id": lk["id"], "polygon": poly, "level": level, "depth": lk["depth"]})
-
     # ---- fords
     fords = []
     for fd in layout.get("fords", []):
@@ -242,19 +246,25 @@ def build_terrain(layout, res):
     pads = []
     pad_dist = np.full(H.shape, np.inf)
     pad_path = np.full(H.shape, np.inf)
-    for pd in layout.get("pads", []):
+    def apply_pad(pd, H):
         sdf = rect_sdf(X, Z, pd["center"], pd["size"], pd.get("yaw_deg", 0.0))
         tgt = pd.get("height", "auto")
         if isinstance(tgt, str):
             tgt = float(H[sdf < 0].mean()) + float(tgt[4:] or 0)
         H = H + (tgt - H) * (1 - smoothstep(sdf / pd.get("blend", 6.0)))
-        pad_dist = np.minimum(pad_dist, sdf)
+        pad_dist[:] = np.minimum(pad_dist, sdf)
         if pd.get("ground", "paved") == "paved":
-            pad_path = np.minimum(pad_path, sdf)
+            pad_path[:] = np.minimum(pad_path, sdf)
         pads.append({**pd, "height": round(float(tgt), 3)})
+        return H
+
+    for pd in layout.get("pads", []):
+        if not pd.get("late"):
+            H = apply_pad(pd, H)
 
     # ---- roads
     roads = []
+    bridges = []
     road_edge = np.full(H.shape, np.inf)
     spans_by_road = {}
     for br in layout.get("bridges", []):
@@ -271,14 +281,33 @@ def build_terrain(layout, res):
         spans = []
         for kind, sp in spans_by_road.get(rd["id"], []):
             if kind == "bridge":
+                # abutments: the wet run of the road around "at", plus a land margin on both sides; the deck
+                # rests on the higher bank and the road profile ramps up to it (grade-limited, see below)
                 k = int(np.argmin(np.hypot(*(pts - np.array(sp["at"])).T)))
-                idx = np.where(np.abs(s - s[k]) <= sp["length"] / 2)[0]
-                i0, i1 = int(idx[0]), int(idx[-1])
-                a = float(bilinear(H, res, *pts[max(i0 - 1, 0)]))
-                b = float(bilinear(H, res, *pts[min(i1 + 1, len(pts) - 1)]))
-                p[i0:i1 + 1] = np.linspace(a, b, i1 - i0 + 1) + sp.get("deck_lift", 0.15)
+                wdm = np.maximum(np.where(river_edge <= 0.3, np.maximum(river_S - H, 0), 0),
+                                 np.where(lake_sdf <= 0.3, np.maximum(lake_level - H, 0), 0))
+                wet = bilinear(wdm, res, pts[:, 0], pts[:, 1]) > 0.03
+                lim_i = int(60 / step)
+                cand = [j for j in range(max(k - lim_i, 0), min(k + lim_i, len(pts))) if wet[j]]
+                j = min(cand, key=lambda q: abs(q - k)) if cand else k
+                w0 = w1 = j
+                while w0 > 0 and wet[w0 - 1]:
+                    w0 -= 1
+                while w1 < len(pts) - 1 and wet[w1 + 1]:
+                    w1 += 1
+                m = max(1, int(round(sp.get("land_margin", 1.5) / step)))
+                i0, i1 = max(w0 - m, 0), min(w1 + m, len(pts) - 1)
+                jj = (int(pts[j][1] / res), int(pts[j][0] / res))
+                surf = float(max(river_S[jj] if river_edge[jj] <= 0.3 else 0.0, lake_level[jj] if lake_sdf[jj] <= 0.3 else 0.0))
+                ha = float(bilinear(H, res, *pts[i0]))
+                hb = float(bilinear(H, res, *pts[i1]))
+                deck = max(ha, hb, surf + 0.6) + sp.get("deck_lift", 0.15)
+                p[i0:i1 + 1] = deck
                 skip[i0:i1 + 1] = True
                 spans.append({"kind": "bridge", "id": sp["id"], "i0": i0, "i1": i1})
+                bridges.append({"id": sp["id"], "road": rd["id"], "a": [round(float(pts[i0][0]), 2), round(float(pts[i0][1]), 2)],
+                                "b": [round(float(pts[i1][0]), 2), round(float(pts[i1][1]), 2)],
+                                "deck_y": round(deck, 3), "width": sp["width"], "prop": sp.get("prop", "bridge_stone")})
             else:
                 c = np.array(next(f for f in fords if f["id"] == sp["id"])["pos"])
                 idx = np.where(np.hypot(*(pts - c).T) <= sp["length"] / 2)[0]
@@ -298,6 +327,15 @@ def build_terrain(layout, res):
             if len(jn):
                 spans.append({"kind": "junction", "id": rd[key], "i0": int(jn[0]), "i1": int(jn[-1])})
         p = grade_clamp(p, step, rd["max_grade"] * 0.92)
+        lim_g = rd["max_grade"] * 0.92 * step
+        for sp_ in spans:
+            if sp_["kind"] != "bridge":
+                continue
+            p[sp_["i0"]:sp_["i1"] + 1] = next(b["deck_y"] for b in bridges if b["id"] == sp_["id"])
+            for i in range(sp_["i0"] - 1, -1, -1):
+                p[i] = min(max(p[i], p[i + 1] - lim_g), p[i + 1] + lim_g)
+            for i in range(sp_["i1"] + 1, len(p)):
+                p[i] = min(max(p[i], p[i - 1] - lim_g), p[i - 1] + lim_g)
         ps = pts[~skip]
         # work on the bounding window of the road only (margin covers the blur kernel and the shoulder)
         m = int(math.ceil((hwr + shoulder) / res)) + int(math.ceil(9.0 / res)) + 3
@@ -318,6 +356,11 @@ def build_terrain(layout, res):
         roads.append({"id": rd["id"], "type": rd.get("type", "road"), "width": rd["width"],
                       "max_grade": rd["max_grade"], "pts": pts, "y": p, "step": step, "spans": spans})
 
+    # pads flagged "late" level the ground after the roads (a road ends on them instead of cutting a bowl)
+    for pd in layout.get("pads", []):
+        if pd.get("late"):
+            H = apply_pad(pd, H)
+
     # ---- water
     depth_r = np.where(river_edge <= 0.3, np.maximum(river_S - H, 0), 0.0)
     depth_l = np.where(lake_sdf <= 0.3, np.maximum(lake_level - H, 0), 0.0)
@@ -325,5 +368,5 @@ def build_terrain(layout, res):
     wd[wd < 0.02] = 0.0
     T.update(H=H, water_depth=wd, water_surface=np.where(depth_r >= depth_l, river_S, lake_level),
              water_edge=np.minimum(river_edge, lake_sdf), road_edge=road_edge, pad_dist=pad_dist, pad_path=pad_path,
-             rivers=rivers, lakes=lakes, fords=fords, pads=pads, roads=roads)
+             rivers=rivers, lakes=lakes, fords=fords, pads=pads, roads=roads, bridges=bridges)
     return T

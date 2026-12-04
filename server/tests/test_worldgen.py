@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import os
 import struct
 import subprocess
 import sys
@@ -15,10 +16,14 @@ ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / "shared" / "world" / "sample"
 WG_PY = ROOT / "tools" / "worldgen" / ".venv" / "Scripts" / "python.exe"
 
+HAE = Path(os.environ.get("HAELION_DIR", ROOT / "shared" / "world" / "haelion"))
+PROPS_DIR = ROOT / "client" / "assets" / "generated" / "props"
+
 pytestmark = pytest.mark.skipif(not (MAP / "meta.json").exists(), reason="sample map not generated")
+haelion = pytest.mark.skipif(not (HAE / "meta.json").exists(), reason="haelion map not generated")
 
 
-def read_png(path):
+def read_png(path, max_rows=None):
     """Decode a non-interlaced 8/16-bit PNG -> (width, height, channels, bit_depth, rows of ints)."""
     data = path.read_bytes()
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
@@ -38,7 +43,7 @@ def read_png(path):
     stride = w * bpp
     raw = zlib.decompress(idat)
     rows, prev = [], bytearray(stride)
-    for y in range(h):
+    for y in range(h if max_rows is None else min(h, max_rows)):
         f = raw[y * (stride + 1)]
         cur = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
         if f == 1:
@@ -348,7 +353,7 @@ def test_city_wall_encloses_pad(objects, feats):
     west = [o for o in walls if abs(o["pos"][0] - 22) < 1 and o["pos"][1] > 151]
     east = [o for o in walls if abs(o["pos"][0] - 102) < 1 and o["pos"][1] > 151]
     assert len(north) >= 12 and len(west) >= 4 and len(east) >= 4
-    assert max(o["pos"][1] for o in west) >= 168
+    assert max(o["pos"][1] for o in west) >= 166
     gate = next(o for o in objects if o["id"] == "city_gate")
     main = feats["roads"][0]["samples"]
     assert _near(gate["pos"], main, 1.5)
@@ -358,3 +363,359 @@ def test_city_wall_encloses_pad(objects, feats):
 def test_dense_forest_northwest(objects):
     trees = [o for o in objects if o["kind"] == "tree" and o["pos"][0] < 100 and o["pos"][1] < 55]
     assert len(trees) >= 80
+
+
+# ------------------------------------------------------------------ haelion (W-007a, 1536 x 1536 m)
+@pytest.fixture(scope="module")
+def hmeta():
+    return json.loads((HAE / "meta.json").read_text(encoding="utf8"))
+
+
+@pytest.fixture(scope="module")
+def hfeats():
+    return json.loads((HAE / "features.json").read_text(encoding="utf8"))
+
+
+@pytest.fixture(scope="module")
+def hobjs():
+    return json.loads((HAE / "objects.json").read_text(encoding="utf8"))["objects"]
+
+
+@pytest.fixture(scope="module")
+def hgrid(hmeta):
+    from array import array
+    n = hmeta["width_px"] * hmeta["height_px"]
+    h, w = array("H"), array("H")
+    h.frombytes((HAE / "height.r16").read_bytes())
+    w.frombytes((HAE / "water.r16").read_bytes())
+    sl = (HAE / "slope.r8").read_bytes()
+    assert len(h) == len(w) == len(sl) == n
+    return {"W": hmeta["width_px"], "H": hmeta["height_px"], "res": hmeta["resolution_m"], "h": h, "w": w, "slope": sl,
+            "dmax": hmeta["water_depth_max"]}
+
+
+def _cellh(g, x, z):
+    return min(int(x / g["res"]), g["W"] - 1), min(int(z / g["res"]), g["H"] - 1)
+
+
+def _idx(g, p):
+    c, r = _cellh(g, *p)
+    return r * g["W"] + c
+
+
+def _depth(g, i):
+    return g["w"][i] / 65535 * g["dmax"]
+
+
+def _bridge_deck_cells(g, objs):
+    cells = set()
+    for o in objs:
+        if "bridge" not in o:
+            continue
+        sx, _, sz = o["scale"]
+        ml = 4.93 if o["id"] == "bridge_stone" else 4.6
+        hl, hw = ml * sx / 2, 2.5 * sz / 2
+        ax, az = math.cos(o["yaw"]), -math.sin(o["yaw"])
+        r = int(hl + hw + 2)
+        c0, r0 = _cellh(g, o["pos"][0], o["pos"][1])
+        for rr in range(r0 - r, r0 + r + 1):
+            for cc in range(c0 - r, c0 + r + 1):
+                dx, dz = (cc + 0.5) * g["res"] - o["pos"][0], (rr + 0.5) * g["res"] - o["pos"][1]
+                if abs(dx * ax + dz * az) <= hl and abs(-dx * az + dz * ax) <= hw:
+                    cells.add(rr * g["W"] + cc)
+    return cells
+
+
+def _hflood(g, start, wade_only, deck=frozenset(), blocked=None):
+    """Walk on slope <= 40 deg (slope.r8 = degrees * 2); water: swim anywhere, or wade <= 1 m; bridge decks always."""
+    W, H, sl = g["W"], g["H"], g["slope"]
+    seen = bytearray(W * H)
+    stack = [start]
+    seen[start] = 1
+    while stack:
+        i = stack.pop()
+        r, c = divmod(i, W)
+        for n, ok in ((i + 1, c + 1 < W), (i - 1, c > 0), (i + W, r + 1 < H), (i - W, r > 0)):
+            if not ok or seen[n]:
+                continue
+            if n in deck or (sl[n] <= 80 and (not wade_only or _depth(g, n) <= 1.0)):
+                if not (blocked and blocked(n)):
+                    seen[n] = 1
+                    stack.append(n)
+    return seen
+
+
+@pytest.fixture(scope="module")
+def floods(hgrid, hobjs, hfeats):
+    pois = {p["id"]: p for p in hfeats["pois"]}
+    start = _idx(hgrid, pois["player_spawn"]["pos"])
+    deck = _bridge_deck_cells(hgrid, hobjs)
+    gx, gz = pois["wastes_gate"]["pos"]
+    res, W = hgrid["res"], hgrid["W"]
+
+    def near_gate(i):
+        r, c = divmod(i, W)
+        return math.hypot((c + 0.5) * res - gx, (r + 0.5) * res - gz) < 60
+
+    return {"swim": _hflood(hgrid, start, False, deck), "wade": _hflood(hgrid, start, True, deck),
+            "sealed": _hflood(hgrid, start, False, deck, near_gate)}
+
+
+@haelion
+def test_haelion_meta_and_binaries(hmeta):
+    m = hmeta
+    assert m["size_m"] == [1536, 1536] and m["resolution_m"] == 1.0 and m["width_px"] == m["height_px"] == 1536
+    assert m["splat_scale"] == 2 and m["splat_width_px"] == 3072
+    n = 1536 * 1536
+    for name, size in (("height.r16", 2 * n), ("water.r16", 2 * n), ("slope.r8", n), ("grass.r8", n)):
+        assert (HAE / name).stat().st_size == size, name
+    for name, digest in m["files_sha256"].items():
+        assert hashlib.sha256((HAE / name).read_bytes()).hexdigest() == digest, name
+    assert m["height_sha256"] == m["files_sha256"]["height.r16"]
+    for png, raw in (("height.png", "height.r16"), ("water.png", "water.r16")):
+        w, h, _, d, rows = read_png(HAE / png, max_rows=40)
+        assert (w, h, d) == (1536, 1536, 16)
+        data = (HAE / raw).read_bytes()
+        flat = [v for r in rows for v in r]
+        assert list(struct.unpack("<%dH" % len(flat), data[:2 * len(flat)])) == flat, png
+    w, h, ch, d, _ = read_png(HAE / "splat.png", max_rows=1)
+    assert (w, h, ch, d) == (3072, 3072, 4, 8)
+
+
+@haelion
+def test_haelion_object_caps_and_assets(hmeta, hobjs):
+    assert 20000 <= len(hobjs) <= 90000
+    assert hmeta["object_stats"]["max_per_chunk"] <= 400
+    idx = json.loads((HAE / "objects_chunks.json").read_text(encoding="utf8"))
+    assert sorted(i for v in idx["chunks"].values() for i in v) == list(range(len(hobjs)))
+    needs = json.loads((HAE / "needs_assets.json").read_text(encoding="utf8"))
+    have = {p.name[5:-4] for p in PROPS_DIR.glob("prop_*.glb")}
+    used = {o["id"] for o in hobjs}
+    promised = set(needs["kit_promised"])
+    assert promised <= used and not promised & have
+    assert used - have - promised == set(needs["assets"]), "needs_assets.json must list exactly the missing prop ids"
+    for pid, e in needs["assets"].items():
+        assert e["description"] and "footprint" in e and len(e["size_m"]) == 3, pid
+    for o in hobjs:
+        assert {"id", "kind", "pos", "y", "yaw", "scale", "collision", "src"} <= set(o)
+
+
+@haelion
+def test_haelion_no_proc_objects_in_water_roads_pads(hobjs, hfeats, hgrid):
+    pads = hfeats["pads"]
+    road_pts = {}
+    for r in hfeats["roads"]:
+        for x, z, _ in r["samples"][::2]:
+            road_pts.setdefault((int(x // 16), int(z // 16)), []).append((x, z, r["width"] / 2))
+    for o in hobjs:
+        if o["src"] != "proc":
+            continue
+        x, z = o["pos"]
+        assert _depth(hgrid, _idx(hgrid, o["pos"])) == 0, o
+        assert not any(_rect_inside(o["pos"], p) for p in pads), o
+        for i in range(int(x // 16) - 1, int(x // 16) + 2):
+            for j in range(int(z // 16) - 1, int(z // 16) + 2):
+                for px, pz, hw in road_pts.get((i, j), ()):
+                    assert math.hypot(x - px, z - pz) > hw, o
+
+
+def _in_poly(p, pts):
+    inside = False
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+            inside = not inside
+    return inside
+
+
+def _in_zone(p, z):
+    if z["shape"] == "polygon":
+        return _in_poly(p, z["points"])
+    if z["shape"] == "circle":
+        return math.hypot(p[0] - z["center"][0], p[1] - z["center"][1]) <= z["radius"]
+    return abs(p[0] - z["center"][0]) <= z["size"][0] / 2 and abs(p[1] - z["center"][1]) <= z["size"][1] / 2
+
+
+@haelion
+def test_haelion_zones_well_formed(hfeats):
+    pois = {p["id"]: p for p in hfeats["pois"]}
+    zones = hfeats["zones"]
+    for z in zones:
+        assert z["type"] in ("safe", "pvp", "level", "area") and z["shape"] in ("polygon", "circle", "rect")
+        if z["shape"] == "polygon":
+            assert len(z["points"]) >= 3 and all(-1 <= x <= 1537 and -1 <= y <= 1537 for x, y in z["points"])
+        if z["type"] == "level":
+            assert len(z["range"]) == 2 and 1 <= z["range"][0] < z["range"][1] <= 20
+        else:
+            assert z["id"]
+    safe = [z for z in zones if z["type"] == "safe"]
+    pvp = [z for z in zones if z["type"] == "pvp"]
+    assert pvp
+    for q in ("player_spawn", "respawn_haelion", "haelion_plaza", "north_gate", "south_gate", "bridge_gate", "keep",
+              "quay", "wastes_arrival"):
+        assert any(_in_zone(pois[q]["pos"], z) for z in safe), q
+    assert not any(_in_zone(pois[q]["pos"], z) for z in pvp for q in ("player_spawn", "bridge_gate", "east_bank"))
+    assert any(_in_zone(pois["wastes_arrival"]["pos"], z) for z in pvp)
+    areas = {z["id"] for z in zones if z["type"] == "area"}
+    assert {"haelion_city", "old_ruins", "eastern_watch", "mirror_lake", "ember_wastes", "greenvale"} <= areas
+    mobs = json.loads((ROOT / "shared" / "data" / "mobs.json").read_text(encoding="utf8"))
+    for p in hfeats["pois"]:
+        if p["type"] == "mob_spawn":
+            lv = mobs[p["mob"]]["level"]
+            assert any(z["range"][0] - 1 <= lv <= z["range"][1] + 1 for z in zones
+                       if z["type"] == "level" and _in_zone(p["pos"], z)), (p["id"], lv)
+
+
+@haelion
+def test_haelion_road_network(hfeats):
+    roads = {r["id"]: r for r in hfeats["roads"]}
+    pois = hfeats["pois"]
+
+    def at_poi(p):
+        return any(math.hypot(p[0] - q["pos"][0], p[1] - q["pos"][1]) <= q["radius"] + 3 for q in pois)
+
+    parent = {k: k for k in roads}
+
+    def find(k):
+        while parent[k] != k:
+            k = parent[k]
+        return k
+
+    for rid, r in roads.items():
+        for end in (r["samples"][0], r["samples"][-1]):
+            joined = [o for o, ro in roads.items() if o != rid and _near(end, ro["samples"], 3.0)]
+            assert at_poi(end) or joined, f"dead end of {rid} at {end[:2]}"
+            for o in joined:
+                parent[find(rid)] = find(o)
+    assert len({find(k) for k in roads}) == 1, "roads form more than one network"
+    for p in pois:
+        if p["type"] in ("spawn", "respawn", "waypoint", "dungeon_portal", "mob_spawn", "npc", "poi"):
+            best = min(math.hypot(p["pos"][0] - x, p["pos"][1] - z) for r in roads.values()
+                       for x, z, _ in r["samples"][::3])
+            assert best <= max(p["radius"], 6) + 6, (p["id"], best)
+    for r in roads.values():
+        s = r["samples"]
+        exempt = set()
+        for sp in r["spans"]:
+            exempt.update(range(sp["i0"] - 2, sp["i1"] + 3))
+        for i in range(len(s) - 1):
+            if i not in exempt:
+                assert abs(s[i + 1][2] - s[i][2]) / r["step_m"] <= r["max_grade"] + 1e-6, (r["id"], i)
+
+
+@haelion
+def test_haelion_everything_reachable(hfeats, hgrid, floods):
+    for p in hfeats["pois"]:
+        if p["type"] != "reserved":
+            assert floods["swim"][_idx(hgrid, p["pos"])], ("swim", p["id"])
+        if p["type"] in ("spawn", "respawn", "waypoint", "dungeon_portal", "npc", "mob_spawn"):
+            assert floods["wade"][_idx(hgrid, p["pos"])], ("wade/bridge", p["id"])
+
+
+@haelion
+def test_haelion_pvp_border_has_one_walkable_entry(hfeats, hgrid, floods):
+    pois = {p["id"]: p for p in hfeats["pois"]}
+    assert floods["wade"][_idx(hgrid, pois["wastes_arrival"]["pos"])]
+    for pid in ("wastes_arrival", "ember_obelisk_ring"):
+        assert not floods["sealed"][_idx(hgrid, pois[pid]["pos"])], pid + " reachable without the pass"
+
+
+@haelion
+def test_haelion_water_features(hgrid):
+    water = json.loads((HAE / "water.json").read_text(encoding="utf8"))
+    assert {r["id"] for r in water["rivers"]} >= {"main", "west_brook", "east_brook", "south_creek"}
+    assert water["lakes"] and water["fords"] and len(water["bridges"]) >= 2
+    for r in water["rivers"]:
+        s = [p[2] for p in r["points"]]
+        assert all(b <= a + 1e-3 for a, b in zip(s, s[1:])), r["id"]
+    for f in water["fords"]:
+        assert _depth(hgrid, _idx(hgrid, f["pos"])) <= 1.0
+
+
+# ------------------------------------------------------------------ bridges rest on the banks, walls meet their towers
+def _r16_height(d):
+    from array import array
+    m = json.loads((d / "meta.json").read_text(encoding="utf8"))
+    a = array("H")
+    a.frombytes((d / "height.r16").read_bytes())
+    W, res = m["width_px"], m["resolution_m"]
+    span = m["height_max"] - m["height_min"]
+    return lambda x, z: m["height_min"] + a[min(int(z / res), m["height_px"] - 1) * W + min(int(x / res), W - 1)] / 65535 * span
+
+
+def _bridges_ok(d):
+    water = json.loads((d / "water.json").read_text(encoding="utf8"))
+    feats = json.loads((d / "features.json").read_text(encoding="utf8"))
+    height = _r16_height(d)
+    models = {"bridge_stone": 4.93, "bridge_wood": 4.6}
+    assert water["bridges"]
+    roads = {r["id"]: r for r in feats["roads"]}
+    for b in water["bridges"]:
+        assert {"deck_y", "a", "b", "width"} <= set(b), b["id"]
+        span = math.hypot(b["b"][0] - b["a"][0], b["b"][1] - b["a"][1])
+        for end in (b["a"], b["b"]):
+            assert abs(b["deck_y"] - height(*end)) <= 0.6, (b["id"], "deck does not rest on the bank")
+        assert b["deck_y"] >= max(height(*b["a"]), height(*b["b"])) - 0.05
+        length = models[b["prop"]] * b["scale"][0]
+        assert span + 0.5 <= length <= span + 2.0, (b["id"], span, length)
+        assert abs(b["pos"][0] - (b["a"][0] + b["b"][0]) / 2) < 0.02 and abs(b["y"] - b["deck_y"]) < 1e-6
+        for r in roads.values():
+            for sp in r["spans"]:
+                if sp["kind"] == "bridge" and sp["id"] == b["id"]:
+                    s = r["samples"]
+                    assert all(abs(s[i][2] - b["deck_y"]) < 1e-3 for i in range(sp["i0"], sp["i1"] + 1))
+                    for i in (sp["i0"] - 1, sp["i1"] + 1):
+                        assert abs(s[i][2] - b["deck_y"]) <= r["max_grade"] * r["step_m"] * 1.01 + 1e-6
+
+
+def _walls_ok(d):
+    objs = json.loads((d / "objects.json").read_text(encoding="utf8"))["objects"]
+    lay = d / "layout.json" if (d / "layout.json").exists() else ROOT / "shared" / "world" / "haelion" / "layout.json"
+    layout = json.loads(lay.read_text(encoding="utf8"))
+    towers = [o["pos"] for o in objs if o["id"] == "tower_round" and o["src"] == "layout"]
+    pieces = [o for o in objs if o["id"] == "city_wall"]
+    assert pieces and towers
+    ends = []
+    for o in pieces:
+        half = 2.0 * o["scale"][0]
+        ux, uz = math.cos(o["yaw"]), -math.sin(o["yaw"])
+        ends.append([(o["pos"][0] - ux * half, o["pos"][1] - uz * half), (o["pos"][0] + ux * half, o["pos"][1] + uz * half)])
+    for i, pair in enumerate(ends):
+        for e in pair:
+            at_tower = any(abs(math.hypot(e[0] - t[0], e[1] - t[1]) - 2.6) <= 0.1 for t in towers)
+            at_piece = any(math.hypot(e[0] - f[0], e[1] - f[1]) <= 0.1 for j, other in enumerate(ends) if j != i
+                           for f in other)
+            assert at_tower or at_piece, ("wall end hangs free", e)
+    for st in layout["structures"]:
+        if st["type"] == "wall":
+            for n in st["nodes"]:
+                assert any(math.hypot(n[0] - t[0], n[1] - t[1]) <= 0.05 for t in towers), ("node without tower", n)
+    # consecutive pieces of one wall run: no gap and no overlap
+    for st in layout["structures"]:
+        if st["type"] != "wall":
+            continue
+        for k, (a, b) in enumerate(zip(st["nodes"], st["nodes"][1:])):
+            if k in st.get("gaps", []):
+                continue
+            run = [e for e, o in zip(ends, pieces) if abs((o["pos"][0] - a[0]) * (b[1] - a[1]) - (o["pos"][1] - a[1]) * (b[0] - a[0]))
+                   / math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05 and min(a[0], b[0]) - 3 <= o["pos"][0] <= max(a[0], b[0]) + 3
+                   and min(a[1], b[1]) - 3 <= o["pos"][1] <= max(a[1], b[1]) + 3]
+            total = sum(math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) for p in run)
+            assert abs(total - (math.hypot(b[0] - a[0], b[1] - a[1]) - 5.2)) <= 0.1, (a, b, total)
+
+
+def test_sample_bridge_rests_on_banks():
+    _bridges_ok(MAP)
+
+
+def test_sample_walls_meet_towers():
+    _walls_ok(MAP)
+
+
+@haelion
+def test_haelion_bridges_rest_on_banks():
+    _bridges_ok(HAE)
+
+
+@haelion
+def test_haelion_walls_meet_towers():
+    _walls_ok(HAE)
