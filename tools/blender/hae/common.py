@@ -278,6 +278,7 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     scene.render.bake.margin = 6
     scene.render.bake.margin_type = "EXTEND"
 
+    STATE["pbr"] = bool(pbr)
     img = bpy.data.images.new(f"{obj.name}_albedo", size, size)
     tex = nt.nodes.new("ShaderNodeTexImage")
     tex.image = img

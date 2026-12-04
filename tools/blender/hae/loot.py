@@ -102,4 +102,4 @@ def build(name: str) -> None:
     k = SCALE.get(name, 1.6)
     for v in mb.bm.verts:
         v.co *= k
-    c.finish_static(mb, name, 512, wear="loot")
+    c.finish_static(mb, name, 512, wear="loot", pbr="lite")

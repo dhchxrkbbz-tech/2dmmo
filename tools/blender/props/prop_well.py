@@ -14,4 +14,4 @@ a.block(mb, (0, 0.25, 1.0), (0.3, 0.3, 0.26), "#7B4A2A", taper=0.03)
 for sx in (-1, 1):
     a.obox(mb, (sx * 1.3, 0, 2.45), (sx * 0.05, 0, 3.25), 2.9, 0.14, "#A6402F", side=(0, 1, 0))
 a.block(mb, (0, 0, 3.3), (0.2, 2.95, 0.18), "#7E2D22")
-c.finish_static(mb, "prop_well", 1024, 10.0)
+c.finish_static(mb, "prop_well", 1024, 10.0, pbr="full")

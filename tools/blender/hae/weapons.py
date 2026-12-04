@@ -141,4 +141,4 @@ def build(kind: str, tier: int, name: str) -> None:
     k = SCALE[kind]
     for v in mb.bm.verts:
         v.co *= k
-    c.finish_static(mb, name, wear=f"t{tier}")
+    c.finish_static(mb, name, wear=f"t{tier}", pbr="full")

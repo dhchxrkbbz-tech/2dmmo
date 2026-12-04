@@ -4,4 +4,4 @@ from hae import common as c
 
 mb, rng = a.new(22)
 a.timber_wall(mb, rng, "door")
-c.finish_static(mb, "prop_wall_door", 1024, 10.0)
+c.finish_static(mb, "prop_wall_door", 1024, 10.0, pbr="full")

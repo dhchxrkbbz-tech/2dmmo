@@ -2,4 +2,4 @@
 from hae import dungeon as d
 
 mb, th = d.water()
-d.finish(mb, "prop_bastion_water", th, 512)
+d.finish(mb, "prop_bastion_water", th, 512, pbr="lite")

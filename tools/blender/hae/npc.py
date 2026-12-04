@@ -202,7 +202,7 @@ def build_npc(outfit, skin=hp.SKIN, hair="#3B2A20", hair_hi=None, beard=None, be
     body.data.materials.append(c.painted_vertex_material(f"mat_{outfit}"))
     c.finalize(body)
     c.smart_uv(body)
-    c.bake_albedo(body, 1024, ao=.55, wear=cfg.get("wear", "city"), island=.15)
+    c.bake_albedo(body, 1024, ao=.55, wear=cfg.get("wear", "city"), island=.15, pbr="full")
     body.data.color_attributes.remove(body.data.color_attributes["Col"])
     rig = h.make_rig()
     c.bind_mesh(body, rig)

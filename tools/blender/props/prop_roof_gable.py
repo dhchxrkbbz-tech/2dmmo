@@ -4,4 +4,4 @@ from hae import common as c
 
 mb, rng = a.new(25)
 a.gable_roof(mb, rng)
-c.finish_static(mb, "prop_roof_gable", 1024, 14.0)
+c.finish_static(mb, "prop_roof_gable", 1024, 14.0, pbr="full")

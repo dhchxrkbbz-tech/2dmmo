@@ -28,4 +28,4 @@ while x < LEN / 2 - 0.05:
     col += 1
 mb.box((-LEN / 2 - 0.0 + 0.55, 0.0, 0.05), (0.7, 0.8, 0.1), "#7E7566")
 mb.box((0.9, 0.0, 0.2), (0.6, 0.55, 0.4), "#8A8070", taper=0.03, yaw=20)
-c.finish_static(mb, "prop_ruin_wall", 1024, 12.0, wear="ruin")
+c.finish_static(mb, "prop_ruin_wall", 1024, 12.0, wear="ruin", pbr="full")

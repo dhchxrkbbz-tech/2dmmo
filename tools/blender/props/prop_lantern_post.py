@@ -14,4 +14,4 @@ for sx in (-1, 1):
         a.block(mb, (0.75 + sx * 0.16, sy * 0.16, 2.55), (0.05, 0.05, 0.5), a.IRON)
 a.block(mb, (0.75, 0, 2.31), (0.4, 0.4, 0.06), a.IRON)
 a.obox(mb, (0.75, 0, 2.86), (0.75, 0, 2.74), 0.46, 0.46, a.IRON, side=(1, 0, 0), taper=0.1)
-c.finish_static(mb, "prop_lantern_post", 512, 12.0)
+c.finish_static(mb, "prop_lantern_post", 512, 12.0, pbr="full")

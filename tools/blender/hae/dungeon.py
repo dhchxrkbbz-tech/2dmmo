@@ -32,9 +32,9 @@ def start(seed):
     return mb, random.Random(seed)
 
 
-def finish(mb, name, th, size=1024, noise=10.0):
+def finish(mb, name, th, size=1024, noise=10.0, pbr="full"):
     wear = (th["wear"], th["wear_o"]) if th["wear_o"] else th["wear"]
-    c.finish_static(mb, name, size, noise, wear=wear, edge_wear=0.22)
+    c.finish_static(mb, name, size, noise, wear=wear, edge_wear=0.22, pbr=pbr)
 
 
 def tube(mb, p0, p1, prof, n, color, subdiv=1):

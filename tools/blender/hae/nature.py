@@ -315,7 +315,7 @@ def fence(kind, seed, name):
             for p0, p1 in zip(pts, pts[1:]):
                 mb.tube(p0, p1, [(0, .035, .035), (1, .035, .035)], 5, B, "#C9B27C")
         tufts(mb, rng, .15, 2, .7)
-    c.finish_static(mb, name, 512, 8.0, wear=("wild", {"dirt": .2, "moss": .1}))
+    c.finish_static(mb, name, 512, 8.0, wear=("wild", {"dirt": .2, "moss": .1}), pbr="full")
 
 
 def bridge(kind, seed, name):
@@ -375,7 +375,7 @@ def portal(accent, seed, name):
     a.block(mb, (0, 0, 3.7), (1.2, .6, .4), st[2], taper=.1)
     mb.tube((0, -.04, 1.4), (0, .04, 1.4), [(0, .95, 1.15), (1, .95, 1.15)], 20, B, accent)
     tufts(mb, rng, 1.4, 4, .8)
-    c.finish_static(mb, name, 1024, 8.0, wear=("wild", {"dirt": .2, "moss": .2}))
+    c.finish_static(mb, name, 1024, 8.0, wear=("wild", {"dirt": .2, "moss": .2}), pbr="full")
 
 
 def mushroom(kind, seed, name):
@@ -399,7 +399,7 @@ def mushroom(kind, seed, name):
                 blob(mb, rng, (x + math.cos(th) * rr, y + math.sin(th) * rr, h + .02 + .09 * s * (1 - rr * 2)),
                      (.025 * s,) * 3, ("#F4EAD5",) * 3, 5, 3, 0)
     tufts(mb, rng, .3, 3, .5)
-    c.finish_static(mb, name, 256, 8.0, wear=("wild", {"dirt": .1}))
+    c.finish_static(mb, name, 256, 8.0, wear=("wild", {"dirt": .1}), pbr="lite")
 
 
 def flowers(kind, seed, name):
@@ -417,7 +417,7 @@ def flowers(kind, seed, name):
         blob(mb, rng, (tx, ty, h + .03), (.07, .07, .045), (cols[0], cols[0], cols[1]), 6, 4, 0)
     tufts(mb, rng, .15, 3, .7)
     tufts(mb, rng, .35, 3, .6)
-    c.finish_static(mb, name, 256, 8.0, wear=("wild", {"dirt": .08}))
+    c.finish_static(mb, name, 256, 8.0, wear=("wild", {"dirt": .08}), pbr="lite")
 
 
 def cliff(kind, seed, name):
@@ -493,4 +493,4 @@ def grass(kind, seed, name):
                 rings.append((t, [((px + sx * ww, py + sy * ww, z), col), ((px + ca * .012, py + sa * .012, z + .005), col), ((px - sx * ww, py - sy * ww, z), col)]))
         mb.rings(rings, B)
     mb.tag = (0.0, 0.0)
-    c.finish_static(mb, name, 256, 6.0, wear="none", wind=(1.0, 0.0))
+    c.finish_static(mb, name, 256, 6.0, wear="none", pbr="lite", wind=(1.0, 0.0))

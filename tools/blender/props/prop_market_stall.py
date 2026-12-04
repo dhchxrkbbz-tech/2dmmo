@@ -18,4 +18,4 @@ for i in range(6):
 for x, col in ((-1.0, "#C8402E"), (-0.45, "#D9A441"), (0.1, "#7DA33B"), (0.65, "#C8402E")):
     mb.ellipsoid((x, -0.55, 1.1), (0.2, 0.2, 0.16), 8, 4, a.B, [(1.0, col)])
 a.block(mb, (1.05, -0.55, 1.12), (0.5, 0.4, 0.14), "#F4EAD5", taper=0.03)
-c.finish_static(mb, "prop_market_stall", 1024, 10.0)
+c.finish_static(mb, "prop_market_stall", 1024, 10.0, pbr="full")
