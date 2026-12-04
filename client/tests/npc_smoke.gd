@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless integration test against a running server (gold-seeding trigger on the test DB:
+## Headless integration test against a running server with HAELION_DEV_CHEATS=1 (gold seeded via dev_set_level; formerly a DB trigger:
 ## CREATE TRIGGER g AFTER INSERT ON characters BEGIN UPDATE characters SET gold=5000 WHERE id=NEW.id; END):
 ## godot --headless --path client -s res://tests/npc_smoke.gd
 ## A walker connection moves the character next to an NPC and logs out; the same character then
@@ -126,6 +126,8 @@ func _run() -> void:
 	var world := await _visit("merchant_brenna", -1.5)
 	var st: PlayerState = world.state
 	var panel: NpcWindow = world.npc_panel
+	root.get_node("Net").send("dev_set_level", {"level": 1, "gold": 5000})
+	await _wait(1.0)
 	_check(world._npc_pos.size() == 4 and _npc_id(world, "blacksmith_doran") >= 0, "4 city NPC entities rendered")
 	var merchant := _npc_id(world, "merchant_brenna")
 	var mv: EntityView = world.views[merchant]

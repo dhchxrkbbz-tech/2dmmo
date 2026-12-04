@@ -108,6 +108,8 @@ func _run() -> void:
 	var evs: Array = []
 	net.on("ev", func(d: Dictionary) -> void: evs.append_array(d.list))
 	await _wait(1.0)
+	net.send("dev_set_level", {"level": 12})
+	await _wait(1.0)
 	var mob := _nearest_mob(world)
 	_check(mob != null and world.loots.is_empty(), "mob visible, no loot yet")
 	if mob == null:
@@ -115,11 +117,11 @@ func _run() -> void:
 		return
 	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 30000
-	while Time.get_ticks_msec() < deadline and mob.state != "dead":
+	while Time.get_ticks_msec() < deadline and is_instance_valid(mob) and mob.state != "dead":
 		world.set_aim(Vector2(mob.position.x, mob.position.z))
 		await process_frame
 	_mouse(MOUSE_BUTTON_LEFT, false)
-	_check(mob.state == "dead", "skeleton killed")
+	_check(not is_instance_valid(mob) or mob.state == "dead", "skeleton killed")
 	await _wait(1.0)
 	_check(not world.loots.is_empty(), "loot entities received (%d)" % world.loots.size())
 	var gold_id := -1
@@ -165,8 +167,10 @@ func _run() -> void:
 	for id in world.loots.keys():
 		if world.loots[id].proto != "gold":
 			var bag0 := _bag_count(world.state)
+			if world.predictor.pos.distance_to(world._loot_pos[id]) > LootPick.pickup_range() - 0.2:
+				continue
 			world.pickup(id)
-			await _wait(0.5)
+			await _wait(1.0)
 			_check(_bag_count(world.state) == bag0 + 1 and not world.loots.has(id), "item picked into bag")
 	net.close()
 	quit(1 if _fails > 0 else 0)

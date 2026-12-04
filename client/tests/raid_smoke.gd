@@ -130,8 +130,17 @@ func _run() -> void:
 	_check(world.party_frames.shown_names().size() == 5, "frames kept inside the instance")
 
 	var seen := {"marks": 0, "fx": 0}
-	var deadline := Time.get_ticks_msec() + 90000
+	var t0 := Time.get_ticks_msec()
+	var run_ms := int(maxf(0.0, 92.0 - 25.0 - world.predictor.pos.y) / RegionData.player_speed() * 1000.0)
+	var bot_seq := 0
+	var bot_next := 0
+	var deadline := t0 + 90000
 	while Time.get_ticks_msec() < deadline and seen.marks == 0 and world._my_state != "dead":
+		if Time.get_ticks_msec() - t0 < run_ms and Time.get_ticks_msec() >= bot_next:
+			bot_next = Time.get_ticks_msec() + 50
+			bot_seq += 1
+			for b in _bots:
+				b.send("input", {"seq": bot_seq, "move": [0.0, 1.0], "yaw": 0.0, "act": null, "target": null})
 		var to := Vector2(0, 92) - world.predictor.pos
 		_steer(to.normalized() if to.length() > 2.0 else Vector2.ZERO)
 		for id in world.views:

@@ -99,14 +99,16 @@ func _run() -> void:
 	_check(st.gold == 0 and st.bag.size() == 30 and st.equip.has("weapon"), "inventory message applied (starter weapon equipped)")
 	_check(st.level == 1 and st.xp >= 0 and st.xp_next > 0 and st.free_points == 0, "initial progression state")
 	var str0 := int(st.attributes.str)
-	var xp0 := st.xp
 	var panel: CharacterPanel = world.char_panel
 	_key(KEY_C)
 	await process_frame
 	_check(panel.visible, "C opens the character panel")
+	net.send("dev_set_level", {"level": 12})
+	await _wait(1.0)
+	var xp0 := st.xp
 	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 60000
-	while Time.get_ticks_msec() < deadline and st.xp <= xp0 and st.level == 1:
+	while Time.get_ticks_msec() < deadline and st.xp <= xp0:
 		var mob := _nearest_mob(world)
 		if mob != null:
 			world.set_aim(Vector2(mob.position.x, mob.position.z))
