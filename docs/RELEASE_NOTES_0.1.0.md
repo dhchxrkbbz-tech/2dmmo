@@ -15,7 +15,9 @@
 
 - **Szerver:** `docker compose up -d --build`, a `haelion-server:0.1.0` képpel (a kiadásig `0.1.0rc1`). Részletek: [README](../README.md).
 - **Kliens:** `dist/haelion-client-0.1.0-win64.zip` (a GitHub release `v0.1.0` assetjeként is). Indítás: `start_haelion.bat [ws://host:port]`.
-- **Rendszerigény:** Windows 10/11, Vulkan-képes GPU; a szerverhez Docker vagy Python 3.12.
+- **A zip tartalma** (~148 MiB): `Haelion.exe` (a pck be van ágyazva) és `start_haelion.bat`. Az exe nincs aláírva, ezért a Windows SmartScreen figyelmeztetést mutathat.
+- **Build:** `$env:GODOT="<Godot_v4.7.2-stable_win64_console.exe>"; powershell client\release\build_release.ps1`. Ehhez telepített Godot 4.7.2 export template-ek kellenek. A verzió egy helyen van megadva: `client/project.godot` → `application/config/version`; a login képernyőn látszik.
+- **Rendszerigény:** Windows 10/11 x86_64, Vulkan-képes GPU (Forward+); a szerverhez Docker vagy Python 3.12.
 
 ## Mért értékek
 
