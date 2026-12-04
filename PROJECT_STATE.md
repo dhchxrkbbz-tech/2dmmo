@@ -150,6 +150,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - minőségi szintek.
 - [x] V-005 (kész: `WeatherState`, `WeatherFx`, `wetness` shader global; tesztek `sky_test.gd`) Időjárás-látvány a `weather` események alapján: eső, vihar villámmal, köd, hó, a szélerősség a shaderekbe kötve.
 - [x] V-006 Festett és PBR hibrid pipeline (D-47): pipeline kész és validálva (rock/bush/grass/ford); a teljes kész készlet nagy build-sorba (visual_queue); ART_GUIDE 4e.
+- [x] Phase 2 / asset-konverzió: minden maradék festett-only asset festett+PBR (WebP normal+ORM): props/loot/dungeon kit, mobs/npcs/karakter, armor, weapons (`full`; apró cucc/loot/virág/gomba/fű `lite`); terrain GLB csempék kimaradtak (terrain_layers külön pipeline). GLB összméret 122 MB -> 75 MB.
   - normal-, roughness- és AO-map sütése, 2K;
   - kopottság (a tégla és a fa elhasználtsága, moha, karcok);
   - a mintaterület készlete: városfal és kapu, híd, sziklafal, kövek, fák és bokrok szél-vertex-colorral.
