@@ -14,6 +14,8 @@ const BINDINGS := [
 	["Quest log", "L"],
 	["Map / teleport", "M"],
 	["Friends", "O"],
+	["Arena", "K"],
+	["Enter / leave dungeon (at a portal)", "G"],
 	["Key list", "F1"],
 	["Pick up loot", "Z (or click)"],
 	["Talk to NPC", "T (or click)"],
