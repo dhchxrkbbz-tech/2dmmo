@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "haelion_server"
-version = "0.1.0"
+version = "0.1.0rc1"
 requires-python = ">=3.12"
 dependencies = ["websockets>=13", "argon2-cffi>=23"]
 
@@ -21,5 +21,5 @@ haelion_server = ["db/migrations/*.sql"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-markers = ["slow: long-running variants, run with -m slow"]
+markers = ["slow: long-running variants, run with -m slow", "acceptance: MVP end-to-end loop (docs/MVP_ACCEPTANCE.md)"]
 addopts = "-m 'not slow'"
