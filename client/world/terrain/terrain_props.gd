@@ -79,7 +79,7 @@ func _pump_one(job: Dictionary) -> void:
 func _place(job: Dictionary, ob: Dictionary) -> void:
 	var id: String = ob.id
 	var tagged := OccluderFade.is_occluder(id) or PropPhysics.kind_of(id) != ""
-	if not tagged and _parts_of(id, is_wind(ob)) != null:
+	if not tagged and id != "mill" and _parts_of(id, is_wind(ob)) != null:
 		if not job.groups.has(id):
 			job.groups[id] = []
 		job.groups[id].append(placement(ob))
@@ -147,6 +147,7 @@ func _individual(ob: Dictionary) -> Node3D:
 	if scene != null:
 		var model := scene.instantiate() as Node3D
 		decorate(model, id, is_wind(ob))
+		MillSails.attach(model, id, fposmod(float(ob.pos[0]) * 0.37 + float(ob.pos[1]) * 0.61, TAU))
 		if id in LevelBuilder.SMALL_DECOR:
 			LevelBuilder._cull_small(model)
 		node.add_child(model)

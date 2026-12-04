@@ -52,12 +52,28 @@ uniform float far_blend_start = 40.0;
 uniform float far_blend_end = 120.0;
 uniform float far_scale_mul = 0.21;
 
+// World border: the last edge_fade_m metres sink by edge_drop_m (skirt) and fade into edge_color, so the sky backdrop never shows.
+uniform float edge_fade_m = 96.0;
+uniform float edge_drop_m = 48.0;
+uniform vec3 edge_color : source_color = vec3(0.55, 0.62, 0.68);
+
+float edge_amount(vec2 p) {
+	vec2 lo = p - terrain_origin;
+	vec2 hi = terrain_origin + terrain_size - p;
+	float d = min(min(lo.x, lo.y), min(hi.x, hi.y));
+	float fade = min(edge_fade_m, min(terrain_size.x, terrain_size.y) * 0.0625);
+	return 1.0 - clamp(d / fade, 0.0, 1.0);
+}
+
 varying vec3 w_pos;
 varying vec3 w_nrm;
 varying float v_dist;
 
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float ea = edge_amount(w_pos.xz);
+	w_pos.y -= edge_drop_m * ea * ea;
+	VERTEX.y -= edge_drop_m * ea * ea;
 	w_nrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_dist = distance(w_pos, CAMERA_POSITION_WORLD);
 }
@@ -179,6 +195,8 @@ void fragment() {
 	col *= mix(1.0, m * 1.6 + 0.2, macro_strength);
 	col *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 0.93), vec3(1.04, 0.99, 0.95), m2), macro_strength);
 
+	float ea = edge_amount(w_pos.xz);
+	col = mix(col, edge_color, clamp(ea * 1.6, 0.0, 1.0) * 0.9);
 	ALBEDO = col * (1.0 - 0.3 * wetness);
 	AO = o.r;
 	ROUGHNESS = mix(o.g, 0.25, 0.7 * wetness);

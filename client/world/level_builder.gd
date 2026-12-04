@@ -173,6 +173,7 @@ static func _prop(ob: Dictionary) -> Node3D:
 		model.scale = Vector3.ONE * float(ob.get("scale", 1.0))
 		if id.begins_with("waterfall"):
 			WaterfallMaterial.apply(model)
+		MillSails.attach(model, id, fposmod(float(ob.pos[0]) * 0.37 + float(ob.pos[1]) * 0.61, TAU))
 		node.add_child(model)
 		return node
 	var h: float = FALLBACK_HEIGHT.get(id, 2.0)
