@@ -9,7 +9,7 @@ import pytest
 
 from conftest import DATA
 from haelion_server.world.region import Region
-from haelion_server.world.terrain import Terrain, TerrainError, decode_png
+from haelion_server.world.terrain import Terrain, TerrainError, _deck, decode_png
 from haelion_server.world.world import World
 from test_world import join
 
@@ -274,6 +274,13 @@ def test_haelion_bridge_deck_uses_a_b_width(haelion):
         assert haelion.depth(mx, mz) == 0.0
         assert haelion.depth(mx + nx * (b["width"] / 2 - 0.2), mz + nz * (b["width"] / 2 - 0.2)) == 0.0
         assert haelion.depth(mx + nx * (b["width"] / 2 + 1.5), mz + nz * (b["width"] / 2 + 1.5)) >= 0.0
+
+
+def test_deck_rectangle_follows_an_oblique_a_b_segment():
+    t = type("T", (), {"depth": Terrain.depth, "_decks": [_deck({"a": [0, 0], "b": [10, 10], "width": 4})],
+                       "_bilinear": lambda self, arr, x, z: 65535, "_water": None, "w_max": 3.0})()
+    assert t.depth(5, 5) == 0.0 and t.depth(5.9, 4.1) == 0.0 and t.depth(0.2, 0.2) == 0.0
+    assert t.depth(6.6, 3.4) == 3.0 and t.depth(11.5, 11.5) == 3.0  # 2.26 m off the axis / past the b end
 
 
 def test_haelion_collision_queries_stay_local(haelion):

@@ -103,7 +103,7 @@ def _deck(b: dict[str, Any]) -> tuple[float, float, float, float, float, float]:
         (ax, az), (bx, bz) = b["a"], b["b"]
         length = math.hypot(bx - ax, bz - az)
         if length > 1e-9:
-            return ((ax + bx) / 2, (az + bz) / 2, length / 2, b["width"] / 2, (bx - ax) / length, (bz - az) / length)
+            return ((ax + bx) / 2, (az + bz) / 2, length / 2, b["width"] / 2, (bx - ax) / length, -(bz - az) / length)  # (cos, sin) of the yaw convention
     return (b["pos"][0], b["pos"][1], b["scale"][0] * BRIDGE_LENGTH_M / 2, b["scale"][2] * BRIDGE_WIDTH_M / 2,
             math.cos(b["yaw"]), math.sin(b["yaw"]))
 
