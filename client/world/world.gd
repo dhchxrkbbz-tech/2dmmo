@@ -50,6 +50,9 @@ var boss_bar: BossBar
 var dungeon_state := DungeonState.new()
 var dungeon_panel: DungeonPanel
 var _telegraphs: Array = []
+var raid_state := RaidState.new()
+var raid_frames: RaidFrames
+var _mark_fx: Array = []
 var _teams := {}  ## entity id -> arena team
 var _level: Node3D
 var _interp := {}  ## entity id -> EntityInterp
@@ -199,6 +202,12 @@ func _ready() -> void:
 	hud.add_child(dungeon_panel)
 	dungeon_panel.enter_pressed.connect(_dungeon_enter)
 	dungeon_panel.leave_pressed.connect(_dungeon_leave)
+	dungeon_panel.convert_pressed.connect(_raid_convert)
+	raid_frames = RaidFrames.new()
+	hud.add_child(raid_frames)
+	raid_state.apply_lockouts(enter_data.get("self", {}).get("lockouts", []))
+	net.on("party", _on_party)
+	net.on("party_update", _on_party_update)
 	dungeon_state.set_instance(str(enter_data.get("instance", "")))
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
@@ -215,6 +224,8 @@ func _exit_tree() -> void:
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
 	net.off("region_change", _on_region_change)
+	net.off("party", _on_party)
+	net.off("party_update", _on_party_update)
 	net.off("npc_dialog", _on_npc_dialog)
 
 
@@ -433,7 +444,8 @@ func _process(delta: float) -> void:
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
 	_update_telegraphs()
 	_update_boss()
-	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock)
+	_update_raid()
+	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, raid_state, _my_char_id(), Time.get_unix_time_from_system())
 	var zone := Travel.zone_label(_region, _vis_pos)
 	hud.set_zone(zone, zone.begins_with("PvP"))
 	_update_maps()
@@ -572,6 +584,7 @@ func _on_region_change(d: Dictionary) -> void:
 	_hover_loot = -1
 	_clear_combat_fx()
 	dungeon_state.set_instance(str(d.get("instance", "")))
+	raid_state.apply_lockouts(me.get("lockouts", []))
 	_npc_pos.clear()
 	npc_panel.close()
 	teleport_panel.close()
@@ -753,6 +766,12 @@ func _on_ev(d: Dictionary) -> void:
 					boss_bar.show_reset(_clock)
 			"dungeon":
 				_on_dungeon(ev)
+			"mark":
+				raid_state.apply_mark(ev, float(d.get("tick", now_tick())))
+				if my_id in ev.get("targets", []):
+					hud.show_message("%s!" % RaidState.MARK_NAMES.get(str(ev.get("kind", "")), "Marked").capitalize())
+			"lockout":
+				raid_state.apply_lockout(ev)
 			"death":
 				var id := int(ev.id)
 				boss_state.clear(id)
@@ -824,6 +843,8 @@ func _audio_ev(ev: Dictionary) -> void:
 			Sfx.play("telegraph_warn")
 		"boss":
 			Sfx.play("boss_phase")
+		"mark":
+			Sfx.play("telegraph_warn" if my_id in ev.get("targets", []) else "")
 		"arena":
 			if str(ev.get("state", "")) == "countdown":
 				Sfx.play("arena_countdown")
@@ -909,6 +930,11 @@ func _clear_combat_fx() -> void:
 			t.queue_free()
 	_telegraphs.clear()
 	_teams.clear()
+	raid_state.clear_marks()
+	for f in _mark_fx:
+		if is_instance_valid(f):
+			f.queue_free()
+	_mark_fx.clear()
 	boss_state.reset()
 	boss_bar.hide_boss()
 
@@ -920,6 +946,64 @@ func _on_dungeon(ev: Dictionary) -> void:
 			hud.show_message("Dungeon cleared!")
 		"expelled":
 			hud.show_message("You left the party and will be removed in %d s" % int(ev.get("in_s", 30)))
+
+
+func _my_char_id() -> int:
+	return int(enter_data.get("self", {}).get("id", -1))
+
+
+func _on_party(d: Dictionary) -> void:
+	raid_state.apply_party(d)
+
+
+func _on_party_update(d: Dictionary) -> void:
+	raid_state.apply_update(d)
+
+
+func _raid_convert() -> void:
+	net.request_errors("raid_convert", {}, func(e: Dictionary) -> void:
+		hud.show_message(Travel.error_text(str(e.get("code", "")), str(e.get("msg", "")))))
+
+
+func _update_raid() -> void:
+	raid_state.expire(now_tick())
+	var live := {}
+	var marked := {}
+	for m in raid_state.members:
+		var eid := entity_named(str(m.name))
+		if views.has(eid):
+			live[str(m.name)] = [views[eid].hp, views[eid].hp_max]
+			var mk := raid_state.mark_of(eid)
+			if not mk.is_empty():
+				marked[int(m.char_id)] = str(mk.kind)
+	raid_frames.refresh(raid_state, live, marked, _my_char_id())
+	_sync_mark_fx()
+
+
+func _sync_mark_fx() -> void:
+	var want := {}
+	for m in raid_state.marks:
+		for t in m.targets:
+			if views.has(t):
+				want["%d:%d:%s" % [m.src, t, m.kind]] = [m, t]
+	var keep := []
+	for f in _mark_fx:
+		var key: String = "%d:%d:%s" % [f.spec.src, f.target_id, f.spec.kind]
+		if not want.has(key) or not is_instance_valid(f) or f.spec != want[key][0]:
+			if is_instance_valid(f):
+				f.queue_free()
+			continue
+		want.erase(key)
+		keep.append(f)
+	for key in want:
+		var f := MarkFx.new()
+		add_child(f)
+		f.setup(want[key][0], want[key][1])
+		keep.append(f)
+	_mark_fx = keep
+	for f: MarkFx in _mark_fx:
+		var src: Variant = views[f.spec.src].position if views.has(f.spec.src) else null
+		f.update(views[f.target_id].position, src, now_tick())
 
 
 func _dungeon_enter(id: String) -> void:
