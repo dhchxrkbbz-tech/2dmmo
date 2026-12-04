@@ -64,6 +64,8 @@ func setup(combat: CombatState) -> void:
 	_zone.add_theme_color_override("font_outline_color", Color.BLACK)
 	_zone.add_theme_constant_override("outline_size", 5)
 	_zone.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	_zone.offset_top = MapView.MINI_SIZE.y + 24.0
+	_zone.offset_bottom = _zone.offset_top + 24.0
 	_zone.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_zone)

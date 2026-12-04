@@ -1,6 +1,6 @@
 class_name TeleportPanel
 extends PanelContainer
-## Teleport map (toggle with M): discovered waypoints grouped by region; a click sends `teleport`.
+## World map (toggle with M): current region map plus discovered waypoints grouped by region; a click on either sends `teleport`.
 
 signal failed(text: String)
 
@@ -8,6 +8,7 @@ var _state: PlayerState
 var _net: Node
 var _regions := {}
 var _rows: VBoxContainer
+var map: MapView
 var _current := ""
 var _current_pos := Vector2.ZERO
 
@@ -17,7 +18,7 @@ func setup(state: PlayerState, net: Node) -> void:
 	_net = net
 	_regions = Travel.all_regions()
 	visible = false
-	custom_minimum_size = Vector2(320, 0)
+	custom_minimum_size = Vector2(380, 0)
 	var box := VBoxContainer.new()
 	add_child(box)
 	var head := HBoxContainer.new()
@@ -31,8 +32,12 @@ func setup(state: PlayerState, net: Node) -> void:
 	close_btn.text = "X"
 	close_btn.pressed.connect(close)
 	head.add_child(close_btn)
+	map = MapView.new()
+	map.setup(true, Vector2(360, 360))
+	map.waypoint_clicked.connect(travel)
+	box.add_child(map)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(300, 260)
+	scroll.custom_minimum_size = Vector2(340, 150)
 	box.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL

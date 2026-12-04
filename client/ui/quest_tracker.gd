@@ -1,6 +1,6 @@
 class_name QuestTracker
 extends RichTextLabel
-## HUD list of tracked quests (top right, under the zone label) with live objective progress.
+## HUD list of tracked quests (top right, under the minimap and zone label) with live objective progress.
 
 var _quests: QuestState
 
@@ -16,7 +16,7 @@ func setup(quests: QuestState) -> void:
 	add_theme_color_override("font_outline_color", Color.BLACK)
 	add_theme_constant_override("outline_size", 4)
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
-	offset_top = 44.0
+	offset_top = MapView.MINI_SIZE.y + 52.0
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	quests.changed.connect(refresh)
 	refresh()

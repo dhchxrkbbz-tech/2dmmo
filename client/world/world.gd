@@ -27,6 +27,7 @@ var quests: QuestState
 var quest_log: QuestLog
 var quest_tracker: QuestTracker
 var teleport_panel: TeleportPanel
+var minimap: Minimap
 var chat_box: ChatBox
 var friends_panel: FriendsPanel
 var trade_window: TradeWindow
@@ -132,6 +133,10 @@ func _ready() -> void:
 	hud.add_child(teleport_panel)
 	teleport_panel.setup(state, net)
 	teleport_panel.failed.connect(hud.show_message)
+	minimap = Minimap.new()
+	hud.add_child(minimap)
+	minimap.setup_mini()
+	_set_map_region()
 	state.waypoint_discovered.connect(func(id: String) -> void: hud.show_message("Waypoint discovered: %s" % Travel.pretty(id)))
 	chat_box = ChatBox.new()
 	hud.add_child(chat_box)
@@ -393,8 +398,34 @@ func _process(delta: float) -> void:
 	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock)
 	var zone := Travel.zone_label(_region, _vis_pos)
 	hud.set_zone(zone, zone.begins_with("PvP"))
+	_update_maps()
 	_close_far_npc_panel()
 	_sync_talk()
+
+
+func _set_map_region() -> void:
+	minimap.set_region(_region)
+	teleport_panel.map.set_region(_region)
+
+
+func _update_maps() -> void:
+	var players := []
+	var mobs := []
+	var npcs := []
+	for id in views:
+		if id == my_id:
+			continue
+		var at := Vector2(views[id].position.x, views[id].position.z)
+		if _npc_pos.has(id):
+			npcs.append({"pos": at, "marker": views[id].marker})
+		elif _players.has(id):
+			players.append(at)
+		elif views[id].state != "dead":
+			mobs.append(at)
+	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "mobs": mobs, "npcs": npcs,
+		"objectives": quests.objective_points(str(_region.get("id", "")).split("#")[0])}
+	minimap.set_dynamic(snap, state.waypoints)
+	teleport_panel.map.set_dynamic(snap, state.waypoints)
 
 
 func _sync_talk() -> void:
@@ -502,6 +533,7 @@ func _on_region_change(d: Dictionary) -> void:
 	predictor.reset(MoveStep.build(region), float(start[0]), float(start[1]))
 	state.apply_enter(enter_data)
 	_set_region(region, start)
+	_set_map_region()
 	_refresh_quest_world()
 	hud.show_banner(Travel.banner_text(region))
 	hud.set_loading(false)

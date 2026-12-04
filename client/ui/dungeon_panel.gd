@@ -29,6 +29,7 @@ func _ready() -> void:
 	box.add_child(_button)
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	position.y += 40
+	position.x -= MapView.MINI_SIZE.x + 8.0
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	visible = false
 
