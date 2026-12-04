@@ -25,6 +25,8 @@ var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
 var actions := ActionBuffer.new()
 var hud: Hud
+var move_override := Vector2.INF  ## demo: scripted ground move direction (INF = keyboard)
+var cam_free := false  ## demo: someone else places the camera
 var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
@@ -581,6 +583,8 @@ func _send_input() -> void:
 
 
 func _read_move() -> Vector2:
+	if move_override != Vector2.INF:
+		return move_override
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return Vector2.ZERO
 	var fwd := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
@@ -1129,7 +1133,8 @@ func _update_views(delta: float) -> void:
 		if _my_state == "dodge" and not _was_dodge:
 			prop_physics.push(_vis_pos, 1.6, 5.0)
 		_was_dodge = _my_state == "dodge"
-		camera.follow(v.position, delta)
+		if not cam_free:
+			camera.follow(v.position, delta)
 		sky.follow(v.position)
 		occluders.tick(delta, camera.global_position, v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)

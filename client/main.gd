@@ -10,6 +10,11 @@ var guard: ConnectionGuard
 
 func _ready() -> void:
 	print("Haelion client %s" % ProjectSettings.get_setting("application/config/version"))
+	if DemoDirector.requested(OS.get_cmdline_user_args(), OS.get_environment("HAELION_DEMO")):
+		var demo := DemoDirector.new()
+		add_child(demo)
+		demo.start(self)
+		return
 	var dialog := ConnectionDialog.new()
 	add_child(dialog)
 	guard = ConnectionGuard.new()

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "_note": "Demo look tuning (V-009). keys: DayCycle.KEYS ids (midnight, dawn, day, noon, dusk_early, dusk, night) -> absolute field values; mul: global factors. Fields: pitch, sun_energy, amb_energy, fog_density, brightness (alias exposure), contrast, saturation, night, sun_color, amb_color, sky, fog (#hex). Empty = built-in defaults.",
+  "keys": {},
+  "mul": {}
+}

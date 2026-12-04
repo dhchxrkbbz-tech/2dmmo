@@ -24,6 +24,7 @@ var elapsed := 0.0
 var kind := "clear"
 var flash := 0.0
 var received := false
+var hold := false  ## demo: server `weather` messages are ignored unless forced
 var rng := RandomNumberGenerator.new()
 var _next_strike := 6.0
 var _second := -1.0
@@ -55,7 +56,9 @@ static func target_for(d: Dictionary) -> Dictionary:
 	return out
 
 
-func on_weather(d: Dictionary) -> void:
+func on_weather(d: Dictionary, force := false) -> void:
+	if hold and not force:
+		return
 	kind = str(d.get("kind", "clear"))
 	from = cur.duplicate()
 	to = target_for(d)

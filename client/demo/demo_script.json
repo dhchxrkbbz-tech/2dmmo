@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "_note": "V-009 approval demo. Coordinates are sample-region metres (x, z) taken from shared/world/sample/features.json POIs; h/look_h are metres above the ground. camera[i].dur = seconds from the previous key.",
+  "region": "sample",
+  "start": [58, 139],
+  "camera": [
+    {"id": "spawn", "pos": [46, 128], "h": 7, "look": [62, 150], "look_h": 2},
+    {"id": "gate", "pos": [50, 160], "h": 6, "look": [62, 168], "look_h": 3, "dur": 8},
+    {"id": "plaza", "pos": [78, 184], "h": 9, "look": [62, 172], "look_h": 2, "dur": 8},
+    {"id": "bridge", "pos": [76, 114], "h": 8, "look": [66, 105], "look_h": 1, "dur": 12},
+    {"id": "ford", "pos": [118, 140], "h": 7, "look": [130, 130], "look_h": 0, "dur": 12},
+    {"id": "bandit_clearing", "pos": [130, 108], "h": 8, "look": [142, 96], "look_h": 1, "dur": 10},
+    {"id": "hilltop", "pos": [136, 60], "h": 10, "look": [150, 45], "look_h": 3, "dur": 12},
+    {"id": "wolf_clearing", "pos": [74, 50], "h": 9, "look": [60, 38], "look_h": 1, "dur": 14},
+    {"id": "crypt_entrance", "pos": [42, 34], "h": 8, "look": [30, 22], "look_h": 2, "dur": 10},
+    {"id": "back_to_player", "pos": [50, 120], "h": 9, "look": "player", "look_h": 1, "dur": 12}
+  ],
+  "route": [[62, 150], [62, 132], [64, 112], [66, 106], [78, 90], [100, 81], [92, 60], [100, 51], [120, 72], [135, 85], [143, 77]],
+  "timeline": [
+    {"at": 0, "do": "hud", "on": false},
+    {"at": 0, "do": "time", "t": 0.5},
+    {"at": 0, "do": "weather", "kind": "clear", "intensity": 0, "fade_s": 0},
+    {"at": 0.5, "do": "camera", "on": true},
+    {"at": 0.5, "do": "walk", "on": true},
+    {"at": 30, "do": "time", "t": 0.8125, "sweep_s": 20},
+    {"at": 55, "do": "time", "t": 0.95, "sweep_s": 15},
+    {"at": 60, "do": "weather", "kind": "fog", "intensity": 0.8, "fade_s": 8},
+    {"at": 75, "do": "time", "t": 0.13, "sweep_s": 15},
+    {"at": 80, "do": "weather", "kind": "rain", "intensity": 0.8, "wind": {"dir": [1, 0.3], "strength": 0.5}, "fade_s": 8},
+    {"at": 92, "do": "time", "t": 0.5, "sweep_s": 15},
+    {"at": 100, "do": "weather", "kind": "storm", "intensity": 1.0, "wind": {"dir": [1, 0.3], "strength": 0.9}, "fade_s": 6},
+    {"at": 112, "do": "weather", "kind": "snow", "intensity": 0.8, "fade_s": 8},
+    {"at": 124, "do": "weather", "kind": "clear", "intensity": 0, "fade_s": 8},
+    {"at": 132, "do": "camera", "on": false},
+    {"at": 132, "do": "hud", "on": true},
+    {"at": 133, "do": "end"}
+  ]
+}

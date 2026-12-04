@@ -155,6 +155,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [x] V-007 Kamera: követi a domborzatot, és átlát a takaró falon (D-49): kész (IsoCamera.ground_fn + csillapított fókusz-y, OccluderFade AABB-szakasz teszt 10 Hz-en, 	ransparency fade; a LevelBuilder címkéz). Teszt: client/tests/camera_test.gd; a talaj-magasságot az EntityView.ground_fn adja (A terrain még nem köti be); vizuális ellenőrzés a visual_queue-ban.
 - [x] V-008 Kozmetikus kliensfizika a kis tárgyakra (D-44): kész (PropPhysics: láda, hordó, bokor, korsó; lökés érintésre/kitérésre/találatra, borulás, elalvás, távolságra visszaállítás; keret: Quality props). A loot-zsák (LootView) még nincs bekötve. Teszt: client/tests/prop_physics_test.gd.
 - [ ] V-009 A mintaterület kompozíciója és finomítása A generátorával együtt (dekálok, átmenetek, fű a tárgyak tövénél), majd a jóváhagyó demó a felhasználónak.
+  - B-oldali eszköztár kész (`client/demo/`: DemoDirector `--demo`/`HAELION_DEMO=1`, `start_demo.bat`, `demo_script.json`, `look.json` hangolótábla a DayCycle-höz, dev_time/dev_weather helyi fallbackkel; teszt `demo_test.gd`); nyitva marad az ablakos demó + felhasználói jóváhagyás (visual_queue "V-009").
 
 *2. fázis – a jóváhagyás után:* az összes asset átállítása az új pipeline-ra, a teljes térkép látvány-finomítása, a minitérkép-stílus.
 
