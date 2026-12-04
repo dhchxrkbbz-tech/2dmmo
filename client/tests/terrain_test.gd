@@ -62,6 +62,19 @@ func _run() -> void:
 			and absf(t.slope_deg(s[0], s[1]) - s[4]) < 1e-9 and absf(t.water_mult(s[0], s[1]) - s[5]) < 1e-9
 		_check(ok, "terrain sample at (%s, %s) equals server" % [s[0], s[1]])
 	_check(t.swimming(60, 100) and not t.swimming(130.19, 129.74) and t.depth(66.42, 105.02) == 0.0 and t.water_depth_raw(66.42, 105.02) > 0.5, "swim / ford / bridge deck")
+	var dk := t.deck_height(66.42, 105.02)
+	_check(not is_nan(dk) and absf(dk - 9.772) < 1e-6 and t.ground(66.42, 105.02) > t.height(66.42, 105.02), "bridge centre stands on the deck")
+	var ax := cos(1.1839)
+	var az := -sin(1.1839)
+	_check(not is_nan(t.deck_height(66.42 + ax * 6.5, 105.02 + az * 6.5)) and not is_nan(t.deck_height(66.42 - ax * 6.5, 105.02 - az * 6.5)), "bridge ends are on the deck")
+	_check(is_nan(t.deck_height(66.42 + ax * 8.0, 105.02 + az * 8.0)) and is_nan(t.deck_height(60, 100)) and t.ground(60, 100) == t.height(60, 100), "off the bridge the ground is the terrain")
+	var cross_ok := true
+	for i in 21:
+		var f := -6.5 + 13.0 * i / 20.0
+		var bx := 66.42 + ax * f
+		var bz := 105.02 + az * f
+		cross_ok = cross_ok and not t.swimming(bx, bz) and t.ground(bx, bz) >= dk - 1e-9
+	_check(cross_ok, "walking across the bridge stays out of the water")
 	_check(t.normal(104.4, 82.0).y < 0.99 and t.normal(104.4, 82.0).y > 0.9 and absf(t.normal(33.33, 171.9).length() - 1.0) < 1e-6, "heightmap normals")
 
 	var region := RegionData.load_region("sample")

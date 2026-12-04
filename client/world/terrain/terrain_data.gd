@@ -33,7 +33,7 @@ var swim_mult := 0.7
 var _height: PackedInt32Array
 var _water: PackedInt32Array
 var _slope: PackedInt32Array
-var _decks: Array = []  # [cx, cz, half length, half width, cos, sin]
+var _decks: Array = []  # [cx, cz, half length, half width, cos, sin, deck y]
 
 
 ## Loaded once per map; null if the data folder is missing.
@@ -90,7 +90,7 @@ func _init_from(id: String, meta_d: Dictionary, height: PackedInt32Array, water_
 	swim_mult = float(rules.get("swim_mult", swim_mult))
 	for b in water_d.get("bridges", []):
 		_decks.append([float(b.pos[0]), float(b.pos[1]), float(b.scale[0]) * BRIDGE_LENGTH_M / 2,
-			float(b.scale[2]) * BRIDGE_WIDTH_M / 2, cos(float(b.yaw)), sin(float(b.yaw))])
+			float(b.scale[2]) * BRIDGE_WIDTH_M / 2, cos(float(b.yaw)), sin(float(b.yaw)), float(b.get("deck_y", b.get("y", NAN)))])
 	colliders = TerrainColliders.build(objs)
 
 
@@ -109,6 +109,23 @@ func _bilinear(arr: PackedInt32Array, x: float, z: float) -> float:
 
 func height(x: float, z: float) -> float:
 	return h_min + _bilinear(_height, x, z) / 65535 * h_span
+
+
+## Deck top height where (x, z) is on a bridge deck, else NAN.
+func deck_height(x: float, z: float) -> float:
+	for d in _decks:
+		var dx: float = x - d[0]
+		var dz: float = z - d[1]
+		if absf(dx * d[4] - dz * d[5]) <= d[2] and absf(dx * d[5] + dz * d[4]) <= d[3]:
+			return d[6]
+	return NAN
+
+
+## Where a body stands: the terrain, or the deck when on a bridge.
+func ground(x: float, z: float) -> float:
+	var g := height(x, z)
+	var dk := deck_height(x, z)
+	return g if is_nan(dk) else maxf(g, dk)
 
 
 ## Water depth in metres (0 = dry, and on a bridge deck).

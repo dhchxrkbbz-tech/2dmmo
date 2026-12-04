@@ -608,7 +608,7 @@ func _update_aim() -> void:
 	var ray := camera.project_ray_normal(mouse)
 	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(origin, ray)
 	if hit != null and _terrain != null:
-		hit = Plane(Vector3.UP, _terrain.height(hit.x, hit.z)).intersects_ray(origin, ray)
+		hit = Plane(Vector3.UP, _terrain.ground(hit.x, hit.z)).intersects_ray(origin, ray)
 	if hit != null:
 		set_aim(Vector2(hit.x, hit.z))
 
@@ -621,7 +621,7 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	add_child(_level)
 	_terrain_world = _level.get_node_or_null("Terrain") as TerrainWorld
 	_terrain = _terrain_world.data if _terrain_world != null else null
-	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.height(p.x, p.y)
+	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.ground(p.x, p.y)
 	occluders.bind(_level)
 	prop_physics.bind(_level)
 	_server_pos = [float(start[0]), float(start[1])]
@@ -1134,7 +1134,7 @@ func _update_loot_labels() -> void:
 func _gy(x: float, z: float) -> float:
 	if _terrain == null:
 		return 0.0
-	return _terrain.height(x, z) + maxf(_terrain.depth(x, z) - 1.0, 0.0)
+	return _terrain.ground(x, z) + maxf(_terrain.depth(x, z) - 1.0, 0.0)
 
 
 func _update_views(delta: float) -> void:
