@@ -6,6 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
 
+from ..world.environment import KINDS as WEATHER_KINDS, SEASONS
 from ..world.terrain import Terrain, TerrainError, TerrainRules
 
 ATTRS = ("str", "dex", "int", "vit")
@@ -38,6 +39,7 @@ class GameData:
     dungeons: Mapping[str, Any]
     bosses: Mapping[str, Any]
     terrains: Mapping[str, Terrain] = field(default_factory=dict)
+    weather: Mapping[str, Any] = field(default_factory=dict)
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -146,6 +148,14 @@ def _check_balance(b: dict[str, Any]) -> None:
     bd = c.obj(b, "body")
     c.num(bd, "player_radius_m", positive=True)
     c.num(bd, "mob_radius_m", positive=True)
+    wd = c.obj(b, "world")
+    c.num(wd, "day_s", positive=True)
+    c.num(wd, "time_sync_s", positive=True)
+    ph = c.obj(wd, "phases")
+    if set(ph) != {"dawn", "day", "dusk", "night"}:
+        c.fail("world.phases must have exactly dawn, day, dusk, night")
+    if not 0 < c.num(ph, "dawn", min_=0) < c.num(ph, "day", min_=0) < c.num(ph, "dusk", min_=0) < c.num(ph, "night") < 1:
+        c.fail("world.phases must satisfy 0 < dawn < day < dusk < night < 1 (night wraps midnight)")
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)
@@ -966,6 +976,40 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             raise DataError(f"regions: {d}: an instance template cannot be dev-only")
 
 
+def _check_weather(w: dict[str, Any], regions: dict[str, Any]) -> None:
+    c = _Checker("weather.json", "")
+    c.num(w, "transition_s", min_=0)
+    kinds = c.obj(w, "kinds")
+    if set(kinds) != set(WEATHER_KINDS):
+        c.fail(f"'kinds' must be exactly {list(WEATHER_KINDS)}")
+    for k, spec in kinds.items():
+        kc = _Checker("weather.json", f"kinds.{k}")
+        for key, lo, hi in (("duration_s", 1e-9, math.inf), ("intensity", 0, 1), ("wind", 0, 1)):
+            rng = spec.get(key) if isinstance(spec, dict) else None
+            if not isinstance(rng, list) or len(rng) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in rng)                     or not lo <= rng[0] <= rng[1] <= hi:
+                kc.fail(f"'{key}' must be [min, max] within {max(lo, 0)}..{hi if hi != math.inf else 'inf'}")
+
+    def weights(wc: _Checker, d: Any) -> None:
+        if not isinstance(d, dict) or set(d) - set(WEATHER_KINDS) or any(
+                isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in d.values()):
+            wc.fail("weights must map weather kinds to numbers >= 0")
+
+    seasons = c.obj(w, "seasons")
+    if set(seasons) != set(SEASONS):
+        c.fail(f"'seasons' must be exactly {list(SEASONS)}")
+    for s, d in seasons.items():
+        weights(_Checker("weather.json", f"seasons.{s}"), d)
+    for zone, spec in c.obj(w, "zones").items():
+        zc = _Checker("weather.json", f"zones.{zone}")
+        if zone not in regions or regions[zone].get("instance"):
+            zc.fail("a zone must be a normal region")
+        if not isinstance(spec, dict) or spec.get("season") not in SEASONS:
+            zc.fail(f"'season' must be one of {list(SEASONS)}")
+        weights(zc, spec.get("weights", {}))
+        if sum({**seasons[spec["season"]], **spec.get("weights", {})}.values()) <= 0:
+            zc.fail("the weights must not all be 0")
+
+
 def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any]) -> dict[str, Terrain]:
     """Terrain folders named by region JSON: next to the data folder (shared/world), else the repo's own copy."""
     tn = balance["terrain"]
@@ -1143,6 +1187,9 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_recipes(recipes, items)
     _check_bosses(bosses, mobs, abilities)
     _check_dungeons(dungeons, regions, mobs, bosses)
+    weather = _load_json(root / "weather.json")
+    _check_weather(weather, regions)
     terrains = _load_terrains(root, regions, balance)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
-                                           recipes, dungeons, bosses)), terrains=terrains)
+                                           recipes, dungeons, bosses)), terrains=terrains,
+                    weather=_freeze(weather))

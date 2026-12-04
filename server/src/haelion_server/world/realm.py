@@ -7,6 +7,7 @@ from typing import Any
 from ..data import GameData
 from .arena import Arena
 from .entities import Player
+from .environment import Environment
 from .party import Parties
 from .region import Waypoint
 from .stats import char_state
@@ -58,6 +59,7 @@ class Realm:
         self.trades = Trades(self)
         self.urgent_saves: dict[int, Any] = {}  # entity id -> player Persistence saves on the next tick, not at the 30 s batch
         self.arena = Arena(self)
+        self.env = Environment(self)
         self.waypoints: dict[str, tuple[str, Waypoint]] = {
             wp.id: (rid, wp) for rid, w in self.worlds.items() for wp in w.region.waypoints}
 
@@ -122,6 +124,7 @@ class Realm:
     def tick(self, tick: int) -> None:
         self.tick_no = tick
         self.arena.tick()
+        self.env.tick()
         worlds = [*self.worlds.values(), *(i.world for i in self.instances.values() if i.world.players)]
         for w in worlds:
             w.tick(tick)
@@ -284,6 +287,7 @@ class Realm:
         if p.arena is not None:
             msg["arena"] = {"mode": p.arena.duel.mode, "team": p.arena.team}
         p.session.send_nowait("region_change", msg)
+        self.env.enter(p)
 
     def teleport(self, p: Player, wp_id: Any) -> None:
         if not isinstance(wp_id, str) or wp_id not in self.waypoints:

@@ -29,10 +29,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - támadásnál és castnál fordulás a cél felé és 150–250 ms rögzítés;
   - mobok és NPC-k a mozgásirányba néznek.
   - Kész: `input.strafe`, a `yaw` a test iránya (mozgás / célzás / cél), `balance.combat.action_root_ms` (200 ms) rögzítés; mob is; tesztek: `server/tests/test_facing.py`; protokoll: `docs/PROTOCOL.md` 4. fejezet.
-- [ ] W-005 Napszak és időjárás:
+- [x] W-005 Napszak és időjárás:
   - 2 órás nap a szerveren;
   - időjárás-állapotgép zónánként (eső, vihar, köd, hó, szél, szélerősség), fix évszak zónánként;
   - `world_time` és `weather` üzenetek; szinkron belépéskor.
+  - Kész: `world/environment.py` (óra, fázisok, időjárás-állapotgép), `shared/data/weather.json`, `world_time` és `weather` üzenetek; tesztek: `server/tests/test_environment.py`; protokoll: 6.17.
 - [ ] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, saját chunk-háló LOD-dal, D-39):
   - a terep-chunkok építése LOD-dal a generált adatokból, a generált adatok betöltése, a víz felületei és az úszás- és gázolás-állapot kezelése a kliensben;
   - a B shaderjeit (`client/shaders/`) használja, ha elkészültek;

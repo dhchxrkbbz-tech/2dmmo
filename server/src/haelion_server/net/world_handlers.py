@@ -54,6 +54,7 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         session.send_nowait("world_enter", enter_msg, env.rid)
         session.send_nowait("inventory", inventory.full_view(player))
         session.send_nowait("quest_log", quests.log_view(realm.of(player), player))
+        realm.env.enter(player)
         await friends.on_enter(db, realm, player)
 
     async def player_input(session: Session, env: Envelope) -> None:

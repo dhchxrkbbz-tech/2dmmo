@@ -545,6 +545,8 @@
     "snap",
     "trade",
     "trade_request",
-    "world_enter"
+    "weather",
+    "world_enter",
+    "world_time"
   ]
 }

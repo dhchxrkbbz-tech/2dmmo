@@ -51,6 +51,11 @@
     "player_radius_m": 0.4,
     "mob_radius_m": 0.5
   },
+  "world": {
+    "day_s": 7200,
+    "time_sync_s": 60,
+    "phases": { "dawn": 0.125, "day": 0.1875, "dusk": 0.8125, "night": 0.875 }
+  },
   "enhance": {
     "max_level": 10,
     "stat_pct_per_level": 0.05,

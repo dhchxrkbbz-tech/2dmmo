@@ -371,6 +371,19 @@ Nincs saját üzenettípus; a viselkedés a régió-JSON `pvp`/`safe_zones` mez�
 - A party- és raidtagok egymásnak barátságosak. A játékosok egymásnak okozott sebzése 0,6-szoros (`balance.json` → `pvp.damage_mult`); a mobokra ez nem vonatkozik. Az EntState `pvp:true` jelöli a PvP-régióban lévő játékosokat.
 - Események: `pvp_zone` (be/kilépés), `pvp_kill` (jutalom), utána `gold`. Visszaélés elleni szabály: ugyanazért az áldozatért 600 s-on belül nem jár újra jutalom, 5-nél nagyobb szintkülönbségnél sem jár semmi. Halál: az utolsó városban (`last_city`) éled újra, loot nem esik.
 
+### 6.17 Napszak és időjárás
+
+Mindkettő csak látvány (D-45): a szerver szinkronizálja, játékszabályt nem érint.
+
+| Irány | t | d | Megkötés |
+|---|---|---|---|
+| S→C | `world_time` | `{"t": 0..1, "day_s": int, "server_ms": int}` | `t` a napszak (0 = éjfél, 0,5 = dél); `day_s` a nap hossza valós másodpercben (`balance.world.day_s`, 7200); `server_ms` a szerver unix ideje ezredmásodpercben a `t` pillanatában. A kliens interpolál: `t(now) = t + (now - server_ms) / 1000 / day_s`. |
+| S→C | `weather` | `{"zone": str, "season": "spring"\|"summer"\|"autumn"\|"winter", "kind": "clear"\|"cloudy"\|"rain"\|"storm"\|"fog"\|"snow", "intensity": 0..1, "wind": {"dir": [x, z], "strength": 0..1}, "until_ms": int, "fade_s": number}` | a zóna jelenlegi időjárása; `wind.dir` egységvektor a talajsíkon; `until_ms` a következő váltás ideje (szerver unix idő, ms); `fade_s` az átúszás ideje (a kliens ennyi idő alatt vált az előző állapotról; `balance`-tól független, a `weather.json` `transition_s`-e) |
+
+- `world_time` jön `world_enter` és `region_change` után közvetlenül, utána minden `balance.world.time_sync_s` másodpercben (60) az összes játékosnak. A nap kb. 25%-a éjszaka: a fázishatárok a `balance.world.phases` értékei (a nap `t`-értékei, ahol a fázis kezdődik): `dawn` 0,125, `day` 0,1875, `dusk` 0,8125, `night` 0,875 (az éjszaka az éjfélen át tart: `t` ≥ `night` vagy `t` < `dawn`). Az idő a szerver faliórájából jön (`t = (unix_s mod day_s) / day_s`), újraindítással nem ugrik.
+- `weather` jön `world_enter` és `region_change` után (a `world_time` után), és a zóna játékosainak minden váltáskor. Zóna jelenleg egy normál régió (`zone` = régió id; később zónapoligonok); az évszak zónánként fix. Instance-ban (dungeon, aréna) nincs `weather` üzenet: a kliens a `region_change.instance` mezőből tudja, hogy zárt térben van, és ott időjárást nem mutat. Ha a régiónak nincs zónája a `weather.json`-ban, szintén nem jön üzenet.
+- Az állapotgép (`shared/data/weather.json`): a szerver az évszak súlyai (és a zóna felülírásai) szerint húzza a következő `kind`-ot, a `kinds.<kind>.duration_s` [min, max] közötti ideig tartja, a `intensity` és a `wind.strength` a kind tartományából jön. A sorozat a szerver indulásától kezdve determinisztikus (seedelt), újraindításkor újraindul.
+
 ## 7 Adatfájlok
 
 A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/data`-ba másolja, és onnan tölti be (az egyezést a kliens tesztjei ellenőrzik). A szerver ugyanazokat olvassa.
@@ -378,7 +391,7 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | Fájl | Tartalom |
 |---|---|
 | `abilities.json` | képességek (id, hatótáv, cooldown, hatás); az `ab1`..`ab5` a CharState `abilities` sorrendjét követi |
-| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Terep és irány: `combat.action_root_ms`, `terrain.{max_slope_deg, shore_depth_m, wade_depth_m, swim_depth_m, wade_mult, swim_mult}`, `body.{player_radius_m, mob_radius_m}` |
+| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Terep és irány: `combat.action_root_ms`, `terrain.{max_slope_deg, shore_depth_m, wade_depth_m, swim_depth_m, wade_mult, swim_mult}`, `body.{player_radius_m, mob_radius_m}`; `world.{day_s, time_sync_s, phases}` |
 | `bosses.json` | boss-definíciók (fázisok, enrage, mechanikák) |
 | `classes.json` | osztályok: alapstatok, `move_speed`, képességlista |
 | `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
@@ -389,6 +402,7 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | `quests.json` | questek: célok, jutalmak, előfeltételek |
 | `recipes.json` | crafting receptek |
 | `sets.json` | item-szettek és küszöbbónuszaik |
+| `weather.json` | időjárás-zónák: évszak, súlyok, időtartamok, átúszás (6.17); a kliens nem igényli, de olvashatja |
 | `regions/<region>.json` | régiónként a pálya; mezők lent |
 
 **Régió-JSON mezők:**
@@ -518,3 +532,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v1 (2026-12-04): az EntState kiegészült a `name` és a `char_id` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): irány és támadás-rögzítés (W-004): az `input` opcionális `strafe` mezője, az EntState `yaw` a test iránya, `balance.combat.action_root_ms` (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): terep (W-003): a régió-JSON `terrain` és `dev` mezője, EntState `state: "swim"`, `balance.terrain`/`balance.body`, a lejtő-, víz-, ütközés- és testblokkolási szabályok a 4. fejezetben (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-04): napszak és időjárás (W-005): S→C `world_time` és `weather` (6.17), `balance.world`, `shared/data/weather.json` (nem törő változás, a `proto` 1 marad)
