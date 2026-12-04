@@ -147,7 +147,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - napszakos színkorrekció a `world_time` alapján, éjszakai beállítás holdfénnyel és fénykörrel;
   - minőségi szintek.
 - [ ] V-005 Időjárás-látvány a `weather` események alapján: eső, vihar villámmal, köd, hó, a szélerősség a shaderekbe kötve.
-- [ ] V-006 Festett és PBR hibrid pipeline (D-47):
+- [x] V-006 Festett és PBR hibrid pipeline (D-47): pipeline kész és validálva (rock/bush/grass/ford); a teljes kész készlet nagy build-sorba (visual_queue); ART_GUIDE 4e.
   - normal-, roughness- és AO-map sütése, 2K;
   - kopottság (a tégla és a fa elhasználtsága, moha, karcok);
   - a mintaterület készlete: városfal és kapu, híd, sziklafal, kövek, fák és bokrok szél-vertex-colorral.

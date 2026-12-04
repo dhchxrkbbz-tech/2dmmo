@@ -35,19 +35,24 @@ def _jit(mb, start, rng, amt):
 
 def blob(mb, rng, centre, radii, pal, n=10, rings=6, jit=0.1):
     start = len(mb.bm.verts)
+    mb.tag = (1.0, rng.random())
     mb.ellipsoid(centre, radii, n, rings, B, [(0.3, pal[0]), (0.65, pal[1]), (1.0, pal[2])])
+    mb.tag = (0.0, 0.0)
     _jit(mb, start, rng, jit * min(radii))
 
 
 def cone(mb, rng, z, height, radius, pal, n=9, jit=0.08):
     start = len(mb.bm.verts)
+    mb.tag = (1.0, rng.random())
     mb.tube((0, 0, z), (0, 0, z + height),
             [(0, radius, radius), (0.42, radius * 0.66, radius * 0.66), (1, 0, 0)], n, B,
             [(0.35, pal[0]), (0.7, pal[1]), (1.0, pal[2])])
+    mb.tag = (0.0, 0.0)
     _jit(mb, start, rng, jit * radius)
 
 
 def tuft(mb, rng, x, y, s=1.0, blades=4, pal=("#4E7A3A", "#A7B54A")):
+    mb.tag = (1.0, rng.random())
     for _ in range(blades):
         ang = rng.uniform(0, 6.28)
         lean = rng.uniform(0.12, 0.3) * s
@@ -55,6 +60,7 @@ def tuft(mb, rng, x, y, s=1.0, blades=4, pal=("#4E7A3A", "#A7B54A")):
         bx, by = x + rng.uniform(-.06, .06), y + rng.uniform(-.06, .06)
         mb.tube((bx, by, -0.02), (bx + math.cos(ang) * lean, by + math.sin(ang) * lean, h),
                 [(0, .05 * s, .025 * s), (1, 0, 0)], 3, B, [(0.5, pal[0]), (1.0, pal[1])])
+    mb.tag = (0.0, 0.0)
 
 
 def tufts(mb, rng, radius, count=3, s=1.0):
@@ -161,7 +167,7 @@ def tree(kind, seed, name):
             grow((top[0] * z / 3.4, top[1] * z / 3.4, z), ang, rng.uniform(.4, .9), rng.uniform(1.1, 1.5), .15, 2)
         grow(top, rng.uniform(0, 6.28), 1.3, 1.0, .17, 1)
         tufts(mb, rng, .9, 2, .8)
-    c.finish_static(mb, name, 1024, 5.0, wear=wear)
+    c.finish_static(mb, name, 1024, 5.0, wear=wear, pbr="lite", wind=(1.6, 0.4))
 
 
 def bush(kind, seed, name):
@@ -192,8 +198,10 @@ def bush(kind, seed, name):
                     rings.append((t, [((px + sx * w, py + sy * w, z - .03), col),
                                       ((px, py, z + .045), _mix(fp[1], fp[2], t)),
                                       ((px - sx * w, py - sy * w, z - .03), col), ((px, py, z - .04), col)]))
+            mb.tag = (1.0, rng.random())
             mb.rings(rings, B)
-        c.finish_static(mb, name, 512, 6.0, wear=wear)
+            mb.tag = (0.0, 0.0)
+        c.finish_static(mb, name, 512, 6.0, wear=wear, pbr="lite", wind=(1.0, 0.0))
         return
     n = rng.randint(4, 6)
     pts = []
@@ -213,7 +221,7 @@ def bush(kind, seed, name):
             col = rng.choice(fc)
             blob(mb, rng, q, (fr, fr, fr), (col, col, col), 5, 3, 0)
     tufts(mb, rng, 0.9, 3, .8)
-    c.finish_static(mb, name, 512, 6.0, wear=wear)
+    c.finish_static(mb, name, 512, 6.0, wear=wear, pbr="lite", wind=(1.2, 0.0))
 
 
 def rock_shape(mb, rng, centre, radii, mossy=0.0, p=3.5, sub=1, taper=0.0, jit=0.16):
@@ -269,7 +277,7 @@ def rock(kind, seed, name):
         for x, y, r, h, tp in ((0, 0, .55, 3.0, .75), (.6, .4, .4, 2.0, .7), (-.55, .35, .38, 1.5, .65),
                                (.2, -.6, .45, 1.2, .6), (-.7, -.5, .3, .8, .5)):
             rock_shape(mb, rng, (x, y, 0), (r, r * .9, h), .0, p=3.0, sub=1, taper=tp, jit=.05)
-    c.finish_static(mb, name, 512, 6.0, wear=("wild", {"dirt": .25, "moss": .25}))
+    c.finish_static(mb, name, 1024, 6.0, wear=("wild", {"dirt": .25, "moss": .25}), pbr="full")
 
 
 WOOD = ["#8B5A2B", "#7A4E26", "#9A6633"]
@@ -348,7 +356,7 @@ def bridge(kind, seed, name):
                 a.block(mb, (sx * 2.25, sy * 1.05, 1.5), (.4, .4, .9), stone[0], taper=.04)
         for _ in range(4):
             a.block(mb, (rng.uniform(-1.8, 1.8), rng.choice((-1, 1)) * 1.05, 1.62), (.5, .32, .12), "#6F9A3A", taper=.05)
-    c.finish_static(mb, name, 1024, 8.0, wear=("wild", {"dirt": .2, "moss": .25}))
+    c.finish_static(mb, name, 2048, 8.0, wear=("wild", {"dirt": .2, "moss": .25}), pbr="full")
 
 
 def portal(accent, seed, name):
@@ -410,3 +418,79 @@ def flowers(kind, seed, name):
     tufts(mb, rng, .15, 3, .7)
     tufts(mb, rng, .35, 3, .6)
     c.finish_static(mb, name, 256, 8.0, wear=("wild", {"dirt": .08}))
+
+
+def cliff(kind, seed, name):
+    """Rocky-slope kit (V-006): stacked blocky strata slabs. wall/wall_b: 4 m along X, ~2.4 m deep, 4.5 m tall,
+    front is -Y; corner: 3 x 3 m column. Dark wet base, lighter lichen-streaked top."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    if kind == "corner":
+        for k, (r, h) in enumerate(((1.7, 1.6), (1.55, 1.5), (1.35, 1.4), (1.1, 1.1))):
+            rock_shape(mb, rng, (rng.uniform(-.15, .15), rng.uniform(-.15, .15), k * 1.05), (r, r * .95, h), .15, p=3.2,
+                       sub=2, taper=.15, jit=.12)
+        for ang in (0.6, 2.4, 4.2):
+            rock_shape(mb, rng, (math.cos(ang) * 1.3, math.sin(ang) * 1.3, 0), (.8, .75, 1.5), .1, p=3.0, sub=2, taper=.3)
+    else:
+        rows = ((0.0, 1.8, 6), (1.2, 1.6, 5), (2.4, 1.4, 4), (3.3, 1.1, 3))
+        for z, h, cnt in rows:
+            span = 4.4 / cnt
+            for i in range(cnt):
+                x = -2.2 + span * (i + .5) + rng.uniform(-.2, .2)
+                y = rng.uniform(.0, .35) + (0.25 * z / 3.3 if kind == "wall" else 0.0)
+                rock_shape(mb, rng, (x, y, z), (span * .85, rng.uniform(1.0, 1.25), h), .12 if z > 2 else .0, p=3.3,
+                           sub=2, taper=.18, jit=.1)
+        for _ in range(3):
+            rock_shape(mb, rng, (rng.uniform(-1.8, 1.8), -1.1, 0), (.5, .45, .45), .0, sub=1, taper=.2)
+        tufts(mb, rng, 1.6, 2, .7)
+    c.finish_static(mb, name, 2048, 6.0, wear=("wild", {"dirt": .3, "moss": .3, "stain": .3}), pbr="full")
+
+
+def boulder(kind, seed, name):
+    """River boulders (wet, dark, rounded) and ford stepping stones: stones is 4 m along X."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    if kind == "stones":
+        for i in range(6):
+            x = -1.9 + i * .76 + rng.uniform(-.08, .08)
+            r = rng.uniform(.34, .44)
+            rock_shape(mb, rng, (x, rng.uniform(-.2, .2), -.1), (r, r * rng.uniform(.85, 1.0), .34), .0, p=2.6, sub=2, taper=.1, jit=.06)
+    else:
+        rock_shape(mb, rng, (0, 0, 0), (1.1, 1.0, 1.0), .1, p=2.4, sub=2, taper=.15, jit=.1)
+        rock_shape(mb, rng, (.9, .5, 0), (.55, .5, .5), .0, p=2.4, sub=2)
+    c.finish_static(mb, name, 1024, 6.0, wear=("wild", {"dirt": .2, "moss": .35, "stain": .2}), pbr="full")
+
+
+def grass(kind, seed, name):
+    """Instanced-grass source mesh (V-003): a clump of curved tapered blades, double-sided, 1 material.
+    Wind: R = (z/height)^1 sway, G = per-blade phase, B = 1 (all leaf)."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    tall = kind == "tall"
+    pal = ("#3F6B2C", "#8DB444") if not tall else ("#5A7A30", "#C2C25A")
+    for _ in range(11 if tall else 9):
+        ang = rng.uniform(0, 6.28)
+        h = rng.uniform(.5, .8) if tall else rng.uniform(.22, .38)
+        w = rng.uniform(.035, .05)
+        ox, oy = rng.uniform(-.12, .12), rng.uniform(-.12, .12)
+        lean = rng.uniform(.08, .28) * h * 2.2
+        ca, sa = math.cos(ang), math.sin(ang)
+        sx, sy = -sa, ca
+        mb.tag = (1.0, rng.random())
+        rings = []
+        m = 3
+        for k in range(m + 1):
+            t = k / m
+            px, py, z = ox + ca * lean * t * t, oy + sa * lean * t * t, h * t * (1 - .15 * t)
+            col = _mix(pal[0], pal[1], t)
+            if k == m:
+                rings.append((t, [((px, py, z), col)]))
+            else:
+                ww = w * (1 - .75 * t)
+                rings.append((t, [((px + sx * ww, py + sy * ww, z), col), ((px + ca * .012, py + sa * .012, z + .005), col), ((px - sx * ww, py - sy * ww, z), col)]))
+        mb.rings(rings, B)
+    mb.tag = (0.0, 0.0)
+    c.finish_static(mb, name, 256, 6.0, wear="none", wind=(1.0, 0.0))

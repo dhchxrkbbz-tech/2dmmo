@@ -18,4 +18,4 @@ a.block(mb, (0, 0, 7.75), (4.6, 3.4, 0.3), "#7E7566")
 for sx in (-1, 1):
     a.block(mb, (sx * 1.3, -1.58, 5.9), (0.9, 0.06, 1.6), "#A6402F")
     a.block(mb, (sx * 1.3, -1.62, 5.05), (0.9, 0.06, 0.12), "#D9A441")
-c.finish_static(mb, "prop_city_gate", 1024, 10.0)
+c.finish_static(mb, "prop_city_gate", 2048, 10.0, pbr="full")

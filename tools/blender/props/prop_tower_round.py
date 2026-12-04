@@ -23,4 +23,4 @@ for ang, z in ((0, 4.8), (120, 3.2), (240, 5.0)):
     a.block(mb, (x * 1.03, y * 1.03, z - 0.45), (0.7, 0.34, 0.1), "#54331C", yaw=ang)
 a.block(mb, (0, -1.72, 0.9), (1.0, 0.3, 1.7), "#7B4A2A", taper=0.03)
 a.block(mb, (0, -1.8, 0.95), (1.3, 0.22, 1.9), "#7E7566", taper=0.05)
-c.finish_static(mb, "prop_tower_round", 1024, 10.0)
+c.finish_static(mb, "prop_tower_round", 2048, 10.0, pbr="full")

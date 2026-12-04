@@ -255,10 +255,13 @@ def _noise_node(nt, coord, scale, detail=3.0, aniso=(1.0, 1.0, 1.0), roughness=0
 
 
 def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, cavity: float = 0.4,
-                wear="none", island: float = 1.0) -> None:
+                wear="none", island: float = 1.0, pbr=None) -> None:
     """Bake a hand-painted albedo into one packed image: element colour variation, brush noise,
     hue-shifted AO/top light (warm lights, cool shadows), edge highlights, cavity, ground-contact dirt
-    and the wear layers (see WEAR), then rewire it as the only input."""
+    and the wear layers (see WEAR), then rewire it as the only input.
+    pbr=None: albedo only (fully painted lighting). pbr="full": painted albedo with baked light reduced to
+    ~half (real lighting does the rest) + tangent-space normal map + ORM (R=AO, G=roughness, B=metallic),
+    both at `size`. pbr="lite": ORM only at size/2 (foliage, no normal map)."""
     import numpy as np
     wp = wear_profile(wear)
     mat = obj.active_material
@@ -318,6 +321,7 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         _noise_node(nt, obj_c, s1 * 14.0, 2.0, roughness=0.5), _noise_node(nt, obj_c, s1 * 34.0, 1.0, roughness=0.5),
         _noise_node(nt, obj_c, s1 * 70.0, 0.0)])
 
+    bk = 0.5 if pbr else 1.0
     n = size * size
     rgb = _pixels(img)[:, :3].copy()
     base_rgb = rgb.copy()
@@ -354,10 +358,11 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         hc = float(np.clip(0.18 * dims.z, 0.1, 0.7))
         contact = (1.0 - _sstep(gz * dims.z, 0.0, hc)) * wp["contact"]
 
-    shade = np.clip((1.0 - ao + ao * aop) * (1.0 - cavity * cav) * (1.0 - 0.28 * contact), 0.02, 1.0)
-    lit = 0.86 + 0.28 * up
-    rgb = rgb * (lit[:, None] * shade[:, None] ** np.array([1.14, 1.0, 0.8], np.float32))
-    rgb *= 1.0 + up[:, None] * np.array([0.09, 0.035, -0.13], np.float32)
+    ao_b = ao * bk
+    shade = np.clip((1.0 - ao_b + ao_b * aop) * (1.0 - cavity * (0.5 + 0.5 * bk) * cav) * (1.0 - 0.28 * contact), 0.02, 1.0)
+    lit = 1.0 + (0.86 + 0.28 * up - 1.0) * bk
+    rgb = rgb * (lit[:, None] * shade[:, None] ** (1.0 + (np.array([1.14, 1.0, 0.8], np.float32) - 1.0) * bk))
+    rgb *= 1.0 + up[:, None] * np.array([0.09, 0.035, -0.13], np.float32) * bk
     rgb *= 1.0 - 0.1 * metal[:, None]
     hl = np.clip(rgb * 1.3 + 0.07, 0, 1) + np.array([0.04, 0.025, 0.0], np.float32)
     hl = hl + (np.array([0.78, 0.82, 0.9], np.float32) - hl) * (0.35 * metal)[:, None]
@@ -376,37 +381,45 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         return _sstep(x, thr, thr + soft)
 
     edge_soft = _blur(edge_w.reshape(size, size), 1).reshape(n)
+    mk = {k: np.zeros(n, np.float32) for k in ("stain", "chips", "rust", "scratch", "moss", "dirt", "fade")}
     if wp.get("fade"):
         f = wp["fade"] * (cloth + 0.8 * brown) * (0.35 + 0.65 * up) * (0.3 + 0.7 * gz) * (0.5 + 0.5 * n_low)
         grey = (rgb.mean(1, keepdims=True) * 1.12 + 0.03) * np.array([1.0, 0.96, 0.84], np.float32)
         lay(grey, f * 0.3)
+        mk["fade"] = f
     if wp.get("stain"):
         vert = 1 - _sstep(up_raw, 0.4, 0.8)
         m = speck(vert * (mineral + brown) * (0.4 + 0.6 * gz) * (0.3 + 0.9 * n_drip) * (0.5 + 0.8 * fine_a), wp["stain"] * 0.6, 0.2)
         lay(rgb * np.array([0.68, 0.68, 0.78], np.float32), m * 0.55)
+        mk["stain"] = m
     if wp.get("chips"):
         m = speck(edge_soft * (0.35 + 1.0 * fine_b), wp["chips"])
         m = np.maximum(m, speck(convex * (0.2 + 1.0 * fine_c), wp["chips"] * 0.6) * 0.7)
         bare = np.clip(rgb * 1.5 + 0.06, 0, 1) * np.array([1.0, 0.94, 0.8], np.float32)
         steel = np.array([.62, .64, .68], np.float32)
         lay(bare + (steel - bare) * metal[:, None], m * 0.85)
+        mk["chips"] = m
     if wp.get("rust"):
         m = speck(edge_soft * (0.4 + 0.9 * fine_a) * (0.6 + 0.6 * fine_c) * metal * (1 - gold), wp["rust"], 0.14)
         r0, r1 = np.array(rgba("#A4532A")[:3], np.float32), np.array(rgba("#5A2E1C")[:3], np.float32)
         lay(r0 + (r1 - r0) * (fine_b[:, None] * 0.8), m * 0.9)
+        mk["rust"] = m
     if wp.get("scratch"):
         lines = _scratch_lines(size, int(size * size / 1400), 5).reshape(n)
         flat = (1 - hard_d) * metal * _sstep(fine_a, 0.2, 0.45)
         lay(np.clip(rgb * 1.45 + 0.08, 0, 1), lines * flat * wp["scratch"] * 1.3)
+        mk["scratch"] = np.clip(lines * flat * wp["scratch"] * 1.3, 0, 1)
     if wp.get("moss"):
         base = (_sstep(up_raw, 0.55, 0.8) * 0.8 + contact * 0.5 + (1 - aop) * 0.25) * (mineral + 0.6 * brown) * (1 - metal)
         m = patch(base, 0.4 * n_mid + 0.6 * fine_a, wp["moss"] * 0.6, 0.12)
         m0, m1 = np.array(rgba("#4B6528")[:3], np.float32), np.array(rgba("#7D9444")[:3], np.float32)
         lay(m0 + (m1 - m0) * n_low[:, None], m * 0.8)
+        mk["moss"] = m
     if wp.get("dirt"):
         x = contact * (0.5 + 0.9 * fine_b) + 0.5 * cav * (0.4 + fine_a) + 0.25 * (1 - aop) * fine_c
         m = speck(x, wp["dirt"] * 1.1, 0.2)
         lay(np.array(rgba("#6B5238")[:3], np.float32) * (0.8 + 0.4 * fine_a[:, None]), m * 0.55)
+        mk["dirt"] = m
 
     if glow.max() > 0.02:
         rgb = rgb * (1.0 - glow[:, None]) + np.clip(base_rgb * 1.12, 0, 1) * glow[:, None]
@@ -418,6 +431,38 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     img.pixels.foreach_set(px.ravel())
     img.update()
     img.pack()
+
+    maps = None
+    if pbr:
+        s_ = lambda a: a.reshape(size, size)
+        wsum = np.clip(metal + gold + mineral + brown + cloth, 0, 1)
+        other = 1.0 - wsum
+        hgt = (mineral * (0.55 * (fine_a - .5) + 0.35 * (fine_b - .5) + 0.6 * (n_mid - .5))
+               + brown * (0.7 * (n_drip - .5) + 0.35 * (fine_b - .5) + 0.2 * (fine_c - .5))
+               + cloth * 0.35 * (fine_c - .5) + (metal + gold) * 0.12 * (fine_c - .5) + other * 0.3 * (fine_a - .5))
+        hgt = hgt - 0.9 * cav - 0.45 * _blur(s_(hard), 1).reshape(n) - 0.7 * mk["chips"] - 0.35 * mk["scratch"] \
+            + 0.25 * mk["moss"] * fine_a - 0.2 * mk["stain"]
+        h2 = _blur(s_(hgt), 1)
+        gx = (np.roll(h2, -1, 1) - np.roll(h2, 1, 1)) * 0.5
+        gy = (np.roll(h2, -1, 0) - np.roll(h2, 1, 0)) * 0.5
+        strength = 4.0
+        nv = np.stack([-gx * strength, -gy * strength, np.ones_like(gx)], -1)
+        nv /= np.linalg.norm(nv, axis=-1, keepdims=True)
+        nrm = np.ones((n, 4), np.float32)
+        nrm[:, :3] = (nv.reshape(n, 3) * 0.5 + 0.5)
+        rough = (0.88 * mineral + 0.78 * brown + 0.92 * cloth + 0.42 * metal + 0.32 * gold + 0.85 * other) / np.maximum(
+            mineral + brown + cloth + metal + gold + other, 1e-3)
+        rough = rough + (fine_a - 0.5) * 0.14 + (n_low - 0.5) * 0.06
+        rough = rough + 0.22 * mk["dirt"] + 0.12 * mk["stain"] + 0.3 * mk["moss"] + 0.35 * mk["rust"] * metal \
+            - 0.35 * mk["chips"] * metal - 0.3 * mk["scratch"] + 0.08 * mk["fade"] + 0.1 * contact
+        rough = rough + 0.1 * edge_w * (1.0 - metal) * -1.0
+        rough = np.clip(rough, 0.08, 1.0)
+        metallic = np.clip((0.85 * metal + 0.9 * gold) * (1.0 - 0.85 * mk["rust"]) * (1.0 - 0.7 * mk["dirt"]), 0, 1)
+        metallic = metallic * (1.0 - glow)
+        occ = np.clip(aop * (1.0 - 0.5 * cav) * (1.0 - 0.3 * contact), 0, 1)
+        orm = np.ones((n, 4), np.float32)
+        orm[:, 0], orm[:, 1], orm[:, 2] = occ, rough, metallic
+        maps = (nrm, orm)
     for t in (ao_img, geo_img, n_img, m_img, f_img):
         bpy.data.images.remove(t)
 
@@ -426,6 +471,47 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
         nt.nodes.remove(nd)
     tex.image = img
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    if maps:
+        _wire_pbr(obj, nt, bsdf, maps, size, pbr == "full")
+
+
+def _gltf_output_group():
+    ng = bpy.data.node_groups.get("glTF Material Output")
+    if ng is None:
+        ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        ng.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    return ng
+
+
+def _wire_pbr(obj, nt, bsdf, maps, size, full):
+    """Pack normal + ORM images and wire them (ORM: AO to the glTF Occlusion group, G roughness, B metallic)."""
+    nrm, orm = maps
+    name = obj.name
+    if not full:
+        s2 = size // 2
+        orm = orm.reshape(s2, 2, s2, 2, 4).mean((1, 3)).reshape(-1, 4)
+        size = s2
+    orm_img = _data_image(f"{name}_orm", size)
+    orm_img.pixels.foreach_set(orm.ravel())
+    orm_img.pack()
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = orm_img
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+    grp = nt.nodes.new("ShaderNodeGroup")
+    grp.node_tree = _gltf_output_group()
+    nt.links.new(sep.outputs["Red"], grp.inputs["Occlusion"])
+    if full:
+        n_img = _data_image(f"{name}_normal", size)
+        n_img.pixels.foreach_set(nrm.ravel())
+        n_img.pack()
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = n_img
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
 
 
 def finalize(obj, smooth_angle: float = 0.87) -> None:
@@ -438,14 +524,27 @@ def finalize(obj, smooth_angle: float = 0.87) -> None:
     bpy.ops.object.shade_smooth_by_angle(angle=smooth_angle)
 
 
+STATE = {"pbr": False, "wind": False}
+
+
 def export_glb(path: str, animation_mode: str = "ACTIONS") -> None:
+    """PBR assets embed WebP textures (EXT_texture_webp) to keep 2K normal/ORM maps small; wind assets
+    export their active colour attribute (Wind) as COLOR_0."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    extra = {}
+    if STATE["pbr"]:
+        extra.update(export_image_format="WEBP", export_image_quality=88, export_image_add_webp=False,
+                     export_image_webp_fallback=False)
+    if STATE["wind"]:
+        extra.update(export_vertex_color="NAME", export_vertex_color_name="Wind")
+    opts = dict(export_image_format="AUTO")
+    opts.update(extra)
     bpy.ops.export_scene.gltf(
+        **opts,
         filepath=path,
         export_format="GLB",
         export_yup=True,
         export_apply=True,
-        export_image_format="AUTO",
         export_animations=True,
         export_animation_mode=animation_mode,
     )
@@ -513,6 +612,8 @@ class MeshBuilder:
         self.groups = []
         self.colors = {}
         self.bevel_boxes = True
+        self.tag = (0.0, 0.0)
+        self.wtag = {}
 
     def _group(self, bone):
         if bone not in self.groups:
@@ -543,6 +644,7 @@ class MeshBuilder:
             if w > 1e-4:
                 v[self.deform][self._group(bone)] = w
         self.colors[v] = rgba(self._pick(colors, t))
+        self.wtag[v] = self.tag
         return v
 
     def tube(self, p0, p1, profile, n, bones, colors, subdiv=1, cap_start=True):
@@ -609,6 +711,7 @@ class MeshBuilder:
                 x, y = xk * tx, yk * ty
                 v = self.bm.verts.new((cx + x * co - y * si, cy + x * si + y * co, cz + zk * sz))
                 self.colors[v] = rgba(color)
+                self.wtag[v] = self.tag
                 verts.append(v)
         new = self.bm.faces.new
         faces = [new(verts[0:4]), new(verts[4:8][::-1])]
@@ -635,17 +738,30 @@ class MeshBuilder:
                     if w > 1e-4:
                         v[self.deform][self._group(bone)] = w
                 self.colors[v] = col
+                self.wtag[v] = self.tag
                 row.append(v)
             verts.append(row)
         for a, b in zip(verts, verts[1:]):
             self._bridge(a, b, max(len(a), len(b)))
 
-    def to_object(self, name, color_attribute="Col", skinned=True):
+    def to_object(self, name, color_attribute="Col", skinned=True, wind=None):
+        """wind=(power, base): also writes the Wind colour attribute (see ART_GUIDE 4e): R = sway weight
+        ((z - base)/(zmax - base))**power, G = flutter phase, B = leaf mask, from `self.tag` = (leaf, phase)."""
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         col = self.bm.loops.layers.float_color.new(color_attribute)
         for face in self.bm.faces:
             for loop in face.loops:
                 loop[col] = self.colors[loop.vert]
+        if wind:
+            power, base = wind
+            zs = [v.co.z for v in self.bm.verts]
+            z1 = max(zs)
+            wl = self.bm.loops.layers.float_color.new("Wind")
+            for face in self.bm.faces:
+                for loop in face.loops:
+                    leaf, phase = self.wtag.get(loop.vert, (0.0, 0.0))
+                    r = max(0.0, min(1.0, (loop.vert.co.z - base) / max(z1 - base, 1e-3))) ** power
+                    loop[wl] = (r, phase, leaf, 1.0)
         mesh = bpy.data.meshes.new(name)
         self.bm.to_mesh(mesh)
         self.bm.free()
@@ -657,15 +773,20 @@ class MeshBuilder:
         return obj
 
 
-def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city", edge_wear: float = 0.5) -> None:
-    """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path."""
-    obj = mb.to_object(name, skinned=False)
+def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city", edge_wear: float = 0.5,
+                  pbr=None, wind=None) -> None:
+    """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path.
+    pbr: None | "full" | "lite" (see bake_albedo); wind: None | (power, base_z) for the Wind attribute."""
+    obj = mb.to_object(name, skinned=False, wind=wind)
     obj.data.materials.append(painted_vertex_material(f"mat_{name}", noise_scale=noise_scale))
     finalize(obj)
     smart_uv(obj)
-    bake_albedo(obj, size, wear=wear, edge_wear=edge_wear)
+    bake_albedo(obj, size, wear=wear, edge_wear=edge_wear, pbr=pbr)
     obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
-    print(f"[hae] tris={tri_count()}")
+    STATE.update(pbr=bool(pbr), wind=bool(wind))
+    if wind:
+        obj.data.color_attributes.active_color = obj.data.color_attributes["Wind"]
+    print(f"[hae] tris={tri_count()} pbr={pbr} wind={bool(wind)}")
     export_glb(parse_out())
 
 
