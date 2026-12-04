@@ -41,7 +41,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - Kész (vizuálisan még nem ellenőrzött): `terrain_data.gd` (16 bites PNG-olvasó `png_raw.gd`, magasság/víz/lejtő a szerverrel azonos mintavétellel), `terrain_chunks.gd` (32 m chunkok, LOD 1/2/4 m, szoknya), `terrain_water.gd` (felszín a `water.png`-ből, folyásirány a `water.json`-ból), `terrain_props.gd` (objects.json: kitakarás/fizika-címkés propok önálló node-ként, a többi MultiMesh), `terrain_grass.gd`, `environment_state.gd`; `MoveStep` a szerver terepszabályait követi (`terrain_colliders.gd`); entitás-Y és célzósík a terepen; teszt: `client/tests/terrain_test.gd`. A `client/sync_data.bat` másolja a `shared/world/<map>` mappát (csak `sample`). Nyitott: 1,5 km-es térképhez a PNG-dekódolás és a prop-építés lusta/szálas betöltést kér (W-007).
 
 *2. fázis – teljes térkép (a jóváhagyás után):*
-- [ ] W-007 A ~1,5 km-es folyamatos világ generálása:
+- [~] W-007 A ~1,5 km-es folyamatos világ generálása (**W-007a kész:** `shared/world/haelion/` 1536² m, 1 m/px, splat 3072², bináris `*.r16/*.r8` + `objects_chunks.json`, zónák/POI-k/mobcsoportok/NPC-helyek/portálok/útvonalhálózat, `needs_assets.json`, tesztek `server/tests/test_worldgen.py`; generálás ~90 s; hátra: a régiók megszüntetése, mentett pozíciók migrációja, mobok/NPC-k/questek áthelyezése a világba, tempó-újraellenőrzés):
   - a főváros (többszintű, dombon, híddal), a folyóvölgy, az erdős dombvidék, a hegyvidék a tóval, az Ember Wastes a szélén;
   - a régiók és kijáratok megszüntetése, zónák (safe, PvP, szint);
   - a dungeonportálok a világban;

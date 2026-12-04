@@ -444,6 +444,13 @@ NEEDS = {  # id: (description, collision footprint at scale 1 (None = none), siz
     "scarecrow": ("Scarecrow on a pole, decor with a tiny collision.", _c(0.3), [0.8, 2.2, 0.8]),
     "ruin_pillar": ("Broken weathered stone pillar for the old ruins.", _c(0.7), [1.4, 4, 1.4]),
 }
+# waterfall: steepest 8-sample drop of the main river (found on the generated water.json), pool at its foot
+prop("waterfall", 893.5, 378.0, 25.2, kind="decor", on_water=True)
+prop("waterfall_pool", 900.4, 392.1, 25.2, kind="decor", on_water=True)
+for k, (vx, vz) in enumerate(L["lakes"][0]["polygon"]):
+    dx, dz = vx - 890, vz - 250
+    n = math.hypot(dx, dz)
+    prop("lake_shore_rocks", vx + dx / n * 9, vz + dz / n * 9, 40 * k, kind="rock", col=circ(1.0))
 KIT = ["rock_snow_small", "rock_snow_large", "tree_pine_snow_01", "tree_pine_snow_02", "waterfall", "waterfall_pool",
        "reeds_01", "reeds_02", "lake_shore_rocks", "rock_volcanic_small", "rock_volcanic_large", "rock_volcanic_spire",
        "lava_crack_01", "lava_crack_02", "tree_burnt_01", "tree_burnt_02", "ash_pile", "house_hill_a", "house_hill_b",
