@@ -31,7 +31,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.adjustment_enabled = true
 	env.fog_enabled = true
-	env.fog_sky_affect = 0.0
+	env.fog_sky_affect = 1.0
 	env.volumetric_fog_albedo = Color(0.9, 0.92, 1.0)
 	var we := WorldEnvironment.new()
 	we.environment = env

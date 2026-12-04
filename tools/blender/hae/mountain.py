@@ -68,13 +68,17 @@ def rock_snow(kind, seed, name):
                     pbr="full" if full else "lite")
 
 
-def _snow_cone(mb, rng, z, height, radius, n_sides=9):
+def _snow_cone(mb, rng, z, height, radius, n_sides=12):
     start = len(mb.bm.verts)
     mb.tag = (1.0, rng.random())
     mb.tube((0, 0, z), (0, 0, z + height), [(0, radius, radius), (0.42, radius * 0.66, radius * 0.66), (1, 0, 0)],
             n_sides, B, [(0.22, SNOW_PINE[0]), (0.45, SNOW_PINE[1]), (1.0, SNOW_PINE[2])], 2)
     mb.tag = (0.0, 0.0)
-    n._jit(mb, start, rng, 0.08 * radius)
+    n._jit(mb, start, rng, 0.06 * radius)
+    mb.bm.verts.ensure_lookup_table()
+    for v in mb.bm.verts[start:]:
+        mb.proxy[v] = ("c", (0.0, 0.0), 0.5)
+    n._speckle(mb, start, rng, SNOW_PINE, .3)
 
 
 def tree_pine_snow(variant, seed, name):
@@ -83,7 +87,7 @@ def tree_pine_snow(variant, seed, name):
     rng = random.Random(seed)
     mb = c.MeshBuilder()
     h = rng.uniform(5.4, 6.2) if variant == 1 else rng.uniform(4.0, 4.7)
-    tiers = 6 if variant == 1 else 5
+    tiers = 7 if variant == 1 else 6
     mb.tube((0, 0, -.05), (0, 0, h - .5), [(0, .45, .42), (.1, .36, .34), (1, .1, .1)], 10, B,
             [(0.1, n.BARK[0]), (1, n.BARK[1])], 2)
     n.roots(mb, rng, 0.45, 4, height=.3)
