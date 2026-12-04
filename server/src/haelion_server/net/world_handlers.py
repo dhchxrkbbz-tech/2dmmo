@@ -75,7 +75,10 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             if not isinstance(target, list) or len(target) != 2:
                 raise ProtocolError("INVALID_INPUT", "target must be [x, z]")
             target = (_number(target[0]), _number(target[1]))
-        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target):
+        strafe = env.d.get("strafe", False)
+        if not isinstance(strafe, bool):
+            raise ProtocolError("INVALID_INPUT", "strafe must be a boolean")
+        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target, strafe):
             await session.ws.close(1008, "input flood")
 
     async def alloc_points(session: Session, env: Envelope) -> None:

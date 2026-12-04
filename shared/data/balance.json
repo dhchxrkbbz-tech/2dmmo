@@ -36,6 +36,9 @@
   "player": {
     "move_speed_mps": 5.0
   },
+  "combat": {
+    "action_root_ms": 200
+  },
   "enhance": {
     "max_level": 10,
     "stat_pct_per_level": 0.05,

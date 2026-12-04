@@ -117,7 +117,7 @@ class MobAI:
             self._separate(m)
         else:
             self._walk(m, t.x, t.z, data["move_speed_mps"] * m.speed_mult, steer=True)
-            m.state = "move"
+            m.state = "move" if tick >= m.root_until else "attack"
 
     def _wander(self, m: Entity, tick: int, data: Any) -> None:
         if m.wander_to is None:
@@ -139,7 +139,7 @@ class MobAI:
         """One tick of movement toward (tx, tz); with steer, falls back to rotated headings around obstacles."""
         dx, dz = tx - m.x, tz - m.z
         d = math.hypot(dx, dz)
-        if d < 1e-6:
+        if d < 1e-6 or self.w.tick_no < m.root_until:
             return 0.0
         step = min(speed / self.w.tick_rate, d)
         best = None

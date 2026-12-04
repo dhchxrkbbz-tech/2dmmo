@@ -23,10 +23,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - magasság-mintavétel, 40°-os lejtőkorlát, mélyvíz → úszás állapot (`state:"swim"`, nincs harc), sekély víz lassít;
   - test-ütközés játékos–játékos és játékos–mob között (D-44);
   - a protokoll bővítése (EntState `swim`, terepinfó a régióadatban).
-- [ ] W-004 Irány és támadás a szerveren (D-31, D-32):
+- [x] W-004 Irány és támadás a szerveren (D-31, D-32):
   - a `yaw` a mozgásirányt követi, a kliens strafe-jelzőt küld;
   - támadásnál és castnál fordulás a cél felé és 150–250 ms rögzítés;
   - mobok és NPC-k a mozgásirányba néznek.
+  - Kész: `input.strafe`, a `yaw` a test iránya (mozgás / célzás / cél), `balance.combat.action_root_ms` (200 ms) rögzítés; mob is; tesztek: `server/tests/test_facing.py`; protokoll: `docs/PROTOCOL.md` 4. fejezet.
 - [ ] W-005 Napszak és időjárás:
   - 2 órás nap a szerveren;
   - időjárás-állapotgép zónánként (eső, vihar, köd, hó, szél, szélerősség), fix évszak zónánként;

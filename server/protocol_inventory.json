@@ -177,6 +177,7 @@
         "act",
         "move",
         "seq",
+        "strafe",
         "target",
         "yaw"
       ]

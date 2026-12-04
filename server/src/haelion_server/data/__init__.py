@@ -129,6 +129,8 @@ def _check_balance(b: dict[str, Any]) -> None:
     if d["iframe_s"] > d["duration_s"]:
         c.fail("dodge.iframe_s must be <= duration_s")
     c.num(c.obj(b, "player"), "move_speed_mps", positive=True)
+    if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
+        c.fail("combat.action_root_ms must be in 0..1000")
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)

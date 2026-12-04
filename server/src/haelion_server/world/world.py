@@ -41,6 +41,7 @@ class World:
         self.item_rng = random.Random()  # loot rolls and enhancement outcomes
         self.ai = MobAI(self, random.Random("ai"))
         self.region = Region.from_data(data.regions[region_id])
+        self.action_root = round(data.balance.get("combat", {}).get("action_root_ms", 200) / 1000 * tick_rate)
         self.tick_rate = tick_rate
         self.aoi = float(data.balance["aoi_radius_m"])
         self.grid = SpatialGrid(self.aoi)
@@ -234,7 +235,7 @@ class World:
                     return
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
-                    act: str | None = None, target: tuple[float, float] | None = None) -> bool:
+                    act: str | None = None, target: tuple[float, float] | None = None, strafe: bool = False) -> bool:
         """Queue one input; False means the client is flooding and should be dropped."""
         now = time.monotonic()
         if now - p.window_start >= 1.0:
@@ -244,30 +245,37 @@ class World:
             return False
         if seq > p.last_queued_seq:
             p.last_queued_seq = seq
-            p.inputs.append((seq, move, yaw, act, target))
+            p.inputs.append((seq, move, yaw, act, target, strafe))
         return True
 
     def _step(self, p: Player) -> None:
+        """One input: movement (root), facing (W-004: movement direction, aim while strafing or acting)
+        and the action."""
         dt = 1.0 / self.tick_rate
         if not p.inputs:
             return
-        seq, (mx, mz), yaw, act, target = p.inputs.popleft()
+        seq, (mx, mz), aim, act, target, strafe = p.inputs.popleft()
         p.ack = seq
         if self.combat.locked(p):
             return
         length = math.hypot(mx, mz)
         if length > 1.0:
             mx, mz = mx / length, mz / length
-        p.yaw = math.remainder(yaw, math.tau)
+        aim = math.remainder(aim, math.tau)
         if act == "dodge":
-            self.combat.act(p, act, target, (mx, mz))
+            self.combat.act(p, act, target, (mx, mz), aim)
         if p.dodge is None:
-            if length > 0:
-                p.x, p.z = self.region.resolve(p.x + mx * p.speed * dt, p.z + mz * p.speed * dt, PLAYER_RADIUS)
-                self.grid.update(p.id, p.x, p.z)
-            p.state = "move" if length > 0 else "idle"
+            if self.tick_no >= p.root_until:
+                if length > 0:
+                    p.x, p.z = self.region.resolve(p.x + mx * p.speed * dt, p.z + mz * p.speed * dt, PLAYER_RADIUS)
+                    self.grid.update(p.id, p.x, p.z)
+                if strafe:
+                    p.yaw = aim
+                elif length > 0:
+                    p.yaw = math.atan2(mx, mz)
+                p.state = "move" if length > 0 else "idle"
             if act and act != "dodge":
-                self.combat.act(p, act, target, (mx, mz))
+                self.combat.act(p, act, target, (mx, mz), aim)
         p.refresh_sig()
 
     def tick(self, tick: int) -> None:

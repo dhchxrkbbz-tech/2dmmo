@@ -48,6 +48,7 @@ class Entity:
     scripted: bool = False  # moved by a boss mechanic (fixate add), skipped by MobAI
     pvp: bool = False  # stands in a region where players can hurt each other (pvp zone or arena)
     duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
+    root_until: int = 0  # movement is ignored until this tick (action root, W-004)
 
     @property
     def radius(self) -> float:

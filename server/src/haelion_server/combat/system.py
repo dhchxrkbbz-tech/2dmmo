@@ -66,17 +66,24 @@ class Combat:
         self._events.clear()
         self._own.clear()
 
-    def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float]) -> None:
+    def root(self, e: Entity) -> None:
+        """The brief stop when an action starts (D-32); a longer cast root is not shortened."""
+        e.root_until = max(e.root_until, self.w.tick_no + self.w.action_root + 1)
+
+    def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float],
+            aim: float | None = None) -> None:
+        """`aim` is the cursor direction of the input: where the action goes when it has no target (and the dodge when
+        there is no move)."""
         if self.locked(p) or (act != "dodge" and self.w.region.safe):
             return
         tick = self.w.tick_no
         if act == "dodge":
-            self._dodge(p, move)
+            self._dodge(p, move, aim)
         elif act == "attack":
             spec = self.w.data.classes[p.proto]["basic_attack"]
             if tick >= p.next_attack:
                 p.next_attack = tick + max(1, round(self.ticks(spec["interval_s"]) / p.atk_speed))
-                self._start(p, "attack", spec, target)
+                self._start(p, "attack", spec, target, aim)
         elif (m := ACT_ABILITY.fullmatch(act)):
             ids = self.w.data.classes[p.proto]["abilities"]
             idx = int(m[1]) - 1
@@ -85,11 +92,12 @@ class Combat:
                 ready = tick + self.ticks(spec["cooldown_s"])
                 p.cd[ids[idx]] = ready
                 self._emit_own(p, {"k": "cd", "ab": ids[idx], "ready_tick": ready})
-                self._start(p, ids[idx], spec, target)
+                self._start(p, ids[idx], spec, target, aim)
 
     def attack(self, src: Entity, dst: Entity, spec: Any = MOB_HIT) -> None:
         """Instant melee hit used by mob AI; goes through the same damage path as player attacks."""
         src.yaw, src.state = math.atan2(dst.x - src.x, dst.z - src.z), "attack"
+        self.root(src)
         self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": "attack", "target": [round(dst.x, 2), round(dst.z, 2)]})
         self._apply(src, dst, spec)
 
@@ -100,6 +108,7 @@ class Combat:
         d = math.hypot(dx, dz)
         dx, dz = (dx / d, dz / d) if d > 1e-6 else (math.sin(m.yaw), math.cos(m.yaw))
         m.yaw = math.atan2(dx, dz)
+        self.root(m)
         shape = spec["shape"]
         ox, oz = (t.x, t.z) if shape == "circle" and spec.get("center", "target") == "target" else (m.x, m.z)
         resolve = self.w.tick_no + (self.ticks(spec["cast_time_s"]) if shape == "projectile"
@@ -150,17 +159,19 @@ class Combat:
                     continue
             self._apply(m, e, spec)
 
-    def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None) -> None:
+    def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None, aim_yaw: float | None = None) -> None:
         reach = float(spec.get("range", 0))
         dx, dz = (target[0] - p.x, target[1] - p.z) if target else (0.0, 0.0)
         d = math.hypot(dx, dz)
         if d < 1e-6:
-            dx, dz, d, aim_d = math.sin(p.yaw), math.cos(p.yaw), 1.0, reach
+            yaw = p.yaw if aim_yaw is None else aim_yaw
+            dx, dz, d, aim_d = math.sin(yaw), math.cos(yaw), 1.0, reach
         else:
             aim_d = min(d, reach)
         dx, dz = dx / d, dz / d
         aim = (p.x + dx * aim_d, p.z + dz * aim_d, dx, dz)
         p.yaw = math.atan2(dx, dz)
+        self.root(p)
         self._emit(p.x, p.z, {"k": "cast", "src": p.id, "ab": key, "target": [round(aim[0], 2), round(aim[1], 2)]})
         n = self.ticks(spec.get("cast_time_s", 0))
         if n > 0:
@@ -171,14 +182,15 @@ class Combat:
             self._resolve(p, spec, aim)
         self._touch(p)
 
-    def _dodge(self, p: Player, move: tuple[float, float]) -> None:
+    def _dodge(self, p: Player, move: tuple[float, float], aim: float | None = None) -> None:
         cfg = self.w.data.balance["dodge"]
         tick = self.w.tick_no
         p.dodge_used = [t for t in p.dodge_used if t > tick]
         if len(p.dodge_used) >= cfg["charges"]:
             return
         length = math.hypot(*move)
-        dx, dz = (move[0] / length, move[1] / length) if length > 1e-6 else (math.sin(p.yaw), math.cos(p.yaw))
+        yaw = p.yaw if aim is None else aim
+        dx, dz = (move[0] / length, move[1] / length) if length > 1e-6 else (math.sin(yaw), math.cos(yaw))
         steps = max(1, self.ticks(cfg["duration_s"]))
         p.dodge = (steps, dx, dz, cfg["distance_m"] / steps)
         p.iframe_until = tick + self.ticks(cfg["iframe_s"])

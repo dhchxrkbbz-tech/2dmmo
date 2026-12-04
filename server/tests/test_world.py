@@ -134,7 +134,7 @@ def test_aoi_full_then_delta_then_gone(world):
 
     run(world, b, (1.0, 0.0), 1)
     delta = next(e for e in sa.snaps()[-1]["ents"] if e["id"] == b.id)
-    assert set(delta) == {"id", "pos", "state"}
+    assert set(delta) == {"id", "pos", "yaw", "state"}  # facing follows the movement direction
 
     b.x, b.z = 95 - 55, 95
     world.grid.update(b.id, b.x, b.z)

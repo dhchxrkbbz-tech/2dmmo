@@ -90,7 +90,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 **Snapshot (`snap`):**
 - Csak akkor megy ki, ha változott valami, vagy ha változott az `ack` (az utolsó feldolgozott input `seq`). A játékos saját entitása is benne van.
 - A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Új entitás első megjelenésekor teljes állapot megy, utána csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max`, `state`, `eq` közül. Az AOI-ból kilépő entitás a `gone` listába kerül.
-- A `pos` 0,01-re, a `yaw` 0,001-re kerekítve megy.
+- A `pos` 0,01-re, a `yaw` 0,001-re kerekítve megy. Az EntState `yaw` mindenkinél (játékos, mob, NPC) a test iránya (testtartás), nem a célzás iránya (lásd 4. fejezet, Irány).
 - Ha a kliens nem győzi a fogadást, a szerver 1008-as kóddal bontja a kapcsolatot.
 
 **EntState:**
@@ -114,14 +114,20 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 
 | Irány | t | d | Megkötés | Hibák |
 |---|---|---|---|---|
-| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null\|"attack"\|"dodge"\|"ab1".."ab5", "target": [x, z]\|null}` | lásd lent | `NOT_IN_WORLD`, `INVALID_INPUT` |
+| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null\|"attack"\|"dodge"\|"ab1".."ab5", "target": [x, z]\|null, "strafe"?: bool}` | lásd lent | `NOT_IN_WORLD`, `INVALID_INPUT` |
 
 **Ütemezés:**
 - Amíg a játékos a világban van, a kliens pontosan 50 ms-onként küld egy inputot (egy tickhez egyet), akkor is, ha `move` = [0, 0]. A szerver tickenként egy inputot dolgoz fel; ha egy tickre nem érkezik input, abban a tickben nincs mozgás, az inputot nem ismétli meg.
 - A sorban legfeljebb 3 input várakozhat, a legrégebbi esik ki. Az elavult vagy már feldolgozott `seq` értékeket a szerver figyelmen kívül hagyja.
 - Másodpercenként 60-nál több input esetén a szerver 1008-as kóddal bont. Az `input` nincs a közös rate limit alatt.
 - A `move` hosszát a szerver legfeljebb 1-re vágja. A kliens predikciója pontosan ezt a lépést szimulálja: `class move_speed × dt`, ütközéssel együtt, ugyanazzal a régió-JSON-nal.
+- A `yaw` a célzás iránya (a kurzor), nem a test iránya. A `strafe` opcionális (alapértéke `false`): `true`, amíg a támadógomb nyomva van; nem bool érték `INVALID_INPUT`.
 - Az `act` értéke csak `null`, `attack`, `dodge` vagy `ab1`..`ab5` lehet, a `target` `null` vagy `[x, z]`; minden más `INVALID_INPUT`.
+
+**Irány (D-31, D-32):** a szerver tickenként így állítja az entitás `yaw`-ját (az EntState-ben a test iránya):
+- ha `strafe` igaz, vagy az input akciója elindul ebben a tickben: a `yaw` a célzás (`input.yaw`), akciónál a cél (`target`) felé néz; különben ha a `move` nem nulla: a mozgás iránya (`atan2(dx, dz)`); különben a `yaw` nem változik.
+- Támadás és képesség (`attack`, `ab1`..`ab5`) indításakor a `yaw` a célra fordul, és az entitás `balance.combat.action_root_ms` ideig (alapérték 200, megengedett 0..1000) nem mozoghat: ez alatt a `move` mezőt a szerver eldobja (az inputot nyugtázza, a `ack` halad), a `yaw` és az `attack` állapot marad. A cast rögzítése megmarad; a hosszabb érvényes. A kliens predikciója ugyanígy szimulálja. A cooldownon lévő, el nem induló akció nem fordít és nem rögzít.
+- Mob: mozgás közben a `yaw` a mozgás iránya; támadáskor és képességnél a célra fordul, és ugyanúgy rögzítve van. Az NPC áll, a `yaw`-ja nem változik.
 
 **Harc:**
 - Támadásnál, castnál és dodge-nál a szerver a célzás irányába fordítja a játékost. Ha nincs `target`, vagy az a játékos saját pozíciója, a jelenlegi `yaw` irányába céloz. A `target` értékét a szerver a képesség hatótávjára vágja.
@@ -366,7 +372,7 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | Fájl | Tartalom |
 |---|---|
 | `abilities.json` | képességek (id, hatótáv, cooldown, hatás); az `ab1`..`ab5` a CharState `abilities` sorrendjét követi |
-| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja |
+| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Irány: `combat.action_root_ms` |
 | `bosses.json` | boss-definíciók (fázisok, enrage, mechanikák) |
 | `classes.json` | osztályok: alapstatok, `move_speed`, képességlista |
 | `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
@@ -502,3 +508,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v0 (2026-12-02): fejlesztési változatok, lásd git history
 - v1 (2026-12-02): első lezárt spec
 - v1 (2026-12-04): az EntState kiegészült a `name` és a `char_id` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-04): irány és támadás-rögzítés (W-004): az `input` opcionális `strafe` mezője, az EntState `yaw` a test iránya, `balance.combat.action_root_ms` (nem törő változás, a `proto` 1 marad)
