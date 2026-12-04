@@ -17,6 +17,7 @@ var views := {}  ## entity id -> EntityView
 var loots := {}  ## loot entity id -> LootView
 var camera: IsoCamera
 var sky: SkyRig
+var occluders := OccluderFade.new()
 var weather_fx: WeatherFx
 var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
@@ -118,6 +119,7 @@ func _ready() -> void:
 	camera = IsoCamera.new()
 	add_child(camera)
 	camera.current = true
+	camera.ground_fn = func(p: Vector2) -> float: return float(EntityView.ground_fn.call(p)) if EntityView.ground_fn.is_valid() else 0.0
 	_set_region(region, start)
 	hud = Hud.new()
 	add_child(hud)
@@ -602,6 +604,7 @@ func _set_region(region: Dictionary, start: Array) -> void:
 		_level.queue_free()
 	_level = LevelBuilder.build(region)
 	add_child(_level)
+	occluders.bind(_level)
 	_server_pos = [float(start[0]), float(start[1])]
 	_vis_pos = Vector2(start[0], start[1])
 	camera.follow(Vector3(start[0], 0, start[1]))
@@ -1119,7 +1122,8 @@ func _update_views(delta: float) -> void:
 		v.position = Vector3(_vis_pos.x, 0, _vis_pos.y)
 		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
-		camera.follow(v.position)
+		camera.follow(v.position, delta)
+		occluders.tick(delta, camera.global_position, v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
 	for id in _interp:
 		var s: Array = _interp[id].sample(_clock)

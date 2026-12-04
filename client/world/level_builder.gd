@@ -1,4 +1,4 @@
-﻿class_name LevelBuilder
+class_name LevelBuilder
 extends RefCounted
 ## Builds the visual level from a region JSON. Missing prop GLBs fall back to primitives
 ## sized from the collision shape. Collision itself lives in MoveStep, not here.
@@ -43,6 +43,12 @@ static func build(region: Dictionary) -> Node3D:
 	for d in region.get("decor", []):
 		root.add_child(_prop(d))
 	return root
+
+
+static func _tagged(n: Node3D, id: String) -> Node3D:
+	if OccluderFade.is_occluder(id):
+		n.set_meta(OccluderFade.META, true)
+	return n
 
 
 static func _ground(b: Dictionary, tile_id: String) -> Node3D:

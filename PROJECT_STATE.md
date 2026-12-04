@@ -152,7 +152,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - normal-, roughness- és AO-map sütése, 2K;
   - kopottság (a tégla és a fa elhasználtsága, moha, karcok);
   - a mintaterület készlete: városfal és kapu, híd, sziklafal, kövek, fák és bokrok szél-vertex-colorral.
-- [ ] V-007 Kamera: követi a domborzatot, és átlát a takaró falon (D-49).
+- [x] V-007 Kamera: követi a domborzatot, és átlát a takaró falon (D-49): kész (IsoCamera.ground_fn + csillapított fókusz-y, OccluderFade AABB-szakasz teszt 10 Hz-en, 	ransparency fade; a LevelBuilder címkéz). Teszt: client/tests/camera_test.gd; a talaj-magasságot az EntityView.ground_fn adja (A terrain még nem köti be); vizuális ellenőrzés a visual_queue-ban.
 - [ ] V-008 Kozmetikus kliensfizika a kis tárgyakra (D-44).
 - [ ] V-009 A mintaterület kompozíciója és finomítása A generátorával együtt (dekálok, átmenetek, fű a tárgyak tövénél), majd a jóváhagyó demó a felhasználónak.
 
