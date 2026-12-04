@@ -412,8 +412,9 @@ def test_pvp_zone_flag_events_and_entstate():
     ents = [e for sn in msgs(s, "snap") for e in sn["ents"] if e["id"] == q.id]
     assert ents[0]["pvp"] is True
     move_to(realm, p, "greenvale", 0.0, -86.0)
-    assert not p.pvp and s.sent[-2] == ("ev", {"tick": realm.tick_no, "list": [{"k": "pvp_zone", "on": False}]})
-    assert s.sent[-1][0] == "region_change"
+    rc = max(i for i, m in enumerate(s.sent) if m[0] == "region_change")  # world_time/weather follow it (W-005)
+    assert not p.pvp and s.sent[rc - 1] == ("ev", {"tick": realm.tick_no, "list": [{"k": "pvp_zone", "on": False}]})
+    assert {m[0] for m in s.sent[rc + 1:]} <= {"world_time", "weather"}
 
 
 def test_gate_pair_links_greenvale_and_wastes():
