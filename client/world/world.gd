@@ -32,7 +32,9 @@ var friends_panel: FriendsPanel
 var trade_window: TradeWindow
 var trade_prompt: TradePrompt
 var player_menu: PlayerMenu
+var settings_menu: SettingsMenu
 var _talk_id := -1
+var _last_gold := -1  ## gold after the previous change; -1 until the first inventory sync
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
 
 var _region := {}
@@ -142,6 +144,9 @@ func _ready() -> void:
 	hud.add_child(trade_prompt)
 	trade_prompt.setup(net, trade_window.trade)
 	trade_prompt.toast = hud.show_message
+	settings_menu = SettingsMenu.new()
+	hud.add_child(settings_menu)
+	settings_menu.setup(state, net)
 	player_menu = PlayerMenu.new()
 	hud.add_child(player_menu)
 	player_menu.add_entry("Trade", _menu_trade)
@@ -152,6 +157,8 @@ func _ready() -> void:
 	chat_box.name_click = func(n: String, cid: int, at: Vector2) -> void: player_menu.open(-1, n, at, cid)
 	state.xp_changed.connect(_refresh_xp)
 	state.enhance_done.connect(_on_enhance_done)
+	state.craft_done.connect(func(_r: String, _u: Array) -> void: Sfx.play("craft"))
+	state.gold_changed.connect(_on_gold_changed)
 	state.level_changed.connect(_on_level_changed)
 	state.level_changed.connect(func(_l: int) -> void: _refresh_quest_world())
 	state.attach(net)
@@ -216,6 +223,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				pickup_nearest()
 			KEY_T:
 				talk_nearest()
+			KEY_ESCAPE:
+				_escape()
 			KEY_O:
 				friends_panel.toggle()
 			KEY_ENTER, KEY_KP_ENTER:
@@ -241,6 +250,24 @@ func click_pickup() -> bool:
 	_suppress_attack = true
 	pickup(id)
 	return true
+
+
+## Esc closes the top-most open panel; with nothing open it opens the settings menu.
+func _escape() -> void:
+	if player_menu.is_open():
+		player_menu.close()
+	elif trade_window.is_open():
+		trade_window.cancel()
+	elif settings_menu.is_open():
+		settings_menu.close()
+	elif npc_panel.is_open():
+		npc_panel.close()
+	else:
+		for p in [teleport_panel, quest_log, inventory_panel, char_panel, friends_panel]:
+			if p.visible:
+				p.visible = false
+				return
+		settings_menu.toggle()
 
 
 ## Other-player entity id under the mouse ground point, or -1.
@@ -579,6 +606,7 @@ func _on_npc_dialog(d: Dictionary) -> void:
 
 
 func _on_enhance_done(_uid: String, ok: bool, level: int) -> void:
+	Sfx.play("enhance_ok" if ok else "enhance_fail")
 	if not views.has(my_id):
 		return
 	var at: Vector3 = views[my_id].position + Vector3(0, 2.2, 0)
@@ -596,6 +624,7 @@ func _on_error(d: Dictionary) -> void:
 
 func _on_ev(d: Dictionary) -> void:
 	for ev in d.get("list", []):
+		_audio_ev(ev)
 		match str(ev.get("k", "")):
 			"dmg":
 				_on_hit(ev)
@@ -630,6 +659,47 @@ func _on_chat_line(line: Dictionary) -> void:
 		ChatBubble.show_on(views[my_id], str(line.text))
 
 
+func _on_gold_changed() -> void:
+	if _last_gold >= 0 and state.gold > _last_gold:
+		Sfx.play("gold")
+	_last_gold = state.gold
+
+
+## Sound effects for own-character events (AOI events only when they involve us).
+func _audio_ev(ev: Dictionary) -> void:
+	match str(ev.get("k", "")):
+		"dmg":
+			if int(ev.src) == my_id or int(ev.dst) == my_id:
+				Sfx.play("crit" if bool(ev.get("crit", false)) else "hit")
+		"heal":
+			if int(ev.dst) == my_id:
+				Sfx.play("heal")
+		"cast":
+			if int(ev.src) == my_id and views.has(my_id):
+				var key := str(ev.ab)
+				var cls := str(views[my_id].proto)
+				var spec: Dictionary = GameData.classes().get(cls, {}).get("basic_attack", {}) if key == "attack" else GameData.abilities().get(key, {})
+				Sfx.play(Sfx.for_cast(cls, spec))
+		"death":
+			if int(ev.id) == my_id:
+				Sfx.play("death")
+		"cd":
+			if str(ev.get("ab", "")) == "dodge" and float(ev.get("ready_tick", 0)) > float(_server_tick):
+				Sfx.play("dodge")
+		"inv":
+			if Time.get_ticks_msec() - _pickup_ms <= ERROR_WINDOW_MS:
+				Sfx.play("loot_pickup")
+		"quest":
+			Sfx.play("quest_accept" if str(ev.get("status", "")) == "active" else ("quest_complete" if str(ev.get("status", "")) in ["ready", "completed"] else ""))
+		"telegraph":
+			Sfx.play("telegraph_warn")
+		"boss":
+			Sfx.play("boss_phase")
+		"arena":
+			if str(ev.get("state", "")) == "countdown":
+				Sfx.play("arena_countdown")
+
+
 func _refresh_xp() -> void:
 	hud.set_xp(state.level, state.xp, state.xp_next)
 
@@ -638,6 +708,7 @@ func _on_level_changed(level: int) -> void:
 	_refresh_xp()
 	if _level_seen != 0 and level > _level_seen and views.has(my_id):
 		Vfx.level_up(self, views[my_id].position)
+		Sfx.play("level_up")
 	_level_seen = level
 
 

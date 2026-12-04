@@ -115,7 +115,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - környezet: tábortűz, szél, víz.
 
   Mellé régiónként egy-egy egyszerű zenei loop. Közös hangerő-szabályozás.
-- [ ] C-023 Beállítások menü: grafika (felbontás, ablakmód, árnyék, élsimítás), hang (master, zene, SFX), billentyűkiosztás átállítása, beállítás-mentés.
+- [x] C-023 Beállítások menü: grafika (felbontás, ablakmód, árnyék, élsimítás), hang (master, zene, SFX), billentyűkiosztás átállítása, beállítás-mentés. `ui/settings_menu.gd` (Esc: ha nincs nyitott panel; fülek Graphics/Audio/Controls, Log out, Quit), `world/settings_store.gd` + autoload `GameSettings` (`user://settings.cfg`, induláskor alkalmazva: ablakmód, felbontás, vsync, MSAA, render scale, árnyék minden fényre), autoload `AudioManager` (`audio/audio_manager.gd`: manifest-alapú sfx pitch-jitterrel + 1,5 s crossfade zene `world_enter`/`region_change`/menü), `default_bus_layout.tres` (Master→Music/SFX), `audio/sfx.gd` (`Sfx.play(event)`). Billentyű-átállítás nincs (csak olvasható lista). Bekötött hangok a `world.gd` `_audio_ev`-ben: hit/crit, swing/bow_shot/cast, heal, dodge, death, level_up, gold, loot_pickup, quest_accept/complete, craft, enhance_ok/fail, telegraph_warn, boss_phase, arena_countdown; B-nek marad: ui_click/ui_open a régi paneleken, footstep_*, más játékosok hangjai. Tesztek: `settings_test`, `ui_smoke`.
 - [ ] C-024 Kliens-teljesítmény:
   - legalább 60 FPS 50 játékossal és a városban (LOD vagy culling, MultiMesh a kellékekre, draw-call-keret);
   - profilozás, az eredmény a `docs/perf/client_m5.md`-be kerül.

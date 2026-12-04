@@ -12,6 +12,8 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 Net="*res://net/net_client.gd"
+AudioManager="*res://audio/audio_manager.gd"
+GameSettings="*res://world/game_settings.gd"
 
 [display]
 
