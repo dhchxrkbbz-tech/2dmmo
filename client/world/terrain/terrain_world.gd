@@ -66,6 +66,8 @@ func _make_material(d: TerrainData) -> ShaderMaterial:
 	for pair in [["control_a", "splat.png"], ["control_b", "splat2.png"]]:
 		var img := d.image(pair[1])
 		if img != null:
+			# Own texture and size (splat_scale x the height raster); the shader samples by normalised UV.
+			img.generate_mipmaps()
 			m.set_shader_parameter(pair[0], ImageTexture.create_from_image(img))
 	m.set_shader_parameter("terrain_origin", d.origin_m)
 	m.set_shader_parameter("terrain_size", d.size_m)

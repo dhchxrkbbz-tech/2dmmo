@@ -78,20 +78,57 @@ def biome_field(layout, X, Z, seed, biomes):
     return idx, edge
 
 
-def build_splat(layout, T, slope, biome_idx, biome_names, seed):
-    X, Z, H = T["X"], T["Z"], T["H"]
+def _up(a, res, X, Z):
+    return bilinear(a, res, X, Z)
+
+
+def build_splat(layout, T, slope, biome_idx, biome_names, seed, scale=1):
+    if scale == 1:
+        return _splat(layout, T, slope, biome_idx, biome_names, seed, 1, None)
+    n = T["H"].shape[0] * scale
+    band = 256
+    return np.concatenate([_splat(layout, T, slope, biome_idx, biome_names, seed, scale, (r, min(r + band, n)))
+                           for r in range(0, n, band)], axis=1)
+
+
+def _splat(layout, T, slope, biome_idx, biome_names, seed, scale, rows):
+    """Layer weights; scale > 1 evaluates on a scale-times finer grid (inputs upsampled bilinearly, boundaries
+    broken up by small-scale noise, path edges narrowed so they stay crisp)."""
     res = T["res"]
-    rock = smoothstep((slope - 37) / 11)
-    wd = T["water_edge"]
-    sand = smoothstep((2.0 - wd) / 2.0) * (T["water_depth"] == 0)
+    if scale == 1:
+        X, Z, H = T["X"], T["Z"], T["H"]
+        wd, wdepth, re, pp = T["water_edge"], T["water_depth"], T["road_edge"], T["pad_path"]
+        rock_in = slope
+        bidx = biome_idx
+        jit = 0.0
+        path_a, path_w = 0.6, 1.0
+    else:
+        nz, nx = T["H"].shape
+        r2 = res / scale
+        X, Z = np.meshgrid((np.arange(nx * scale) + 0.5) * r2, (np.arange(*rows) + 0.5) * r2)
+        H = _up(T["H"], res, X, Z)
+        wd = _up(np.minimum(T["water_edge"], 1e3), res, X, Z)
+        wdepth = _up(T["water_depth"], res, X, Z)
+        re = _up(np.minimum(T["road_edge"], 1e3), res, X, Z)
+        pp = _up(np.minimum(T["pad_path"], 1e3), res, X, Z)
+        sl = _up(slope, res, X, Z)
+        d1 = fbm(X, Z, 3.0, 3, seed + 41)
+        d2 = fbm(X, Z, 1.2, 2, seed + 42)
+        rock_in = sl + 4.0 * d1
+        bidx = np.repeat(np.repeat(biome_idx, scale, axis=0), scale, axis=1)[rows[0]:rows[1]]
+        jit = 0.5 * d1 + 0.5 * d2
+        path_a, path_w = 0.4, 0.6
+        re = re + 0.12 * d2
+        pp = pp + 0.12 * d1
+    rock = smoothstep((rock_in - 37) / 11)
+    sand = smoothstep((2.0 - wd + 0.5 * jit) / 2.0) * (wdepth < 1e-3 if scale > 1 else wdepth == 0)
     snow_h = layout.get("snow_height")
-    snow = smoothstep((H - snow_h) / 10) * (1 - 0.7 * rock) if snow_h is not None else np.zeros(H.shape)
-    patch = fbm(X, Z, 14, 3, seed + 31)
-    dirt = np.clip(0.15 + 0.45 * patch, 0, 1) * 0.6
-    forest = np.array([n == "forest" for n in biome_names])[biome_idx]
+    snow = smoothstep((H - snow_h + 2.0 * jit) / 10) * (1 - 0.7 * rock) if snow_h is not None else np.zeros(H.shape)
+    patch = fbm(X, Z, 14, 3 if scale == 1 else 5, seed + 31)
+    dirt = np.clip(0.15 + 0.45 * patch + 0.12 * jit, 0, 1) * 0.6
+    forest = np.array([n == "forest" for n in biome_names])[bidx]
     dirt = dirt + 0.25 * forest
-    re = T["road_edge"]
-    path = np.maximum(1 - smoothstep((re + 0.6) / 1.0), 1 - smoothstep((T["pad_path"] + 0.5) / 1.0))
+    path = np.maximum(1 - smoothstep((re + path_a) / path_w), 1 - smoothstep((pp + path_a - 0.1) / path_w))
     dirt = np.maximum(dirt, 0.8 * (1 - smoothstep((re - 0.3) / 3.0)))
     grass = np.clip(1 - dirt, 0.05, 1)
     stack = np.stack([grass * (1 - rock), dirt * (1 - rock), rock, np.zeros(H.shape), sand, snow])

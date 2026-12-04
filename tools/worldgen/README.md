@@ -21,7 +21,7 @@ Single-threaded numpy, no GPU, no windows. Same layout + seed gives byte-identic
 6. Water depth, slope, splat, grass, biome rasters; objects by biome density rules (instances per 100 m^2) with keep-outs, cliff walls on slopes >= 45 deg (`src: "cliff"`), explicit `structures` (wall lines with gaps, single props) and bridges/ford stones.
 
 ## layout.json keys
-`name, seed, size_m, resolution_m, noise, erosion, default_biome, biome_zones[circle|polygon + biome + edge_blend], hills, ridges, rivers, lakes, fords, bridges, pads, roads, structures, zones, pois, snow_height`. See `shared/world/sample/layout.json` for a working example. Biome density tables live in `scatter.py` (`BIOMES`).
+`name, seed, size_m, resolution_m, splat_scale (int, default 1: splat maps at that multiple of the height resolution; weights are evaluated on the fine grid from bilinearly upsampled inputs plus small-scale boundary noise, path edges stay crisp), noise, erosion, default_biome, biome_zones[circle|polygon + biome + edge_blend], hills, ridges, rivers, lakes, fords, bridges, pads, roads, structures, zones, pois, snow_height`. See `shared/world/sample/layout.json` for a working example. Biome density tables live in `scatter.py` (`BIOMES`).
 
 ## needs_assets
 None beyond the props the client session already listed (cliff_wall, cliff_wall_b, boulder_river, ford_stones, grass_clump). Not placed yet: `cliff_corner`, `grass_tall` (grass is instanced client-side from `grass.png`).

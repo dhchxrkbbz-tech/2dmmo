@@ -18,6 +18,8 @@ def render(d, max_px=1024):
          * (meta["height_max"] - meta["height_min"]) + meta["height_min"])
     wd = np.asarray(Image.open(d / "water.png"), dtype=np.float64) / 65535 * meta["water_depth_max"]
     sp = np.asarray(Image.open(d / "splat.png"), dtype=np.float64) / 255
+    k = meta.get("splat_scale", 1)
+    sp = sp[k // 2::k, k // 2::k]
     gz, gx = np.gradient(h, res, res)
     nrm = np.stack([-gx, np.ones_like(h), -gz])
     nrm /= np.linalg.norm(nrm, axis=0)

@@ -54,6 +54,9 @@ func _run() -> void:
 		quit(1)
 		return
 	_check(TerrainData.get_map("sample") == t, "map is cached")
+	var sp := t.image("splat.png")
+	var sp2 := t.image("splat2.png")
+	_check(sp != null and sp2 != null and sp.get_size() == sp2.get_size() and sp.get_width() == t.w * 4, "splat maps are splat_scale x the height raster")
 	for s in SAMPLES:
 		var ok := absf(t.height(s[0], s[1]) - s[2]) < 1e-9 and absf(t.depth(s[0], s[1]) - s[3]) < 1e-9 \
 			and absf(t.slope_deg(s[0], s[1]) - s[4]) < 1e-9 and absf(t.water_mult(s[0], s[1]) - s[5]) < 1e-9

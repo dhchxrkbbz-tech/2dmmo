@@ -4,7 +4,7 @@ One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/
 
 ## Conventions
 - Ground plane is X-Z, metres, Y up. `yaw` 0 = model front faces +z; forward = (sin yaw, cos yaw). Local +x axis of a model after yaw = (cos yaw, -sin yaw).
-- Image row = z, column = x. Pixel centre sampling: `x = (col + 0.5) * resolution_m`, `z = (row + 0.5) * resolution_m`. Origin (0,0) is the top-left corner. All PNG rasters have the same size (`width_px` x `height_px` in `meta.json`).
+- Image row = z, column = x. Pixel centre sampling: `x = (col + 0.5) * resolution_m`, `z = (row + 0.5) * resolution_m`. Origin (0,0) is the top-left corner. All PNG rasters have the same size (`width_px` x `height_px` in `meta.json`), except `splat.png` / `splat2.png`: they are `splat_scale` (layout key, default 1; sample 4) times larger (`splat_width_px` x `splat_height_px`, sample 1600 x 1600 = 0.125 m/px) and are sampled with the same normalised UV 0..1 over `size_m`.
 - All encodings are repeated in `meta.json`; read the numbers from there, do not hard-code them.
 
 ## Files

@@ -6,6 +6,7 @@
   200
  ],
  "resolution_m": 0.5,
+ "splat_scale": 4,
  "noise": {
   "base_level": 10.0,
   "amplitude": 1.6,

@@ -38,12 +38,15 @@ def generate(layout, out):
     splat = build_splat(layout, T, slope, bidx, names, seed)
     grass = build_grass(T, slope, splat, bidx, names, edge, seed, BIOMES)
     objs = scatter(layout, T, slope, bidx, edge, names, BIOMES, seed)
+    ss = int(layout.get("splat_scale", 1))
+    if ss > 1:
+        splat = build_splat(layout, T, slope, bidx, names, seed, scale=ss)
 
     out.mkdir(parents=True, exist_ok=True)
     h16 = np.clip(np.round((H - hmin) / (hmax - hmin) * 65535), 0, 65535).astype("<u2")
     dmax = max(math.ceil(float(T["water_depth"].max()) * 10) / 10, 0.1)
     w16 = np.clip(np.round(T["water_depth"] / dmax * 65535), 0, 65535).astype("<u2")
-    alpha = np.full(H.shape, 255, np.uint8)
+    alpha = np.full(splat[0].shape, 255, np.uint8)
     _save(out / "height.png", h16)
     _save(out / "slope.png", np.clip(np.round(slope * 2), 0, 255).astype(np.uint8))
     _save(out / "water.png", w16)
@@ -78,7 +81,8 @@ def generate(layout, out):
     levels = sorted({round(float(r["S"].max()), 2) for r in T["rivers"]} | {round(l["level"], 2) for l in T["lakes"]})
     meta = {"format_version": 1, "generator_version": VERSION, "map": layout["name"], "seed": seed,
             "size_m": layout["size_m"], "resolution_m": res, "width_px": T["nx"], "height_px": T["nz"],
-            "origin_m": [0.0, 0.0],
+            "origin_m": [0.0, 0.0], "splat_scale": ss, "splat_width_px": int(splat[0].shape[1]),
+            "splat_height_px": int(splat[0].shape[0]),
             "sampling": "pixel centre: world x = (col + 0.5) * resolution, world z = (row + 0.5) * resolution",
             "height_min": round(hmin, 4), "height_max": round(hmax, 4),
             "height_encoding": "y = height_min + v / 65535 * (height_max - height_min)",

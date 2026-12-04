@@ -122,7 +122,8 @@ def test_png_sizes_and_depths(meta):
     for name, ch, depth in [("height.png", 1, 16), ("water.png", 1, 16), ("slope.png", 1, 8), ("grass.png", 1, 8),
                             ("splat.png", 4, 8), ("splat2.png", 4, 8)]:
         w, h, c, d, _ = read_png(MAP / name)
-        assert (w, h, c, d) == (meta["width_px"], meta["height_px"], ch, depth), name
+        k = meta["splat_scale"] if name.startswith("splat") else 1
+        assert (w, h, c, d) == (meta["width_px"] * k, meta["height_px"] * k, ch, depth), name
 
 
 def test_height_uses_full_range():
@@ -134,8 +135,9 @@ def test_height_uses_full_range():
 def test_splat_weights_sum_255(meta):
     _, _, _, _, a = read_png(MAP / "splat.png")
     _, _, _, _, b = read_png(MAP / "splat2.png")
-    for r in range(0, meta["height_px"], 37):
-        for c in range(0, meta["width_px"], 41):
+    k = meta["splat_scale"]
+    for r in range(0, meta["height_px"] * k, 37):
+        for c in range(0, meta["width_px"] * k, 41):
             assert sum(a[r][c * 4:c * 4 + 4]) + b[r][c * 4] + b[r][c * 4 + 1] == 255
 
 
@@ -263,6 +265,8 @@ def test_deterministic_regeneration(meta, tmp_path):
     again = json.loads((out / "meta.json").read_text(encoding="utf8"))
     assert again["height_sha256"] == meta["height_sha256"]
     assert again["files_sha256"]["objects.json"] == meta["files_sha256"]["objects.json"]
+    for name in ("splat.png", "splat2.png"):
+        assert again["files_sha256"][name] == meta["files_sha256"][name], name
 
 
 def _near(p, pts, r):
