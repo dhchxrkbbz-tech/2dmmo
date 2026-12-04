@@ -12,7 +12,30 @@ Izometrikus, high fantasy, szerver-hitelesített MMORPG. Kliens: Godot 4.7 (GDSc
 1. Csomagold ki a `haelion-client-0.1.0-win64.zip`-et.
 2. Indítsd: `start_haelion.bat [ws://host:port]`. A szervercím sorrendben: az első argumentum, a `HAELION_URL` környezeti változó, végül az alapértelmezett `ws://127.0.0.1:7777`. A `Haelion.exe` közvetlenül is indítható (alapcím vagy `HAELION_URL`).
 
-Billentyűk: WASD mozgás, egér célzás, bal gomb támadás, jobb gomb + Q/E/R/F képességek, Space dodge, C karakter, I inventory, O barátok, K aréna, M térkép, Enter chat, Esc beállítások, F1 az összes billentyű.
+**Billentyűk:**
+
+| Billentyű | Funkció |
+|---|---|
+| WASD | mozgás |
+| egér | célzás |
+| bal gomb | támadás |
+| jobb gomb, Q, E, R, F | képességek |
+| Space | dodge |
+| C | karakterpanel |
+| I | inventory |
+| L | questnapló |
+| M | térkép |
+| O | barátok |
+| K | aréna |
+| G | belépés vagy kilépés a dungeonba egy portálnál |
+| T | beszélgetés NPC-vel (kattintással is) |
+| Z | loot felvétele (kattintással is) |
+| Alt | loot-nevek mutatása |
+| Enter | chat |
+| Esc | beállítások, illetve a legfelső panel bezárása |
+| F1 | az összes billentyű listája |
+
+Jobb klikk egy játékoson, vagy kattintás egy névre a chatben: játékos-menü (trade, barát, whisper, party-meghívás).
 
 ## Szerver
 
