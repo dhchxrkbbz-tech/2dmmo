@@ -34,10 +34,14 @@ var trade_window: TradeWindow
 var trade_prompt: TradePrompt
 var player_menu: PlayerMenu
 var settings_menu: SettingsMenu
+var party := PartyState.new()
+var party_frames: PartyFrames
+var party_prompt: PartyInvitePrompt
 var _talk_id := -1
 var _last_gold := -1  ## gold after the previous change; -1 until the first inventory sync
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
 var _names := {}  ## entity id -> character name (EntState.name of players)
+var _char_ids := {}  ## entity id -> character id (EntState.char_id of players)
 
 var _region := {}
 var _held_snaps := SnapBuffer.new()
@@ -165,6 +169,17 @@ func _ready() -> void:
 	player_menu.add_entry("Trade", _menu_trade)
 	player_menu.add_entry("Add friend", func(_e: int, n: String) -> void: friends_panel.add_by_name(n))
 	player_menu.add_entry("Whisper", func(_e: int, n: String) -> void: chat_box.focus_input("/w %s " % n))
+	player_menu.add_entry("Invite to party", _menu_invite)
+	party.my_char_id = int(me.get("id", -1))
+	party_frames = PartyFrames.new()
+	hud.add_child(party_frames)
+	party_frames.setup(party, net)
+	party_frames.toast = hud.show_message
+	party_prompt = PartyInvitePrompt.new()
+	hud.add_child(party_prompt)
+	party_prompt.setup(party, net)
+	party_prompt.toast = hud.show_message
+	party.attach(net)
 	friends_panel.whisper_hook = func(n: String) -> void: chat_box.focus_input("/w %s " % n)
 	friends_panel.trade_hook = trade_window.request_trade
 	chat_box.name_click = func(n: String, cid: int, at: Vector2) -> void: player_menu.open(-1, n, at, cid)
@@ -195,6 +210,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	state.detach()
 	quests.detach()
+	party.detach()
 	net.off("snap", _on_snap)
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
@@ -206,6 +222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()
 		player_menu.close()
+		party_frames.menu.close()
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
 				if camera != null:
@@ -278,6 +295,8 @@ func click_pickup() -> bool:
 func _escape() -> void:
 	if player_menu.is_open():
 		player_menu.close()
+	elif party_frames.menu.is_open():
+		party_frames.menu.close()
 	elif trade_window.is_open():
 		trade_window.cancel()
 	elif settings_menu.is_open():
@@ -328,6 +347,16 @@ func _menu_trade(_entity: int, pname: String, char_id: int) -> void:
 		hud.show_message("Cannot trade with %s yet: add them as a friend or wait until they chat." % pname)
 		return
 	trade_window.request_trade(char_id)
+
+
+func _menu_invite(_entity: int, pname: String) -> void:
+	if pname == "":
+		hud.show_message("Cannot invite: this player's name is not known yet.")
+		return
+	net.request_errors("party_invite", {"name": pname}, func(e: Dictionary) -> void:
+		var code := str(e.get("code", ""))
+		hud.show_message(PartyFrames.ERRORS.get(code, ErrorText.readable(code, str(e.get("msg", ""))))))
+	hud.show_message("Invited %s to the party." % pname)
 
 
 ## Z: picks up the nearest loot within pickup range.
@@ -421,6 +450,8 @@ func _update_maps() -> void:
 	var players := []
 	var mobs := []
 	var npcs := []
+	var party_pos := []
+	var seen := []
 	for id in views:
 		if id == my_id:
 			continue
@@ -428,10 +459,15 @@ func _update_maps() -> void:
 		if _npc_pos.has(id):
 			npcs.append({"pos": at, "marker": views[id].marker})
 		elif _players.has(id):
-			players.append(at)
+			if party.is_member(int(_char_ids.get(id, -1))):
+				party_pos.append(at)
+				seen.append(int(_char_ids[id]))
+			else:
+				players.append(at)
 		elif views[id].state != "dead":
 			mobs.append(at)
-	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "mobs": mobs, "npcs": npcs,
+	party_pos.append_array(party.positions(seen))
+	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "party": party_pos, "mobs": mobs, "npcs": npcs,
 		"objectives": quests.objective_points(str(_region.get("id", "")).split("#")[0])}
 	minimap.set_dynamic(snap, state.waypoints)
 	teleport_panel.map.set_dynamic(snap, state.waypoints)
@@ -571,6 +607,8 @@ func _apply_ent(e: Dictionary) -> void:
 	var id := int(e.id)
 	if e.has("name"):
 		_names[id] = str(e.name)
+	if e.has("char_id"):
+		_char_ids[id] = int(e.char_id)
 	if loots.has(id):
 		if e.has("pos"):
 			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
@@ -904,6 +942,7 @@ func _remove(id: int) -> void:
 	_teams.erase(id)
 	boss_state.clear(id)
 	_names.erase(id)
+	_char_ids.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

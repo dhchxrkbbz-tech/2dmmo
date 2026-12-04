@@ -40,7 +40,7 @@ func set_region(region: Dictionary) -> void:
 	_dirty = true
 
 
-## snap: {me: Vector2, yaw: float, players: [Vector2], mobs: [Vector2], npcs: [{pos, marker}], objectives: [{pos, radius}]}
+## snap: {me: Vector2, yaw: float, players: [Vector2], party?: [Vector2], hostile?: [Vector2], mobs: [Vector2], npcs: [{pos, marker}], objectives: [{pos, radius}]}
 func set_dynamic(snap: Dictionary, discovered: Array) -> void:
 	_snap = snap
 	_discovered = discovered
@@ -108,6 +108,12 @@ func _draw() -> void:
 		draw_circle(MapModel.world_to_view(p, v.center, ppm, size), 2.5, MapModel.dot_color("mob"))
 	for p in _snap.get("players", []):
 		draw_circle(MapModel.world_to_view(p, v.center, ppm, size), 3.0, MapModel.dot_color("player"))
+	for p in _snap.get("hostile", []):
+		draw_circle(MapModel.world_to_view(p, v.center, ppm, size), 3.5, MapModel.dot_color("hostile"))
+	for p in _snap.get("party", []):
+		var at := MapModel.world_to_view(p, v.center, ppm, size)
+		draw_circle(at, 4.0, MapModel.dot_color("party"))
+		draw_arc(at, 5.5, 0.0, TAU, 12, Color.BLACK, 1.0)
 	for n in _snap.get("npcs", []):
 		var icon := MapModel.npc_icon(str(n.marker))
 		var p := MapModel.world_to_view(n.pos, v.center, ppm, size)

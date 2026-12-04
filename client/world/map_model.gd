@@ -11,7 +11,7 @@ const GROUND_COLORS := {
 const ROAD_COLOR := Color("#b39b72")
 const OBSTACLE_COLOR := Color("#2f3a2a")
 const SAFE_TINT := Color(0.3, 0.8, 1.0, 0.28)
-const DOT_COLORS := {"player": Color("#6fb7ff"), "mob": Color("#e04a3a")}
+const DOT_COLORS := {"player": Color("#6fb7ff"), "mob": Color("#e04a3a"), "party": Color("#5df07a"), "hostile": Color("#ff2a6a")}
 const NPC_ICONS := {
 	"available": {"glyph": "!", "color": Color("#ffd24a")},
 	"ready": {"glyph": "?", "color": Color("#ffd24a")},
@@ -80,7 +80,7 @@ static func npc_icon(marker: String) -> Dictionary:
 	return NPC_ICONS.get(marker, {})
 
 
-## Dot colour for an entity kind ("player" or "mob").
+## Dot colour for an entity kind ("player", "mob", "party" or "hostile" player).
 static func dot_color(kind: String) -> Color:
 	return DOT_COLORS.get(kind, DOT_COLORS.mob)
 
