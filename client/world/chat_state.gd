@@ -28,6 +28,7 @@ var default_channel := "say"
 var last_whisper := ""  ## name of the last player who whispered us, for /r
 var my_name := ""
 var my_char_id := -1
+var char_ids := {}  ## lower-case name -> char id of everybody seen in the log
 
 var _net: Node
 
@@ -46,10 +47,16 @@ func detach() -> void:
 func on_chat(d: Dictionary) -> void:
 	var ch := str(d.get("ch", "say"))
 	var line := {"ch": ch, "from": str(d.get("from", "")), "from_id": int(d.get("from_id", -1)), "text": str(d.get("text", "")), "to": str(d.get("to", ""))}
+	if line.from != "" and line.from_id >= 0:
+		char_ids[line.from.to_lower()] = line.from_id
 	line["mine"] = line.from != "" and line.from.to_lower() == my_name.to_lower()
 	if ch == "whisper" and line.from != "" and not line.mine:
 		last_whisper = line.from
 	add_line(line)
+
+
+func char_id_of(player_name: String) -> int:
+	return int(char_ids.get(player_name.to_lower(), -1))
 
 
 func add_system(text: String) -> void:

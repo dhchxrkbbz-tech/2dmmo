@@ -42,6 +42,7 @@ func _run() -> void:
 	c.my_name = "Me"
 	c.on_chat({"ch": "whisper", "from": "Alice", "from_id": 7, "text": "psst"})
 	_check(c.last_whisper == "Alice", "incoming whisper sets /r target")
+	_check(c.char_id_of("ALICE") == 7 and c.char_id_of("nobody") == -1, "char ids remembered by name")
 	c.on_chat({"ch": "whisper", "from": "me", "from_id": 1, "text": "yo", "to": "Bob"})
 	_check(c.last_whisper == "Alice" and c.lines[1].mine, "own whisper echo does not change /r target")
 	_check(ChatState.format_line(c.lines[1], false).contains("To Bob: yo"), "own whisper shown as To")

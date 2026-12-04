@@ -110,6 +110,8 @@ func _run() -> void:
 	world.set_aim(Vector2(bp.x + 0.3, bp.z))
 	_check(world.hovered_player() == bid and world.click_player(Vector2(100, 100)) and world.player_menu.is_open(), "RMB hover on a player opens the menu")
 	_check(world.player_menu.entry_labels() == ["Trade", "Add friend", "Whisper"], "menu entries registered")
+	_check(world._names.get(bid, "") == b_name and world.player_menu._name == b_name and world.player_menu._char_id == jb.char_id, "menu knows the hovered player's name and (friend) char id")
+	_check(world.entity_named(b_name.to_upper()) == bid, "entity lookup by name ignores case")
 	world.player_menu.close()
 	world.set_aim(Vector2(bp.x + 30.0, bp.z))
 	_check(world.hovered_player() == -1, "no hover away from players")

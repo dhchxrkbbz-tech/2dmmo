@@ -36,6 +36,7 @@ var settings_menu: SettingsMenu
 var _talk_id := -1
 var _last_gold := -1  ## gold after the previous change; -1 until the first inventory sync
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
+var _names := {}  ## entity id -> character name (EntState.name of players)
 
 var _region := {}
 var _held_snaps := SnapBuffer.new()
@@ -297,21 +298,29 @@ func hovered_player() -> int:
 	return LootPick.hover_id(pos, _aim_point, PLAYER_HOVER_RADIUS)
 
 
-## RMB on a player opens the shared player menu instead of casting. EntState carries no name or
-## character id (PROTOCOL gap), so the menu usually opens for an unnamed player.
+## RMB on a player opens the shared player menu instead of casting.
 func click_player(at: Vector2) -> bool:
 	var id := hovered_player()
 	if id < 0:
 		return false
-	player_menu.open(id, "", at)
+	var pname: String = _names.get(id, "")
+	player_menu.open(id, pname, at, _char_id_of(pname))
 	return true
+
+
+## Character id of a named player from the friends list or the chat log, or -1 (EntState has no char id).
+func _char_id_of(pname: String) -> int:
+	if pname == "":
+		return -1
+	var f := friends_panel.friends.find_by_name(pname)
+	return int(f.char_id) if not f.is_empty() else chat_box.chat.char_id_of(pname)
 
 
 func _menu_trade(_entity: int, pname: String, char_id: int) -> void:
 	if char_id < 0:
-		char_id = int(friends_panel.friends.find_by_name(pname).get("char_id", -1))
+		char_id = _char_id_of(pname)
 	if char_id < 0:
-		hud.show_message("Unknown player id - trade from the friends list or by clicking their name in chat.")
+		hud.show_message("Cannot trade with %s yet: add them as a friend or wait until they chat." % pname)
 		return
 	trade_window.request_trade(char_id)
 
@@ -528,6 +537,8 @@ func _apply_snap(d: Dictionary) -> void:
 
 func _apply_ent(e: Dictionary) -> void:
 	var id := int(e.id)
+	if e.has("name"):
+		_names[id] = str(e.name)
 	if loots.has(id):
 		if e.has("pos"):
 			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
@@ -690,13 +701,21 @@ func _on_ev(d: Dictionary) -> void:
 				combat.apply_cd(ev, int(d.get("tick", 0)))
 
 
-## Speech bubble for `say` lines. EntState carries no character id (PROTOCOL gap), so only our own
-## character can be resolved to an entity.
+## Speech bubble for `say` lines; the speaker's entity is found by character name (EntState.name).
 func _on_chat_line(line: Dictionary) -> void:
-	if str(line.ch) != "say" or int(line.from_id) != int(enter_data.get("self", {}).get("id", -2)):
+	if str(line.ch) != "say":
 		return
-	if views.has(my_id):
-		ChatBubble.show_on(views[my_id], str(line.text))
+	var id := my_id if int(line.from_id) == int(enter_data.get("self", {}).get("id", -2)) else entity_named(str(line.from))
+	if views.has(id):
+		ChatBubble.show_on(views[id], str(line.text))
+
+
+## Entity id of the player called `char_name` (case-insensitive), or -1.
+func entity_named(char_name: String) -> int:
+	for id in _names:
+		if str(_names[id]).to_lower() == char_name.to_lower():
+			return id
+	return -1
 
 
 func _on_gold_changed() -> void:
@@ -852,6 +871,7 @@ func _remove(id: int) -> void:
 	_players.erase(id)
 	_teams.erase(id)
 	boss_state.clear(id)
+	_names.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

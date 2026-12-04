@@ -71,6 +71,15 @@ func _run() -> void:
 			bubbles += 1
 	_check(bubbles == 1, "speech bubble above own character")
 
+	b.send("chat", {"ch": "say", "text": "hi from B"})
+	await _wait(0.6)
+	var bv: Node3D = world.views.get(world.entity_named(b_name))
+	var b_bubbles := 0
+	if bv != null:
+		for c in bv.get_children():
+			if c is ChatBubble:
+				b_bubbles += 1
+	_check(b_bubbles == 1 and box.chat.char_id_of(b_name) > 0, "speech bubble above another player (resolved by name), char id remembered")
 	box.submit("/w %s psst" % b_name)
 	await _wait(0.6)
 	_check(b_chat.size() == 2 and b_chat[1].ch == "whisper" and b_chat[1].text == "psst", "whisper delivered")
