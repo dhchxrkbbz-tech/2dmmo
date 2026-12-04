@@ -7,6 +7,7 @@ const GrassMaterial := preload("res://shaders/grass_material.gd")
 const FoliageMaterial := preload("res://shaders/foliage_material.gd")
 const WaterMaterial := preload("res://shaders/water_material.gd")
 const Wind := preload("res://shaders/wind.gd")
+const TerrainLayersScript := preload("res://shaders/terrain_layers.gd")
 const WorldFx := preload("res://shaders/fx/world_fx.gd")
 const SHADERS := ["grass", "foliage_wind", "terrain", "water"]
 
@@ -70,6 +71,15 @@ func _run() -> void:
 
 	var wm := WaterMaterial.make(Vector2(0, 1))
 	_check(wm.get_shader_parameter("normal_a") is NoiseTexture2D and wm.get_shader_parameter("flow_dir") == Vector2(0, 1), "water material")
+
+	var tm := ShaderMaterial.new()
+	tm.shader = load("res://shaders/terrain.gdshader")
+	TerrainLayersScript.apply(tm)
+	for u in ["layer_albedo", "layer_normal", "layer_orm"]:
+		var ta := tm.get_shader_parameter(u) as TextureLayered
+		_check(ta != null and ta.get_layers() == 6 and ta.get_width() == 512 and ta.get_height() == 512 and ta.has_mipmaps(), u + " 6 layers 512 mipmapped")
+	var fmt := (tm.get_shader_parameter("layer_albedo") as TextureLayered).get_format()
+	_check(fmt == Image.FORMAT_RGB8 or fmt == Image.FORMAT_RGBA8, "layer format %d" % fmt)
 
 	Wind.set_wind(Vector2(1, 0), 0.5)
 	Wind.set_quality(2)
