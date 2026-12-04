@@ -126,6 +126,31 @@ def test_png_sizes_and_depths(meta):
         assert (w, h, c, d) == (meta["width_px"] * k, meta["height_px"] * k, ch, depth), name
 
 
+def test_binary_files_match_png(meta):
+    n = meta["width_px"] * meta["height_px"]
+    for png, raw, fmt in [("height.png", "height.r16", "<H"), ("water.png", "water.r16", "<H"),
+                          ("slope.png", "slope.r8", "B"), ("grass.png", "grass.r8", "B")]:
+        data = (MAP / raw).read_bytes()
+        assert len(data) == n * struct.calcsize(fmt), raw
+        _, _, _, _, rows = read_png(MAP / png)
+        flat = [v for r in rows for v in r]
+        assert list(struct.unpack("<%d%s" % (n, fmt[-1]), data)) == flat, raw
+    assert hashlib.sha256((MAP / "height.r16").read_bytes()).hexdigest() == meta["height_sha256"]
+
+
+def test_object_chunks_index_every_object(meta, objects):
+    idx = json.loads((MAP / "objects_chunks.json").read_text(encoding="utf8"))
+    assert idx["chunk_m"] == meta["object_chunk_m"]
+    seen = [i for v in idx["chunks"].values() for i in v]
+    assert sorted(seen) == list(range(len(objects)))
+    for key, items in idx["chunks"].items():
+        cx, cz = map(int, key.split(","))
+        for i in items:
+            x, z = objects[i]["pos"]
+            assert min(int(x // idx["chunk_m"]), idx["cols"] - 1) == cx
+            assert min(int(z // idx["chunk_m"]), idx["rows"] - 1) == cz
+
+
 def test_height_uses_full_range():
     _, _, _, _, rows = read_png(MAP / "height.png")
     flat = [v for r in rows for v in r]

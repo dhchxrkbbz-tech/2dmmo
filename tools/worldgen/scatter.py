@@ -19,6 +19,16 @@ PROPS.update({
     "mushroom_red": ("decor", None, False, 0, 0.3), "mushroom_brown": ("decor", None, False, 0, 0.3),
 })
 
+PROPS.update({
+    "tree_pine_snow": ("tree", 0.4, True, 0, 1.8), "tree_charred": ("tree", 0.35, True, 0, 1.4),
+    "rock_snow_medium": ("rock", 0.8, True, 0, 0.9), "rock_snow_large": ("rock", 1.4, True, 0, 1.5),
+    "rock_lava": ("rock", 0.9, True, 0, 1.0), "rock_basalt_spire": ("rock", 0.8, True, 0, 1.0),
+    "obsidian_shard": ("rock", 1.0, True, 0, 1.1), "lava_crack": ("decor", None, False, 0, 1.2),
+    "ash_vent": ("decor", None, False, 0, 1.0), "reeds": ("decor", None, False, 0, 0.5),
+    "haystack": ("decor", 1.2, True, 0, 1.6), "scarecrow": ("decor", 0.3, True, 0, 0.8),
+    "ruin_pillar": ("rock", 0.7, True, 0, 0.9),
+})
+
 # density = instances per 100 m^2; edge = thinned toward the zone border (soft forest edge)
 BIOMES = {
     "meadow": {"grass": 1.0, "rules": [
@@ -49,8 +59,68 @@ BIOMES = {
         {"props": ["rock_spire", "rock_large"], "density": 0.9, "scale": [0.9, 1.5], "slope_min": 42, "slope_max": 90}]},
     "city": {"grass": 0.0, "rules": []},
 }
+# World-scale tables (layout "biome_set": "world"); densities tuned to keep ~70k objects on 1536 x 1536 m.
+# "clusters_per_km2" = grove centres per km^2 of the biome (placed only inside it).
+BIOMES_WORLD = {
+    "meadow": {"grass": 1.0, "rules": [
+        {"props": ["bush_green", "bush_green_02", "bush_flowering"], "density": 0.12, "scale": [0.8, 1.2]},
+        {"props": ["tree_oak", "tree_birch_01", "tree_oak_02"], "clusters_per_km2": 22, "radius": 16,
+         "per_cluster": 22, "density": 1, "scale": [0.9, 1.3], "space": 2.4},
+        {"props": ["bush_green", "bush_berry"], "clusters_per_km2": 18, "radius": 14, "per_cluster": 12,
+         "density": 1, "scale": [0.8, 1.2]},
+        {"props": ["tree_oak", "tree_birch_01"], "density": 0.012, "scale": [0.9, 1.25]},
+        {"props": ["flowers_yellow", "flowers_white", "flowers_purple"], "density": 0.7, "scale": [0.8, 1.3]},
+        {"props": ["rock_small"], "density": 0.03, "scale": [0.7, 1.4]},
+        {"props": ["rock_medium"], "density": 0.01, "scale": [0.8, 1.3]}]},
+    "fields": {"grass": 0.45, "rules": [
+        {"props": ["haystack"], "density": 0.02, "scale": [0.9, 1.2]},
+        {"props": ["scarecrow"], "density": 0.004, "scale": [1.0, 1.1]},
+        {"props": ["bush_green", "bush_flowering"], "density": 0.05, "scale": [0.8, 1.1]},
+        {"props": ["flowers_yellow", "flowers_white"], "density": 0.3, "scale": [0.8, 1.2]},
+        {"props": ["tree_oak", "tree_birch_01"], "density": 0.008, "scale": [0.9, 1.2]}]},
+    "forest": {"grass": 0.5, "rules": [
+        {"props": ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01", "tree_pine_02"],
+         "density": 2.5, "scale": [0.85, 1.35], "edge": True, "space": 2.6},
+        {"props": ["bush_green", "bush_green_02", "bush_berry"], "density": 0.7, "scale": [0.8, 1.3], "edge": True},
+        {"props": ["fern"], "density": 1.0, "scale": [0.8, 1.4]},
+        {"props": ["mushroom_red", "mushroom_brown"], "density": 0.15, "scale": [0.8, 1.3]},
+        {"props": ["rock_mossy_cluster"], "density": 0.05, "scale": [0.8, 1.3]},
+        {"props": ["rock_medium", "rock_small"], "density": 0.05, "scale": [0.8, 1.3]}]},
+    "hills": {"grass": 0.7, "rules": [
+        {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.9, "scale": [0.9, 1.4], "fade_y": [45.0, 90.0],
+         "space": 2.4},
+        {"props": ["tree_oak", "tree_birch_02", "tree_autumn_01"], "density": 0.3, "scale": [0.9, 1.3],
+         "fade_y": [30.0, 60.0]},
+        {"props": ["rock_medium", "rock_large"], "density": 0.25, "scale": [0.8, 1.4]},
+        {"props": ["rock_medium", "rock_large", "rock_small"], "density": 1.5, "scale": [0.8, 1.5],
+         "slope_min": 28, "slope_max": 38},
+        {"props": ["bush_green"], "density": 0.1, "scale": [0.8, 1.1]},
+        {"props": ["rock_spire", "rock_large"], "density": 0.8, "scale": [0.9, 1.5], "slope_min": 42, "slope_max": 90}]},
+    "mountain": {"grass": 0.35, "rules": [
+        {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.85, "scale": [0.9, 1.5], "fade_y": [60.0, 125.0],
+         "space": 2.4},
+        {"props": ["tree_pine_snow"], "density": 0.7, "scale": [0.9, 1.4], "min_y": 100.0, "fade_y": [100.0, 175.0],
+         "space": 2.4},
+        {"props": ["rock_medium", "rock_large"], "density": 0.35, "scale": [0.8, 1.5], "max_y": 105.0},
+        {"props": ["rock_snow_medium", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "min_y": 105.0},
+        {"props": ["rock_medium", "rock_large", "rock_small"], "density": 1.4, "scale": [0.8, 1.6],
+         "slope_min": 28, "slope_max": 38},
+        {"props": ["rock_spire"], "density": 0.5, "scale": [0.9, 1.6], "slope_min": 38, "slope_max": 90},
+        {"props": ["bush_green"], "density": 0.05, "scale": [0.8, 1.1], "max_y": 70.0}]},
+    "volcanic": {"grass": 0.0, "rules": [
+        {"props": ["rock_lava", "rock_large", "rock_medium"], "density": 0.55, "scale": [0.8, 1.6]},
+        {"props": ["rock_basalt_spire", "rock_spire"], "density": 0.3, "scale": [0.9, 1.7]},
+        {"props": ["obsidian_shard"], "density": 0.08, "scale": [0.8, 1.4]},
+        {"props": ["tree_charred", "tree_dead_01", "tree_dead_02"], "density": 0.3, "scale": [0.8, 1.3], "space": 2.5},
+        {"props": ["lava_crack"], "density": 0.35, "scale": [0.8, 1.6]},
+        {"props": ["ash_vent"], "density": 0.06, "scale": [0.8, 1.4]},
+        {"props": ["rock_lava", "rock_basalt_spire", "rock_large"], "density": 1.2, "scale": [0.8, 1.5],
+         "slope_min": 28, "slope_max": 38}]},
+    "city": {"grass": 0.0, "rules": []},
+}
 BOULDERS = {"props": ["boulder_river"], "density": 0.5, "scale": [0.8, 1.4], "near_water": [1.2, 3.0]}
 REEDS = {"props": ["fern", "flowers_white"], "density": 4.0, "scale": [0.9, 1.5], "near_water": [0.8, 5.0]}
+REEDS_WORLD = {"props": ["reeds", "fern"], "density": 3.0, "scale": [0.9, 1.5], "near_water": [0.8, 4.0]}
 RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
 
 
@@ -115,7 +185,7 @@ def _splat(layout, T, slope, biome_idx, biome_names, seed, scale, rows):
         d1 = fbm(X, Z, 3.0, 3, seed + 41)
         d2 = fbm(X, Z, 1.2, 2, seed + 42)
         rock_in = sl + 4.0 * d1
-        bidx = np.repeat(np.repeat(biome_idx, scale, axis=0), scale, axis=1)[rows[0]:rows[1]]
+        bidx = biome_idx[(np.arange(*rows) // scale)[:, None], (np.arange(nx * scale) // scale)[None, :]]
         jit = 0.5 * d1 + 0.5 * d2
         path_a, path_w = 0.4, 0.6
         re = re + 0.12 * d2
@@ -174,6 +244,30 @@ def structures(layout, T):
             out.append({"id": st["id"], "kind": st.get("kind", "building"), "pos": [x, z], "y": round(y_at(x, z), 3),
                         "yaw": round(math.radians(st.get("yaw_deg", 0.0)), 4), "scale": sc,
                         "collision": st.get("collision"), "src": "layout"})
+        elif st["type"] == "house":
+            x, z = st["pos"]
+            yw = math.radians(st.get("yaw_deg", 0.0))
+            c, sn = math.cos(yw), math.sin(yw)
+            y0 = round(y_at(x, z), 3)
+            # unit: gable walls at +-4 (local x), roofs at +-2, footprint 8 x 4.4; local x axis after yaw = (cos, -sin)
+            for k, (pid, off, yo) in enumerate([("wall_gable", -4, -math.pi / 2), ("wall_gable", 4, math.pi / 2),
+                                                ("roof_gable", -2, math.pi), ("roof_gable", 2, math.pi)]):
+                col = None
+                if k == 2:
+                    col = _box(None, [8.4, 4.6], (2, 0))
+                out.append({"id": pid, "kind": "building",
+                            "pos": [round(x + off * c, 2), round(z - off * sn, 2)], "y": y0,
+                            "yaw": round(yw + yo, 4), "scale": 1.0, "collision": col, "src": "layout"})
+        elif st["type"] == "row":
+            a, b = np.array(st["from"], float), np.array(st["to"], float)
+            L = float(np.hypot(*(b - a)))
+            n = max(1, int(L // st["spacing"]))
+            t = (b - a) / L
+            for i in range(n + 1):
+                p = a + t * (L * i / n)
+                out.append({"id": st["id"], "kind": st.get("kind", "decor"), "pos": [round(p[0], 2), round(p[1], 2)],
+                            "y": round(y_at(*p), 3), "yaw": round(math.radians(st.get("yaw_deg", 0.0)) + (math.atan2(-t[1], t[0]) if st.get("along") else 0.0), 4),
+                            "scale": st.get("scale", 1.0), "collision": st.get("collision"), "src": "layout"})
         elif st["type"] == "wall":
             a, b = np.array(st["from"], float), np.array(st["to"], float)
             L = float(np.hypot(*(b - a)))
@@ -236,7 +330,7 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     nz, nx = H.shape
     W, D = layout["size_m"]
     objs = structures(layout, T)
-    spawn_c = [(p["pos"], p.get("radius", 10.0)) for p in layout.get("pois", []) if p["type"] in ("spawn", "mob_spawn")]
+    spawn_c = [(p["pos"], p.get("radius", 10.0)) for p in layout.get("pois", []) if p["type"] in ("spawn", "mob_spawn", "clearing")]
     placed = {}
 
     def add(x, z, r):
@@ -260,11 +354,11 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         if biomes[bn]["rules"]:
             rules.append((bn, RIVERBANK))
             rules.append((bn, BOULDERS))
-            rules.append((bn, REEDS))
+            rules.append((bn, REEDS_WORLD if layout.get("biome_set") == "world" else REEDS))
     gz, gx = np.gradient(H, res)
     rngc = np.random.default_rng(seed * 1000 + 999)
     zz, xx = np.nonzero(slope >= 45)
-    for i in rngc.permutation(len(xx))[:6000]:
+    for i in rngc.permutation(len(xx))[:layout.get("cliff_cap", 6000)]:
         ix, iz = int(xx[i]), int(zz[i])
         x, z = (ix + 0.5) * res, (iz + 0.5) * res
         if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or not free(x, z, 2.6):
@@ -278,9 +372,16 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     spawn_arr = np.array([c for c, _ in spawn_c]) if spawn_c else np.zeros((0, 2))
     for k, (bn, rule) in enumerate(rules):
         rng = np.random.default_rng(seed * 1000 + k)
-        if "clusters" in rule:
-            nc, per = rule["clusters"], rule["per_cluster"]
-            cx, cz = rng.uniform(0, W, nc), rng.uniform(0, D, nc)
+        if "clusters_per_km2" in rule:
+            bmask = np.nonzero((biome_idx == biome_names.index(bn)).ravel())[0]
+            nc, per = int(round(rule["clusters_per_km2"] * len(bmask) * res * res / 1e6)), rule["per_cluster"]
+            pick = rng.choice(bmask, nc) if len(bmask) else np.zeros(0, int)
+            cx = (pick % nx + rng.uniform(0, 1, nc)) * res
+            cz = (pick // nx + rng.uniform(0, 1, nc)) * res
+        if "clusters" in rule or "clusters_per_km2" in rule:
+            if "clusters" in rule:
+                nc, per = rule["clusters"], rule["per_cluster"]
+                cx, cz = rng.uniform(0, W, nc), rng.uniform(0, D, nc)
             xs = np.clip((cx[:, None] + rng.normal(0, rule["radius"] / 2, (nc, per))).ravel(), 0, W - 0.01)
             zs = np.clip((cz[:, None] + rng.normal(0, rule["radius"] / 2, (nc, per))).ravel(), 0, D - 0.01)
             n = len(xs)
@@ -289,7 +390,7 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
             xs, zs = rng.uniform(0, W, n), rng.uniform(0, D, n)
         pi = np.minimum((xs / res).astype(int), nx - 1), np.minimum((zs / res).astype(int), nz - 1)
         bi = biome_idx[pi[1], pi[0]]
-        ok = np.array([biome_names[i] == bn for i in bi])
+        ok = bi == biome_names.index(bn)
         if rule.get("edge"):
             ok &= rng.uniform(size=n) < edge[pi[1], pi[0]]
         sl = slope[pi[1], pi[0]]
@@ -298,6 +399,10 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         nw = rule.get("near_water")
         if nw:
             ok &= (wde >= nw[0]) & (wde <= nw[1])
+        if "min_y" in rule:
+            ok &= H[pi[1], pi[0]] >= rule["min_y"]
+        if "max_y" in rule:
+            ok &= H[pi[1], pi[0]] <= rule["max_y"]
         if rule.get("fade_y"):
             y0, y1 = rule["fade_y"]
             ok &= rng.uniform(size=n) < 1 - smoothstep((H[pi[1], pi[0]] - y0) / (y1 - y0))

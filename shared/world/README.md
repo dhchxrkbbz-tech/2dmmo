@@ -10,11 +10,14 @@ One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/
 ## Files
 | File | Format | Meaning |
 |---|---|---|
-| `meta.json` | json | size_m, resolution_m (sample 0.5), width_px/height_px, height_min/height_max, water_depth_max, water_levels, biomes list, seed, generator_version, sha256 of all files |
+| `meta.json` | json | (also `object_count`, `object_chunk_m`, `object_stats`, `timing_s`, `binary_encoding`) size_m, resolution_m (sample 0.5), width_px/height_px, height_min/height_max, water_depth_max, water_levels, biomes list, seed, generator_version, sha256 of all files |
 | `height.png` | 16-bit gray | `y = height_min + v / 65535 * (height_max - height_min)` |
 | `slope.png` | 8-bit gray | slope in degrees x 2 (v / 2 = degrees). Walkable <= 40 deg (D-41) |
 | `water.png` | 16-bit gray | water **depth** in metres: `v / 65535 * water_depth_max`; 0 = dry. Water surface y = terrain y + depth. Shallow (< ~1.0 m) is wadeable, deeper is swim |
 | `water.json` | json | `rivers`: id, depth, points `[x, z, surface_y, width]` (ordered downstream; surface decreases monotonically); `lakes`: id, polygon, level, depth; `fords`: id, river, pos, length, depth, surface; `bridges`: id, pos, y (deck height), yaw, scale |
+| `height.r16`, `water.r16` | raw | little-endian uint16, row-major (row = z), `width_px` x `height_px`; the same values as `height.png` / `water.png` (same encodings). No header; load with a straight byte copy. `meta.height_sha256` = sha256 of `height.r16` |
+| `slope.r8`, `grass.r8` | raw | uint8, row-major, same values as `slope.png` / `grass.png` |
+| `objects_chunks.json` | json | spatial index of `objects.json`: `{"chunk_m":64,"cols","rows","chunks":{"cx,cz":[object indices]}}`; chunk = `floor(x / 64), floor(z / 64)` (edge objects clamp to the last chunk). Lets the client stream props per chunk without scanning the whole list |
 | `splat.png` | RGBA 8-bit | terrain layer weights R = grass, G = dirt, B = rock/cliff, A = path/road/paved pad |
 | `splat2.png` | RGBA 8-bit | R = sand/river bank, G = snow (only above layout `snow_height`), B = unused (0), A = 255. The six weights (splat RGBA + splat2 R,G) sum to 255 per pixel |
 | `grass.png` | 8-bit gray | instanced-grass density 0..255 (already zero on water, steep slopes, roads, paved pads; thinner in forest) |

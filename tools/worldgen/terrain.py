@@ -245,8 +245,8 @@ def build_terrain(layout, res):
     for pd in layout.get("pads", []):
         sdf = rect_sdf(X, Z, pd["center"], pd["size"], pd.get("yaw_deg", 0.0))
         tgt = pd.get("height", "auto")
-        if tgt == "auto":
-            tgt = float(H[sdf < 0].mean())
+        if isinstance(tgt, str):
+            tgt = float(H[sdf < 0].mean()) + float(tgt[4:] or 0)
         H = H + (tgt - H) * (1 - smoothstep(sdf / pd.get("blend", 6.0)))
         pad_dist = np.minimum(pad_dist, sdf)
         if pd.get("ground", "paved") == "paved":
@@ -298,14 +298,23 @@ def build_terrain(layout, res):
             if len(jn):
                 spans.append({"kind": "junction", "id": rd[key], "i0": int(jn[0]), "i1": int(jn[-1])})
         p = grade_clamp(p, step, rd["max_grade"] * 0.92)
-        Hs = blur(H, 3.0 / res)
         ps = pts[~skip]
-        w, hf, dl, d = stamp_blend(nz, nx, res, ps, hwr, shoulder, p[~skip], p[~skip] - bilinear(Hs, res, ps[:, 0], ps[:, 1]))
-        w = w * smoothstep(np.minimum(river_edge, lake_sdf) / 2.0)
+        # work on the bounding window of the road only (margin covers the blur kernel and the shoulder)
+        m = int(math.ceil((hwr + shoulder) / res)) + int(math.ceil(9.0 / res)) + 3
+        i0, i1 = max(int(ps[:, 0].min() / res) - m, 0), min(int(ps[:, 0].max() / res) + m + 1, nx)
+        j0, j1 = max(int(ps[:, 1].min() / res) - m, 0), min(int(ps[:, 1].max() / res) + m + 1, nz)
+        win = (slice(j0, j1), slice(i0, i1))
+        off = np.array([i0 * res, j0 * res])
+        Hw = H[win]
+        Hs = blur(Hw, 3.0 / res)
+        pl = ps - off
+        w, hf, dl, d = stamp_blend(j1 - j0, i1 - i0, res, pl, hwr, shoulder, p[~skip],
+                                   p[~skip] - bilinear(Hs, res, pl[:, 0], pl[:, 1]))
+        w = w * smoothstep(np.minimum(river_edge[win], lake_sdf[win]) / 2.0)
         sb = smoothstep((d - hwr) / (shoulder * 1.0))
         tgt = hf + ((Hs + dl) - hf) * np.where(np.isfinite(sb), sb, 0)
-        H = H + (tgt - H) * w
-        road_edge = np.minimum(road_edge, d - hwr)
+        H[win] = Hw + (tgt - Hw) * w
+        road_edge[win] = np.minimum(road_edge[win], d - hwr)
         roads.append({"id": rd["id"], "type": rd.get("type", "road"), "width": rd["width"],
                       "max_grade": rd["max_grade"], "pts": pts, "y": p, "step": step, "spans": spans})
 
