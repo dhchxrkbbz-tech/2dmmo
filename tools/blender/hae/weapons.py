@@ -15,9 +15,9 @@ def sword(mb, t):
     mb.ellipsoid((0, 0, -0.095), (.034, .034, .03), 12, 6, B, p["pommel"])
     w = p["wing"]
     mb.tube((-w, 0, 0.105), (w, 0, 0.105), [(0, .018, .024), (.5, .03, .034), (1, .018, .024)], 10, B, p["guard"], 2)
-    mb.tube((0, 0, 0.11), (0, 0, p["top"]), [(0, .034, .011), (.1, .042, .012), (.75, .036, .01), (1, 0, 0)], 4, B,
+    mb.tube((0, 0, 0.11), (0, 0, p["top"]), [(0, .04, .013), (.1, .052, .015), (.75, .044, .012), (.93, .03, .008), (1, 0, 0)], 4, B,
             [(0.08, SHADOW), (1.0, p["blade"])], 4)
-    mb.tube((0, 0, 0.12), (0, 0, 0.72), [(0, .012, .016), (1, .008, .014)], 6, B, SHADOW, 2)
+    mb.tube((0, 0, 0.12), (0, 0, 0.72), [(0, .014, .02), (1, .01, .018)], 6, B, SHADOW, 2)
     if t == 2:
         mb.ellipsoid((0, -.03, 0.105), (.02, .012, .026), 8, 4, B, "#C0392B")
 
@@ -25,7 +25,7 @@ def sword(mb, t):
 def mace(mb, t):
     n, head, band = (8, "#A5AAB4", None) if t == 1 else (10, STEEL, GOLD)
     reach = .17 if t == 1 else .2
-    mb.tube((0, 0, -0.08), (0, 0, 0.56), [(0, .024, .024), (.5, .026, .026), (1, .03, .03)], 10, B,
+    mb.tube((0, 0, -0.08), (0, 0, 0.56), [(0, .032, .032), (.5, .036, .036), (1, .042, .042)], 10, B,
             [(0.3, "leather"), (1.0, "wood")], 3)
     mb.ellipsoid((0, 0, -0.09), (.04, .04, .035), 12, 6, B, band or SHADOW)
     mb.ellipsoid((0, 0, 0.65), (.095, .095, .105), 14, 8, B, head)
@@ -41,7 +41,7 @@ def mace(mb, t):
 
 def staff(mb, t):
     wood = "wood" if t == 1 else "#6B4426"
-    mb.tube((0, 0, -0.45), (0, 0, 1.0), [(0, .022, .022), (.5, .026, .026), (1, .03, .03)], 10, B,
+    mb.tube((0, 0, -0.45), (0, 0, 1.0), [(0, .03, .03), (.5, .036, .036), (1, .045, .045)], 10, B,
             [(0.06, GOLD if t == 2 else SHADOW), (0.45, wood), (0.6, "leather"), (1.0, wood)], 3)
     if t == 1:
         mb.ellipsoid((0, 0, 1.06), (.055, .055, .07), 12, 6, B, "#6B4426")
@@ -69,7 +69,7 @@ def bow(mb, t):
     for sign in (1, -1):
         for k in range(seg):
             u = k / seg
-            r0, r1 = .026 - .014 * u, .026 - .014 * (u + 1 / seg)
+            r0, r1 = .036 - .018 * u, .036 - .018 * (u + 1 / seg)
             mb.tube(pt(sign, k), pt(sign, k + 1), [(0, r0, r0), (1, r1, r1)], 6, B, wood if u > .15 else "leather")
         if t == 2:
             mb.ellipsoid(pt(sign, seg), (.022, .022, .03), 8, 4, B, GOLD)
@@ -79,19 +79,22 @@ def bow(mb, t):
 
 
 def shield(mb, t):
-    r = 0.35 if t == 1 else 0.37
-    cols = [(0.3, SHADOW), (0.62, "wood"), (1.0, "#A8703A")] if t == 1 else [
-        (0.3, GOLD), (0.62, "#7E838E"), (1.0, "#B9BEC8")]
-    mb.tube((0, 0, 0.0), (0, 0, 0.1),
-            [(0, r * .86, r * .86), (.12, r, r), (.3, r, r), (.6, r * .94, r * .94), (.85, r * .5, r * .5), (1, 0, 0)],
-            22, B, cols, 1)
-    mb.ellipsoid((0, 0, 0.1), (.1, .1, .06), 16, 8, B, GOLD)
-    mb.tube((0, 0, 0.0), (0, 0, 0.1), [(0, .02, .02), (1, .02, .02)], 6, B, "leather")
+    r = 0.34 if t == 1 else 0.36
+    rim = SHADOW if t == 1 else GOLD
+    face = "wood" if t == 1 else "#8C919C"
+    mb.tube((0, 0, 0.0), (0, 0, 0.16),
+            [(0, r * .9, r * .9), (.06, r * 1.06, r * 1.06), (.5, r * 1.06, r * 1.06), (.56, r * .9, r * .9),
+             (.7, r * .86, r * .86), (.88, r * .6, r * .6), (1, 0, 0)],
+            20, B, [(0.56, rim), (1.0, face)], 1)
+    mb.ellipsoid((0, 0, 0.15), (.13, .13, .09), 14, 7, B, GOLD if t == 2 else "#6B7078")
+    mb.tube((0, 0, 0.2), (0, 0, 0.3), [(0, .03, .03), (1, 0, 0)], 6, B, GOLD if t == 2 else SHADOW)
+    for k in range(-2, 3):
+        mb.box((k * r * .34, 0, 0.115), (.022, r * 1.5 * math.cos(k * .45) * .98, .02), SHADOW)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        mb.ellipsoid((.27 * r / .34 * math.cos(a), .27 * r / .34 * math.sin(a), 0.115), (.022, .022, .016), 6, 3, B, rim)
     mb.tube((0, -.17, -0.03), (0, .17, -0.03), [(0, .03, .018), (.5, .04, .022), (1, .03, .018)], 8, B, "leather", 2)
     mb.tube((-.17, 0, 0.0), (.17, 0, 0.0), [(0, .02, .012), (1, .02, .012)], 6, B, SHADOW)
-    if t == 2:
-        mb.box((0, 0, 0.083), (.5, .05, .03), GOLD)
-        mb.box((0, 0, 0.083), (.05, .5, .03), GOLD)
 
 
 def quiver(mb, t):
@@ -125,6 +128,7 @@ def tome(mb, t):
         mb.ellipsoid((0, 0, 0.095), (.03, .03, .014), 10, 5, B, "#C9B27A")
 
 
+SCALE = {"sword": 1.4, "mace": 1.4, "staff": 1.3, "bow": 1.3, "shield": 1.3, "quiver": 1.25, "tome": 1.25}
 BUILDERS = {"sword": sword, "mace": mace, "staff": staff, "bow": bow,
             "shield": shield, "quiver": quiver, "tome": tome}
 
@@ -134,4 +138,7 @@ def build(kind: str, tier: int, name: str) -> None:
     c.reset_scene()
     mb = c.MeshBuilder()
     BUILDERS[kind](mb, tier)
+    k = SCALE[kind]
+    for v in mb.bm.verts:
+        v.co *= k
     c.finish_static(mb, name, wear=f"t{tier}")
