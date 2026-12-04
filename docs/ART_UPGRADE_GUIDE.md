@@ -21,6 +21,20 @@ Mind a 61 GLB-t Blenderben előnézeti lapra rendereltük (lásd az A függelék
 
 **Összkép:** az épületek kategóriája áll a legközelebb a célhoz. A legnagyobb rés a karaktereknél és a textúrafestésnél van. Mivel a karakter látszik a képernyőn a legtöbbet, ez a legfontosabb.
 
+### 1a. Újrapontozás (ART-013, 2026-12-04, saját pontozás Blender-lapról)
+
+| Kategória | Előtte | Utána | Megjegyzés |
+|---|---|---|---|
+| Épületek | 6,5 | 7 | kőfal/kapu kész; tető, favázas fal, torony még nem |
+| Fegyverek, off-hand | 5,5 | 6,5 | méret és pajzs jobb; penge-díszítés (vércsatorna) még minimális |
+| Kellékek, loot | 5 | 6 | 1,3–1,6× méret, halmok; a tálca-alap még lapos |
+| Csontváz/mob | 4,5 | 6 | ívelt bordák; farkas és többi mob érintetlen |
+| Terep és növényzet | 4,5 | 5,5 | sziklák facettáltak; lomb/terep nem változott |
+| Humanoid/NPC/páncél | 3,5 | 5,5 | UV-csomagolás sokat javít; az arc/haj módszere (kódból) plafonos |
+| Dungeon-készletek | – | 6 (nem módosítva) | |
+
+**Nem érte el mindenhol a 7-et:** a hiányzó pontokhoz más módszer kell (kézi szobrászat/festés, vagy sokkal több geometria), nem paraméteres finomítás.
+
 ## 2. A hét pillér
 
 ### 2.1 Formanyelv: túlzás és ritmus
@@ -165,10 +179,11 @@ A WoW-hatás fele a fényen múlik:
 4. **Prioritás:**
    - P1 (KÉSZ, 2026-12-02; szabályai az `ART_GUIDE` 4b pontjában): a `common.py` textúrafestés-bővítése (a 2.4 pont) és a használtsági rétegek (a 2.4a pont), mert ez minden assetet egyszerre emel;
    - P2 (KÉSZ, 2026-12-02): heroikus humanoid a referencialaphoz igazítva (6888 tri, `hae/human_parts.py`, finom használtság); a páncélok, a csontvázmob és a fegyverek újraépítve. Ismert hiányok: az arc és a haj még durva, az UV töredezett;
-   - P3: fegyverek és pajzsok;
-   - P4: kőfal és tető;
-   - P5: fák és terep;
-   - P6: a mobok újraépítése.
+   - P3 (RÉSZBEN, ART-013): fegyverek 1,25–1,4×, vaskos peremes pajzs deszkákkal és szegecsekkel, szélesebb penge/nyél;
+   - P4 (RÉSZBEN, ART-013): `architecture.courses()` szabálytalan, eltolt kősorok (városfal, kapu); a tető és a favázas fal még nincs átdolgozva;
+   - P5 (RÉSZBEN, ART-013): facettált sziklák; a lombkorona és a terep változatlan;
+   - P6 (RÉSZBEN, ART-013): a csontváz bordái ívelt csövek; a farkas és a többi mob változatlan;
+   - UV (KÉSZ, ART-013): `common.smart_uv` = smart_project + average_islands_scale + pack_islands(FRACTION, CONCAVE); a humanoid lapja sűrűn, nagy szigetekkel telik (a régi rács-konfetti megszűnt).
 
    Minden P-lépés után újra kell buildelni az összes assetet (`python tools/blender/build.py`).
 5. **Keret:** az `ART_GUIDE` 5. pontjának poligonkerete marad. Ha egy javításhoz több kell, előbb a festésből kell kihozni a hatást, és csak utána a geometriából.

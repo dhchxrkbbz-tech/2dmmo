@@ -25,14 +25,16 @@ def enhance_shard(mb):
 
 def arcane_dust(mb):
     mb.ellipsoid((0, 0, .02), (.24, .2, .08), 12, 5, B, "#7E4FC9")
-    mb.ellipsoid((0, -.02, .05), (.16, .13, .07), 12, 5, B, "#A67BEA")
-    for dx, dy, dz in ((-.14, .02, .1), (.08, .05, .14), (.15, -.05, .08), (-.03, -.08, .13)):
-        mb.ellipsoid((dx, dy, dz), (.03, .03, .03), 6, 3, B, "#E8D7FF")
+    mb.ellipsoid((0, -.02, .05), (.16, .13, .1), 12, 5, B, "#A67BEA")
+    mb.ellipsoid((0, 0, .1), (.09, .08, .1), 10, 5, B, "#C7A6F5")
+    for dx, dy, dz in ((-.14, .02, .1), (.08, .05, .2), (.15, -.05, .08), (-.03, -.08, .13), (0, .1, .12)):
+        mb.tube((dx, dy, dz - .03), (dx, dy, dz + .07), [(0, .03, .03), (.5, .036, .036), (1, 0, 0)], 4, B, "#E8D7FF")
 
 
 def bone_dust(mb):
     mb.ellipsoid((0, 0, .02), (.24, .2, .08), 12, 5, B, "#C9BFA6")
-    mb.ellipsoid((0, -.02, .05), (.16, .13, .07), 12, 5, B, "#E3DAC3")
+    mb.ellipsoid((0, -.02, .05), (.16, .13, .1), 12, 5, B, "#E3DAC3")
+    mb.ellipsoid((0, 0, .1), (.09, .08, .1), 10, 5, B, "#EFE6D0")
     mb.tube((-.1, -.1, .1), (.12, -.08, .12), [(0, .03, .03), (1, .03, .03)], 8, B, "#F4EAD5")
     mb.ellipsoid((.14, .06, .1), (.045, .045, .045), 8, 4, B, "#F4EAD5")
 
@@ -90,8 +92,14 @@ BUILDERS = {
 }
 
 
+SCALE = {"prop_loot_bag": 1.3, "prop_gold_pile": 1.4, "quest_skeleton_charm": 1.5}
+
+
 def build(name: str) -> None:
     c.reset_scene()
     mb = c.MeshBuilder()
     BUILDERS[name](mb)
-    c.finish_static(mb, name, 256, wear="loot")
+    k = SCALE.get(name, 1.6)
+    for v in mb.bm.verts:
+        v.co *= k
+    c.finish_static(mb, name, 512, wear="loot")

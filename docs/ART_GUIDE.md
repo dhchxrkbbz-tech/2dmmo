@@ -115,3 +115,10 @@ LOD az MVP-ben nincs. Shading: alapból flat, a lekerekített formáknál auto s
 ## 8. Referenciák
 - `tools/blender/reference/`: humanoid referencialap és 14 környezeti referencialap (arány- és hangulat-útmutató).
 - `python tools/blender/reference/fit_check.py --n 1 --out <mappa>` (opció: `--glb`, `--sheet`, `--arms`) összeveti a `humanoid_base` sziluettjét a referencialappal (arány-ellenőrzés a humanoid módosítása után). A páncélok, a mob és a rig változtatás után újraépítendők (`build.py`).
+
+## 4d. ART-013 szabályok (UV, méret, kő)
+- UV: `common.smart_uv` csomagol (`average_islands_scale` + `pack_islands`, FRACTION margó); a build kiírja az `uv_islands=` számot. Új asset ne kerülje meg.
+- Fegyver/off-hand: a builder után egységes `SCALE` (1,25–1,4×) a markolat origója körül; a pajzs vastag, külön peremmel, deszkákkal, szegecsekkel (≤ 800 tri).
+- Kőfal: `architecture.courses()` (szabálytalan, eltolt sorok); egyforma magas, függőleges kőcsík tilos. Sziklák: alacsony felosztás (`sub` 1–2), facettált.
+- Csontváz: a bordák ívelt csőszegmensek, nem korongok. Ground-loot: 1,3–1,6×, halomszerű forma.
+- Pontszámok és hiányok: `docs/ART_UPGRADE_GUIDE.md` 1a.
