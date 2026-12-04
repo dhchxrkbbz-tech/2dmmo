@@ -366,11 +366,11 @@ func click_player(at: Vector2) -> bool:
 	if id < 0:
 		return false
 	var pname: String = _names.get(id, "")
-	player_menu.open(id, pname, at, _char_id_of(pname))
+	player_menu.open(id, pname, at, int(_char_ids.get(id, _char_id_of(pname))))
 	return true
 
 
-## Character id of a named player from the friends list or the chat log, or -1 (EntState has no char id).
+## Fallback for a missing EntState.char_id: the character id of a named player from the friends list or the chat log, or -1.
 func _char_id_of(pname: String) -> int:
 	if pname == "":
 		return -1
