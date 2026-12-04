@@ -255,7 +255,7 @@ def _noise_node(nt, coord, scale, detail=3.0, aniso=(1.0, 1.0, 1.0), roughness=0
 
 
 def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, cavity: float = 0.4,
-                wear="none", island: float = 1.0, pbr=None) -> None:
+                wear="none", island: float = 1.0, pbr=None, emissive: bool = False) -> None:
     """Bake a hand-painted albedo into one packed image: element colour variation, brush noise,
     hue-shifted AO/top light (warm lights, cool shadows), edge highlights, cavity, ground-contact dirt
     and the wear layers (see WEAR), then rewire it as the only input.
@@ -353,6 +353,8 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     v = v * (1.0 + (np.roll(rnd, 13) - 0.5) * 0.16 * island) * (1.0 + (brush - 0.5) * 0.14 + (n_low - 0.5) * 0.08)
     rgb = _hsv_rgb(h, s, v).astype(np.float32)
     metal, gold, mineral, brown, cloth = _material_weights(rgb)
+    if wp.get("nometal"):
+        mineral, metal = np.clip(mineral + metal, 0, 1), metal * 0
 
     contact = np.zeros(n, np.float32)
     if wp.get("contact", 0):
@@ -474,6 +476,16 @@ def bake_albedo(obj, size: int = 512, ao: float = 0.75, edge_wear: float = 0.5, 
     nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     if maps:
         _wire_pbr(obj, nt, bsdf, maps, size, pbr == "full")
+    if emissive and glow.max() > 0.02:
+        e_img = bpy.data.images.new(f"{obj.name}_emissive", size, size)
+        ep = np.ones((n, 4), np.float32)
+        ep[:, :3] = np.clip(base_rgb * 1.12, 0, 1) * glow[:, None]
+        e_img.pixels.foreach_set(ep.ravel())
+        e_img.pack()
+        te = nt.nodes.new("ShaderNodeTexImage")
+        te.image = e_img
+        nt.links.new(te.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 1.6
 
 
 def _gltf_output_group():
@@ -775,18 +787,21 @@ class MeshBuilder:
 
 
 def finish_static(mb, name: str, size: int = 512, noise_scale: float = 8.0, wear="city", edge_wear: float = 0.5,
-                  pbr=None, wind=None) -> None:
+                  pbr=None, wind=None, emissive: bool = False, extra=None) -> None:
     """Static (unskinned) vertex-colored asset to a baked single-material GLB at the --out path.
-    pbr: None | "full" | "lite" (see bake_albedo); wind: None | (power, base_z) for the Wind attribute."""
+    pbr: None | "full" | "lite" (see bake_albedo); wind: None | (power, base_z) for the Wind attribute.
+    emissive: glow-palette pixels also go to an emissive texture; extra: callable adding objects before export."""
     obj = mb.to_object(name, skinned=False, wind=wind)
     obj.data.materials.append(painted_vertex_material(f"mat_{name}", noise_scale=noise_scale))
     finalize(obj)
     smart_uv(obj)
-    bake_albedo(obj, size, wear=wear, edge_wear=edge_wear, pbr=pbr)
+    bake_albedo(obj, size, wear=wear, edge_wear=edge_wear, pbr=pbr, emissive=emissive)
     obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
     STATE.update(pbr=bool(pbr), wind=bool(wind))
     if wind:
         obj.data.color_attributes.active_color = obj.data.color_attributes["Wind"]
+    if extra:
+        extra()
     print(f"[hae] tris={tri_count()} pbr={pbr} wind={bool(wind)}")
     export_glb(parse_out())
 

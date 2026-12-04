@@ -171,6 +171,8 @@ static func _prop(ob: Dictionary) -> Node3D:
 			_cull_small(model)
 		model.rotation.y = float(ob.get("yaw", 0.0))
 		model.scale = Vector3.ONE * float(ob.get("scale", 1.0))
+		if id.begins_with("waterfall"):
+			WaterfallMaterial.apply(model)
 		node.add_child(model)
 		return node
 	var h: float = FALLBACK_HEIGHT.get(id, 2.0)

@@ -9,7 +9,7 @@ const WaterMaterial := preload("res://shaders/water_material.gd")
 const Wind := preload("res://shaders/wind.gd")
 const TerrainLayersScript := preload("res://shaders/terrain_layers.gd")
 const WorldFx := preload("res://shaders/fx/world_fx.gd")
-const SHADERS := ["grass", "foliage_wind", "terrain", "water"]
+const SHADERS := ["grass", "foliage_wind", "terrain", "water", "waterfall"]
 
 var _fails := 0
 
