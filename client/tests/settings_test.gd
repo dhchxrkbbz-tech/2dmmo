@@ -49,6 +49,14 @@ func _run() -> void:
 		if not ResourceLoader.exists(AudioManager_dir() + str(am.manifest.music[tr].file)):
 			missing.append(tr)
 	_check(am.manifest.sfx.size() >= 20 and am.manifest.music.has("menu") and missing.is_empty(), "manifest loaded, all files importable %s" % [missing])
+	var loops_ok := true
+	for tr in am.manifest.music:
+		var ms := load(AudioManager_dir() + str(am.manifest.music[tr].file)) as AudioStreamOggVorbis
+		loops_ok = loops_ok and ms != null and ms.loop
+	for ev in am.manifest.sfx:
+		var ss := load(AudioManager_dir() + str(am.manifest.sfx[ev].file)) as AudioStreamOggVorbis
+		loops_ok = loops_ok and ss != null and not ss.loop
+	_check(loops_ok, "imported music streams loop, sfx do not")
 	_check(am.music_for({"region": "greenvale#3"}) == "greenvale" and am.music_for({"region": "arena_x", "arena": {}}) == "arena_ring" and am.music_for({"region": "nowhere"}) == "", "region -> track")
 	_check(am.current_music == "menu", "menu music at startup")
 	_check(am.play_sfx("hit") and not am.play_sfx("hit"), "sfx plays, immediate repeat throttled")
