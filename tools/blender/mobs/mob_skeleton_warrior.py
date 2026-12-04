@@ -80,7 +80,7 @@ body = mb.to_object("Body")
 body.data.materials.append(c.painted_vertex_material("mat_mob_skeleton_warrior"))
 c.finalize(body)
 c.smart_uv(body)
-c.bake_albedo(body, 1024, wear="bone")
+c.bake_albedo(body, 1024, wear="bone", pbr="full")
 body.data.color_attributes.remove(body.data.color_attributes["Col"])
 
 rig = h.make_rig()

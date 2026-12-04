@@ -94,7 +94,7 @@ if loose:
 body.data.materials.append(c.painted_vertex_material("mat_mob_forest_wolf"))
 c.finalize(body)
 c.smart_uv(body)
-c.bake_albedo(body, 1024, ao=.55, wear=("wild", {"moss": .1}), island=.15)
+c.bake_albedo(body, 1024, ao=.55, wear=("wild", {"moss": .1}), island=.15, pbr="full")
 body.data.color_attributes.remove(body.data.color_attributes["Col"])
 
 rig = q.make_rig()
