@@ -15,6 +15,12 @@ Net="*res://net/net_client.gd"
 AudioManager="*res://audio/audio_manager.gd"
 GameSettings="*res://world/game_settings.gd"
 
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/log_path="user://logs/client.log"
+file_logging/max_log_files=7
+
 [display]
 
 window/size/viewport_width=1600

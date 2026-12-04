@@ -120,10 +120,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - legalább 60 FPS 50 játékossal és a városban (LOD vagy culling, MultiMesh a kellékekre, draw-call-keret);
   - profilozás, az eredmény a `docs/perf/client_m5.md`-be kerül.
 - [ ] C-025 Onboarding: első belépéskor rövid tippek (mozgás, harc, dodge, quest, inventory), tooltipek, a billentyűk listája (F1).
-- [ ] C-026 Robusztusság:
+- [x] C-026 Robusztusság:
   - szerverkapcsolat megszakadásakor újracsatlakozás, és a felhasználó számára érthető hibaüzenetek;
   - kliens crash-log fájlba;
   - ismeretlen üzenet esetén ne legyen hiba.
+  - Kész: `net/connection_guard.gd` + `net/reconnect_policy.gd` + `ui/connection_dialog.gd` (modál „Connection lost" a close-kód jelentésével: 1008/1009/1011/1013/4001, PROTO_MISMATCH → frissítés; automatikus újracsatlakozás 1-2-4-8-8 s, max 5 próba, „Retry now"; 4001-nél nincs auto; siker után csak ha a jelszó még a memóriában van (`Net.relogin`, soha nem íródik lemezre) automatikus újra-login, majd karakterválasztó – a világba nem lép be magától, különben login); `Net.close()` = kliensoldali kilépés (felejt, `intentional_close`), `Net.abort()` csendes eldobás; a dispatcher ismeretlen/hibás üzenetre, hibás `rid`-re, érvénytelen handlerre nem hibázik. Napló: `project.godot` `debug/file_logging` (`user://logs/client.log`, indításkor forgatva `client<dátum>.log`, 7 db). Tesztek: `robust_test`, `robust_smoke`; `entry_smoke` (main.tscn út) zöld.
 - [ ] C-027 Kiadási build: Windows export (exe), indító (`start_game.bat` vagy launcher szerver-címmel), verziószám a menüben, csomagolás zipbe.
 - [ ] ART-013 Az art-fejlesztés lezárása: az `ART_UPGRADE_GUIDE` P2–P6 befejezése. Az átvételi feltétel kategóriánként legalább 7 pont.
 
