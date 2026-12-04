@@ -119,7 +119,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-024 Kliens-teljesítmény:
   - legalább 60 FPS 50 játékossal és a városban (LOD vagy culling, MultiMesh a kellékekre, draw-call-keret);
   - profilozás, az eredmény a `docs/perf/client_m5.md`-be kerül.
-- [ ] C-025 Onboarding: első belépéskor rövid tippek (mozgás, harc, dodge, quest, inventory), tooltipek, a billentyűk listája (F1).
+- [x] C-025 Onboarding tippek (TipState/TipCard, per karakter mentve user://tips.cfg), hotbar tooltipek, F1 billentyűlista (HelpPanel), teszt: `tests/tips_test.gd`.
 - [x] C-026 Robusztusság:
   - szerverkapcsolat megszakadásakor újracsatlakozás, és a felhasználó számára érthető hibaüzenetek;
   - kliens crash-log fájlba;

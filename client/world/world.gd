@@ -34,6 +34,8 @@ var trade_window: TradeWindow
 var trade_prompt: TradePrompt
 var player_menu: PlayerMenu
 var settings_menu: SettingsMenu
+var help_panel: HelpPanel
+var tip_card: TipCard
 var party := PartyState.new()
 var party_frames: PartyFrames
 var party_prompt: PartyInvitePrompt
@@ -166,6 +168,15 @@ func _ready() -> void:
 	settings_menu = SettingsMenu.new()
 	hud.add_child(settings_menu)
 	settings_menu.setup(state, net)
+	help_panel = HelpPanel.new()
+	hud.add_child(help_panel)
+	help_panel.setup()
+	tip_card = TipCard.new()
+	hud.add_child(tip_card)
+	tip_card.setup(GameData.tips(), int(me.get("id", -1)))
+	party.changed.connect(func() -> void:
+		if party.in_party():
+			tip_card.trigger("first_party"))
 	player_menu = PlayerMenu.new()
 	hud.add_child(player_menu)
 	player_menu.add_entry("Trade", _menu_trade)
@@ -195,6 +206,7 @@ func _ready() -> void:
 	quests.attach(net)
 	state.apply_enter(enter_data)
 	hud.show_banner(Travel.banner_text(region))
+	tip_card.trigger("first_login")
 	boss_bar = BossBar.new()
 	hud.add_child(boss_bar)
 	dungeon_panel = DungeonPanel.new()
@@ -267,6 +279,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_escape()
 			KEY_O:
 				friends_panel.toggle()
+			KEY_F1:
+				help_panel.toggle()
 			KEY_G:
 				dungeon_panel.press()
 			KEY_ENTER, KEY_KP_ENTER:
@@ -276,6 +290,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
 func press_act(act: String) -> void:
 	if _my_state != "dead" and combat.act_ready(act, now_tick()):
+		if act == "dodge":
+			tip_card.trigger("first_dodge")
 		actions.press(act)
 
 
@@ -302,6 +318,8 @@ func _escape() -> void:
 		party_frames.menu.close()
 	elif trade_window.is_open():
 		trade_window.cancel()
+	elif help_panel.visible:
+		help_panel.toggle()
 	elif settings_menu.is_open():
 		settings_menu.close()
 	elif npc_panel.is_open():
@@ -576,6 +594,8 @@ func _on_region_change(d: Dictionary) -> void:
 	_hover_loot = -1
 	_clear_combat_fx()
 	dungeon_state.set_instance(str(d.get("instance", "")))
+	if str(d.get("instance", "")) != "":
+		tip_card.trigger("first_dungeon")
 	raid_state.apply_lockouts(me.get("lockouts", []))
 	_npc_pos.clear()
 	npc_panel.close()
@@ -669,6 +689,7 @@ func _add_loot(id: int, e: Dictionary) -> void:
 	var info := LootPick.parse(e)
 	if not info.has("pos"):
 		return
+	tip_card.trigger("first_loot")
 	var v := LootView.new()
 	add_child(v)
 	v.setup(info.proto, info.rarity)
@@ -717,6 +738,7 @@ func _objective_ring(at: Vector2, radius: float) -> MeshInstance3D:
 
 
 func _on_npc_dialog(d: Dictionary) -> void:
+	tip_card.trigger("first_npc")
 	npc_panel.open(NpcDialog.parse(d))
 	if npc_panel.has_item_services() or npc_panel.services().has("buy"):
 		inventory_panel.visible = true
@@ -745,6 +767,8 @@ func _on_ev(d: Dictionary) -> void:
 		match str(ev.get("k", "")):
 			"dmg":
 				_on_hit(ev)
+				if int(ev.src) == my_id or int(ev.dst) == my_id:
+					tip_card.trigger("first_combat")
 			"heal":
 				if views.has(int(ev.dst)):
 					Vfx.floating_text(self, views[int(ev.dst)].position + Vector3(0, 2.2, 0), "+%d" % int(ev.amt), Vfx.COLOR_HEAL, false)
@@ -764,6 +788,9 @@ func _on_ev(d: Dictionary) -> void:
 					hud.show_message("%s!" % RaidState.MARK_NAMES.get(str(ev.get("kind", "")), "Marked").capitalize())
 			"lockout":
 				raid_state.apply_lockout(ev)
+			"quest":
+				if str(ev.get("status", "")) == "active":
+					tip_card.trigger("first_quest")
 			"death":
 				var id := int(ev.id)
 				boss_state.clear(id)
@@ -771,6 +798,7 @@ func _on_ev(d: Dictionary) -> void:
 					views[id].set_state("dead")
 				if id == my_id:
 					_my_state = "dead"
+					tip_card.trigger("first_death")
 			"respawn":
 				var id := int(ev.id)
 				if views.has(id):
@@ -851,6 +879,7 @@ func _on_level_changed(level: int) -> void:
 	if _level_seen != 0 and level > _level_seen and views.has(my_id):
 		Vfx.level_up(self, views[my_id].position)
 		Sfx.play("level_up")
+		tip_card.trigger("first_level_up")
 	_level_seen = level
 
 

@@ -52,7 +52,7 @@ func _init() -> void:
 
 	_check(ErrorText.readable("NOT_NEAR_NPC") != "" and not ErrorText.readable("BAG_FULL").begins_with("Unexpected"), "error texts")
 
-	for f in ["abilities", "balance", "classes", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes"]:
+	for f in ["abilities", "balance", "classes", "mobs", "items", "loot", "sets", "npcs", "quests", "recipes", "tips"]:
 		var local := RegionData.read_json("res://data/%s.json" % f)
 		var shared := RegionData.read_json(ProjectSettings.globalize_path("res://").path_join("../shared/data/%s.json" % f))
 		_check(not local.is_empty() and (shared.is_empty() or shared == local), "client/data/%s.json matches shared (run sync_data.bat)" % f)

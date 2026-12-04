@@ -14,6 +14,7 @@ const BINDINGS := [
 	["Quest log", "L"],
 	["Map / teleport", "M"],
 	["Friends", "O"],
+	["Key list", "F1"],
 	["Pick up loot", "Z (or click)"],
 	["Talk to NPC", "T (or click)"],
 	["Show loot names", "Alt"],

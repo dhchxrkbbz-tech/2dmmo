@@ -185,13 +185,19 @@ func _build_hotbar(root: Control) -> void:
 		var act := "attack" if i == 0 else "ab%d" % i
 		var ab := "" if i == 0 else _combat.ability_id(act)
 		var title := "Attack" if i == 0 else (GameData.ability_name(ab) if ab != "" else "")
-		bar.add_child(_slot(KEY_LABELS[i], title, ab))
+		var slot := _slot(KEY_LABELS[i], title, ab)
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		slot.tooltip_text = slot_tooltip(title if title != "" else "Empty", KEY_LABELS[i], GameData.abilities().get(ab, {}))
+		bar.add_child(slot)
 	var dodge := VBoxContainer.new()
 	dodge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pips := HBoxContainer.new()
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in _combat.max_charges():
 		var p := _panel(Vector2(PIP_W, SLOT))
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		p.tooltip_text = "Dodge [Space]
+Quick roll with brief invulnerability; charges refill over time."
 		var fill := ColorRect.new()
 		fill.color = Color(0.45, 0.8, 1.0)
 		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -206,6 +212,15 @@ func _build_hotbar(root: Control) -> void:
 	dodge.add_child(l)
 	bar.add_child(dodge)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
+
+
+## Hover text of a hotbar slot: name, hotkey and cooldown when known.
+static func slot_tooltip(title: String, key: String, spec: Dictionary) -> String:
+	var t := "%s [%s]" % [title, key]
+	if spec.has("cooldown_s"):
+		t += "
+Cooldown: %s s" % str(snappedf(float(spec.cooldown_s), 0.1))
+	return t
 
 
 func _slot(key: String, title: String, ab: String) -> Panel:
