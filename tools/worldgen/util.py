@@ -225,5 +225,7 @@ def stamp_blend(nz, nx, res, pts, hw, shoulder, h, dl):
 
 
 # bridge_stone_large (client kit): 24 m abutment to abutment, deck flat +2.0 m over the middle 16 m, 4 m ramps at both ends
-BRIDGE_ARCH = {"bridge_stone_large": {"length": 24.0, "width": 6.0, "rise": 2.0, "flat": 16.0, "ramp": 4.0,
+BRIDGE_ARCH = {"bridge_wood": {"length": 8.0, "width": 2.4, "rise": 0.8, "flat": 4.0, "ramp": 2.0, "sx": (0.6, 2.0)},
+               "bridge_stone": {"length": 12.0, "width": 3.0, "rise": 1.2, "flat": 6.0, "ramp": 3.0, "sx": (0.6, 2.0)},
+               "bridge_stone_large": {"length": 24.0, "width": 6.0, "rise": 2.0, "flat": 16.0, "ramp": 4.0,
                                       "sx": (0.75, 1.5)}}

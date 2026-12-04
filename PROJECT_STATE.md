@@ -131,14 +131,16 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 
 **Átvett tételek A-tól (2026-12-04, a felhasználó kérésére; A a W-007c után nem kezd új feladatba):**
 - [ ] H-001 A kliens átállítása a folyamatos világra (W-007c után): egy `haelion` régió zónákkal; `zone` esemény; nincs régióváltás a világban, csak az instance-okba; a változások listája a W-007c commitjaiban és a `docs/PROTOCOL.md` változásnaplójában van.
-- [ ] H-002 Utolsó generátor-kör (`tools/worldgen/`):
+- [x] H-002 Utolsó generátor-kör (`tools/worldgen/`):
   - hidak: a pivot y = deck_y − deck·sy hídtípusonként;
   - falvégek a tornyokba süllyesztve (r≈1,8, 7,6 m-es osztás);
   - a fel nem használt fővárosi elemek: gate_upper, ramp_stone, stairs_stone_straight, quay_corner, quay_stairs, retaining_wall_corner;
   - a `retaining_wall_stairs` pivotjának ellenőrzése;
   - futtatás: `tools/worldgen/.venv/Scripts/python tools/worldgen/build.py haelion` (~2 perc), tesztek: `server/tests/test_worldgen.py`;
   - utána a `client/data/world/haelion` szinkronizálása (a splat `.import` BC7-beállításait meg kell tartani).
-- [ ] H-003 A térkép szélének elhalványítása vagy terep-szoknya (`client/world/terrain/`).
+- [x] H-003 A térkép szélének elhalványítása vagy terep-szoknya (`client/world/terrain/`). Kész: `terrain.gdshader` – az utolsó 96 m (kis térképen a méret 1/16-a) lesüllyed 48 m-t és `edge_color`-ba halványodik. Malom: `MillSails` (`terrain/mill_sails.gd`) forgatja a `Sails` node-ot 0,25 rad/s-sel, példányonkénti fázissal (a `mill` nem megy MultiMesh-be; `LevelBuilder._prop` is).
+  - H-002 kész: hidak mind a 3 típusra a kit-modell (`BRIDGE_ARCH`: wood 8 m/+0,8, stone 12 m/+1,2, large 24 m/+2,0; pivot = base_y), falak `tower_r` 1,8 + X-skálázott falak, kapu-HALF 5,8; új elemek: `gate_upper` (ramp_t1 a T1 peremén), `quay_corner` ×2, `quay_stairs` ×2; `retaining_wall_stairs` pivot javítva (a fal 1,0-val a pivot mögött). Nem kapott helyet: `ramp_stone`, `stairs_stone_straight`, `retaining_wall_corner` (a teraszok kerek foltok, nincs 90°-os sarok, az utak graded rámpák).
+  - Kérés A-nak/test: `server/tests/test_worldgen.py::test_haelion_bridges_rest_on_banks` a régi fahíd-modellt (4,6 m, nem "arch") feltételezi; a `bridge_wood` és `bridge_stone` is arch-típus lett (`models` + `arch` feltétel frissítendő).
 - [ ] W-008 Minitérkép és világtérkép (lásd az A szakaszt).
 - [ ] H-004 Záró kör: teljes szerveres és kliens-tesztsor, ablakos bemutató a felhasználónak a teljes térképen, majd a 0.1.0-s kiadás (verzió-emelés, `v0.1.0` tag; a GitHub-release publikálásához a felhasználó jóváhagyása kell).
 

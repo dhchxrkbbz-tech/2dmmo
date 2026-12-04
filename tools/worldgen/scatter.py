@@ -129,7 +129,7 @@ REEDS_WORLD = {"props": ["reeds_01", "reeds_02", "fern"], "density": 3.0, "scale
 RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
 
 
-BRIDGE_MODELS = {"bridge_stone": (4.93, 2.5), "bridge_wood": (4.6, 2.5), "bridge_stone_large": (24.0, 6.0)}   # model length, width (long axis = local X)
+BRIDGE_MODELS = {k: (v["length"], v["width"]) for k, v in BRIDGE_ARCH.items()}   # model length, width (long axis = local X)
 
 
 def compute_slope(H, res):
@@ -327,7 +327,7 @@ def structures(layout, T):
                     pid = st["id"]
                     if any(math.hypot(pc[0] - g[0], pc[1] - g[1]) < 2.2 for g in st.get("stairs", [])):
                         pid = st["stairs_id"]
-                    pos = pc - nrm * 0.5
+                    pos = pc - nrm * (0.5 if pid == st["id"] else -0.5)   # stairs piece: pivot is the footprint centre, wall 1.0 behind it
                     foot = pc + nrm * 2.5
                     out.append({"id": pid, "kind": "building", "pos": [round(float(pos[0]), 2), round(float(pos[1]), 2)],
                                 "y": round(y_at(*foot), 3), "yaw": round(math.atan2(-t[1], t[0]), 4),
@@ -355,7 +355,7 @@ def structures(layout, T):
             # nodes carry a tower each; wall pieces run from tower edge to tower edge, tiled to the exact length;
             # "gaps" lists node indices i where no wall runs between node i and i + 1 (a gate stands there)
             nodes = [np.array(n, float) for n in st["nodes"]]
-            rt, seg, tid = st.get("tower_r", 2.6), st.get("segment", 4.0), st.get("tower", "tower_round")
+            rt, seg, tid = st.get("tower_r", 1.8), st.get("segment", 4.0), st.get("tower", "tower_round")
             for n in nodes:
                 key = (round(float(n[0]), 1), round(float(n[1]), 1))
                 if key not in towers:

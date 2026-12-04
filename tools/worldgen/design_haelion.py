@@ -119,7 +119,7 @@ def wall(a, b, gate=None, max_seg=80.0):
     gap = None
     if gate is not None:
         g = _np.array(gate, float)
-        runs = [(a, g - t * 8.8), (g + t * 8.8, b)]
+        runs = [(a, g - t * 5.8), (g + t * 5.8, b)]
     nodes = []
     for i, (p, q) in enumerate(runs):
         n = max(1, int(_np.ceil(_np.hypot(*(q - p)) / max_seg)))
@@ -127,7 +127,7 @@ def wall(a, b, gate=None, max_seg=80.0):
         if i == 1:
             gap = len(nodes) - 1
         nodes += pts
-    st = {"type": "wall", "prop": "city_wall", "segment": 4.0, "tower_r": 2.6,
+    st = {"type": "wall", "prop": "city_wall", "segment": 4.0, "tower_r": 1.8,
           "nodes": [[rd(float(n[0])), rd(float(n[1]))] for n in nodes]}
     if gap is not None:
         st["gaps"] = [gap]
@@ -266,7 +266,7 @@ for _k, _s in (("E", SE), ("S", SS), ("N", SN)):
     _t = tang(_s)
     GOUT[_k] = (float(_t[1]), float(-_t[0]))   # outward normal of the gate (the loop runs clockwise on the map)
 
-HALF = 6.6   # gate_lower is 8.0 m wide, joins at x = +-4.0; tower radius 2.6 -> tower centres at +-6.6
+HALF = 5.8   # gate_lower is 8.0 m wide, joins at x = +-4.0; tower effective radius 1.8 -> tower centres at +-5.8
 
 
 def _run(s0, s1, max_seg=36.0):
@@ -275,7 +275,7 @@ def _run(s0, s1, max_seg=36.0):
 
 
 _r1, _r2, _r3 = _run(SE + HALF, SS - HALF), _run(SS + HALF, SN - HALF), _run(SN + HALF, _TOTAL + SE - HALF)
-S.append({"type": "wall", "prop": "city_wall", "segment": 4.0, "tower_r": 2.6,
+S.append({"type": "wall", "prop": "city_wall", "segment": 4.0, "tower_r": 1.8,
           "nodes": [[rd(float(p[0])), rd(float(p[1]))] for p in _r1 + _r2 + _r3],
           "gaps": [len(_r1) - 1, len(_r1) + len(_r2) - 1]})
 for _k, _s, _g in (("E", SE, GE), ("S", SS, GS), ("N", SN, GN)):
@@ -340,6 +340,10 @@ for _pts, _sk, _st in ((T2, _v2, vertex_at(T2, HC, 215)), (T3, _v3, vertex_at(T3
                        (T4, _v4, vertex_at(T4, HC, 60))):
     S.append({"type": "terrace_wall", "polygon": _pts, "id": "retaining_wall_straight",
               "stairs_id": "retaining_wall_stairs", "skip": [[_sk[0], _sk[1], 5.5]], "stairs": [list(_st)]})
+_go = (_v1[0] - HC[0], _v1[1] - HC[1])
+_gl = math.hypot(*_go)
+prop("gate_upper", _v1[0], _v1[1], math.degrees(math.atan2(_go[0] / _gl, _go[1] / _gl)), scale=[1.4, 1.0, 1.0],
+     col=[box(1.96, 3.0, -3.2, 0), box(1.96, 3.0, 3.2, 0)])
 prop("stairs_stone_wide", PLAZA[0] - 22, PLAZA[1] + 2, 90, kind="decor")
 
 road("high_street", [[900, 1335], [870, 1335], [836, 1335], [rd(GE[0]), rd(GE[1])], [790, 1335], list(PLAZA)],
@@ -389,9 +393,13 @@ for _k, _g in (("E", GE), ("S", GS), ("N", GN)):
         prop("lantern_post", _g[0] + t[0] * sgn - GOUT[_k][0] * 3.5, _g[1] + t[1] * sgn - GOUT[_k][1] * 3.5, kind="decor",
              col=circ(0.3))
 # quay (kit pieces pivot at the water level), piers and boats on the river
-for (z0, z1) in ((1268, 1318), (1352, 1408)):
+for (z0, z1) in ((1268, 1280), (1284, 1318), (1352, 1388), (1392, 1408)):
     S.append({"type": "row", "id": "quay_straight", "from": [839.5, z0], "to": [839.5, z1], "spacing": 4.0, "chain": True,
               "yaw_deg": 90, "kind": "building", "surface": True, "collision": box(4.0, 3.0)})
+for z in (1282, 1390):
+    prop("quay_stairs", 839.5, z, 90, kind="decor", surface=True)
+prop("quay_corner", 837.5, 1266, 90, kind="building", surface=True, col=box(4.0, 4.0))
+prop("quay_corner", 837.5, 1410, 0, kind="building", surface=True, col=box(4.0, 4.0))
 for z in (1292, 1380):
     prop("dock_pier", 843.5, z, 0, kind="decor", on_water=False)
 for (bx, bz, by) in ((850, 1288, 70), (850, 1377, 100), (851, 1304, 80)):
@@ -683,7 +691,7 @@ KIT = ["rock_snow_small", "rock_snow_large", "tree_pine_snow_01", "tree_pine_sno
        "reeds_01", "reeds_02", "lake_shore_rocks", "rock_volcanic_small", "rock_volcanic_large", "rock_volcanic_spire",
        "lava_crack_01", "lava_crack_02", "tree_burnt_01", "tree_burnt_02", "ash_pile", "house_hill_a", "house_hill_b",
        "house_hill_c", "stairs_stone_wide", "quay_straight", "bollard", "mill", "field_wheat", "field_cabbage",
-       "haystack", "gate_lower", "bridge_stone_large", "retaining_wall_straight", "retaining_wall_stairs", "fence_field"]   # promised by the client session (kits in progress); not yet in client/assets/generated/props
+       "haystack", "gate_lower", "bridge_stone_large", "retaining_wall_straight", "retaining_wall_stairs", "fence_field", "gate_upper", "quay_corner", "quay_stairs"]   # promised by the client session (kits in progress); not yet in client/assets/generated/props
 FALLS = []   # filled by hand after looking at the river profile (see main)
 
 
