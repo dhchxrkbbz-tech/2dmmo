@@ -1,6 +1,7 @@
-"""Terrain layer textures (grass, dirt, rock, path, sand, snow): seamless 512 px albedo / normal / ORM PNGs.
+"""Terrain layer textures (grass, dirt, rock, path, sand, snow): seamless 1024 px albedo / normal / ORM PNGs.
 Pure numpy (use Blender's bundled Python): blender -b --python tools/blender/terrain_layers.py -- client/assets/generated/terrain
-Writes layers_{albedo,normal,orm}.png: 6 slices side by side (3072x512), imported by Godot as Texture2DArray."""
+ORM: R=AO, G=rough, B=height (used by terrain.gdshader height blend).
+Writes layers_{albedo,normal,orm}.png: 6 slices side by side (6144x1024), imported by Godot as Texture2DArray."""
 import struct
 import sys
 import zlib
@@ -8,7 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-SIZE = 512
+SIZE = 1024
+S = SIZE / 512
 LAYERS = ["grass", "dirt", "rock", "path", "sand", "snow"]
 YS, XS = np.mgrid[0:SIZE, 0:SIZE] / SIZE
 
@@ -35,6 +37,8 @@ def ramp(t, colors):
 
 
 def dabs(img, rng, count, radius, strength):
+    count = int(count * S * S)
+    radius = radius * S
     r2 = int(radius * 2)
     ax = np.arange(-r2, r2 + 1)
     kern = np.exp(-(ax[None, :] ** 2 + ax[:, None] ** 2) / (2.0 * radius ** 2))
@@ -67,11 +71,11 @@ def voronoi(rng, n):
 def make(layer, rng):
     """Returns albedo (HxWx3), height (HxW 0..1), roughness (HxW)."""
     if layer == "grass":
-        tone = 0.5 + 0.55 * noise(rng, [(2, 0.3), (5, 0.45), (12, 0.45), (28, 0.3)])
+        tone = 0.5 + 0.55 * noise(rng, [(2, 0.3), (5, 0.45), (12, 0.45), (28, 0.3), (64, 0.2)])
         img = dabs(ramp(tone, ["#5C8A33", "#6E9A3D", "#86A745", "#A7B54A"]), rng, 3500, 2.5, 0.07)
         return dabs(img, rng, 500, 7.0, 0.05), 0.5 + 0.3 * noise(rng, [(20, 1.0)]), 0.9
     if layer == "dirt":
-        tone = 0.5 + 0.6 * noise(rng, [(3, 0.6), (8, 0.5), (24, 0.4)])
+        tone = 0.5 + 0.6 * noise(rng, [(3, 0.6), (8, 0.5), (24, 0.4), (64, 0.25)])
         img = dabs(ramp(tone, ["#5E4E3A", "#7C6A50", "#8F7E62", "#A39379", "#7F7A55"]), rng, 3000, 2.0, 0.14)
         return dabs(img, rng, 700, 5.0, 0.08), 0.5 + 0.35 * noise(rng, [(16, 0.7), (40, 0.5)]), 0.95
     if layer == "rock":
@@ -128,7 +132,7 @@ def main():
         h = np.clip(h, 0, 1)
         maps["albedo"].append(img)
         maps["normal"].append(normal_map(h, 1.0 if layer in ("rock", "path") else 0.6))
-        maps["orm"].append(np.dstack([0.55 + 0.45 * h, np.clip(rough, 0, 1) * np.ones_like(h), np.zeros_like(h)]))
+        maps["orm"].append(np.dstack([0.55 + 0.45 * h, np.clip(rough, 0, 1) * np.ones_like(h), h]))
     for kind, slices in maps.items():
         write_png(out / f"layers_{kind}.png", np.concatenate(slices, axis=1))
         print("[terrain_layers]", kind)

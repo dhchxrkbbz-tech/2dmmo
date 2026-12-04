@@ -3,19 +3,20 @@
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://c0bb17yy80v4p"
-path="res://.godot/imported/layers_normal.png-fec5746cc9f8333b0013fa77467a3004.ctexarray"
+path.s3tc="res://.godot/imported/layers_normal.png-fec5746cc9f8333b0013fa77467a3004.s3tc.ctexarray"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/generated/terrain/layers_normal.png"
-dest_files=["res://.godot/imported/layers_normal.png-fec5746cc9f8333b0013fa77467a3004.ctexarray"]
+dest_files=["res://.godot/imported/layers_normal.png-fec5746cc9f8333b0013fa77467a3004.s3tc.ctexarray"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
