@@ -5,14 +5,7 @@ from hae import common as c
 mb, rng = a.new(43)
 for sx in (-1, 1):
     cx = sx * 4.0
-    for k in range(4):
-        x = cx - 2.0
-        while x < cx + 1.99:
-            w = min(rng.uniform(0.9, 1.4), cx + 2.0 - x)
-            if cx + 2.0 - x - w < 0.5:
-                w = cx + 2.0 - x
-            a.block(mb, (x + w / 2, 0, 2.0 * k + 1.0), (w - 0.03, 3.0 - 0.1 * k, 1.98), rng.choice(a.STONE), taper=0.02)
-            x += w
+    a.courses(mb, rng, cx - 2.0, cx + 2.0, 0.0, 8.0, 2.9, 0.7, 0.9, 1.5)
     a.block(mb, (cx, 0, 8.1), (4.4, 3.4, 0.3), "#7E7566")
     a.crenellations(mb, rng, cx - 2.2, cx + 2.2, -1.55, 8.25, 0.4, 6, 0.7)
     a.crenellations(mb, rng, cx - 2.2, cx + 2.2, 1.55, 8.25, 0.4, 6, 0.7)

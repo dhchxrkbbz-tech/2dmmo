@@ -155,6 +155,28 @@ def gable_roof(mb, rng, run=2.4, rise=1.9, base=3.1, length=4.0):
     block(mb, (0, 0, base), (length - 0.1, 2 * run - 0.4, 0.2), TIMBER_DARK)
 
 
+def courses(mb, rng, x0, x1, z0, z1, depth, row_h=0.55, wmin=0.7, wmax=1.2, colors=STONE, y=0.0):
+    """Irregular coursed masonry: staggered rows, per-block size/depth/yaw/colour jitter, ragged top."""
+    rows = max(1, round((z1 - z0) / row_h))
+    hs = [rng.uniform(0.8, 1.2) for _ in range(rows)]
+    hs = [h * (z1 - z0) / sum(hs) for h in hs]
+    z = z0
+    for r, h in enumerate(hs):
+        x = x0 - (rng.uniform(0, 0.5) if r % 2 else 0.0)
+        while x < x1 - 0.01:
+            w = rng.uniform(wmin, wmax)
+            xa, xb = max(x, x0), min(x + w, x1)
+            if x1 - xb < wmin * 0.5:
+                xb = x1
+            if xb - xa > 0.1:
+                top = h - (rng.uniform(0, 0.05) if r == rows - 1 else 0.0)
+                block(mb, ((xa + xb) / 2, y + rng.uniform(-0.03, 0.03), z + top / 2),
+                      (xb - xa - 0.03, depth - rng.uniform(0, 0.08), top - 0.02), rng.choice(colors),
+                      taper=rng.uniform(0.01, 0.05), yaw=rng.uniform(-1.5, 1.5))
+            x = xb if xb == x1 else x + w
+        z += h
+
+
 def stone_ring(mb, rng, radius, count, size, z, colors=STONE):
     for i in range(count):
         a = 2 * math.pi * i / count + rng.uniform(-0.03, 0.03)
