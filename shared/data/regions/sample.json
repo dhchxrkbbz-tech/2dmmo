@@ -1,0 +1,15 @@
+{
+  "_note": "Dev-only sample area (W-002/W-003): terrain, water and collision come from shared/world/<terrain>/ (shared/world/README.md); 'dev' = not linked from any exit, reached with dev_goto. Spawn and mob groups are copied from the map's features.json.",
+  "id": "sample",
+  "terrain": "sample",
+  "dev": true,
+  "bounds": {"min": [0, 0], "max": [200, 200]},
+  "spawn": [58, 139],
+  "respawn": [58, 139],
+  "city": false,
+  "obstacles": [],
+  "mob_spawns": [
+    {"mob": "forest_wolf", "pos": [60, 38], "radius": 10, "count": 4},
+    {"mob": "bandit_cutthroat", "pos": [142, 96], "radius": 9, "count": 3}
+  ]
+}

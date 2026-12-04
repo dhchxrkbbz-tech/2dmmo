@@ -96,7 +96,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 **EntState:**
 ```
 {"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
- "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
+ "hp", "hp_max", "state": "idle"|"move"|"swim"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
  "name"?: str, "char_id"?: int, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
 ```
 - A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
@@ -128,6 +128,12 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 - ha `strafe` igaz, vagy az input akciója elindul ebben a tickben: a `yaw` a célzás (`input.yaw`), akciónál a cél (`target`) felé néz; különben ha a `move` nem nulla: a mozgás iránya (`atan2(dx, dz)`); különben a `yaw` nem változik.
 - Támadás és képesség (`attack`, `ab1`..`ab5`) indításakor a `yaw` a célra fordul, és az entitás `balance.combat.action_root_ms` ideig (alapérték 200, megengedett 0..1000) nem mozoghat: ez alatt a `move` mezőt a szerver eldobja (az inputot nyugtázza, a `ack` halad), a `yaw` és az `attack` állapot marad. A cast rögzítése megmarad; a hosszabb érvényes. A kliens predikciója ugyanígy szimulálja. A cooldownon lévő, el nem induló akció nem fordít és nem rögzít.
 - Mob: mozgás közben a `yaw` a mozgás iránya; támadáskor és képességnél a célra fordul, és ugyanúgy rögzítve van. Az NPC áll, a `yaw`-ja nem változik.
+
+**Terep és test (D-39..D-41, D-44):** terepes régióban (`terrain` mező, lásd 7. fejezet) a szerver a következő szabályokat alkalmazza; a pozíció protokollja nem változik (a kliens az Y-t ugyanabból a magasságtérképből számolja):
+- Lejtő: az a lépés, amelynek mentén a terep meredeksége meghaladja a `balance.terrain.max_slope_deg` értéket (40°), nem hajtódik végre (a játékos a járható tengely mentén csúszik tovább). Aki már meredek lejtőn áll, lefelé mindig léphet.
+- Ütközés: a `objects.json` ütközői akadályok (kör, és a tárgy helyi tengelyeiben, `yaw`-nal elforgatott box); a bokor (`solid: false`, `slow`) nem blokkol, a mozgást `slow`-szorzóval lassítja.
+- Víz (a vízmélység-térkép szerint; híd fedélzetén nincs víz): `shore_depth_m` alatt nincs hatás; `wade_depth_m`-ig (0,9 m) a sebesség × `wade_mult` (0,6); `wade_depth_m` és `swim_depth_m` (1,2 m) között a szorzó simán `swim_mult`-ra (0,7) megy át; `swim_depth_m` fölött az állapot `swim` (mozgás és tétlenség közben is), sebesség × `swim_mult`. `swim` alatt az `attack`, az `ab1`..`ab5` és a `dodge` akció el van dobva (mintha kábult volna a játékos; a mozgás él). A mélyvízből kiérve az állapot visszatér `move`/`idle`-re. A mobok mélyvízbe nem lépnek.
+- Testek: a játékosok és a mobok nem fedhetik egymást (kör, sugár `balance.body.player_radius_m` 0,4 m, mobnál `mob_radius_m` × a mob `scale`-je); az átfedést a szerver tickenként szétlöki (felét-felét; a boss nem mozdul), és az akadályokba nem lökheti bele. A party-tagok is blokkolnak. Dodge közben az entitás áthalad. A kliens predikciója ezt nem szimulálja, a szerver pozíciója a hiteles.
 
 **Harc:**
 - Támadásnál, castnál és dodge-nál a szerver a célzás irányába fordítja a játékost. Ha nincs `target`, vagy az a játékos saját pozíciója, a jelenlegi `yaw` irányába céloz. A `target` értékét a szerver a képesség hatótávjára vágja.
@@ -372,7 +378,7 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | Fájl | Tartalom |
 |---|---|
 | `abilities.json` | képességek (id, hatótáv, cooldown, hatás); az `ab1`..`ab5` a CharState `abilities` sorrendjét követi |
-| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Irány: `combat.action_root_ms` |
+| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Terep és irány: `combat.action_root_ms`, `terrain.{max_slope_deg, shore_depth_m, wade_depth_m, swim_depth_m, wade_mult, swim_mult}`, `body.{player_radius_m, mob_radius_m}` |
 | `bosses.json` | boss-definíciók (fázisok, enrage, mechanikák) |
 | `classes.json` | osztályok: alapstatok, `move_speed`, képességlista |
 | `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
@@ -392,6 +398,8 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 - `roads`: `[{"tile","from":[x,z],"to":[x,z],"width"}]`, csak megjelenítés.
 - `decor`: `[{"prop","pos","yaw","scale"}]`, csak megjelenítés, ütközés nélkül.
 - `visual`: az akadály opcionális mezője (lásd `obstacles`).
+- `terrain`: `"<map>"`, a `shared/world/<map>/` mappa neve (formátum: `shared/world/README.md`): magasság, víz, lejtő és `objects.json` ütközők. A kliens és a szerver ugyanazt olvassa; a szabályok a 4. fejezetben. A régiónak normál (nem instance, nem város) régiónak kell lennie; a `bounds` nem lépheti túl a térképet. Terepes régióban az `obstacles` lehet üres.
+- `dev`: bool (alapérték `false`); fejlesztői régió: egyetlen kijárat sem vezet ide, `dev_goto`-val érhető el (jelenleg: `sample`).
 - `pvp`: bool, PvP-régió. `safe_zones`: `[{"pos","radius"}]` (lásd 6.16).
 - `arena`: `{"team_starts": [[[x,z],...],[[x,z],...]]}`, csapatonként a kezdőpozíciók (csak az aréna-régióban).
 - `exits`: `[{"id","pos","radius","to_region","to_exit","arrive":[x,z]}]`, a kijárati zónák.
@@ -509,3 +517,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v1 (2026-12-02): első lezárt spec
 - v1 (2026-12-04): az EntState kiegészült a `name` és a `char_id` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): irány és támadás-rögzítés (W-004): az `input` opcionális `strafe` mezője, az EntState `yaw` a test iránya, `balance.combat.action_root_ms` (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-04): terep (W-003): a régió-JSON `terrain` és `dev` mezője, EntState `state: "swim"`, `balance.terrain`/`balance.body`, a lejtő-, víz-, ütközés- és testblokkolási szabályok a 4. fejezetben (nem törő változás, a `proto` 1 marad)

@@ -49,10 +49,15 @@ class Entity:
     pvp: bool = False  # stands in a region where players can hurt each other (pvp zone or arena)
     duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
     root_until: int = 0  # movement is ignored until this tick (action root, W-004)
+    body_r: float = 0.0  # radius of the body that blocks other bodies (D-44); 0 = the default of its kind
 
     @property
     def radius(self) -> float:
         return PLAYER_RADIUS if self.kind == "player" else MOB_RADIUS
+
+    @property
+    def body(self) -> float:
+        return self.body_r or self.radius
 
     def refresh_sig(self) -> None:
         """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""

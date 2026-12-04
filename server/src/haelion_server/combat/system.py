@@ -74,7 +74,7 @@ class Combat:
             aim: float | None = None) -> None:
         """`aim` is the cursor direction of the input: where the action goes when it has no target (and the dodge when
         there is no move)."""
-        if self.locked(p) or (act != "dodge" and self.w.region.safe):
+        if self.locked(p) or p.state == "swim" or (act != "dodge" and self.w.region.safe):
             return
         tick = self.w.tick_no
         if act == "dodge":
@@ -205,7 +205,8 @@ class Combat:
     def _move(self, e: Entity, dx: float, dz: float, dist: float) -> None:
         n = max(1, math.ceil(dist / STEP_M))
         for _ in range(n):
-            e.x, e.z = self.w.region.resolve(e.x + dx * dist / n, e.z + dz * dist / n, e.radius)
+            e.x, e.z = self.w.region.move(e.x, e.z, e.x + dx * dist / n, e.z + dz * dist / n, e.radius,
+                                          e.kind == "player")
         self.w.grid.update(e.id, e.x, e.z)
         self._touch(e)
 

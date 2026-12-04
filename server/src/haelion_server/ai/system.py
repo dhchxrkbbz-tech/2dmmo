@@ -141,11 +141,12 @@ class MobAI:
         d = math.hypot(dx, dz)
         if d < 1e-6 or self.w.tick_no < m.root_until:
             return 0.0
-        step = min(speed / self.w.tick_rate, d)
+        step = min(speed * self.w.region.speed_mult(m.x, m.z) / self.w.tick_rate, d)
         best = None
         for a in STEER_ANGLES if steer else STEER_ANGLES[:1]:
             c, s = math.cos(a), math.sin(a)
-            nx, nz = self.w.region.resolve(m.x + (dx * c - dz * s) / d * step, m.z + (dx * s + dz * c) / d * step, m.radius)
+            nx, nz = self.w.region.move(m.x, m.z, m.x + (dx * c - dz * s) / d * step, m.z + (dx * s + dz * c) / d * step,
+                                        m.radius, False)
             score = math.hypot(tx - nx, tz - nz)
             if best is None or score < best[0] - 1e-9:
                 best = (score, nx, nz)

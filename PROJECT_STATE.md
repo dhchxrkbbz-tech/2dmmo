@@ -19,10 +19,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - kimenet a `shared/world/<map>/` alá (16 bites heightmap, maps, `objects.json`);
   - determinisztikus seed; tesztek.
 - [x] W-002 Mintaterület (~200 × 200 m) a W-001-gyel: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, mező, néhány mobcsoport. Kész: `shared/world/sample/` (formátum: `shared/world/README.md`, futtatás: `tools/worldgen/README.md`, tesztek: `server/tests/test_worldgen.py`).
-- [ ] W-003 Szerveroldali terep:
+- [x] W-003 Szerveroldali terep:
   - magasság-mintavétel, 40°-os lejtőkorlát, mélyvíz → úszás állapot (`state:"swim"`, nincs harc), sekély víz lassít;
   - test-ütközés játékos–játékos és játékos–mob között (D-44);
   - a protokoll bővítése (EntState `swim`, terepinfó a régióadatban).
+  - Kész: `world/terrain.py` (PNG-olvasó, magasság/víz/lejtő), régió `sample` (`terrain`, `dev`), lejtő 40°, forgatott box ütközés, bokor, gázló/úszás (`state:"swim"`, nincs harc), testblokkolás; `balance.terrain`/`balance.body`; tesztek: `server/tests/test_terrain.py`; protokoll: 4. és 7. fejezet. Nyitott: a hídfedélzet a `water.json` `bridges` alapján vízmentes (a bridge_stone modellméretével számolva).
 - [x] W-004 Irány és támadás a szerveren (D-31, D-32):
   - a `yaw` a mozgásirányt követi, a kliens strafe-jelzőt küld;
   - támadásnál és castnál fordulás a cél felé és 150–250 ms rögzítés;

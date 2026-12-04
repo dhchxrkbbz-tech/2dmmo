@@ -39,6 +39,18 @@
   "combat": {
     "action_root_ms": 200
   },
+  "terrain": {
+    "max_slope_deg": 40,
+    "shore_depth_m": 0.1,
+    "wade_depth_m": 0.9,
+    "swim_depth_m": 1.2,
+    "wade_mult": 0.6,
+    "swim_mult": 0.7
+  },
+  "body": {
+    "player_radius_m": 0.4,
+    "mob_radius_m": 0.5
+  },
   "enhance": {
     "max_level": 10,
     "stat_pct_per_level": 0.05,

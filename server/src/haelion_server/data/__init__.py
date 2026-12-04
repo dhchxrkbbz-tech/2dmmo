@@ -1,10 +1,12 @@
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Mapping
+
+from ..world.terrain import Terrain, TerrainError, TerrainRules
 
 ATTRS = ("str", "dex", "int", "vit")
 SHAPES = ("melee_arc", "projectile", "circle", "self")
@@ -35,6 +37,7 @@ class GameData:
     recipes: Mapping[str, Any]
     dungeons: Mapping[str, Any]
     bosses: Mapping[str, Any]
+    terrains: Mapping[str, Terrain] = field(default_factory=dict)
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -131,6 +134,18 @@ def _check_balance(b: dict[str, Any]) -> None:
     c.num(c.obj(b, "player"), "move_speed_mps", positive=True)
     if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
         c.fail("combat.action_root_ms must be in 0..1000")
+    tn = c.obj(b, "terrain")
+    c.num(tn, "max_slope_deg", positive=True)
+    for k in ("shore_depth_m", "wade_depth_m", "swim_depth_m"):
+        c.num(tn, k, positive=True)
+    if not tn["shore_depth_m"] < tn["wade_depth_m"] < tn["swim_depth_m"]:
+        c.fail("terrain depths must satisfy shore_depth_m < wade_depth_m < swim_depth_m")
+    for k in ("wade_mult", "swim_mult"):
+        if not 0 < c.num(tn, k, positive=True) <= 1:
+            c.fail(f"terrain.{k} must be in (0, 1]")
+    bd = c.obj(b, "body")
+    c.num(bd, "player_radius_m", positive=True)
+    c.num(bd, "mob_radius_m", positive=True)
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)
@@ -834,6 +849,12 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             dcc.num(dc, "scale", positive=True)
             if not inside(_pair(dcc, dc, "pos")):
                 dcc.fail("'pos' must be inside bounds")
+        if not isinstance(reg.get("dev", False), bool):
+            c.fail("'dev' must be true or false")
+        if "terrain" in reg and (not isinstance(reg["terrain"], str) or not re.fullmatch(r"[a-z0-9_]+", reg["terrain"])):
+            c.fail("'terrain' must name a folder under shared/world/")
+        if "terrain" in reg and (reg.get("instance") or reg["city"]):
+            c.fail("a terrain region must be a normal, non-city region")
         obstacles = reg.get("obstacles")
         if not isinstance(obstacles, list):
             c.fail("'obstacles' must be a list")
@@ -935,6 +956,38 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                 raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to unknown {ex['to_region']}/{ex['to_exit']}")
     if "haelion_city" not in regions:
         raise DataError("regions: 'haelion_city' (the default entry region) is required")
+    dev = {rid for rid, r in regions.items() if r.get("dev")}
+    for rid, reg in regions.items():
+        for ex in reg.get("exits", []) if not reg.get("instance") else ():
+            if ex["to_region"] in dev:
+                raise DataError(f"regions: {rid}: exit '{ex['id']}' leads to the dev-only region {ex['to_region']}")
+    for d in dev:
+        if regions[d].get("instance"):
+            raise DataError(f"regions: {d}: an instance template cannot be dev-only")
+
+
+def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any]) -> dict[str, Terrain]:
+    """Terrain folders named by region JSON: next to the data folder (shared/world), else the repo's own copy."""
+    tn = balance["terrain"]
+    rules = TerrainRules(tn["max_slope_deg"], tn["shore_depth_m"], tn["wade_depth_m"], tn["swim_depth_m"],
+                         tn["wade_mult"], tn["swim_mult"])
+    out: dict[str, Terrain] = {}
+    for rid, reg in regions.items():
+        name = reg.get("terrain")
+        if name is None or name in out:
+            continue
+        folder = next((p for p in (root.parent / "world" / name, Path(__file__).resolve().parents[4] / "shared" / "world" / name)
+                       if p.is_dir()), None)
+        if folder is None:
+            raise DataError(f"regions: {rid}: terrain folder 'shared/world/{name}' not found")
+        try:
+            out[name] = Terrain.load(folder, rules)
+        except TerrainError as e:
+            raise DataError(f"regions: {rid}: {e}") from None
+        b = reg["bounds"]
+        if b["min"][0] < 0 or b["min"][1] < 0 or b["max"][0] > out[name].w * out[name].res                 or b["max"][1] > out[name].h * out[name].res:
+            raise DataError(f"regions: {rid}: bounds exceed the terrain map")
+    return out
 
 
 MECHANIC_KINDS = ("spread", "stack", "fixate")
@@ -1090,5 +1143,6 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_recipes(recipes, items)
     _check_bosses(bosses, mobs, abilities)
     _check_dungeons(dungeons, regions, mobs, bosses)
+    terrains = _load_terrains(root, regions, balance)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
-                                           recipes, dungeons, bosses)))
+                                           recipes, dungeons, bosses)), terrains=terrains)

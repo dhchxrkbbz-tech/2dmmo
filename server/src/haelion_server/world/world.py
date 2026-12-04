@@ -40,7 +40,8 @@ class World:
         self.combat = Combat(self, rng)
         self.item_rng = random.Random()  # loot rolls and enhancement outcomes
         self.ai = MobAI(self, random.Random("ai"))
-        self.region = Region.from_data(data.regions[region_id])
+        reg = data.regions[region_id]
+        self.region = Region.from_data(reg, data.terrains.get(reg.get("terrain")))
         self.action_root = round(data.balance.get("combat", {}).get("action_root_ms", 200) / 1000 * tick_rate)
         self.tick_rate = tick_rate
         self.aoi = float(data.balance["aoi_radius_m"])
@@ -86,7 +87,8 @@ class World:
         hp = round(mob["hp"] * el.get("hp_mult", 1) * hp_mult)
         m = Entity(self._new_id(), "mob", sp["mob"], x, z, self._rng.uniform(-math.pi, math.pi),
                    hp, hp, level=mob["level"], atk=mob["attack"] * el.get("dmg_mult", 1),
-                   defense=mob["defense"], spawn=sp, home=(x, z), boss=mob["rank"] == "boss")
+                   defense=mob["defense"], spawn=sp, home=(x, z), boss=mob["rank"] == "boss",
+                   body_r=self.data.balance["body"]["mob_radius_m"] * mob.get("scale", 1))
         self._add(m)
         self.mobs.append(m)
         return m
@@ -107,7 +109,7 @@ class World:
         for _ in range(20):
             a, d = self._rng.uniform(0, math.tau), sp["radius"] * math.sqrt(self._rng.random())
             x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
-            if not self.region.blocked(x, z, 0.5):
+            if not self.region.blocked(x, z, 0.5) and not self.region.swim_at(x, z):
                 break
         return x, z
 
@@ -171,6 +173,7 @@ class World:
                    region=self.region.id, instance=self.instance_id, name=char.get("name", ""),
                    waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
+                   body_r=float(self.data.balance["body"]["player_radius_m"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"], pvp=self.region.pvp, pvp_kills=char.get("pvp_kills", 0),
                    arena_rating={m: char.get(f"arena_{m}", self.data.balance["arena"]["start_rating"])
@@ -249,7 +252,7 @@ class World:
         return True
 
     def _step(self, p: Player) -> None:
-        """One input: movement (root), facing (W-004: movement direction, aim while strafing or acting)
+        """One input: movement (terrain, water, root), facing (W-004: movement direction, aim while strafing or acting)
         and the action."""
         dt = 1.0 / self.tick_rate
         if not p.inputs:
@@ -267,16 +270,52 @@ class World:
         if p.dodge is None:
             if self.tick_no >= p.root_until:
                 if length > 0:
-                    p.x, p.z = self.region.resolve(p.x + mx * p.speed * dt, p.z + mz * p.speed * dt, PLAYER_RADIUS)
+                    k = self.region.speed_mult(p.x, p.z)
+                    p.x, p.z = self.region.move(p.x, p.z, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt,
+                                                PLAYER_RADIUS)
                     self.grid.update(p.id, p.x, p.z)
                 if strafe:
                     p.yaw = aim
                 elif length > 0:
                     p.yaw = math.atan2(mx, mz)
-                p.state = "move" if length > 0 else "idle"
+                p.state = "swim" if self.region.swim_at(p.x, p.z) else "move" if length > 0 else "idle"
             if act and act != "dodge":
                 self.combat.act(p, act, target, (mx, mz), aim)
         p.refresh_sig()
+
+    def _push_bodies(self) -> None:
+        """Bodies do not overlap (D-44): every pair with a player closer than the sum of the body radii is pushed apart
+        (half each; a boss does not budge), then back out of the obstacles. A hash of cell = 2 m keeps it O(n)."""
+        cells: dict[tuple[int, int], list[Entity]] = {}
+        for e in (*self.players.values(), *self.mobs):
+            if e.state != "dead" and e.dodge is None:
+                cells.setdefault((math.floor(e.x / 2), math.floor(e.z / 2)), []).append(e)
+        moved: dict[int, Entity] = {}
+        for p in self.players.values():
+            if p.state == "dead" or p.dodge is not None:
+                continue
+            cx, cz = math.floor(p.x / 2), math.floor(p.z / 2)
+            for i in range(cx - 1, cx + 2):
+                for j in range(cz - 1, cz + 2):
+                    for o in cells.get((i, j), ()):
+                        if o is p or (o.kind == "player" and o.id < p.id):
+                            continue
+                        dx, dz = p.x - o.x, p.z - o.z
+                        gap = p.body + o.body
+                        d2 = dx * dx + dz * dz
+                        if d2 >= gap * gap:
+                            continue
+                        d = math.sqrt(d2)
+                        nx, nz = (dx / d, dz / d) if d > 1e-6 else (1.0, 0.0) if p.id > o.id else (-1.0, 0.0)
+                        push = gap - d
+                        share_p, share_o = (0.5, 0.5) if not o.boss else (1.0, 0.0)
+                        p.x, p.z = p.x + nx * push * share_p, p.z + nz * push * share_p
+                        o.x, o.z = o.x - nx * push * share_o, o.z - nz * push * share_o
+                        moved[p.id], moved[o.id] = p, o
+        for e in moved.values():
+            e.x, e.z = self.region.resolve(e.x, e.z, e.radius)
+            self.grid.update(e.id, e.x, e.z)
+            e.refresh_sig()
 
     def tick(self, tick: int) -> None:
         self.tick_no = tick
@@ -294,6 +333,8 @@ class World:
             self.boss_fight.tick(tick)
         self.ai.tick(tick)
         self.combat.tick(tick)
+        if self.players:
+            self._push_bodies()
         shared: dict[Any, Any] = {}
         for p in self.players.values():
             snap = build_snapshot(p, self.grid, self.entities, self.aoi, tick, shared)
