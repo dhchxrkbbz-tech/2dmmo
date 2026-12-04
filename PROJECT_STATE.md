@@ -31,7 +31,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - 2 órás nap a szerveren;
   - időjárás-állapotgép zónánként (eső, vihar, köd, hó, szél, szélerősség), fix évszak zónánként;
   - `world_time` és `weather` üzenetek; szinkron belépéskor.
-- [ ] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, `client/addons/terrain_3d/`):
+- [ ] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, saját chunk-háló LOD-dal, D-39):
   - a Terrain3D plugin telepítése, a generált adatok betöltése, a víz felületei és az úszás- és gázolás-állapot kezelése a kliensben;
   - a B shaderjeit (`client/shaders/`) használja, ha elkészültek;
   - a predikció a szerver terepszabályait követi.

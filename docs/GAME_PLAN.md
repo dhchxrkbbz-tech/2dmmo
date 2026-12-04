@@ -74,7 +74,7 @@ Izometrikus, high fantasy, szerver-hitelesített MMORPG. A v0.1 alapterv (felhas
 | D-36 | Instance csak a dungeon, a raid és az aréna. |
 | D-37 | A főváros fallal körülvett, nagyobb, többszintű város a világban: dombra épül, van alsó és felső városa, hídja és kapui. Belül safe zone. |
 | D-38 | Szerver: egy világszimuláció chunk-ráccsal (a mostani AOI-rács bővítése). |
-| D-39 | Domborzat: Terrain3D plugin (MIT) Godotban. A magasságtérképet a szerver is ismeri (mozgás, ütközés, lejtő). |
+| D-39 | Domborzat: saját chunk-háló LOD-dal (távolságfüggő részletesség), a generátor adataiból, B terep-shaderével. A Terrain3D-t elvetettük: hivatalosan csak a Godot 4.6-ig támogatott, mi 4.7-et használunk (2026-12-04). A magasságtérképet a szerver is ismeri (mozgás, ütközés, lejtő). |
 | D-40 | Víz: a sekély víz gázolható és lassít, a mély vízben úszni lehet, harc nélkül. Van híd és gázló. |
 | D-41 | Lejtők: ~40°-ig járható terep, a meredekebb szikla fal. A hegyekre szerpentin ösvények vezetnek. |
 | D-42 | A térkép procedurális alapból (zaj, erózió, folyómeder, utak) és kézi irányításból (leíró fájl: város, folyó, hegylánc, bejáratok) készül, Python-generátorral. |
