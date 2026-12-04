@@ -9,6 +9,7 @@ signal level_changed(level: int)
 signal inventory_changed
 signal gold_changed
 signal enhance_done(uid: String, ok: bool, level: int)
+signal craft_done(recipe: String, uids: Array)
 signal waypoints_changed
 signal waypoint_discovered(id: String)
 
@@ -103,6 +104,8 @@ func apply_event(ev: Dictionary) -> void:
 				waypoints.append(wid)
 				waypoints_changed.emit()
 				waypoint_discovered.emit(wid)
+		"craft":
+			craft_done.emit(str(ev.get("recipe", "")), ev.get("uids", []))
 		"enhance":
 			enhance_done.emit(str(ev.get("uid", "")), bool(ev.get("ok", false)), int(ev.get("level", 0)))
 

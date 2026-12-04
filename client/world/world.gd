@@ -22,6 +22,7 @@ var state := PlayerState.new()
 var char_panel: CharacterPanel
 var inventory_panel: InventoryPanel
 var npc_panel: NpcWindow
+var craft_panel: CraftPanel
 var quests: QuestState
 var quest_log: QuestLog
 var quest_tracker: QuestTracker
@@ -96,6 +97,10 @@ func _ready() -> void:
 	npc_panel = NpcWindow.new()
 	hud.add_child(npc_panel)
 	npc_panel.setup(state, net, quests)
+	craft_panel = CraftPanel.new()
+	npc_panel.craft_page().add_child(craft_panel)
+	craft_panel.setup(state, net, npc_panel.show_message)
+	npc_panel.craft_hook = craft_panel.show_recipes
 	npc_panel.refresh_requested.connect(func() -> void: talk(npc_panel.npc_id))
 	quest_log = QuestLog.new()
 	hud.add_child(quest_log)

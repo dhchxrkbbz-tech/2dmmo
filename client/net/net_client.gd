@@ -24,7 +24,10 @@ var _expiry := {}  ## rid -> tick (msec) after which an error-only request is fo
 var _handlers := {}  ## t -> Array[Callable(d: Dictionary)]
 
 
-func connect_to_server(url: String = DEFAULT_URL) -> Error:
+## Connects to `url`; by default the HAELION_URL environment variable (tests, alternate port) or DEFAULT_URL.
+func connect_to_server(url: String = "") -> Error:
+	if url == "":
+		url = OS.get_environment("HAELION_URL") if OS.has_environment("HAELION_URL") else DEFAULT_URL
 	close()
 	_ws = WebSocketPeer.new()
 	var err := _ws.connect_to_url(url)

@@ -72,6 +72,7 @@ func setup(state: PlayerState, net: Node, quests: QuestState) -> void:
 	_build_buy_page(box)
 	_build_item_page(box)
 	_build_respec_page(box)
+	_page(box, "craft")
 	_msg = Label.new()
 	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg.add_theme_color_override("font_color", Color(1, 0.55, 0.45))
@@ -121,6 +122,11 @@ func has_item_services() -> bool:
 
 func services() -> Array:
 	return NpcDialog.services(dialog.get("roles", [])) if is_open() else []
+
+
+## Container of the Craft tab, for the crafting UI to fill.
+func craft_page() -> VBoxContainer:
+	return _pages["craft"]
 
 
 func select_tab(id: String) -> void:
