@@ -1,0 +1,73 @@
+{
+  "name": "sample",
+  "seed": 20240601,
+  "size_m": [200, 200],
+  "resolution_m": 0.5,
+  "noise": {"base_level": 10.0, "amplitude": 1.6, "wavelength": 70, "detail_amp": 0.1},
+  "erosion": {"droplets_per_cell": 0.3, "thermal_iters": 8, "talus_deg": 52},
+  "default_biome": "meadow",
+  "biome_zones": [
+    {"biome": "forest", "shape": "polygon", "edge_blend": 14,
+     "points": [[0, 0], [105, 0], [98, 28], [78, 56], [45, 64], [0, 46]]},
+    {"biome": "hills", "shape": "circle", "center": [150, 45], "radius": 62, "edge_blend": 12},
+    {"biome": "city", "shape": "polygon", "edge_blend": 2,
+     "points": [[16, 138], [108, 138], [108, 200], [16, 200]]}
+  ],
+  "hills": [
+    {"pos": [150, 45], "height": 30, "radius": 92, "roughness": 2.5,
+     "cliff": {"dir": [1, -1], "radius_scale": 0.33}}
+  ],
+  "rivers": [
+    {"id": "main", "width": 7, "depth": 1.6, "bank": 2.5, "valley": 14,
+     "points": [[-10, 60], [35, 85], [75, 110], [110, 125], [150, 135], [210, 160]]}
+  ],
+  "fords": [
+    {"id": "ford1", "river": "main", "at": [130, 130], "length": 12, "depth": 0.4, "road": "ford_path"}
+  ],
+  "bridges": [
+    {"id": "bridge1", "road": "main_road", "at": [66, 105], "length": 14, "width": 4.5, "prop": "bridge_stone"}
+  ],
+  "pads": [
+    {"id": "wall_pad", "center": [62, 152], "size": [84, 16], "ground": "dirt", "height": "auto", "blend": 6},
+    {"id": "plaza_pad", "center": [62, 176], "size": [60, 32], "height": "auto", "blend": 6}
+  ],
+  "roads": [
+    {"id": "main_road", "type": "road", "width": 4.0, "max_grade": 0.16, "shoulder": 3.0,
+     "points": [[62, 170], [62, 150], [62, 135], [63, 120], [66, 106], [74, 93], [88, 84], [100, 80],
+                {"serpentine": {"to": [150, 45], "legs": 5, "amplitude": 18}}]},
+    {"id": "ford_path", "type": "path", "join_end": "main_road", "width": 2.2, "max_grade": 0.25, "shoulder": 2.0,
+     "points": [[96, 153], [112, 148], [126, 140], [130, 131], [131, 118], [124, 102], [112, 90], [100, 80]]}
+  ],
+  "structures": [
+    {"type": "wall", "prop": "city_wall", "from": [22, 150], "to": [102, 150], "segment": 4.0,
+     "gaps": [{"at": [62, 150], "width": 22.8}]},
+    {"type": "prop", "id": "city_gate", "pos": [62, 150], "yaw_deg": 0,
+     "collision": [{"shape": "box", "size": [3.7, 3.5], "offset": [-4.35, 0], "solid": true},
+                   {"shape": "box", "size": [3.7, 3.5], "offset": [4.35, 0], "solid": true}]},
+    {"type": "prop", "id": "tower_round", "pos": [53.2, 150], "collision": {"shape": "circle", "r": 2.6, "solid": true}},
+    {"type": "prop", "id": "tower_round", "pos": [70.8, 150], "collision": {"shape": "circle", "r": 2.6, "solid": true}},
+    {"type": "prop", "id": "lantern_post", "pos": [57.5, 146], "kind": "decor", "collision": {"shape": "circle", "r": 0.3, "solid": true}},
+    {"type": "prop", "id": "lantern_post", "pos": [66.5, 146], "kind": "decor", "collision": {"shape": "circle", "r": 0.3, "solid": true}},
+    {"type": "prop", "id": "well", "pos": [62, 174], "collision": {"shape": "circle", "r": 1.3, "solid": true}},
+    {"type": "prop", "id": "market_stall", "pos": [47, 168], "yaw_deg": 90,
+     "collision": {"shape": "box", "size": [3.3, 2.3], "offset": [0, 0], "solid": true}},
+    {"type": "prop", "id": "market_stall", "pos": [77, 168], "yaw_deg": 270,
+     "collision": {"shape": "box", "size": [3.3, 2.3], "offset": [0, 0], "solid": true}},
+    {"type": "prop", "id": "crate", "pos": [49.5, 172], "kind": "decor", "collision": {"shape": "circle", "r": 0.5, "solid": true}},
+    {"type": "prop", "id": "barrel", "pos": [74.5, 172], "kind": "decor", "collision": {"shape": "circle", "r": 0.5, "solid": true}}
+  ],
+  "zones": [
+    {"type": "safe", "shape": "rect", "center": [62, 168], "size": [90, 60]},
+    {"type": "pvp", "shape": "circle", "center": [150, 45], "radius": 60},
+    {"type": "level", "range": [1, 3], "shape": "circle", "center": [62, 140], "radius": 70},
+    {"type": "level", "range": [3, 6], "shape": "circle", "center": [140, 50], "radius": 80}
+  ],
+  "pois": [
+    {"id": "player_spawn", "type": "spawn", "pos": [58, 139], "radius": 4},
+    {"id": "gate", "type": "poi", "pos": [62, 150], "radius": 6},
+    {"id": "hilltop", "type": "poi", "pos": [150, 45], "radius": 6},
+    {"id": "wolf_clearing", "type": "mob_spawn", "pos": [60, 38], "radius": 10, "mob": "forest_wolf", "count": 4},
+    {"id": "bandit_clearing", "type": "mob_spawn", "pos": [142, 96], "radius": 9, "mob": "bandit_cutthroat", "count": 3},
+    {"id": "crypt_entrance", "type": "dungeon_portal", "pos": [30, 22], "radius": 5, "dungeon": "crypt"}
+  ]
+}

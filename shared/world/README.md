@@ -26,7 +26,7 @@ One folder per map (`sample/`, later the 1.5 km map). Produced by `python tools/
 
 ## objects.json
 `{"version":1,"count":N,"objects":[...]}`; each object:
-`id` (prop id -> `client/assets/generated/props/prop_<id>.glb`), `kind` (tree / rock / bush / decor / building), `pos [x, z]`, `y` (ground height at pos, or deck height for bridges), `yaw` (radians), `scale` (number, or `[sx, sy, sz]` for stretched wall/bridge pieces), `src` (`proc` = placed by density rules, `layout` = explicit structure), `collision`.
+`id` (prop id -> `client/assets/generated/props/prop_<id>.glb`), `kind` (tree / rock / bush / decor / building), `pos [x, z]`, `y` (ground height at pos, or deck height for bridges), `yaw` (radians), `scale` (number, or `[sx, sy, sz]` for stretched wall/bridge pieces), `src` (`proc` = density rules, `layout` = explicit structure/bridge/ford stones, `cliff` = cliff_wall pieces on slopes >= 45 deg, front facing downhill), `collision`.
 
 `collision` is `null` (no body: flowers, ferns, mushrooms), one shape, or a list of shapes:
 - `{"shape":"circle","r":m,"solid":true}`; bushes are `"solid":false` with `"slow":0.6` (movement factor, D-44).
@@ -38,4 +38,4 @@ Model orientation notes: `city_wall`, `bridge_*` have their long axis on local X
 Roads (width/2 + margin), water, flattened pads, spawn / mob-spawn circles, slopes > 38 deg (except rocks placed deliberately on cliffs).
 
 ## needs_assets
-See `tools/worldgen/README.md`.
+None new; see `tools/worldgen/README.md`. Ford stones: `ford_stones` object at the ford, long axis across the river.

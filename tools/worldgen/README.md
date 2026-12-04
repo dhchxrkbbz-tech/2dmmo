@@ -1,0 +1,27 @@
+# worldgen
+
+Deterministic terrain/world generator (D-42). Input: `shared/world/<map>/layout.json`. Output: the data files described in `shared/world/README.md` (format, encodings, collision shapes).
+
+## Run
+```
+python -m venv tools/worldgen/.venv
+tools/worldgen/.venv/Scripts/python -m pip install -r tools/worldgen/requirements.txt   # numpy + Pillow
+tools/worldgen/.venv/Scripts/python tools/worldgen/build.py sample                     # ~2 s, writes shared/world/sample/*
+tools/worldgen/.venv/Scripts/python tools/worldgen/build.py sample --out DIR --no-preview
+tools/worldgen/.venv/Scripts/python tools/worldgen/preview.py shared/world/sample      # re-render preview.png only
+```
+Single-threaded numpy, no GPU, no windows. Same layout + seed gives byte-identical rasters and `objects.json` on the same machine (`meta.json` stores `height_sha256` and per-file sha256; `server/tests/test_worldgen.py` regenerates and compares).
+
+## Pipeline
+1. fBm base noise + hills (optional anisotropic `cliff`: steeper falloff on one side) + ridged ridge lines.
+2. Droplet hydraulic erosion (vectorised, result low-passed) + thermal erosion.
+3. Rivers (spline, width/depth, monotonically falling surface, banks, floodplain), lakes (polygon), fords (raised bed).
+4. Flat pads (rectangles, `height` number or `"auto"`, smooth `blend`; `ground`: `paved` splats as road, `dirt` does not).
+5. Roads/paths: spline polyline (an item `{"serpentine": {"to":[x,z],"legs":n,"amplitude":m}}` expands to switchbacks), profile smoothed and clamped to `max_grade`, cut into terrain with `shoulder` blend; bridge and ford spans are not carved; `join_end` anchors a path to another road.
+6. Water depth, slope, splat, grass, biome rasters; objects by biome density rules (instances per 100 m^2) with keep-outs, cliff walls on slopes >= 45 deg (`src: "cliff"`), explicit `structures` (wall lines with gaps, single props) and bridges/ford stones.
+
+## layout.json keys
+`name, seed, size_m, resolution_m, noise, erosion, default_biome, biome_zones[circle|polygon + biome + edge_blend], hills, ridges, rivers, lakes, fords, bridges, pads, roads, structures, zones, pois, snow_height`. See `shared/world/sample/layout.json` for a working example. Biome density tables live in `scatter.py` (`BIOMES`).
+
+## needs_assets
+None beyond the props the client session already listed (cliff_wall, cliff_wall_b, boulder_river, ford_stones, grass_clump). Not placed yet: `cliff_corner`, `grass_tall` (grass is instanced client-side from `grass.png`).

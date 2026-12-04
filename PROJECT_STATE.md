@@ -11,14 +11,14 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Backlog (Világ és látvány – A, a döntések: GAME_PLAN D-31–D-52):**
 
 *1. fázis – mintaterület (D-52); a 2. fázis csak a felhasználó jóváhagyása után indul.*
-- [ ] W-001 Világgenerátor (`tools/worldgen/`, Python):
+- [x] W-001 Világgenerátor (`tools/worldgen/`, Python):
   - leíró fájl (`shared/world/<map>/layout.json`: város, folyó, hegy, utak, bejáratok, zónák);
   - zaj alapú domborzat eróziós szimulációval, folyómeder és tó, utak bevágása a domborzatba;
   - lejtő- és vízmélység-térkép, splat/control map (fű, föld, kő, szikla, út, part);
   - növényzet- és prop-elhelyezés sűrűségtérképből, ütközőadatokkal;
   - kimenet a `shared/world/<map>/` alá (16 bites heightmap, maps, `objects.json`);
   - determinisztikus seed; tesztek.
-- [ ] W-002 Mintaterület (~200 × 200 m) a W-001-gyel: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, mező, néhány mobcsoport.
+- [x] W-002 Mintaterület (~200 × 200 m) a W-001-gyel: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, mező, néhány mobcsoport. Kész: `shared/world/sample/` (formátum: `shared/world/README.md`, futtatás: `tools/worldgen/README.md`, tesztek: `server/tests/test_worldgen.py`).
 - [ ] W-003 Szerveroldali terep:
   - magasság-mintavétel, 40°-os lejtőkorlát, mélyvíz → úszás állapot (`state:"swim"`, nincs harc), sekély víz lassít;
   - test-ütközés játékos–játékos és játékos–mob között (D-44);

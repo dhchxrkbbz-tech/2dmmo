@@ -1,0 +1,276 @@
+"""Derived maps (slope, splat, grass, biome) and object placement."""
+import math
+import numpy as np
+from util import smoothstep, fbm, bilinear, circle_sdf, poly_sdf
+
+TREES = ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01", "tree_pine_02",
+         "tree_willow_01", "tree_autumn_01", "tree_autumn_02", "tree_blossom_01", "tree_dead_01", "tree_dead_02"]
+# prop id -> (kind, collision radius at scale 1 or None, solid, slow factor, spacing radius at scale 1)
+PROPS = {t: ("tree", 0.35, True, 0, 1.6) for t in TREES}
+PROPS.update({
+    "rock_small": ("rock", 0.4, True, 0, 0.5), "rock_medium": ("rock", 0.8, True, 0, 0.9),
+    "rock_large": ("rock", 1.4, True, 0, 1.5), "rock_spire": ("rock", 0.8, True, 0, 1.0),
+    "rock_mossy_cluster": ("rock", 1.4, True, 0, 1.5),
+    "bush_green": ("bush", 0.8, False, 0.6, 0.9), "bush_green_02": ("bush", 0.8, False, 0.6, 0.9),
+    "bush_flowering": ("bush", 0.8, False, 0.6, 0.9), "bush_berry": ("bush", 0.8, False, 0.6, 0.9),
+    "boulder_river": ("rock", 0.7, True, 0, 0.8),
+    "fern": ("decor", None, False, 0, 0.4), "flowers_yellow": ("decor", None, False, 0, 0.3),
+    "flowers_white": ("decor", None, False, 0, 0.3), "flowers_purple": ("decor", None, False, 0, 0.3),
+    "mushroom_red": ("decor", None, False, 0, 0.3), "mushroom_brown": ("decor", None, False, 0, 0.3),
+})
+
+# density = instances per 100 m^2; edge = thinned toward the zone border (soft forest edge)
+BIOMES = {
+    "meadow": {"grass": 1.0, "rules": [
+        {"props": ["bush_green", "bush_green_02", "bush_flowering"], "density": 0.3, "scale": [0.8, 1.2]},
+        {"props": ["tree_oak", "tree_birch_01"], "density": 0.07, "scale": [0.9, 1.25]},
+        {"props": ["flowers_yellow", "flowers_white", "flowers_purple"], "density": 3.0, "scale": [0.8, 1.3]},
+        {"props": ["rock_small"], "density": 0.08, "scale": [0.7, 1.4]},
+        {"props": ["rock_medium"], "density": 0.02, "scale": [0.8, 1.3]}]},
+    "forest": {"grass": 0.5, "rules": [
+        {"props": ["tree_oak", "tree_oak_02", "tree_birch_01", "tree_birch_02", "tree_pine_01"], "density": 4.5,
+         "scale": [0.85, 1.35], "edge": True},
+        {"props": ["bush_green", "bush_green_02", "bush_berry"], "density": 1.6, "scale": [0.8, 1.3], "edge": True},
+        {"props": ["fern"], "density": 4.0, "scale": [0.8, 1.4]},
+        {"props": ["mushroom_red", "mushroom_brown"], "density": 0.4, "scale": [0.8, 1.3]},
+        {"props": ["rock_mossy_cluster"], "density": 0.05, "scale": [0.8, 1.3]}]},
+    "hills": {"grass": 0.7, "rules": [
+        {"props": ["tree_pine_01", "tree_pine_02"], "density": 1.0, "scale": [0.9, 1.4]},
+        {"props": ["rock_medium"], "density": 0.4, "scale": [0.8, 1.4]},
+        {"props": ["rock_large"], "density": 0.05, "scale": [0.9, 1.3]},
+        {"props": ["bush_green"], "density": 0.15, "scale": [0.8, 1.1]},
+        {"props": ["rock_spire", "rock_large"], "density": 0.9, "scale": [0.9, 1.5], "slope_min": 42, "slope_max": 90}]},
+    "city": {"grass": 0.0, "rules": []},
+}
+BOULDERS = {"props": ["boulder_river"], "density": 0.5, "scale": [0.8, 1.4], "near_water": [1.2, 3.0]}
+RIVERBANK = {"props": ["tree_willow_01"], "density": 0.5, "scale": [0.9, 1.2], "near_water": [1.5, 10.0]}
+
+
+def compute_slope(H, res):
+    p = np.pad(H, 1, mode="edge")
+    gx = (p[1:-1, 2:] - p[1:-1, :-2]) / (2 * res)
+    gz = (p[2:, 1:-1] - p[:-2, 1:-1]) / (2 * res)
+    return np.degrees(np.arctan(np.hypot(gx, gz)))
+
+
+def _warp(X, Z, seed):
+    return X + 6 * fbm(X, Z, 40, 2, seed + 11), Z + 6 * fbm(X, Z, 40, 2, seed + 12)
+
+
+def biome_field(layout, X, Z, seed, biomes):
+    names = list(biomes)
+    idx = np.full(np.shape(X), names.index(layout.get("default_biome", "meadow")), dtype=np.int32)
+    edge = np.ones(np.shape(X))
+    Xw, Zw = _warp(X, Z, seed)
+    for z in layout.get("biome_zones", []):
+        sdf = circle_sdf(Xw, Zw, z["center"], z["radius"]) if z["shape"] == "circle" else poly_sdf(Xw, Zw, z["points"])
+        m = sdf < 0
+        idx[m] = names.index(z["biome"])
+        edge[m] = smoothstep(-sdf[m] / z.get("edge_blend", 10.0))
+    return idx, edge
+
+
+def build_splat(layout, T, slope, biome_idx, biome_names, seed):
+    X, Z, H = T["X"], T["Z"], T["H"]
+    res = T["res"]
+    rock = smoothstep((slope - 33) / 12)
+    wd = T["water_edge"]
+    sand = smoothstep((2.0 - wd) / 2.0) * (T["water_depth"] == 0)
+    snow_h = layout.get("snow_height")
+    snow = smoothstep((H - snow_h) / 10) * (1 - 0.7 * rock) if snow_h is not None else np.zeros(H.shape)
+    patch = fbm(X, Z, 14, 3, seed + 31)
+    dirt = np.clip(0.15 + 0.45 * patch, 0, 1) * 0.6
+    forest = np.array([n == "forest" for n in biome_names])[biome_idx]
+    dirt = dirt + 0.25 * forest
+    re = T["road_edge"]
+    path = np.maximum(1 - smoothstep((re + 0.6) / 1.0), 1 - smoothstep((T["pad_path"] + 0.5) / 1.0))
+    dirt = np.maximum(dirt, 0.8 * (1 - smoothstep((re - 0.3) / 3.0)))
+    grass = np.clip(1 - dirt, 0.05, 1)
+    stack = np.stack([grass * (1 - rock), dirt * (1 - rock), rock, np.zeros(H.shape), sand, snow])
+    stack[:3] *= (1 - np.clip(sand + snow, 0, 1))
+    stack *= (1 - path)
+    stack[3] = path
+    tot = stack.sum(axis=0) + 1e-6
+    w = stack / tot
+    q = np.floor(w * 255 + 0.5).astype(np.int32)
+    diff = 255 - q.sum(axis=0)
+    am = np.argmax(q, axis=0)
+    jj, ii = np.indices(am.shape)
+    q[am, jj, ii] += diff
+    q = np.clip(q, 0, 255).astype(np.uint8)
+    return q  # channels: grass, dirt, rock, path, sand, snow
+
+
+def build_grass(T, slope, splat, biome_idx, biome_names, edge, seed, biomes):
+    g = np.array([biomes[n]["grass"] for n in biome_names])[biome_idx]
+    d = g * (splat[0] / 255.0) * (1 - smoothstep((slope - 30) / 10)) * (0.75 + 0.25 * (fbm(T["X"], T["Z"], 7, 2, seed + 77) * 0.5 + 0.5))
+    d = d * (0.6 + 0.4 * edge)
+    d[T["water_depth"] > 0] = 0
+    return np.clip(d * 255 + 0.5, 0, 255).astype(np.uint8)
+
+
+def _box(c, size, off=(0, 0)):
+    return {"shape": "box", "size": [round(size[0], 2), round(size[1], 2)], "offset": [round(off[0], 2), round(off[1], 2)],
+            "solid": True}
+
+
+def structures(layout, T):
+    """Explicit objects from layout: wall lines, single props, bridges."""
+    H, res = T["H"], T["res"]
+    out = []
+
+    def y_at(x, z):
+        return float(bilinear(H, res, x, z))
+
+    for st in layout.get("structures", []):
+        if st["type"] == "prop":
+            x, z = st["pos"]
+            sc = st.get("scale", 1.0)
+            out.append({"id": st["id"], "kind": st.get("kind", "building"), "pos": [x, z], "y": round(y_at(x, z), 3),
+                        "yaw": round(math.radians(st.get("yaw_deg", 0.0)), 4), "scale": sc,
+                        "collision": st.get("collision"), "src": "layout"})
+        elif st["type"] == "wall":
+            a, b = np.array(st["from"], float), np.array(st["to"], float)
+            L = float(np.hypot(*(b - a)))
+            t = (b - a) / L
+            yaw = math.atan2(-t[1], t[0])
+            seg = st.get("segment", 4.0)
+            n = int(L // seg)
+            sx = L / n / seg
+            for i in range(n):
+                c = a + t * (i + 0.5) * L / n
+                if any(np.hypot(*(c - np.array(g["at"]))) < g["width"] / 2 + seg / 2 * sx * 0.5 for g in st.get("gaps", [])):
+                    continue
+                out.append({"id": st["prop"], "kind": "building", "pos": [round(c[0], 2), round(c[1], 2)],
+                            "y": round(y_at(*c), 3), "yaw": round(yaw, 4), "scale": [round(sx, 3), 1.0, 1.0],
+                            "collision": _box(c, [seg * sx, 1.4]), "src": "layout"})
+    for fd in T["fords"]:
+        rv = next(r for r in T["rivers"] if r["id"] == fd["river"])
+        k = int(np.argmin(np.hypot(*(rv["pts"] - np.array(fd["pos"])).T)))
+        t = rv["pts"][min(k + 1, len(rv["pts"]) - 1)] - rv["pts"][max(k - 1, 0)]
+        t = t / np.hypot(*t)
+        n = np.array([-t[1], t[0]])
+        span = float(rv["width"][k]) + 5.0
+        out.append({"id": "ford_stones", "kind": "decor", "pos": [round(fd["pos"][0], 2), round(fd["pos"][1], 2)],
+                    "y": round(fd["surface"] - fd["depth"], 3), "yaw": round(math.atan2(-n[1], n[0]), 4),
+                    "scale": [round(span / 4.53, 3), 1.0, 1.0], "collision": None, "src": "layout", "ford": fd["id"]})
+    for br in layout.get("bridges", []):
+        road = next(r for r in T["roads"] if r["id"] == br["road"])
+        sp = next(s for s in road["spans"] if s["id"] == br["id"])
+        i0, i1 = sp["i0"], sp["i1"]
+        ic = (i0 + i1) // 2
+        d = road["pts"][min(i1 + 1, len(road["pts"]) - 1)] - road["pts"][max(i0 - 1, 0)]
+        d = d / np.hypot(*d)
+        yaw = math.atan2(-d[1], d[0])
+        L, Wd = br["length"], br["width"]
+        c = road["pts"][ic]
+        model_len, model_w = (4.93, 2.5) if br.get("prop", "bridge_stone") == "bridge_stone" else (4.6, 2.5)
+        rail = [_box(c, [L, 0.3], (0, s * (Wd / 2 - 0.2))) for s in (-1, 1)]
+        out.append({"id": br.get("prop", "bridge_stone"), "kind": "building", "pos": [round(float(c[0]), 2), round(float(c[1]), 2)],
+                    "y": round(float(road["y"][ic]), 3), "yaw": round(yaw, 4),
+                    "scale": [round(L / model_len, 3), 1.0, round(Wd / model_w, 3)], "collision": rail,
+                    "src": "layout", "bridge": br["id"]})
+    return out
+
+
+def _blockers(o):
+    c = o.get("collision")
+    sc = o["scale"] if isinstance(o["scale"], (int, float)) else max(o["scale"])
+    r = 2.0 * sc
+    if isinstance(c, dict) and c["shape"] == "circle":
+        r = c["r"]
+    elif isinstance(c, dict):
+        r = math.hypot(*c["size"]) / 2
+    elif isinstance(c, list):
+        r = max(math.hypot(*s["size"]) / 2 + math.hypot(*s["offset"]) for s in c)
+    return (o["pos"][0], o["pos"][1], min(r, 8.0))
+
+
+def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
+    res, H = T["res"], T["H"]
+    nz, nx = H.shape
+    W, D = layout["size_m"]
+    objs = structures(layout, T)
+    spawn_c = [(p["pos"], p.get("radius", 10.0)) for p in layout.get("pois", []) if p["type"] in ("spawn", "mob_spawn")]
+    placed = {}
+
+    def add(x, z, r):
+        placed.setdefault((int(x // 4), int(z // 4)), []).append((x, z, r))
+
+    def free(x, z, r):
+        cx, cz = int(x // 4), int(z // 4)
+        for i in range(cx - 2, cx + 3):
+            for j in range(cz - 2, cz + 3):
+                for (px, pz, pr) in placed.get((i, j), ()):
+                    if (px - x) ** 2 + (pz - z) ** 2 < (pr + r) ** 2:
+                        return False
+        return True
+
+    for o in objs:
+        add(*_blockers(o))
+    rules = []
+    for bn in biome_names:
+        for r in biomes[bn]["rules"]:
+            rules.append((bn, r))
+        if biomes[bn]["rules"]:
+            rules.append((bn, RIVERBANK))
+            rules.append((bn, BOULDERS))
+    gz, gx = np.gradient(H, res)
+    rngc = np.random.default_rng(seed * 1000 + 999)
+    zz, xx = np.nonzero(slope >= 45)
+    for i in rngc.permutation(len(xx))[:6000]:
+        ix, iz = int(xx[i]), int(zz[i])
+        x, z = (ix + 0.5) * res, (iz + 0.5) * res
+        if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or not free(x, z, 2.6):
+            continue
+        add(x, z, 2.6)
+        objs.append({"id": "cliff_wall" if rngc.uniform() < 0.5 else "cliff_wall_b", "kind": "rock",
+                     "pos": [round(x, 2), round(z, 2)], "y": round(float(H[iz, ix]) - 0.4, 3),
+                     "yaw": round(math.atan2(-gx[iz, ix], -gz[iz, ix]), 4), "scale": 1.0,
+                     "collision": _box(None, [4.0, 1.0]), "src": "cliff"})
+    area = W * D
+    spawn_arr = np.array([c for c, _ in spawn_c]) if spawn_c else np.zeros((0, 2))
+    for k, (bn, rule) in enumerate(rules):
+        rng = np.random.default_rng(seed * 1000 + k)
+        n = int(rule["density"] / 100.0 * area)
+        xs, zs = rng.uniform(0, W, n), rng.uniform(0, D, n)
+        pi = np.minimum((xs / res).astype(int), nx - 1), np.minimum((zs / res).astype(int), nz - 1)
+        bi = biome_idx[pi[1], pi[0]]
+        ok = np.array([biome_names[i] == bn for i in bi])
+        if rule.get("edge"):
+            ok &= rng.uniform(size=n) < edge[pi[1], pi[0]]
+        sl = slope[pi[1], pi[0]]
+        ok &= (sl >= rule.get("slope_min", 0)) & (sl <= rule.get("slope_max", 38))
+        wde = T["water_edge"][pi[1], pi[0]]
+        nw = rule.get("near_water")
+        if nw:
+            ok &= (wde >= nw[0]) & (wde <= nw[1])
+        names = rng.choice(rule["props"], n)
+        scales = rng.uniform(rule["scale"][0], rule["scale"][1], n)
+        yaws = rng.uniform(0, 2 * math.pi, n)
+        for i in np.nonzero(ok)[0]:
+            pid = str(names[i])
+            kind, cr, solid, slow, space = PROPS[pid]
+            sc = float(scales[i])
+            r = (cr or 0.2) * sc
+            x, z = float(xs[i]), float(zs[i])
+            ix, iz = pi[0][i], pi[1][i]
+            margin = r + (0.8 if kind == "tree" else 0.4)
+            if T["road_edge"][iz, ix] < margin or T["water_edge"][iz, ix] < margin or T["water_depth"][iz, ix] > 0:
+                continue
+            if T["pad_dist"][iz, ix] < margin + 1.0:
+                continue
+            if len(spawn_arr) and (np.hypot(*(spawn_arr - [x, z]).T) < np.array([rr for _, rr in spawn_c]) + r).any():
+                continue
+            if not free(x, z, space * sc):
+                continue
+            add(x, z, space * sc)
+            col = None
+            if cr:
+                col = {"shape": "circle", "r": round(r, 2), "solid": solid}
+                if slow:
+                    col["slow"] = slow
+            objs.append({"id": pid, "kind": kind, "pos": [round(x, 2), round(z, 2)],
+                         "y": round(float(bilinear(H, res, x, z)), 3), "yaw": round(float(yaws[i]), 3),
+                         "scale": round(sc, 3), "collision": col, "src": "proc"})
+    return objs
