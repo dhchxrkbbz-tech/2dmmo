@@ -1130,6 +1130,7 @@ func _update_views(delta: float) -> void:
 			prop_physics.push(_vis_pos, 1.6, 5.0)
 		_was_dodge = _my_state == "dodge"
 		camera.follow(v.position, delta)
+		sky.follow(v.position)
 		occluders.tick(delta, camera.global_position, v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
 	var movers := {my_id: _vis_pos}

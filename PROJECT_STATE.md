@@ -143,7 +143,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - terep-anyag magasság alapú keveréssel és triplanár sziklával;
   - víz habbal, áramlással, mélységgel, SSR-rel;
   - interakciós effektek: lábnyom, por, csobbanás, rezgő bokor, hulló levél.
-- [x] V-004 Fények és utófeldolgozás (D-45, D-46): kész (`DayCycle` kulcskocka-tábla, `SkyRig`, `Quality` presetek, Graphics fül; `night_light` csoport a fáklya/ablak fényekhez; a karakter körüli fénykör nincs, V-009/ART). Teszt: `client/tests/sky_test.gd`; vizuális ellenőrzés a visual_queue-ban.
+- [x] V-004 Fények és utófeldolgozás (D-45, D-46): kész (`DayCycle` kulcskocka-tábla, `SkyRig`, `Quality` presetek, Graphics fül; `night_light` csoport a fáklya/ablak fényekhez; a karakter körüli fénykör: SkyRig.ring (D-45)). Teszt: `client/tests/sky_test.gd`; vizuális ellenőrzés a visual_queue-ban.
   - SDFGI, volumetrikus köd és fénysugarak, árnyékoló pontfények (fáklya, ablak, varázslat);
   - napszakos színkorrekció a `world_time` alapján, éjszakai beállítás holdfénnyel és fénykörrel;
   - minőségi szintek.

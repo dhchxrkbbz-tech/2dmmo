@@ -118,5 +118,6 @@ func _run() -> void:
 	wr.reset()
 	fx._process(0.016)
 	_check(not fx.rain.emitting, "reset stops rain")
+	_check(SkyRig.ring_energy(1.0, Quality.preset(0)) == 0.0 and SkyRig.ring_energy(0.0, Quality.preset(2)) == 0.0 and SkyRig.ring_energy(1.0, Quality.preset(2)) == SkyRig.RING_ENERGY, "light ring: night only, off on Low")
 	print("FAILS: %d" % _fails)
 	quit(1 if _fails > 0 else 0)

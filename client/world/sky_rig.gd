@@ -9,6 +9,9 @@ const LIGHT_REFRESH_S := 0.5
 const NIGHT_LIGHT_GROUP := "night_light"
 const FLASH_SUN := 2.0
 const FLASH_AMB := 1.2
+const RING_ENERGY := 1.6
+const RING_RANGE := 7.0
+const RING_HEIGHT := 2.8
 
 var clock := DayCycle.new()
 var weather := WeatherState.new()
@@ -17,6 +20,7 @@ var phases: Dictionary = DayCycle.PHASES
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var look := {}
+var ring := OmniLight3D.new()  ## soft light ring around the own character at night (D-45)
 var quality: Dictionary = Quality.preset(Quality.DEFAULT)
 var _acc := REFRESH_S
 var _light_acc := LIGHT_REFRESH_S
@@ -35,6 +39,12 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	LevelBuilder.tune_sun(sun)
 	add_child(sun)
+	ring.omni_range = RING_RANGE
+	ring.omni_attenuation = 1.4
+	ring.light_color = Color(1.0, 0.86, 0.66)
+	ring.shadow_enabled = false
+	ring.visible = false
+	add_child(ring)
 	apply_quality(quality)
 	refresh(Time.get_ticks_msec())
 
@@ -64,6 +74,16 @@ func apply_quality(q: Dictionary) -> void:
 	env.sdfgi_use_occlusion = true
 	env.volumetric_fog_enabled = bool(q.volfog)
 	_light_acc = LIGHT_REFRESH_S
+
+
+## Moves the ring light above the own character.
+func follow(pos: Vector3) -> void:
+	ring.global_position = pos + Vector3(0, RING_HEIGHT, 0)
+
+
+## Ring energy for a night weight; zero when the quality preset has no night lights (Low).
+static func ring_energy(night: float, q: Dictionary) -> float:
+	return RING_ENERGY * clampf(night, 0.0, 1.0) if int(q.lights) > 0 else 0.0
 
 
 func _process(delta: float) -> void:
@@ -113,6 +133,9 @@ func refresh(now_ms: int) -> void:
 	env.adjustment_brightness = look.brightness
 	env.adjustment_contrast = look.contrast
 	env.adjustment_saturation = look.saturation
+	var e := ring_energy(float(look.get("night", 0.0)), quality)
+	ring.light_energy = e
+	ring.visible = e > 0.02
 
 
 ## Night point lights (torches, windows): nearest `quality.lights` stay on, scaled by the night weight.
