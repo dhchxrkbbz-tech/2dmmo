@@ -23,7 +23,9 @@ const SOCKET_FOR_TYPE := {
 const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death",
 }
-const LOOPED := ["idle", "run", "talk"]
+const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
+const MOTION_RATE := 12.0
+const TELEPORT_SPEED := 30.0
 const HIT_BLOCKED := ["attack", "cast", "dodge", "dead"]
 const MOB_TINT := Color(0.62, 0.78, 0.55)
 const BAR_W := 1.0
@@ -61,6 +63,24 @@ var _skeleton: Skeleton3D
 var _far := false
 var _far_acc := 0.0
 var _gear := {}  ## slot -> {"model": id, "node": Node}
+var _ea: EntityAnim  ## animation tree layer; null = plain AnimationPlayer playback (old clip sets)
+var _pose: ProceduralPose
+var _model: Node3D
+var _on_screen := true
+var _motion_acc := 0.0
+var _prev_pos := Vector3.ZERO
+var _prev_yaw := 0.0
+var _local_vel := Vector3.ZERO
+var _blend := Vector2.ZERO
+var _lean := Vector2.ZERO
+var _combo := 0
+var _combo_ms := 0
+var _ea_state := "idle"
+var _pose_clip := ""
+var _weapon_type := ""
+var run_speed := EntityAnim.RUN_SPEED
+
+static var ground_fn := Callable()  ## (Vector2 world xz) -> float world y; set by the world for IK feet
 
 static var _scenes := {}
 static var _model_types := {}
@@ -103,6 +123,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 			if _short(n) in LOOPED:
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_anim.animation_finished.connect(_on_anim_finished)
+		_setup_tree(model)
 		var vis := VisibleOnScreenNotifier3D.new()
 		vis.aabb = NOTIFIER_AABB
 		vis.screen_entered.connect(_set_animating.bind(true))
@@ -113,6 +134,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 		_tint(model, tint_color)
 	else:
 		model.scale = Vector3.ONE * scale_factor
+	_model = model
 	if kind == "player":
 		_skeleton = _find_skeleton(model)
 	_collect_meshes(model)
@@ -125,9 +147,33 @@ func setup(kind: String, proto_id: String = "") -> void:
 	set_state("idle")
 
 
+func _setup_tree(model: Node3D) -> void:
+	var clips := {}
+	for n in _anim.get_animation_list():
+		clips[_short(n)] = n
+	var ea := EntityAnim.new()
+	var sk := _find_skeleton(model)
+	if not ea.setup(model, _anim, sk, clips):
+		return
+	_ea = ea
+	set_process(true)
+	_prev_pos = position
+	_prev_yaw = rotation.y
+	if sk != null:
+		_pose = ProceduralPose.new()
+		sk.add_child(_pose)
+
+
+func _mixer() -> AnimationMixer:
+	return _ea.tree if _ea != null else _anim
+
+
 ## Off-screen views stop animating; resumes where it left off.
 func _set_animating(on: bool) -> void:
-	_anim.active = on
+	_on_screen = on
+	_mixer().active = on
+	if _pose != null and not on:
+		_pose.ik_on = false
 
 
 ## Far views advance their animation at FAR_STEP intervals instead of every frame.
@@ -136,16 +182,54 @@ func set_far(far: bool) -> void:
 		return
 	_far = far
 	_far_acc = 0.0
-	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
-	set_process(far)
+	_motion_acc = 0.0
+	_mixer().callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	set_process(far or _ea != null)
 
 
 func _process(delta: float) -> void:
+	if _ea != null:
+		_motion_acc += delta
+		if _far and _motion_acc < FAR_STEP:
+			return
+		var dt := _motion_acc
+		_motion_acc = 0.0
+		_update_motion(dt)
+		if _far and _on_screen:
+			_ea.tree.advance(dt)
+		return
 	_far_acc += delta
 	if _far_acc >= FAR_STEP:
 		if _anim != null and _anim.active:
 			_anim.advance(_far_acc)
 		_far_acc = 0.0
+
+
+## Locomotion blend, lean and IK inputs from the measured velocity versus the facing.
+func _update_motion(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var raw := (position - _prev_pos) / dt
+	_prev_pos = position
+	var turn := angle_difference(_prev_yaw, rotation.y) / dt
+	_prev_yaw = rotation.y
+	if raw.length() > TELEPORT_SPEED:
+		raw = Vector3.ZERO
+	var w := 1.0 - exp(-MOTION_RATE * dt)
+	var prev_local := _local_vel
+	_local_vel = _local_vel.lerp(Basis(Vector3.UP, rotation.y).inverse() * raw, w)
+	if not _on_screen:
+		return
+	_blend = _blend.lerp(EntityAnim.blend_position(_local_vel, run_speed), 1.0 - exp(-EntityAnim.BLEND_RATE * dt))
+	_ea.set_loco(_blend)
+	var lean := EntityAnim.lean_angles((_local_vel - prev_local) / dt, turn, Vector2(_local_vel.x, _local_vel.z).length()) if state != "dead" else Vector2.ZERO
+	_lean = _lean.lerp(lean, w)
+	_model.rotation = Vector3(deg_to_rad(_lean.x), 0.0, deg_to_rad(_lean.y))
+	if _pose != null:
+		_pose.local_velocity = _local_vel
+		_pose.base_y = global_position.y
+		_pose.ground = ground_fn
+		_pose.ik_on = EntityAnim.ik_active(_far, _on_screen, state, ground_fn.is_valid())
 
 
 func set_state(s: String) -> void:
@@ -171,6 +255,9 @@ static func clip_for(s: String, talking: bool, hit: bool) -> String:
 func hit() -> void:
 	if _anim == null or state in HIT_BLOCKED or not _has_clip("hit"):
 		return
+	if _ea != null:
+		_ea.fire("full", EntityAnim.variant(EntityAnim.HIT_CLIPS, _ea.avail, Time.get_ticks_msec() % 997))
+		return
 	_hit = true
 	_current = ""
 	_refresh_clip()
@@ -188,14 +275,58 @@ func _has_clip(clip: String) -> bool:
 	return false
 
 
+func _refresh_tree() -> void:
+	var prev := _ea_state
+	_ea_state = state
+	_current = clip_for(state, _talking, false)
+	if state != prev:
+		if state == "dead":
+			_ea.set_dead(true, EntityAnim.variant(EntityAnim.DEATH_CLIPS, _ea.avail, get_instance_id()))
+			return
+		if prev == "dead":
+			_ea.set_dead(false)
+			_ea.fire("full", "revive")
+		else:
+			_fire_state(state)
+	if state != "dead":
+		_ea.set_pose("talk" if _talking and state == "idle" else _pose_clip)
+
+
+func _fire_state(s: String) -> void:
+	var moving := Vector2(_local_vel.x, _local_vel.z).length() >= EntityAnim.DEADZONE
+	if s == "attack":
+		var now := Time.get_ticks_msec()
+		_combo = EntityAnim.next_combo(_combo, _combo_ms, now)
+		_combo_ms = now
+		_ea.fire(EntityAnim.shot_slot("attack", moving), EntityAnim.attack_clip(_weapon_type, _combo, _ea.avail))
+	elif s == "cast":
+		_ea.fire(EntityAnim.shot_slot("cast", moving), "cast")
+	elif s == "dodge":
+		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail))
+
+
 func _on_anim_finished(n: StringName) -> void:
 	if _short(str(n)) == "hit":
 		_hit = false
 		_refresh_clip()
 
 
+## Pose loop (sit, block...) over locomotion; "" clears it. Talking uses the same slot.
+func set_pose(clip: String) -> void:
+	_pose_clip = clip
+	_refresh_clip()
+
+
+func play_emote(clip: String) -> void:
+	if _ea != null and state != "dead":
+		_ea.fire("full", clip)
+
+
 func _refresh_clip() -> void:
 	if _anim == null:
+		return
+	if _ea != null:
+		_refresh_tree()
 		return
 	for name in [clip_for(state, _talking, _hit), "idle"]:
 		if name == _current:
@@ -248,6 +379,7 @@ func _clear_flash() -> void:
 func set_equipment(eq: Dictionary) -> void:
 	if _skeleton == null:
 		return
+	_weapon_type = _type_of(str(eq.get("weapon", "")))
 	for slot: String in ARMOR_SLOTS + ["weapon", "offhand"]:
 		var id := str(eq.get(slot, ""))
 		var cur: Dictionary = _gear.get(slot, {})

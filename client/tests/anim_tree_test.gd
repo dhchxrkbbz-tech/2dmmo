@@ -1,0 +1,98 @@
+extends SceneTree
+## Headless unit test: godot --headless --path client -s res://tests/anim_tree_test.gd
+
+var _fails := 0
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok:
+		_fails += 1
+
+
+func _run() -> void:
+	# locomotion blend: local +Z forward, +X left
+	_check(EntityAnim.blend_position(Vector3.ZERO) == Vector2.ZERO, "standing -> idle point")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 5)).is_equal_approx(Vector2(0, 1)), "run forward")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 2.5)).is_equal_approx(Vector2(0, 0.5)), "walk forward")
+	_check(EntityAnim.blend_position(Vector3(0, 0, -2.5)).is_equal_approx(Vector2(0, -0.5)), "backpedal")
+	_check(EntityAnim.blend_position(Vector3(2.5, 0, 0)).x < 0, "moving left -> strafe_left side")
+	_check(EntityAnim.blend_position(Vector3(-2.5, 0, 0)).x > 0, "moving right -> strafe_right side")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 0.1)) == Vector2.ZERO, "deadzone")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 50)).y == 1.0, "clamped")
+	# one-shot selection
+	var all := {}
+	for n in ["attack", "attack_1", "attack_2", "attack_3", "shoot", "cast", "pounce", "roll", "dodge_left", "dodge_right", "dodge_back", "death", "death_2"]:
+		all[n] = n
+	_check(EntityAnim.attack_clip("sword", 0, all) == "attack_1", "combo 1")
+	_check(EntityAnim.attack_clip("sword", 1, all) == "attack_2", "combo 2")
+	_check(EntityAnim.attack_clip("sword", 2, all) == "attack_3", "combo 3")
+	_check(EntityAnim.attack_clip("sword", 3, all) == "attack_1", "combo wraps")
+	_check(EntityAnim.attack_clip("bow", 0, all) == "shoot", "bow shoots")
+	_check(EntityAnim.attack_clip("staff", 1, all) == "cast", "staff casts")
+	_check(EntityAnim.attack_clip("mace", 0, all) == "attack_3", "mace slam")
+	_check(EntityAnim.attack_clip("sword", 0, {"attack": "attack"}) == "attack", "old clip set falls back")
+	_check(EntityAnim.attack_clip("", 2, {"attack": "a", "pounce": "p"}) == "pounce", "wolf third attack pounces")
+	_check(EntityAnim.next_combo(1, 1000, 1500) == 2, "combo continues in window")
+	_check(EntityAnim.next_combo(2, 1000, 3000) == 0, "combo resets after window")
+	_check(EntityAnim.next_combo(0, 0, 100) == 0, "first attack")
+	_check(EntityAnim.dodge_clip(Vector3.ZERO, all) == "roll", "still dodge rolls")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all) == "roll", "forward dodge rolls")
+	_check(EntityAnim.dodge_clip(Vector3(4, 0, 0), all) == "dodge_left", "left dodge")
+	_check(EntityAnim.dodge_clip(Vector3(-4, 0, 0), all) == "dodge_right", "right dodge")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, -4), all) == "dodge_back", "back dodge")
+	_check(EntityAnim.dodge_clip(Vector3(4, 0, 0), {"roll": "roll"}) == "roll", "dodge falls back to roll")
+	_check(EntityAnim.shot_slot("attack", true) == "upper", "attack while moving is upper body")
+	_check(EntityAnim.shot_slot("attack", false) == "full", "attack standing is full body")
+	_check(EntityAnim.shot_slot("dodge", true) == "full", "dodge is full body")
+	_check(EntityAnim.variant(EntityAnim.DEATH_CLIPS, all, 1) == "death_2", "death variant by seed")
+	_check(EntityAnim.variant(EntityAnim.HIT_CLIPS, {}, 1) == "", "no hit clips")
+	# IK rules
+	_check(EntityAnim.ik_active(false, true, "idle", true), "ik on: near, visible")
+	_check(not EntityAnim.ik_active(true, true, "idle", true), "ik off when far")
+	_check(not EntityAnim.ik_active(false, false, "idle", true), "ik off off-screen")
+	_check(not EntityAnim.ik_active(false, true, "dead", true), "ik off when dead")
+	_check(not EntityAnim.ik_active(false, true, "dodge", true), "ik off while dodging")
+	_check(not EntityAnim.ik_active(false, true, "move", false), "ik off without ground sampler")
+	# lean
+	_check(EntityAnim.lean_angles(Vector3(0, 0, 3), 0.0, 0.0).x > 0, "accelerating leans forward")
+	_check(EntityAnim.lean_angles(Vector3.ZERO, 3.0, 5.0).y < 0, "left turn rolls toward +X")
+	_check(EntityAnim.lean_angles(Vector3(0, 0, 99), 99.0, 9.0).abs().x <= EntityAnim.MAX_LEAN_PITCH, "lean clamped")
+	_check(EntityAnim.can_build({"idle": 1, "walk": 1, "run": 1}) and not EntityAnim.can_build({"idle": 1, "run": 1}), "tree needs the V-002 set")
+	# real models
+	for spec in [["player", ""], ["mob", "forest_wolf"]]:
+		var v := EntityView.new()
+		root.add_child(v)
+		v.setup(spec[0], spec[1])
+		_check(v._ea != null, "%s builds the animation tree" % spec[0])
+		if v._ea != null:
+			v.set_state("attack")
+			v.set_state("dead")
+			_check(v.current_animation() == "death", "%s dead state" % spec[0])
+			v.set_state("idle")
+			v.set_far(true)
+			v.set_far(false)
+		v.queue_free()
+	var p := EntityView.new()
+	root.add_child(p)
+	p.setup("player", "")
+	_check(p._ea.has_2d and p._ea.upper_ok, "humanoid: 2D blend space and upper-body filter")
+	var sk: Skeleton3D = p._find_skeleton(p._model)
+	var foot := sk.find_bone("LeftFoot")
+	var before := (sk.global_transform * sk.get_bone_global_pose(foot).origin).y
+	p._pose.ik_on = false
+	p._pose._process_modification_with_delta(0.016)
+	var off := (sk.global_transform * sk.get_bone_global_pose(foot).origin).y
+	_check(absf(off - before) < 0.001, "ik disabled leaves the feet")
+	p._pose.ground = func(_xz: Vector2) -> float: return 0.2
+	p._pose.ik_on = true
+	p._pose._process_modification_with_delta(0.016)
+	var on := (sk.global_transform * sk.get_bone_global_pose(foot).origin).y
+	_check(on - before > 0.08 and on - before < 0.3, "ik lifts the foot onto raised ground (%.3f)" % (on - before))
+	_check(not is_nan(on), "ik result finite")
+	p.queue_free()
+	quit(1 if _fails > 0 else 0)

@@ -133,9 +133,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - strafe mód nyomva tartott támadógombbal, oldalazó és hátráló animációval;
   - támadásnál rövid megállás és fordulás;
   - a mobok és NPC-k is így viselkednek (a szerverszabály: W-004).
-- [ ] V-002 Animációk (D-33, D-34):
-  - teljes mozgás-, harci, élet- és mob-specifikus készlet Blenderben;
-  - Godotban procedurális réteg: IK lábtámasztás a terepen, dőlés, légzés, másodlagos mozgás, blend-tree.
+- [x] V-002 Animációk (D-33, D-34): kész (`art:`/`client:` commitok); új klipek + `EntityAnim` blend-tree (BlendSpace2D, upper/full one-shot), `ProceduralPose` (IK láb, légzés, másodlagos mozgás), dőlés; `anim_tree_test` zöld. Csak humanoid_base + farkas újraépítve, a többi rig a nagy build-sorban (visual_queue); az IK-hez a világnak be kell állítania az `EntityView.ground_fn`-t.
 - [x] V-003 Shaderek (`client/shaders/`): kész, headless fordítás-ellenőrzés + helper tesztek (`client/tests/shaders_test.gd`); vizuális ellenőrzés a visual_queue-ban; hookok V-009-re: `WorldFx.step` az EntityView lépéseiből, `FoliageMaterial.apply/shake`, `GrassMaterial.set_interactors`, `Wind.set_wind` (V-005).
   - instancolt fű széllel és szétnyílással;
   - fa- és bokor-szél vertex colorral;

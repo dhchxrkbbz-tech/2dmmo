@@ -97,6 +97,7 @@ LOD az MVP-ben nincs. Shading: alapból flat, a lekerekített formáknál auto s
 - Csatolási pontok csontként, deform nélkül: `Socket_WeaponR` (jobb kéz, fegyver), `Socket_ShieldL` (bal alkar, pajzs vagy off-hand), `Socket_Helmet` (fej), `Socket_Back` (hát, elrakott fegyver). Godotban `BoneAttachment3D` csatlakozik rájuk.
 - A páncél- és sisakmodulok ugyanarra az `Armature`-ra súlyozva, külön GLB-ben készülnek, csontváz nélkül. Betöltéskor az alap skeletonhoz kötjük őket.
 - Animációk: 30 fps, NLA action-önként, exportnál külön animációként. Kötelező nevek: `idle`, `run`, `attack`, `cast`, `roll`, `hit`, `death`. A loopolók (`idle`, `run`) első és utolsó frame-je megegyezik. Root motion nincs, a mozgást a szerver adja. Hossz: `roll` 0,5 s (a sérthetetlenség 0,3 s, D-17), `attack` 0,6 s, `hit` 0,3 s.
+- V-002 bővített készlet (humanoid): `walk`, `backpedal`, `strafe_left/right`, `turn_left/right`, `idle_2`, `attack_1/2/3`, `shoot`, `block`, `hit_2`, `hit_heavy`, `dodge_left/right/back`, `death_2/3`, `revive`, `sit`, `emote_wave`, `emote_cheer`; kvadruped: `walk`, `bite`, `pounce`, `howl`. Loop: walk, backpedal, strafe, idle_2, block, sit, emote. A régi nevek megmaradnak. A kliens `EntityAnim` fát épít, ha `idle`+`walk`+`run` megvan.
 - Mobok saját armature-t kapnak, de ugyanazokkal az animációnevekkel (`cast` opcionális).
 
 ## 7. Fájlnevek és mappák
