@@ -24,6 +24,16 @@ func _ready() -> void:
 	for b in _buttons:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_user.grab_focus()
+	var ver := Label.new()
+	ver.text = version_text()
+	ver.add_theme_font_size_override("font_size", 12)
+	ver.modulate = Color(1, 1, 1, 0.6)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	add_child(ver)
+
+
+static func version_text() -> String:
+	return "Haelion %s" % ProjectSettings.get_setting("application/config/version")
 
 
 func validate(user: String, pw: String) -> String:

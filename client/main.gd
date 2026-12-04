@@ -2,7 +2,6 @@ extends Node
 ## Screen flow: Login -> CharSelect -> World. A lost connection shows the reconnect dialog
 ## (ConnectionGuard); after a reconnect the flow resumes at character select or login.
 
-const VERSION := "0.1.0"
 const WORLD_SCENE := preload("res://world/world.tscn")
 
 var screen: Node
@@ -10,7 +9,7 @@ var guard: ConnectionGuard
 
 
 func _ready() -> void:
-	print("Haelion client %s" % VERSION)
+	print("Haelion client %s" % ProjectSettings.get_setting("application/config/version"))
 	var dialog := ConnectionDialog.new()
 	add_child(dialog)
 	guard = ConnectionGuard.new()
