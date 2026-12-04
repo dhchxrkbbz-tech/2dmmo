@@ -46,7 +46,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - a régiók és kijáratok megszüntetése, zónák (safe, PvP, szint) (kész, W-007c);
   - a dungeonportálok a világban (kész, W-007c);
   - a mentett pozíciók migrációja; a mobok, NPC-k és questek áthelyezése; tempó-újraellenőrzés (kész, W-007c).
-- [ ] W-008 Minitérkép és világtérkép a valódi terep felülnézeti renderjéből (D-51).
+- [→B] W-008 Minitérkép és világtérkép a valódi terep felülnézeti renderjéből (D-51). Átadva B-nek (2026-12-04, a felhasználó kérésére).
 
 **Tulajdonjegyzet:** `tools/audio/`, `client/assets/audio/`, `shared/data/tips.json` → A (B-től átvéve).
 
@@ -128,6 +128,19 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 
 ## B — kliens + asset (`client` ág)
 **Folyamatban:** –
+
+**Átvett tételek A-tól (2026-12-04, a felhasználó kérésére; A a W-007c után nem kezd új feladatba):**
+- [ ] H-001 A kliens átállítása a folyamatos világra (W-007c után): egy `haelion` régió zónákkal; `zone` esemény; nincs régióváltás a világban, csak az instance-okba; a változások listája a W-007c commitjaiban és a `docs/PROTOCOL.md` változásnaplójában van.
+- [ ] H-002 Utolsó generátor-kör (`tools/worldgen/`):
+  - hidak: a pivot y = deck_y − deck·sy hídtípusonként;
+  - falvégek a tornyokba süllyesztve (r≈1,8, 7,6 m-es osztás);
+  - a fel nem használt fővárosi elemek: gate_upper, ramp_stone, stairs_stone_straight, quay_corner, quay_stairs, retaining_wall_corner;
+  - a `retaining_wall_stairs` pivotjának ellenőrzése;
+  - futtatás: `tools/worldgen/.venv/Scripts/python tools/worldgen/build.py haelion` (~2 perc), tesztek: `server/tests/test_worldgen.py`;
+  - utána a `client/data/world/haelion` szinkronizálása (a splat `.import` BC7-beállításait meg kell tartani).
+- [ ] H-003 A térkép szélének elhalványítása vagy terep-szoknya (`client/world/terrain/`).
+- [ ] W-008 Minitérkép és világtérkép (lásd az A szakaszt).
+- [ ] H-004 Záró kör: teljes szerveres és kliens-tesztsor, ablakos bemutató a felhasználónak a teljes térképen, majd a 0.1.0-s kiadás (verzió-emelés, `v0.1.0` tag; a GitHub-release publikálásához a felhasználó jóváhagyása kell).
 
 **Backlog (Világ és látvány – B, a felhasználó döntései alapján az A session írta; GAME_PLAN D-31–D-52):**
 
