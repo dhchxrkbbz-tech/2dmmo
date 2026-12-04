@@ -261,7 +261,12 @@ func _run_haelion() -> void:
 	_check(absf(dk - float(great.deck_y)) < 1e-9 and t.depth(great.pos[0], great.pos[1]) == 0.0 and t.water_depth_raw(great.pos[0], great.pos[1]) > 0.5, "great bridge deck from a / b / width")
 	var ws := TerrainWorld.new()
 	var tm := Time.get_ticks_usec()
-	ws._make_material(t)
+	var hmat := ws._make_material(t)
+	for pn in ["control_a", "control_b"]:
+		var ct: Texture2D = hmat.get_shader_parameter(pn)
+		var cimg: Image = ct.get_image() if ct != null else null
+		_check(ct is CompressedTexture2D and cimg != null and cimg.get_format() == Image.FORMAT_BPTC_RGBA and cimg.has_mipmaps() and ct.get_width() == 3072, "haelion %s is BC7 with mipmaps" % pn)
+	_check(t.image("splat.png") != null, "haelion splat.png still decodes (sample path)")
 	var mat_ms := (Time.get_ticks_usec() - tm) / 1000.0
 	var cm := Time.get_ticks_usec()
 	var worst := 0.0

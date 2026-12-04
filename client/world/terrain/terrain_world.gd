@@ -4,6 +4,8 @@ extends Node3D
 ## `update_focus` is called by the world every frame with the player's ground position.
 
 const SHADER := preload("res://shaders/terrain.gdshader")
+## Maps whose splat PNGs are imported VRAM-compressed (BC7, mipmaps) via the .import next to them; others decode at runtime.
+const IMPORTED_SPLAT_MAPS := ["haelion"]
 const REFOCUS_M := 3.0
 const PROPS_SIGNAL_MS := 500
 
@@ -85,6 +87,12 @@ func _make_material(d: TerrainData) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	for pair in [["control_a", "splat.png"], ["control_b", "splat2.png"]]:
+		var path: String = TerrainData.DIR % d.map_id + pair[1]
+		if d.map_id in IMPORTED_SPLAT_MAPS and ResourceLoader.exists(path):
+			var tex: Texture2D = load(path)
+			if tex != null:
+				m.set_shader_parameter(pair[0], tex)
+				continue
 		var img := d.image(pair[1])
 		if img != null:
 			# Own texture and size (splat_scale x the height raster); the shader samples by normalised UV.
