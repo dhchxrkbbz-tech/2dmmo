@@ -30,6 +30,8 @@ static func tune_sun(sun: DirectionalLight3D) -> void:
 
 
 static func build(region: Dictionary) -> Node3D:
+	if str(region.get("terrain", "")) != "":
+		return TerrainWorld.build_level(region)
 	var root := Node3D.new()
 	root.name = "Level"
 	root.add_child(_ground(region.bounds, str(region.get("ground", ""))))

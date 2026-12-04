@@ -21,12 +21,16 @@ static func build(region: Dictionary) -> Dictionary:
 			var w: float = ob.size[0]
 			var h: float = ob.size[1]
 			boxes.append([x - w / 2, z - h / 2, x + w / 2, z + h / 2])
-	return {
+	var col := {
 		"circles": circles,
 		"boxes": boxes,
 		"min": [float(region.bounds.min[0]), float(region.bounds.min[1])],
 		"max": [float(region.bounds.max[0]), float(region.bounds.max[1])],
 	}
+	var terrain: TerrainData = TerrainData.get_map(str(region.terrain)) if region.get("terrain") != null else null
+	if terrain != null:
+		col["terrain"] = terrain
+	return col
 
 
 ## Pushes a circle of radius r out of all obstacles and back inside the bounds.
@@ -68,6 +72,12 @@ static func resolve(col: Dictionary, x: float, z: float, r: float) -> Array:
 				x += best[1] * (best[0] + r)
 				z += best[2] * (best[0] + r)
 			moved = true
+		if col.has("terrain"):
+			for sh in col.terrain.colliders.near(x, z):
+				var p := TerrainColliders.push(sh, x, z, r)
+				x = p[0]
+				z = p[1]
+				moved = moved or p[2]
 		if not moved:
 			break
 	return [
@@ -83,7 +93,24 @@ static func step(col: Dictionary, x: float, z: float, mx: float, mz: float, spee
 		mz /= length
 	if length <= 0.0:
 		return [x, z]
-	return resolve(col, x + mx * speed * TICK_DT, z + mz * speed * TICK_DT, PLAYER_RADIUS)
+	var k: float = col.terrain.speed_mult(x, z) if col.has("terrain") else 1.0
+	return move(col, x, z, x + mx * speed * k * TICK_DT, z + mz * speed * k * TICK_DT, PLAYER_RADIUS)
+
+
+## Walk toward (tx, tz): obstacles push out; terrain that is too steep stops the step, which then slides along the axis
+## that still works (server Region.move; the player can swim).
+static func move(col: Dictionary, x: float, z: float, tx: float, tz: float, r: float) -> Array:
+	var rr := resolve(col, tx, tz, r)
+	if not col.has("terrain") or col.terrain.can_step(x, z, rr[0], rr[1], true):
+		return rr
+	var best := [x, z]
+	var gain := 1e-9
+	for c in [resolve(col, tx, z, r), resolve(col, x, tz, r)]:
+		var g := sqrt((c[0] - x) * (c[0] - x) + (c[1] - z) * (c[1] - z))
+		if g > gain and col.terrain.can_step(x, z, c[0], c[1], true):
+			best = c
+			gain = g
+	return best
 
 
 ## Python tuple ordering (gap, sx, sz).

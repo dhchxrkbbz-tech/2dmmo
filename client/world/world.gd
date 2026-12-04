@@ -69,6 +69,9 @@ var raid_state := RaidState.new()
 var _mark_fx: Array = []
 var _teams := {}  ## entity id -> arena team
 var _level: Node3D
+var _terrain: TerrainData  ## null in regions without a terrain map
+var _terrain_world: TerrainWorld
+var environment := EnvironmentState.new()
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
 var _clock := 0.0
@@ -244,6 +247,7 @@ func _ready() -> void:
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
 	net.on("region_change", _on_region_change)
+	environment.attach(net)
 	net.on("world_time", sky.on_world_time)
 	net.on("weather", sky.weather.on_weather)
 	net.on("npc_dialog", _on_npc_dialog)
@@ -258,6 +262,7 @@ func _exit_tree() -> void:
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
 	net.off("region_change", _on_region_change)
+	environment.detach()
 	net.off("world_time", sky.on_world_time)
 	net.off("weather", sky.weather.on_weather)
 	net.off("npc_dialog", _on_npc_dialog)
@@ -599,7 +604,11 @@ func _update_aim() -> void:
 	if camera == null or vp == null or DisplayServer.get_name() == "headless":
 		return
 	var mouse := vp.get_mouse_position()
-	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(camera.project_ray_origin(mouse), camera.project_ray_normal(mouse))
+	var origin := camera.project_ray_origin(mouse)
+	var ray := camera.project_ray_normal(mouse)
+	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(origin, ray)
+	if hit != null and _terrain != null:
+		hit = Plane(Vector3.UP, _terrain.height(hit.x, hit.z)).intersects_ray(origin, ray)
 	if hit != null:
 		set_aim(Vector2(hit.x, hit.z))
 
@@ -610,6 +619,9 @@ func _set_region(region: Dictionary, start: Array) -> void:
 		_level.queue_free()
 	_level = LevelBuilder.build(region)
 	add_child(_level)
+	_terrain_world = _level.get_node_or_null("Terrain") as TerrainWorld
+	_terrain = _terrain_world.data if _terrain_world != null else null
+	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.height(p.x, p.y)
 	occluders.bind(_level)
 	prop_physics.bind(_level)
 	_server_pos = [float(start[0]), float(start[1])]
@@ -693,7 +705,7 @@ func _apply_ent(e: Dictionary) -> void:
 		_pvp[id] = true
 	if loots.has(id):
 		if e.has("pos"):
-			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
+			loots[id].position = Vector3(e.pos[0], _gy(e.pos[0], e.pos[1]), e.pos[1])
 			_loot_pos[id] = Vector2(e.pos[0], e.pos[1])
 		return
 	if _npc_pos.has(id):
@@ -751,7 +763,7 @@ func _add_loot(id: int, e: Dictionary) -> void:
 	var v := LootView.new()
 	add_child(v)
 	v.setup(info.proto, info.rarity)
-	v.position = Vector3(info.pos.x, 0, info.pos.y)
+	v.position = Vector3(info.pos.x, _gy(info.pos.x, info.pos.y), info.pos.y)
 	loots[id] = v
 	_loot_pos[id] = info.pos
 
@@ -762,7 +774,7 @@ func _add_npc(id: int, e: Dictionary) -> void:
 	var v := EntityView.new()
 	add_child(v)
 	v.setup("npc", str(e.get("proto", "")))
-	v.position = Vector3(e.pos[0], 0, e.pos[1])
+	v.position = Vector3(e.pos[0], _gy(e.pos[0], e.pos[1]), e.pos[1])
 	v.rotation.y = float(e.get("yaw", 0.0))
 	views[id] = v
 	_npc_pos[id] = Vector2(e.pos[0], e.pos[1])
@@ -1118,7 +1130,22 @@ func _update_loot_labels() -> void:
 		loots[id].set_label_visible(all or id == _hover_loot)
 
 
+## Entity Y: the terrain under (x, z); a swimming body floats on the water surface.
+func _gy(x: float, z: float) -> float:
+	if _terrain == null:
+		return 0.0
+	return _terrain.height(x, z) + maxf(_terrain.depth(x, z) - 1.0, 0.0)
+
+
 func _update_views(delta: float) -> void:
+	if _terrain_world != null:
+		_terrain_world.update_focus(Vector3(_vis_pos.x, 0, _vis_pos.y))
+		var pts: Array = []
+		for id in views:
+			var p: Vector3 = views[id].position
+			if pts.size() < GrassMaterial.MAX_INTERACTORS and Vector2(p.x, p.z).distance_to(_vis_pos) < 20.0:
+				pts.append(p)
+		_terrain_world.set_interactors(pts)
 	_update_loot_labels()
 	if views.has(my_id):
 		var target := predictor.pos
@@ -1127,7 +1154,7 @@ func _update_views(delta: float) -> void:
 		else:
 			_vis_pos = _vis_pos.lerp(target, 1.0 - exp(-SMOOTH_RATE * delta))
 		var v: EntityView = views[my_id]
-		v.position = Vector3(_vis_pos.x, 0, _vis_pos.y)
+		v.position = Vector3(_vis_pos.x, _gy(_vis_pos.x, _vis_pos.y), _vis_pos.y)
 		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
 		if _my_state == "dodge" and not _was_dodge:
@@ -1142,7 +1169,7 @@ func _update_views(delta: float) -> void:
 	for id in _interp:
 		var s: Array = _interp[id].sample(_clock)
 		var ev: EntityView = views[id]
-		ev.position = Vector3(s[0].x, 0, s[0].y)
+		ev.position = Vector3(s[0].x, _gy(s[0].x, s[0].y), s[0].y)
 		ev.rotation.y = s[1]
 		movers[id] = s[0]
 		ev.set_far(ev.position.distance_squared_to(focus) > FAR_ANIM_DIST * FAR_ANIM_DIST)

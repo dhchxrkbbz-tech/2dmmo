@@ -241,6 +241,9 @@ func set_state(s: String) -> void:
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
 	_set_windup(s == "cast" and rank != "")
+	for slot: String in ["weapon", "offhand"]:
+		if _gear.has(slot):
+			(_gear[slot].node as Node3D).visible = s != "swim"
 	_refresh_clip()
 
 

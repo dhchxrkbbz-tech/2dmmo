@@ -34,10 +34,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - időjárás-állapotgép zónánként (eső, vihar, köd, hó, szél, szélerősség), fix évszak zónánként;
   - `world_time` és `weather` üzenetek; szinkron belépéskor.
   - Kész: `world/environment.py` (óra, fázisok, időjárás-állapotgép), `shared/data/weather.json`, `world_time` és `weather` üzenetek; tesztek: `server/tests/test_environment.py`; protokoll: 6.17.
-- [ ] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, saját chunk-háló LOD-dal, D-39):
+- [x] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, saját chunk-háló LOD-dal, D-39):
   - a terep-chunkok építése LOD-dal a generált adatokból, a generált adatok betöltése, a víz felületei és az úszás- és gázolás-állapot kezelése a kliensben;
   - a B shaderjeit (`client/shaders/`) használja, ha elkészültek;
   - a predikció a szerver terepszabályait követi.
+  - Kész (vizuálisan még nem ellenőrzött): `terrain_data.gd` (16 bites PNG-olvasó `png_raw.gd`, magasság/víz/lejtő a szerverrel azonos mintavétellel), `terrain_chunks.gd` (32 m chunkok, LOD 1/2/4 m, szoknya), `terrain_water.gd` (felszín a `water.png`-ből, folyásirány a `water.json`-ból), `terrain_props.gd` (objects.json: kitakarás/fizika-címkés propok önálló node-ként, a többi MultiMesh), `terrain_grass.gd`, `environment_state.gd`; `MoveStep` a szerver terepszabályait követi (`terrain_colliders.gd`); entitás-Y és célzósík a terepen; teszt: `client/tests/terrain_test.gd`. A `client/sync_data.bat` másolja a `shared/world/<map>` mappát (csak `sample`). Nyitott: 1,5 km-es térképhez a PNG-dekódolás és a prop-építés lusta/szálas betöltést kér (W-007).
 
 *2. fázis – teljes térkép (a jóváhagyás után):*
 - [ ] W-007 A ~1,5 km-es folyamatos világ generálása:
