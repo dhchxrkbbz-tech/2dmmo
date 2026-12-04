@@ -28,6 +28,9 @@ const HIT_BLOCKED := ["attack", "cast", "dodge", "dead"]
 const MOB_TINT := Color(0.62, 0.78, 0.55)
 const BAR_W := 1.0
 const BAR_H := 0.12
+const ELITE_BAR_SCALE := 1.4
+const ELITE_COLOR := Color(1.0, 0.78, 0.2)
+const WINDUP_COLOR := Color(1.0, 0.45, 0.1, 0.0)
 const BAR_Y := 2.25
 
 var proto := ""
@@ -35,6 +38,7 @@ var hp := 0
 var hp_max := 0
 var state := "idle"
 var show_bar := true
+var rank := ""
 
 var _anim: AnimationPlayer
 var _talking := false
@@ -46,6 +50,9 @@ var _meshes: Array = []
 var _flash_mat: StandardMaterial3D
 var _flash_tween: Tween
 var _bar: Node3D
+var _bar_w := BAR_W
+var _windup_mat: StandardMaterial3D
+var _windup_tween: Tween
 var _fill: MeshInstance3D
 var _skeleton: Skeleton3D
 var _gear := {}  ## slot -> {"model": id, "node": Node}
@@ -71,6 +78,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 			tint = true
 	elif kind == "mob":
 		var spec: Dictionary = GameData.mobs().get(proto_id, {})
+		rank = str(spec.get("rank", "normal"))
 		var path := MOB_MODEL % str(spec.get("model", "mob_%s" % proto_id))
 		scale_factor = float(spec.get("scale", 1.0))
 		scene = load(path) as PackedScene if ResourceLoader.exists(path) else null
@@ -99,8 +107,10 @@ func setup(kind: String, proto_id: String = "") -> void:
 	_collect_meshes(model)
 	if kind == "npc":
 		_build_name(NpcDialog.display_name(proto_id))
-	else:
+	elif rank != "boss":
 		_build_bar()
+		if rank == "elite":
+			_build_name(Travel.pretty(proto_id), ELITE_COLOR, BAR_Y + 0.28)
 	set_state("idle")
 
 
@@ -110,6 +120,7 @@ func set_state(s: String) -> void:
 		_hit = false
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
+	_set_windup(s == "cast" and rank != "")
 	_refresh_clip()
 
 
@@ -169,8 +180,8 @@ func set_hp(new_hp: int, new_max: int) -> void:
 		return
 	var f := clampf(float(hp) / float(maxi(hp_max, 1)), 0.0, 1.0)
 	var q := _fill.mesh as QuadMesh
-	q.size = Vector2(maxf(BAR_W * f, 0.001), BAR_H)
-	q.center_offset = Vector3(-BAR_W * (1.0 - f) / 2.0, 0, 0.01)
+	q.size = Vector2(maxf(_bar_w * f, 0.001), BAR_H)
+	q.center_offset = Vector3(-_bar_w * (1.0 - f) / 2.0, 0, 0.01)
 	_bar.visible = show_bar and state != "dead" and hp_max > 0
 
 
@@ -197,7 +208,7 @@ func flash() -> void:
 
 func _clear_flash() -> void:
 	for m: MeshInstance3D in _meshes:
-		m.material_overlay = null
+		m.material_overlay = _windup_mat if _windup_tween != null else null
 
 
 func set_equipment(eq: Dictionary) -> void:
@@ -285,10 +296,13 @@ func _build_bar() -> void:
 	_bar.position.y = BAR_Y
 	_bar.visible = false
 	add_child(_bar)
-	var bg := _bar_quad(Color(0.08, 0.08, 0.08), 0)
-	(bg.mesh as QuadMesh).size = Vector2(BAR_W + 0.06, BAR_H + 0.05)
+	var elite := rank == "elite"
+	_bar_w = BAR_W * (ELITE_BAR_SCALE if elite else 1.0)
+	var bg := _bar_quad(ELITE_COLOR if elite else Color(0.08, 0.08, 0.08), 0)
+	(bg.mesh as QuadMesh).size = Vector2(_bar_w + (0.1 if elite else 0.06), BAR_H + (0.09 if elite else 0.05))
 	_bar.add_child(bg)
 	_fill = _bar_quad(Color(0.8, 0.15, 0.12), 1)
+	(_fill.mesh as QuadMesh).size = Vector2(_bar_w, BAR_H)
 	_bar.add_child(_fill)
 
 
@@ -315,7 +329,32 @@ func set_marker(kind: String) -> void:
 	_marker = l
 
 
-func _build_name(text: String) -> void:
+## Orange pulse over a mob that is winding up an attack (state "cast"); off for every other state.
+func _set_windup(on: bool) -> void:
+	if _windup_tween != null:
+		_windup_tween.kill()
+		_windup_tween = null
+	if not on:
+		if _windup_mat != null:
+			for m: MeshInstance3D in _meshes:
+				if m.material_overlay == _windup_mat:
+					m.material_overlay = null
+		return
+	if _meshes.is_empty():
+		return
+	if _windup_mat == null:
+		_windup_mat = StandardMaterial3D.new()
+		_windup_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_windup_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_windup_mat.albedo_color = WINDUP_COLOR
+	for m: MeshInstance3D in _meshes:
+		m.material_overlay = _windup_mat
+	_windup_tween = create_tween().set_loops()
+	_windup_tween.tween_property(_windup_mat, "albedo_color:a", 0.5, 0.25)
+	_windup_tween.tween_property(_windup_mat, "albedo_color:a", 0.1, 0.25)
+
+
+func _build_name(text: String, color: Color = NPC_NAME_COLOR, y: float = NAME_Y) -> void:
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -323,8 +362,8 @@ func _build_name(text: String) -> void:
 	l.pixel_size = 0.006
 	l.font_size = 48
 	l.outline_size = 10
-	l.modulate = NPC_NAME_COLOR
-	l.position.y = NAME_Y
+	l.modulate = color
+	l.position.y = y
 	add_child(l)
 
 

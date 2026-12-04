@@ -39,6 +39,12 @@ var _players := {}  ## entity id -> true for other players (RMB menu hover)
 
 var _region := {}
 var _held_snaps := SnapBuffer.new()
+var boss_state := BossState.new()
+var boss_bar: BossBar
+var dungeon_state := DungeonState.new()
+var dungeon_panel: DungeonPanel
+var _telegraphs: Array = []
+var _teams := {}  ## entity id -> arena team
 var _level: Node3D
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
@@ -166,6 +172,13 @@ func _ready() -> void:
 	quests.attach(net)
 	state.apply_enter(enter_data)
 	hud.show_banner(Travel.banner_text(region))
+	boss_bar = BossBar.new()
+	hud.add_child(boss_bar)
+	dungeon_panel = DungeonPanel.new()
+	hud.add_child(dungeon_panel)
+	dungeon_panel.enter_pressed.connect(_dungeon_enter)
+	dungeon_panel.leave_pressed.connect(_dungeon_leave)
+	dungeon_state.set_instance(str(enter_data.get("instance", "")))
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
@@ -228,6 +241,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_escape()
 			KEY_O:
 				friends_panel.toggle()
+			KEY_G:
+				dungeon_panel.press()
 			KEY_ENTER, KEY_KP_ENTER:
 				chat_box.toggle()
 
@@ -373,6 +388,9 @@ func _process(delta: float) -> void:
 			sent += 1
 	_update_views(delta)
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
+	_update_telegraphs()
+	_update_boss()
+	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock)
 	var zone := Travel.zone_label(_region, _vis_pos)
 	hud.set_zone(zone, zone.begins_with("PvP"))
 	_close_far_npc_panel()
@@ -476,6 +494,8 @@ func _on_region_change(d: Dictionary) -> void:
 	_own_hp = int(me.get("hp", _own_hp))
 	_own_hp_max = int(me.get("hp_max", _own_hp_max))
 	_hover_loot = -1
+	_clear_combat_fx()
+	dungeon_state.set_instance(str(d.get("instance", "")))
 	_npc_pos.clear()
 	npc_panel.close()
 	teleport_panel.close()
@@ -529,6 +549,8 @@ func _apply_ent(e: Dictionary) -> void:
 		v.setup(str(e.kind), str(e.get("proto", "")))
 		v.show_bar = id != my_id
 		views[id] = v
+		if e.has("team"):
+			_teams[id] = int(e.team)
 		if id != my_id:
 			_interp[id] = EntityInterp.new()
 			if str(e.kind) == "player":
@@ -642,8 +664,17 @@ func _on_ev(d: Dictionary) -> void:
 					Vfx.floating_text(self, views[int(ev.dst)].position + Vector3(0, 2.2, 0), "+%d" % int(ev.amt), Vfx.COLOR_HEAL, false)
 			"cast":
 				_on_cast(ev)
+			"telegraph":
+				_on_telegraph(ev, float(d.get("tick", now_tick())))
+			"boss":
+				boss_state.apply(ev)
+				if boss_state.reset_flag:
+					boss_bar.show_reset(_clock)
+			"dungeon":
+				_on_dungeon(ev)
 			"death":
 				var id := int(ev.id)
+				boss_state.clear(id)
 				if views.has(id):
 					views[id].set_state("dead")
 				if id == my_id:
@@ -748,6 +779,70 @@ func _on_cast(ev: Dictionary) -> void:
 	Vfx.cast(self, v.position, Vector3(t[0], 0, t[1]), spec)
 
 
+func _on_telegraph(ev: Dictionary, start_tick: float) -> void:
+	var sp := Telegraph.parse(ev, start_tick)
+	if sp.is_empty() or Telegraph.is_expired(sp, now_tick()):
+		return
+	var color := Telegraph.color_for(int(_teams.get(sp.src, 0)), int(_teams.get(my_id, 0)))
+	var t := Telegraph.new()
+	add_child(t)
+	t.setup(sp, color)
+	_telegraphs.append(t)
+
+
+func _update_telegraphs() -> void:
+	var now := now_tick()
+	var keep: Array = []
+	for t: Telegraph in _telegraphs:
+		if is_instance_valid(t) and t.update(now):
+			keep.append(t)
+	_telegraphs = keep
+
+
+func _update_boss() -> void:
+	if not boss_state.active:
+		if boss_bar.reset_shown:
+			boss_bar.update(0, 1, boss_state, now_tick(), _clock)
+		elif boss_bar.shown:
+			boss_bar.hide_boss()
+		return
+	if not views.has(boss_state.id):
+		return
+	var v: EntityView = views[boss_state.id]
+	if not boss_bar.shown or boss_bar.reset_shown:
+		boss_bar.show_boss(v.proto)
+	boss_bar.update(v.hp, v.hp_max, boss_state, now_tick(), _clock)
+
+
+func _clear_combat_fx() -> void:
+	for t in _telegraphs:
+		if is_instance_valid(t):
+			t.queue_free()
+	_telegraphs.clear()
+	_teams.clear()
+	boss_state.reset()
+	boss_bar.hide_boss()
+
+
+func _on_dungeon(ev: Dictionary) -> void:
+	dungeon_state.apply_event(ev, _clock)
+	match str(ev.get("status", "")):
+		"cleared":
+			hud.show_message("Dungeon cleared!")
+		"expelled":
+			hud.show_message("You left the party and will be removed in %d s" % int(ev.get("in_s", 30)))
+
+
+func _dungeon_enter(id: String) -> void:
+	net.request_errors("dungeon_enter", {"id": id}, func(e: Dictionary) -> void:
+		hud.show_message(Travel.error_text(str(e.get("code", "")), str(e.get("msg", "")))))
+
+
+func _dungeon_leave() -> void:
+	net.request_errors("dungeon_leave", {}, func(e: Dictionary) -> void:
+		hud.show_message(Travel.error_text(str(e.get("code", "")), str(e.get("msg", "")))))
+
+
 func _remove(id: int) -> void:
 	if loots.has(id):
 		loots[id].queue_free()
@@ -755,6 +850,8 @@ func _remove(id: int) -> void:
 		_loot_pos.erase(id)
 	_npc_pos.erase(id)
 	_players.erase(id)
+	_teams.erase(id)
+	boss_state.clear(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

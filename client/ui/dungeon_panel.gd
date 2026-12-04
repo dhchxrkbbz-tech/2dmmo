@@ -1,0 +1,73 @@
+class_name DungeonPanel
+extends PanelContainer
+## Small prompt under the zone label: enter a dungeon at its portal, leave while inside.
+
+signal enter_pressed(dungeon_id: String)
+signal leave_pressed
+
+var _title: Label
+var _info: Label
+var _button: Button
+var _dungeon := ""
+var _inside := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var box := VBoxContainer.new()
+	add_child(box)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 15)
+	_title.add_theme_color_override("font_color", Color("#F0DDA0"))
+	box.add_child(_title)
+	_info = Label.new()
+	_info.add_theme_font_size_override("font_size", 12)
+	box.add_child(_info)
+	_button = Button.new()
+	_button.focus_mode = Control.FOCUS_NONE
+	_button.pressed.connect(_on_pressed)
+	box.add_child(_button)
+	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	position.y += 40
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	visible = false
+
+
+func _on_pressed() -> void:
+	if _inside:
+		leave_pressed.emit()
+	elif _dungeon != "":
+		enter_pressed.emit(_dungeon)
+
+
+## `near`: dungeon id at the portal ("" if none); `instance`: current instance id or "".
+func refresh(near: String, state: DungeonState, clock: float) -> void:
+	_inside = state.in_dungeon()
+	_dungeon = near
+	if _inside:
+		var id := state.dungeon_id()
+		_title.text = "%s  (%s)" % [DungeonState.title(id), state.instance.get_slice("#", 1)] if "#" in state.instance else DungeonState.title(id)
+		var left := state.expel_left(clock)
+		_info.text = "Leaving in %d s" % ceili(left) if left >= 0.0 else ("Dungeon cleared" if state.cleared else DungeonState.info(id))
+		_button.text = "Leave dungeon [G]"
+	elif near != "":
+		_title.text = DungeonState.title(near)
+		_info.text = DungeonState.info(near)
+		_button.text = "Enter [G]"
+	visible = _inside or near != ""
+
+
+func is_active() -> bool:
+	return visible
+
+
+func title_text() -> String:
+	return _title.text
+
+
+func info_text() -> String:
+	return _info.text
+
+
+func press() -> void:
+	_button.pressed.emit()

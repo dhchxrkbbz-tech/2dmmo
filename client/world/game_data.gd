@@ -39,6 +39,14 @@ static func npcs() -> Dictionary:
 	return _load("npcs")
 
 
+static func dungeons() -> Dictionary:
+	return _load("dungeons")
+
+
+static func bosses() -> Dictionary:
+	return _load("bosses")
+
+
 static func recipes() -> Dictionary:
 	return _load("recipes")
 
