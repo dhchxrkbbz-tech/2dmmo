@@ -109,11 +109,26 @@
         "reset"
       ]
     },
+    "dev_time": {
+      "dev_only": true,
+      "fields": [
+        "t"
+      ]
+    },
     "dev_warp": {
       "dev_only": true,
       "fields": [
         "entrance",
         "id"
+      ]
+    },
+    "dev_weather": {
+      "dev_only": true,
+      "fields": [
+        "fade_s",
+        "intensity",
+        "kind",
+        "wind"
       ]
     },
     "drop_item": {

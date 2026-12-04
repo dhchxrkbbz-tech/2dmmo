@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ..items import Item, roll_item
-from ..world import loot, progression
+from ..world import environment, loot, progression
 from ..world.realm import Realm
 from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
@@ -115,6 +115,40 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
         realm.of(p).combat._touch(b)
         await session.send("dev_boss_hp", {"id": b.id, "hp": b.hp, "hp_max": b.hp_max}, env.rid)
 
+    async def dev_time(session: Session, env: Envelope) -> None:
+        """Jump the time of day for everyone (demo and lighting checks)."""
+        player_of(session)
+        t = _num(env.d.get("t"))
+        if not 0 <= t < 1:
+            raise ProtocolError("INVALID_INPUT", "t must be in 0..1")
+        realm.env.set_time(t)
+
+    async def dev_weather(session: Session, env: Envelope) -> None:
+        """Force the weather of the player's region (not in instances) for 10 minutes."""
+        p = player_of(session)
+        if p.instance is not None or p.region not in realm.env.zones:
+            raise ProtocolError("INVALID_INPUT", "no weather here")
+        kind = env.d.get("kind")
+        if kind not in environment.KINDS:
+            raise ProtocolError("INVALID_INPUT", f"kind must be one of {', '.join(environment.KINDS)}")
+        intensity = _num(env.d.get("intensity", 1.0))
+        if not 0 <= intensity <= 1:
+            raise ProtocolError("INVALID_INPUT", "intensity must be in 0..1")
+        wind = None
+        if (w := env.d.get("wind")) is not None:
+            d = w.get("dir") if isinstance(w, dict) else None
+            if not isinstance(d, list) or len(d) != 2:
+                raise ProtocolError("INVALID_INPUT", "wind must be {dir: [x, z], strength}")
+            strength = _num(w.get("strength", 0.5))
+            if not 0 <= strength <= 1:
+                raise ProtocolError("INVALID_INPUT", "wind strength must be in 0..1")
+            wind = (_num(d[0]), _num(d[1]), strength)
+        fade = env.d.get("fade_s")
+        fade_s = None if fade is None else _num(fade)
+        if fade_s is not None and not 0 <= fade_s <= 120:
+            raise ProtocolError("INVALID_INPUT", "fade_s must be in 0..120")
+        realm.env.force_weather(p.region, kind, intensity, wind, fade_s)
+
     async def dev_stats(session: Session, env: Envelope) -> None:
         out = loop_stats(bool(env.d.get("reset"))) if loop_stats else {}
         out.update(players=len(realm.all_players()), instances=len(realm.instances))
@@ -126,4 +160,6 @@ def register_dev_handlers(dispatcher: Dispatcher, realm: Realm, loop_stats: Loop
     dispatcher.register("dev_loot", dev_loot)
     dispatcher.register("dev_spawn", dev_spawn)
     dispatcher.register("dev_boss_hp", dev_boss_hp)
+    dispatcher.register("dev_time", dev_time)
+    dispatcher.register("dev_weather", dev_weather)
     dispatcher.register("dev_stats", dev_stats)

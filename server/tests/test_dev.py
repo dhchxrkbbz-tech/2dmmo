@@ -13,7 +13,7 @@ async def ask(ws, t, d, want=None):
     return await recv_until(ws, lambda m: m["t"] == "error" or m["t"] == want)
 
 
-CHEATS = ("dev_set_level", "dev_warp", "dev_stats", "dev_boss_hp")
+CHEATS = ("dev_set_level", "dev_warp", "dev_stats", "dev_boss_hp", "dev_time", "dev_weather")
 
 
 def test_cheats_off_by_default(monkeypatch):
@@ -85,6 +85,22 @@ async def test_dev_boss_hp_triggers_a_phase(cheat_url):
         reply = await ask(ws, "dev_boss_hp", {"pct": 50}, "dev_boss_hp")
         assert reply["t"] == "dev_boss_hp" and reply["d"]["hp"] == round(reply["d"]["hp_max"] / 2)
         assert (await ask(ws, "dev_boss_hp", {"pct": 0}))["d"]["code"] == "INVALID_INPUT"
+
+
+async def test_dev_time_and_weather_broadcast(cheat_url):
+    async with connect(cheat_url) as ws:
+        await join(ws, "devenv", "DevEnv")
+        await ws.send('{"t":"dev_time","d":{"t":0.5}}')
+        wt = await recv_until(ws, lambda m: m["t"] == "world_time" and abs(m["d"]["t"] - 0.5) < 0.001)
+        assert wt["d"]["day_s"] > 0
+        assert (await ask(ws, "dev_time", {"t": 1.5}))["d"]["code"] == "INVALID_INPUT"
+        await ws.send(json.dumps({"t": "dev_weather", "d": {"kind": "storm", "intensity": 0.8,
+                                                             "wind": {"dir": [1, 0], "strength": 0.9}, "fade_s": 5}}))
+        w = await recv_until(ws, lambda m: m["t"] == "weather" and m["d"]["kind"] == "storm")
+        assert w["d"]["intensity"] == 0.8 and w["d"]["wind"]["strength"] == 0.9 and w["d"]["fade_s"] == 5
+        assert w["d"]["wind"]["dir"] == [1.0, 0.0]
+        for bad in ({"kind": "tornado"}, {"kind": "rain", "intensity": 2}, {"kind": "rain", "wind": {"dir": [1]}}):
+            assert (await ask(ws, "dev_weather", bad))["d"]["code"] == "INVALID_INPUT", bad
 
 
 async def test_dev_set_level_needs_world(cheat_url):

@@ -518,6 +518,8 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 | Irány | t | d | Megjegyzés |
 |---|---|---|---|
 | C→S | `dev_set_level` | `{"level", "gold"?}` | szint és arany beállítása; utána `stats`, `xp`, `level` és `gold` esemény jön, és a szint azonnal mentődik |
+| C→S | `dev_time` | `{"t": 0..1}` | a napszak átállítása mindenkinek; utána mindenki kap egy `world_time` üzenetet; hibás `t` esetén `INVALID_INPUT` hiba jön |
+| C→S | `dev_weather` | `{"kind", "intensity"?: 0..1, "wind"?: {"dir":[x,z], "strength": 0..1}, "fade_s"?: 0..120}` | a saját régió időjárása 10 percre a megadottra áll, utána a seedelt sorozat folytatódik; a régió minden játékosa kap egy `weather` üzenetet. Instance-ban, vagy ismeretlen `kind` esetén `INVALID_INPUT` hiba jön |
 | C→S és S→C | `dev_boss_hp` | C→S: `{"pct": 1..100}`; S→C: `{"id","hp","hp_max"}` | a régió (instance) bossának HP-ja a megadott százalékra áll, így a fázisváltás, az addok és a jelölések igény szerint előidézhetők; ha nincs élő boss, `INVALID_INPUT` hiba jön |
 | C→S és S→C | `dev_stats` | C→S: `{"reset"?}`; S→C: tick-költség, `players`, `instances` | `rid`-del válaszol |
 | C→S | `dev_warp` | `{"id", "entrance"?}` | teleport egy dungeon bejáratához; `INVALID_INPUT` ismeretlen dungeonra, instance-ban vagy halottként |

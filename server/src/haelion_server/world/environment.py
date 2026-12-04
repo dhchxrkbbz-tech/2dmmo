@@ -72,12 +72,39 @@ class Environment:
         now_ms = round(self.clock() * 1000)
         self.zones = {z: Weather(z, realm.data.weather, now_ms, seed) for z in realm.data.weather["zones"]}
         self.next_sync = 0.0
+        self.offset_s = 0.0  # only dev_time moves it; the day is otherwise the wall clock
 
     def time_msg(self, now: float) -> dict[str, Any]:
-        return {"t": round(time_of_day(now, self.day_s), 6), "day_s": self.day_s, "server_ms": round(now * 1000)}
+        return {"t": round(time_of_day(now + self.offset_s, self.day_s), 6), "day_s": self.day_s,
+                "server_ms": round(now * 1000)}
 
     def phase(self, now: float | None = None) -> str:
-        return phase(time_of_day(self.clock() if now is None else now, self.day_s), self.phases)
+        now = self.clock() if now is None else now
+        return phase(time_of_day(now + self.offset_s, self.day_s), self.phases)
+
+    def set_time(self, t: float) -> None:
+        """Dev: jump the time of day to `t` (0..1) for everyone."""
+        now = self.clock()
+        self.offset_s = t * self.day_s - now % self.day_s
+        msg = self.time_msg(now)
+        for p in self.realm.all_players():
+            p.session.send_nowait("world_time", msg)
+
+    def force_weather(self, zone: str, kind: str, intensity: float, wind: tuple[float, float, float] | None,
+                      fade_s: float | None, hold_s: float = 600.0) -> dict[str, Any]:
+        """Dev: set a zone's weather for `hold_s` seconds, then the seeded sequence resumes."""
+        wz = self.zones[zone]
+        wz.kind, wz.intensity = kind, intensity
+        if wind is not None:
+            dx, dz, wz.strength = wind
+            wz._angle = math.atan2(dx, dz)
+        if fade_s is not None:
+            wz.fade_s = fade_s
+        wz.until_ms = round((self.clock() + hold_s) * 1000)
+        msg = wz.message()
+        for p in self.realm.worlds[zone].players.values():
+            p.session.send_nowait("weather", msg)
+        return msg
 
     def enter(self, p: Any) -> None:
         """Right after `world_enter` / `region_change`: the clock, and the weather of the region (none in an instance)."""
