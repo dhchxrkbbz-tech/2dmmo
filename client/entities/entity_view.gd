@@ -54,6 +54,7 @@ var _bar_w := BAR_W
 var _windup_mat: StandardMaterial3D
 var _windup_tween: Tween
 var _fill: MeshInstance3D
+var _mark_label: Label3D
 var _skeleton: Skeleton3D
 var _gear := {}  ## slot -> {"model": id, "node": Node}
 
@@ -354,7 +355,21 @@ func _set_windup(on: bool) -> void:
 	_windup_tween.tween_property(_windup_mat, "albedo_color:a", 0.1, 0.25)
 
 
-func _build_name(text: String, color: Color = NPC_NAME_COLOR, y: float = NAME_Y) -> void:
+## Name plate and HP bar colour of another player (friend/foe marking, see PvpMarks). Idempotent.
+func set_mark(text: String, name_color: Color, bar_color: Color) -> void:
+	if _mark_label == null:
+		_mark_label = _build_name(text, name_color)
+	_mark_label.text = text
+	_mark_label.modulate = name_color
+	if _fill != null:
+		(_fill.material_override as StandardMaterial3D).albedo_color = bar_color
+
+
+func mark_label() -> Label3D:
+	return _mark_label
+
+
+func _build_name(text: String, color: Color = NPC_NAME_COLOR, y: float = NAME_Y) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -365,6 +380,7 @@ func _build_name(text: String, color: Color = NPC_NAME_COLOR, y: float = NAME_Y)
 	l.modulate = color
 	l.position.y = y
 	add_child(l)
+	return l
 
 
 func _bar_quad(c: Color, prio: int) -> MeshInstance3D:

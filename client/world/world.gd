@@ -39,11 +39,15 @@ var tip_card: TipCard
 var party := PartyState.new()
 var party_frames: PartyFrames
 var party_prompt: PartyInvitePrompt
+var arena := ArenaState.new()
+var arena_panel: ArenaPanel
+var arena_overlay: ArenaOverlay
 var _talk_id := -1
 var _last_gold := -1  ## gold after the previous change; -1 until the first inventory sync
 var _players := {}  ## entity id -> true for other players (RMB menu hover)
 var _names := {}  ## entity id -> character name (EntState.name of players)
 var _char_ids := {}  ## entity id -> character id (EntState.char_id of players)
+var _pvp := {}  ## entity id -> true for players flagged `pvp` (PvP region or arena)
 
 var _region := {}
 var _held_snaps := SnapBuffer.new()
@@ -215,6 +219,16 @@ func _ready() -> void:
 	dungeon_panel.leave_pressed.connect(_dungeon_leave)
 	raid_state.apply_lockouts(enter_data.get("self", {}).get("lockouts", []))
 	dungeon_state.set_instance(str(enter_data.get("instance", "")))
+	arena_panel = ArenaPanel.new()
+	hud.add_child(arena_panel)
+	arena_panel.setup(arena, net)
+	arena_panel.toast = hud.show_message
+	arena_overlay = ArenaOverlay.new()
+	hud.add_child(arena_overlay)
+	arena_overlay.setup(arena, net, now_tick)
+	arena_overlay.toast = hud.show_message
+	arena.apply_enter(enter_data)
+	arena.attach(net)
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
 	net.on("error", _on_error)
@@ -226,6 +240,7 @@ func _exit_tree() -> void:
 	state.detach()
 	quests.detach()
 	party.detach()
+	arena.detach()
 	net.off("snap", _on_snap)
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
@@ -283,6 +298,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				help_panel.toggle()
 			KEY_G:
 				dungeon_panel.press()
+			KEY_K:
+				arena_panel.toggle()
 			KEY_ENTER, KEY_KP_ENTER:
 				chat_box.toggle()
 
@@ -325,7 +342,7 @@ func _escape() -> void:
 	elif npc_panel.is_open():
 		npc_panel.close()
 	else:
-		for p in [teleport_panel, quest_log, inventory_panel, char_panel, friends_panel]:
+		for p in [teleport_panel, quest_log, inventory_panel, char_panel, friends_panel, arena_panel]:
 			if p.visible:
 				p.visible = false
 				return
@@ -451,6 +468,7 @@ func _process(delta: float) -> void:
 			_send_input()
 			sent += 1
 	_update_views(delta)
+	_refresh_marks()
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
 	_update_telegraphs()
 	_update_boss()
@@ -473,6 +491,7 @@ func _update_maps() -> void:
 	var mobs := []
 	var npcs := []
 	var party_pos := []
+	var hostile := []
 	var seen := []
 	for id in views:
 		if id == my_id:
@@ -484,12 +503,14 @@ func _update_maps() -> void:
 			if party.is_member(int(_char_ids.get(id, -1))):
 				party_pos.append(at)
 				seen.append(int(_char_ids[id]))
+			elif relation_of(id) == "foe":
+				hostile.append(at)
 			else:
 				players.append(at)
 		elif views[id].state != "dead":
 			mobs.append(at)
 	party_pos.append_array(party.positions(seen))
-	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "party": party_pos, "mobs": mobs, "npcs": npcs,
+	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "party": party_pos, "hostile": hostile, "mobs": mobs, "npcs": npcs,
 		"objectives": quests.objective_points(str(_region.get("id", "")).split("#")[0])}
 	minimap.set_dynamic(snap, state.waypoints)
 	teleport_panel.map.set_dynamic(snap, state.waypoints)
@@ -582,6 +603,7 @@ func _on_region_change(d: Dictionary) -> void:
 	enter_data["region"] = d.region
 	enter_data["you"] = d.you
 	enter_data["self"] = d.self
+	arena.apply_enter(d)
 	my_id = int(d.you)
 	var me: Dictionary = d.self
 	var start: Array = me.get("pos", region.spawn)
@@ -634,6 +656,8 @@ func _apply_ent(e: Dictionary) -> void:
 		_names[id] = str(e.name)
 	if e.has("char_id"):
 		_char_ids[id] = int(e.char_id)
+	if e.has("pvp"):
+		_pvp[id] = true
 	if loots.has(id):
 		if e.has("pos"):
 			loots[id].position = Vector3(e.pos[0], 0, e.pos[1])
@@ -910,11 +934,28 @@ func _on_cast(ev: Dictionary) -> void:
 	Vfx.cast(self, v.position, Vector3(t[0], 0, t[1]), spec)
 
 
+## Arena team of the own character (0/1), -1 outside a match.
+func my_team() -> int:
+	return arena.team if arena.in_match else int(_teams.get(my_id, -1))
+
+
+## "foe", "team", "party" or "" for another player's entity (see PvpMarks).
+func relation_of(id: int) -> String:
+	return PvpMarks.relation(my_team(), int(_teams.get(id, -1)), _pvp.has(id), party.is_member(int(_char_ids.get(id, -1))))
+
+
+func _refresh_marks() -> void:
+	for id in _players:
+		if views.has(id) and _names.has(id):
+			var rel := relation_of(id)
+			views[id].set_mark(str(_names[id]), PvpMarks.name_color(rel), PvpMarks.bar_color(rel))
+
+
 func _on_telegraph(ev: Dictionary, start_tick: float) -> void:
 	var sp := Telegraph.parse(ev, start_tick)
 	if sp.is_empty() or Telegraph.is_expired(sp, now_tick()):
 		return
-	var color := Telegraph.color_for(int(_teams.get(sp.src, 0)), int(_teams.get(my_id, 0)))
+	var color := Telegraph.color_for(int(_teams.get(sp.src, -1)), my_team())
 	var t := Telegraph.new()
 	add_child(t)
 	t.setup(sp, color)
@@ -1028,6 +1069,7 @@ func _remove(id: int) -> void:
 	boss_state.clear(id)
 	_names.erase(id)
 	_char_ids.erase(id)
+	_pvp.erase(id)
 	if views.has(id):
 		views[id].queue_free()
 		views.erase(id)

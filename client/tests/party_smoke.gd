@@ -86,6 +86,13 @@ func _run() -> void:
 	_check(await _until(func() -> bool: return party.member(bs[0].char_id).get("hp_max", 0) > 1), "member HP arrives")
 	_check(await _until(func() -> bool: return world.minimap._snap.get("party", []).size() >= 1), "party members drawn on the minimap")
 
+	var b_ent := -1
+	for id in world._char_ids:
+		if world._char_ids[id] == bs[0].char_id:
+			b_ent = id
+	_check(b_ent >= 0 and world.relation_of(b_ent) == "party", "EntState.char_id matches the party member: marked as party")
+	_check(await _until(func() -> bool: return world.views[b_ent].mark_label() != null and world.views[b_ent].mark_label().modulate == PvpMarks.NAME_PARTY), "party member name plate is green")
+
 	frames.kick(bs[1].char_id)
 	_check(await _until(func() -> bool: return party.members.size() == 2 and not bs[1].party.in_party()), "kick removes C and tells C")
 	world._menu_invite(-1, bs[1].name)

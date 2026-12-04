@@ -44,7 +44,7 @@ func _telegraph() -> void:
 	var lp := Telegraph.outline(line)
 	_check(lp.size() == 4 and lp[2] == Vector2(1, 8) and lp[0] == Vector2(-1, 0), "line rectangle from attacker")
 	_check(Telegraph.fill_scale(line, 0.5) == Vector3(1, 1, 0.5) and Telegraph.fill_scale(circle, 0.5) == Vector3(0.5, 1, 0.5), "fill scale per shape")
-	_check(Telegraph.color_for(0, 0) == Telegraph.COLOR_HOSTILE and Telegraph.color_for(1, 1) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(2, 1) == Telegraph.COLOR_HOSTILE, "team colours")
+	_check(Telegraph.color_for(-1, -1) == Telegraph.COLOR_HOSTILE and Telegraph.color_for(0, 0) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(1, 1) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(1, 0) == Telegraph.COLOR_HOSTILE and Telegraph.color_for(-1, 0) == Telegraph.COLOR_HOSTILE, "team colours")
 	for sp in [circle, cone, line]:
 		var t := Telegraph.new()
 		root.add_child(t)

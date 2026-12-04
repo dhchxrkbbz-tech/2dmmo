@@ -48,8 +48,9 @@ static func is_expired(sp: Dictionary, now_tick: float) -> bool:
 	return now_tick >= float(sp.resolve) + AFTER_TICKS
 
 
+## Arena teams are 0 and 1; -1 means "no team" (mobs, open world) and is always hostile.
 static func color_for(src_team: int, my_team: int) -> Color:
-	if src_team <= 0 or my_team <= 0:
+	if src_team < 0 or my_team < 0:
 		return COLOR_HOSTILE
 	return COLOR_FRIENDLY if src_team == my_team else COLOR_HOSTILE
 
