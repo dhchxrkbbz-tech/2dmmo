@@ -18,6 +18,8 @@ var loots := {}  ## loot entity id -> LootView
 var camera: IsoCamera
 var sky: SkyRig
 var occluders := OccluderFade.new()
+var prop_physics := PropPhysics.new()
+var _was_dodge := false
 var weather_fx: WeatherFx
 var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
@@ -605,6 +607,7 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	_level = LevelBuilder.build(region)
 	add_child(_level)
 	occluders.bind(_level)
+	prop_physics.bind(_level)
 	_server_pos = [float(start[0]), float(start[1])]
 	_vis_pos = Vector2(start[0], start[1])
 	camera.follow(Vector3(start[0], 0, start[1]))
@@ -941,6 +944,7 @@ func _on_hit(ev: Dictionary) -> void:
 	var v: EntityView = views[dst]
 	v.flash()
 	v.hit()
+	prop_physics.push(Vector2(v.position.x, v.position.z), 1.8, 2.5 + minf(float(ev.get("amt", 0)), 200.0) / 100.0)
 	var crit := bool(ev.get("crit", false))
 	var color := Vfx.COLOR_CRIT if crit else (Vfx.COLOR_HURT if dst == my_id else Vfx.COLOR_DAMAGE)
 	Vfx.floating_text(self, v.position + Vector3(0, 2.2, 0), "%d%s" % [int(ev.amt), "!" if crit else ""], color, crit)
@@ -1122,15 +1126,21 @@ func _update_views(delta: float) -> void:
 		v.position = Vector3(_vis_pos.x, 0, _vis_pos.y)
 		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
+		if _my_state == "dodge" and not _was_dodge:
+			prop_physics.push(_vis_pos, 1.6, 5.0)
+		_was_dodge = _my_state == "dodge"
 		camera.follow(v.position, delta)
 		occluders.tick(delta, camera.global_position, v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
+	var movers := {my_id: _vis_pos}
 	for id in _interp:
 		var s: Array = _interp[id].sample(_clock)
 		var ev: EntityView = views[id]
 		ev.position = Vector3(s[0].x, 0, s[0].y)
 		ev.rotation.y = s[1]
+		movers[id] = s[0]
 		ev.set_far(ev.position.distance_squared_to(focus) > FAR_ANIM_DIST * FAR_ANIM_DIST)
+	prop_physics.tick(delta, _vis_pos, movers)
 
 
 func _own_anim_state() -> String:
@@ -1158,3 +1168,4 @@ func _apply_quality() -> void:
 	var q := Quality.preset(int(gs.values.graphics.quality)) if gs != null else Quality.preset(Quality.DEFAULT)
 	sky.apply_quality(q)
 	weather_fx.apply_quality(q)
+	prop_physics.budget = int(q.props)

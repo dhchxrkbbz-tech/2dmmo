@@ -48,6 +48,9 @@ static func build(region: Dictionary) -> Node3D:
 static func _tagged(n: Node3D, id: String) -> Node3D:
 	if OccluderFade.is_occluder(id):
 		n.set_meta(OccluderFade.META, true)
+	var kind := PropPhysics.kind_of(id)
+	if kind != "":
+		n.set_meta(PropPhysics.META, kind)
 	return n
 
 
