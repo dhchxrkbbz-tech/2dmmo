@@ -102,7 +102,7 @@ Az automata: `server/tests/test_acceptance.py` (`pytest server/tests/test_accept
 
 | ID | Státusz | Ellenőrzés | Hogyan | Elvárt eredmény | Felelős | Automata |
 |---|---|---|---|---|---|---|
-| ACC-53 | [ ] | Docker: `docker compose up` | kézi | a szerver felmegy, a healthcheck `healthy`, a kliens csatlakozik a `ws://host:7777` címre; `.env` nélkül dev-módban is indul | A | |
+| ACC-53 | [x] | Docker: `docker compose up` | kézi | a szerver felmegy, a healthcheck `healthy`, a kliens csatlakozik a `ws://host:7777` címre; `.env` nélkül dev-módban is indul | A | 2026-12-04: `.env` nélkül build + up, `healthy`, a `hello` (proto 1) → `hello_ok` |
 | ACC-54 | [x] | Admin-csatorna: who, kick, ban, mute, announce | bot | a parancsok hatnak, a loopbackre kötött csatorna tokenhez kötött, az admin-műveletek naplózódnak | A | automata: test_admin_ops.py |
 | ACC-55 | [x] | Biztonsági mentés és visszaállítás | automata | futó szerver mellett is konzisztens mentés, visszaállítás csak leállított szerveren, sérült fájlt elutasít | A | automata: test_backup_migration.py |
 | ACC-56 | [x] | Séma-migráció régi adatbázisról | automata | a v1 adatbázis betöltődik és migrálódik | A | automata: test_backup_migration.py::test_v1_database_migrates_and_loads |
