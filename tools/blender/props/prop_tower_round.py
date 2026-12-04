@@ -1,4 +1,5 @@
-"""prop_tower_round: 4 x 4 m round stone tower, 9.5 m tall with a conical tiled roof."""
+"""prop_tower_round: round stone tower, radius 1.95 at the base tapering to 1.62 at z = 6.2 (effective 1.8 at wall height),
+9.5 m tall with a conical tiled roof; door on the -Y side. Pairs with prop_city_wall (see its docstring)."""
 import math
 
 from hae import architecture as a
