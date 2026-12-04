@@ -97,10 +97,10 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 ```
 {"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
  "hp", "hp_max", "state": "idle"|"move"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
- "name"?: str, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
+ "name"?: str, "char_id"?: int, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
 ```
 - A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `pvp`, `team` és `rarity` szintén csak az első megjelenéskor.
-- `name`: játékosnál (`kind:"player"`) mindig benne van, a karakter neve (névcímkéhez).
+- `name` és `char_id`: játékosnál (`kind:"player"`) mindig benne van; a karakter neve (névcímkéhez) és id-je (`trade_request`, `party_kick` és hasonló hívásokhoz). A `char_id` nem azonos az entity id-vel.
 - Barát vagy ellenség: külön mező nincs. A kliens a `party` üzenet tagjaiból (`char_id`, `name`) és az aréna `team` mezőjéből számolja, hogy kit jelöl barátként.
 - `proto`: játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`), NPC-nél az NPC id-je, lootnál az item base id-je vagy `"gold"`.
 - `eq`: `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots` slotra (a gyűrű nem látszik). Az entitás első megjelenésekor mindig benne van (mobnál, NPC-nél, lootnál és üres felszerelésnél `{}`); ha változik, a teljes dict újra elküldésre kerül.
@@ -501,4 +501,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 
 - v0 (2026-12-02): fejlesztési változatok, lásd git history
 - v1 (2026-12-02): első lezárt spec
-- v1 (2026-12-04): az EntState kiegészült a `name` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-04): az EntState kiegészült a `name` és a `char_id` mezővel játékosnál; `dev_boss_hp`; a `dev_set_level` eseményeket küld (nem törő változás, a `proto` 1 marad)

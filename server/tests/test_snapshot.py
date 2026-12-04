@@ -26,7 +26,7 @@ def reference(player, grid, entities, aoi, tick):
         if old is None:
             ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS, e.sig)}})
             if e.kind == "player":
-                ents[-1]["name"] = e.name
+                ents[-1]["name"], ents[-1]["char_id"] = e.name, e.char_id
             if e.kind == "loot":
                 ents[-1]["rarity"] = e.rarity
             elif e.boss:
