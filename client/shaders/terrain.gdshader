@@ -14,6 +14,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // fx_quality global (0/1/2): 0 = no normal maps / far blend / rock normals.
 
 global uniform int fx_quality;
+global uniform float wetness;
 
 uniform sampler2D control_a : filter_linear, repeat_disable;
 uniform sampler2D control_b : filter_linear, repeat_disable;
@@ -154,9 +155,9 @@ void fragment() {
 	float m = texture(macro_tex, w_pos.xz / macro_scale).r;
 	col *= mix(1.0, m * 1.6 + 0.2, macro_strength);
 
-	ALBEDO = col;
+	ALBEDO = col * (1.0 - 0.3 * wetness);
 	AO = o.r;
-	ROUGHNESS = o.g;
+	ROUGHNESS = mix(o.g, 0.25, 0.7 * wetness);
 	METALLIC = 0.0;
 	if (fx_quality > 0) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nrm_world, 0.0)).xyz);

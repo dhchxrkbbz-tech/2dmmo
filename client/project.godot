@@ -41,6 +41,10 @@ fx_quality={
 "type": "int",
 "value": 2
 }
+wetness={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 
