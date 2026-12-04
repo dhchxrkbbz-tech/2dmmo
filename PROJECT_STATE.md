@@ -131,7 +131,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Backlog (Világ és látvány – B, a felhasználó döntései alapján az A session írta; GAME_PLAN D-31–D-52):**
 
 *1. fázis – mintaterület (D-52):*
-- [ ] V-001 Mozgás és irány a kliensen (D-31, D-32):
+- [x] V-001 Mozgás és irány a kliensen (D-31, D-32): kész (`FacingRule`, `strafe` input, akció-rögzítés, úszás-tiltás és ×0,7 predikció; wade nincs predikálva, a szerver korrigál; `facing_rule_test` zöld; vizuális ellenőrzés a visual_queue-ban):
   - a karakter a mozgásirányba néz;
   - strafe mód nyomva tartott támadógombbal, oldalazó és hátráló animációval;
   - támadásnál rövid megállás és fordulás;

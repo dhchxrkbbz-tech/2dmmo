@@ -36,6 +36,26 @@
   "player": {
     "move_speed_mps": 5.0
   },
+  "combat": {
+    "action_root_ms": 200
+  },
+  "terrain": {
+    "max_slope_deg": 40,
+    "shore_depth_m": 0.1,
+    "wade_depth_m": 0.9,
+    "swim_depth_m": 1.2,
+    "wade_mult": 0.6,
+    "swim_mult": 0.7
+  },
+  "body": {
+    "player_radius_m": 0.4,
+    "mob_radius_m": 0.5
+  },
+  "world": {
+    "day_s": 7200,
+    "time_sync_s": 60,
+    "phases": { "dawn": 0.125, "day": 0.1875, "dusk": 0.8125, "night": 0.875 }
+  },
   "enhance": {
     "max_level": 10,
     "stat_pct_per_level": 0.05,

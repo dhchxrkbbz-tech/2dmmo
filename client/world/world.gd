@@ -4,6 +4,7 @@ extends Node3D
 ## the own player, interpolation of everything else (D-06).
 
 const INPUT_DT := 0.05
+const BODY_TURN_RATE := 18.0
 const MAX_CATCHUP := 2
 const SNAP_DIST := 3.0
 const SMOOTH_RATE := 25.0
@@ -64,7 +65,8 @@ var _level: Node3D
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
 var _clock := 0.0
-var _yaw := 0.0
+var _yaw := 0.0  ## aim direction (cursor)
+var _facing := FacingRule.from_balance(RegionData.read_json("res://data/balance.json"))
 var _my_state := "idle"
 var _last_move := Vector2.ZERO
 var _server_pos: Variant = null
@@ -540,21 +542,31 @@ func _send_input() -> void:
 	var m := _read_move()
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_suppress_attack = false
-	var held := "attack" if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _suppress_attack and combat.act_ready("attack", 0.0) else ""
+	var strafe := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _my_state != "dead"
+	var held := "attack" if strafe and not _suppress_attack and combat.act_ready("attack", 0.0) else ""
 	var act := actions.take(held)
 	if act != "" and (_my_state == "dead" or not combat.act_ready(act, now_tick())):
+		act = ""
+	if FacingRule.blocked_in(_my_state, act):
 		act = ""
 	var locked := _lock_inputs > 0 or _my_state in ["dead", "cast", "dodge"] or act == "dodge"
 	if _lock_inputs > 0:
 		_lock_inputs -= 1
-	var r := predictor.input(m.x, m.y, not locked)
+	var r := predictor.input(m.x, m.y, not locked, _facing.speed_mult(_my_state))
 	_last_move = Vector2(r.mx, r.mz)
 	var target: Variant = null
 	if _aim_point != null:
 		target = [snappedf(_aim_point.x, 0.01), snappedf(_aim_point.y, 0.01)]
 	if act != "":
 		_lock_inputs = maxi(_lock_inputs, combat.lock_ticks(act) - (1 if act == "dodge" else 0))
-	net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target})
+	if not locked:
+		var act_yaw := _yaw
+		if target != null:
+			var td := Vector2(target[0], target[1]) - predictor.pos
+			if td.length() > 0.05:
+				act_yaw = atan2(td.x, td.y)
+		_facing.step(Vector2(r.mx, r.mz), strafe, act != "", _yaw, act_yaw)
+	net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe})
 
 
 func _read_move() -> Vector2:
@@ -609,6 +621,8 @@ func _on_region_change(d: Dictionary) -> void:
 	var me: Dictionary = d.self
 	var start: Array = me.get("pos", region.spawn)
 	_yaw = float(me.get("yaw", 0.0))
+	_facing.body_yaw = _yaw
+	_facing.root_left = 0
 	_my_state = "idle"
 	_lock_inputs = 0
 	_last_move = Vector2.ZERO
@@ -676,6 +690,7 @@ func _apply_ent(e: Dictionary) -> void:
 			_add_npc(id, e)
 			return
 		var v := EntityView.new()
+		v.swim_mult = _facing.swim_mult
 		add_child(v)
 		v.setup(str(e.kind), str(e.get("proto", "")))
 		v.show_bar = id != my_id
@@ -1094,7 +1109,7 @@ func _update_views(delta: float) -> void:
 			_vis_pos = _vis_pos.lerp(target, 1.0 - exp(-SMOOTH_RATE * delta))
 		var v: EntityView = views[my_id]
 		v.position = Vector3(_vis_pos.x, 0, _vis_pos.y)
-		v.rotation.y = _yaw
+		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
 		camera.follow(v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
@@ -1107,7 +1122,7 @@ func _update_views(delta: float) -> void:
 
 
 func _own_anim_state() -> String:
-	if _my_state in ["attack", "cast", "dodge", "dead"]:
+	if _my_state in ["attack", "cast", "dodge", "dead", "swim"]:
 		return _my_state
 	return "move" if _last_move != Vector2.ZERO else "idle"
 

@@ -7,7 +7,7 @@ extends RefCounted
 var x: float
 var z: float
 var ack := 0
-var pending: Array = []  ## [seq, mx, mz]
+var pending: Array = []  ## [seq, mx, mz, speed_mult]
 var pos: Vector2:
 	get:
 		return Vector2(x, z)
@@ -38,15 +38,15 @@ func reset(collision: Dictionary, start_x: float, start_z: float) -> void:
 
 
 ## Rounds the move (so wire value == simulated value), advances the prediction, returns {seq, mx, mz}.
-## `simulate` false (dead): the server drops the movement, so it is not predicted either.
-func input(mx: float, mz: float, simulate: bool = true) -> Dictionary:
+## `mult` scales the speed (swim). `simulate` false (dead): the server drops the movement, so it is not predicted either.
+func input(mx: float, mz: float, simulate: bool = true, mult: float = 1.0) -> Dictionary:
 	mx = snappedf(mx, 0.0001)
 	mz = snappedf(mz, 0.0001)
 	var seq := _next_seq
 	_next_seq += 1
 	if simulate:
-		pending.append([seq, mx, mz])
-		var p := MoveStep.step(_col, x, z, mx, mz, _speed)
+		pending.append([seq, mx, mz, mult])
+		var p := MoveStep.step(_col, x, z, mx, mz, _speed * mult)
 		x = p[0]
 		z = p[1]
 	return {"seq": seq, "mx": mx, "mz": mz}
@@ -63,6 +63,6 @@ func reconcile(new_ack: int, server_pos: Variant) -> void:
 	x = _sx
 	z = _sz
 	for p in pending:
-		var r := MoveStep.step(_col, x, z, p[1], p[2], _speed)
+		var r := MoveStep.step(_col, x, z, p[1], p[2], _speed * p[3])
 		x = r[0]
 		z = r[1]

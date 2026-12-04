@@ -21,7 +21,7 @@ const SOCKET_FOR_TYPE := {
 	"bow": "Socket_ShieldL", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
 }
 const ANIM_FOR_STATE := {
-	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death",
+	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death", "swim": "swim",
 }
 const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
 const MOTION_RATE := 12.0
@@ -79,6 +79,7 @@ var _ea_state := "idle"
 var _pose_clip := ""
 var _weapon_type := ""
 var run_speed := EntityAnim.RUN_SPEED
+var swim_mult := 0.7  ## balance.terrain.swim_mult: the blend reaches full run at this fraction of the speed
 
 static var ground_fn := Callable()  ## (Vector2 world xz) -> float world y; set by the world for IK feet
 
@@ -234,6 +235,7 @@ func _update_motion(dt: float) -> void:
 
 func set_state(s: String) -> void:
 	state = s
+	run_speed = EntityAnim.RUN_SPEED * (swim_mult if s == "swim" else 1.0)
 	if s in HIT_BLOCKED:
 		_hit = false
 	if _bar != null:
@@ -328,7 +330,7 @@ func _refresh_clip() -> void:
 	if _ea != null:
 		_refresh_tree()
 		return
-	for name in [clip_for(state, _talking, _hit), "idle"]:
+	for name in [clip_for(state, _talking, _hit), "run" if state == "swim" else "idle", "idle"]:
 		if name == _current:
 			return
 		for n in _anim.get_animation_list():
