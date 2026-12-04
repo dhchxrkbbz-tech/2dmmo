@@ -65,15 +65,23 @@ static func is_raid(id: String) -> bool:
 
 
 ## Group requirement line for the portal prompt; "" for solo dungeons.
-static func group_status(id: String, raid: RaidState) -> String:
+static func group_status(id: String, party: PartyState) -> String:
 	var d: Dictionary = GameData.dungeons().get(id, {})
 	if int(d.get("max_players", 1)) <= 1:
 		return ""
-	if not raid.in_party():
+	if not party.in_party():
 		return "Raid required: you are not in a party" if is_raid(id) else "Party required: you are not in a party"
 	if not is_raid(id):
-		return "Party: %d online" % raid.online_count()
-	if not raid.raid:
-		return "Raid required: leader must convert the party" if raid.members.size() > 0 else ""
+		return "Party: %d online" % _online(party)
+	if not party.raid:
+		return "Raid required: leader must convert the party"
 	var need := int(d.get("min_players", 1))
-	return "Raid: %d/%d online (%d needed to start)" % [raid.online_count(), int(d.max_players), need]
+	return "Raid: %d/%d online (%d needed to start)" % [_online(party), int(d.max_players), need]
+
+
+static func _online(party: PartyState) -> int:
+	var n := 0
+	for m in party.members:
+		if bool(m.online):
+			n += 1
+	return n

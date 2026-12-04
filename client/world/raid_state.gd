@@ -1,88 +1,14 @@
 class_name RaidState
 extends RefCounted
-## Party/raid roster from `party` and `party_update`, raid mechanic marks from `mark` events and
-## weekly raid lockouts (docs/PROTOCOL.md 6.10, 6.12).
+## Raid mechanic marks from `mark` events and weekly raid lockouts (docs/PROTOCOL.md 6.10, 6.12).
+## The roster lives in PartyState.
 
 const TICK_RATE := 20.0
 const MARK_AFTER_TICKS := 3.0
-const GROUP_SIZE := 5
 const MARK_NAMES := {"spread": "SPREAD", "stack": "STACK", "fixate": "FIXATED"}
 
-var id := -1  ## party id, -1 when not in a party
-var leader := -1  ## leader char id
-var raid := false
-var members: Array = []  ## {char_id, name, class, level, online, hp, hp_max, group}
 var marks: Array = []  ## {src, kind, targets, radius, start, resolve}
 var lockouts := {}  ## raid id -> unix time the lockout ends
-
-
-func in_party() -> bool:
-	return id >= 0
-
-
-func apply_party(d: Dictionary) -> void:
-	if d.get("id") == null:
-		id = -1
-		leader = -1
-		raid = false
-		members = []
-		return
-	id = int(d.id)
-	leader = int(d.get("leader", -1))
-	raid = bool(d.get("raid", false))
-	members = []
-	var i := 0
-	for m in d.get("members", []):
-		var e: Dictionary = (m as Dictionary).duplicate()
-		e["group"] = int(e.get("group", i / GROUP_SIZE + 1))
-		e["char_id"] = int(e.get("char_id", -1))
-		members.append(e)
-		i += 1
-
-
-func apply_update(d: Dictionary) -> void:
-	if int(d.get("id", -2)) != id:
-		return
-	for u in d.get("members", []):
-		for m in members:
-			if int(m.char_id) == int(u.get("char_id", -1)):
-				m["hp"] = int(u.get("hp", m.get("hp", 0)))
-				m["hp_max"] = int(u.get("hp_max", m.get("hp_max", 1)))
-
-
-func is_leader(char_id: int) -> bool:
-	return in_party() and leader == char_id
-
-
-func online_count() -> int:
-	var n := 0
-	for m in members:
-		if bool(m.get("online", true)):
-			n += 1
-	return n
-
-
-## Cells for the frame grid: raid groups are columns (row = index within the group); a plain party is one column.
-func layout() -> Array:
-	var out := []
-	var rows := {}
-	for m in members:
-		var col := int(m.group) - 1 if raid else 0
-		var row: int = rows.get(col, 0)
-		rows[col] = row + 1
-		out.append({"member": m, "col": col, "row": row})
-	return out
-
-
-## "alive" / "dead" / "offline" for a roster entry.
-static func member_state(m: Dictionary) -> String:
-	if not bool(m.get("online", true)):
-		return "offline"
-	return "dead" if int(m.get("hp", 1)) <= 0 else "alive"
-
-
-static func hp_frac(hp: int, hp_max: int) -> float:
-	return clampf(float(hp) / float(maxi(hp_max, 1)), 0.0, 1.0)
 
 
 func apply_mark(ev: Dictionary, start_tick: float) -> void:

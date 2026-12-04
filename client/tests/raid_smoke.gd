@@ -104,22 +104,20 @@ func _run() -> void:
 	net.send("party_invite", {"name": names[0]})
 	await _wait(0.5)
 	net.send("party_invite", {"name": names[1]})
-	_check(await _wait_for(func() -> bool: return world.raid_state.members.size() == 3, 5.0), "party of 3 formed")
-	_check(not world.raid_frames.visible, "raid frames hidden for a plain party")
+	_check(await _wait_for(func() -> bool: return world.party.members.size() == 3, 5.0), "party of 3 formed")
 	net.send("dev_warp", {"id": "ashen_sanctum"})
 	_check(await _wait_for(func() -> bool: return world.dungeon_panel.is_active() and DungeonState.nearby(str(world._region.get("id", "")), world._vis_pos) == "ashen_sanctum", 5.0), "raid portal prompt")
 	await _wait(0.3)
-	_check("convert" in world.dungeon_panel.status_text() and world.dungeon_panel.convert_visible(), "panel asks the leader to convert: " + world.dungeon_panel.status_text())
-	world.dungeon_panel.press_convert()
-	_check(await _wait_for(func() -> bool: return world.raid_state.raid, 5.0), "party converted to raid")
+	_check("convert" in world.dungeon_panel.status_text(), "panel asks the leader to convert: " + world.dungeon_panel.status_text())
+	world.party_frames.raid_convert()
+	_check(await _wait_for(func() -> bool: return world.party.raid, 5.0), "party converted to raid")
 	net.send("party_invite", {"name": names[2]})
 	await _wait(0.5)
 	net.send("party_invite", {"name": names[3]})
-	_check(await _wait_for(func() -> bool: return world.raid_state.members.size() == 5, 5.0), "raid of 5 formed")
+	_check(await _wait_for(func() -> bool: return world.party.members.size() == 5, 5.0), "raid of 5 formed")
 	await _wait(0.5)
-	_check(world.raid_frames.visible and world.raid_frames.cell_count() == 5, "raid frames show 5 cells")
-	_check(world.raid_frames.cell_text(0).begins_with("* "), "leader marked in the frames")
-	_check(not world.dungeon_panel.convert_visible() and world.dungeon_panel.status_text().begins_with("Raid: "), "raid status: " + world.dungeon_panel.status_text())
+	_check(world.party_frames.visible and world.party_frames.shown_names().size() == 5, "raid frames show 5 members")
+	_check(world.dungeon_panel.status_text().begins_with("Raid: "), "raid status: " + world.dungeon_panel.status_text())
 
 	for b in _bots:
 		b.send("dev_warp", {"id": "ashen_sanctum"})
@@ -129,7 +127,7 @@ func _run() -> void:
 	for b in _bots:
 		b.send("dungeon_enter", {"id": "ashen_sanctum"})
 	await _wait(2.0)
-	_check(world.raid_frames.cell_count() == 5, "frames kept inside the instance")
+	_check(world.party_frames.shown_names().size() == 5, "frames kept inside the instance")
 
 	var seen := {"marks": 0, "fx": 0}
 	var deadline := Time.get_ticks_msec() + 90000
@@ -149,6 +147,8 @@ func _run() -> void:
 	_check(seen.marks > 0, "a mark event reached the raid state")
 	await process_frame
 	seen.fx = maxi(seen.fx, world._mark_fx.size())
+	var framed := world.party.members.filter(func(m: Dictionary) -> bool: return world.party_frames.marked_kind(int(m.char_id)) != "")
+	_check(not framed.is_empty(), "marked member frames highlighted: %d" % framed.size())
 	_check(seen.fx > 0 and world._mark_fx[0].label_text() != "", "mark fx with timer label: " + (world._mark_fx[0].label_text() if seen.fx > 0 else "none"))
 
 	world.dungeon_panel.press()

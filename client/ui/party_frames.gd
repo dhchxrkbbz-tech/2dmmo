@@ -6,6 +6,9 @@ extends VBoxContainer
 const CLASS_COLORS := {
 	"warrior": Color("#d9a066"), "ranger": Color("#9ad45a"), "cleric": Color("#f2f2f2"),
 }
+const ALIVE_COLOR := Color(0.3, 0.75, 0.3)
+const DEAD_COLOR := Color(0.35, 0.35, 0.38)
+const MARK_COLORS := {"spread": Color("#FF9A2E"), "stack": Color("#4FC3FF"), "fixate": Color("#E0409A")}
 const DEFAULT_COLOR := Color("#cccccc")
 const CROWN_COLOR := Color("#ffd24a")
 const BAR_W := 150.0
@@ -29,7 +32,8 @@ var _net: Node
 var _title: Label
 var _raid_btn: Button
 var _body: BoxContainer
-var _frames := {}  ## char_id -> {fill: ColorRect, hp: Label}
+var _frames := {}  ## char_id -> {panel, name, fill: ColorRect, hp: Label}
+var _marks := {}  ## char_id -> raid mark kind ("spread", "stack", "fixate")
 
 
 func setup(party: PartyState, net: Node) -> void:
@@ -118,8 +122,36 @@ func refresh() -> void:
 		var f: Dictionary = _frames.get(int(m.char_id), {})
 		if f.is_empty():
 			continue
+		var dead: bool = bool(m.online) and int(m.hp) <= 0
 		f.fill.size.x = f.width * PartyState.hp_fraction(m)
+		f.fill.color = DEAD_COLOR if dead else ALIVE_COLOR
 		f.hp.text = "%d/%d" % [int(m.hp), int(m.hp_max)] if f.hp.visible else ""
+		f.name.text = f.label + (" (dead)" if dead else "")
+
+
+## Highlights the frames of raid-marked members (`marks`: char id -> mark kind).
+func set_marks(marks: Dictionary) -> void:
+	if marks == _marks:
+		return
+	_marks = marks.duplicate()
+	for cid in _frames:
+		var panel: PanelContainer = _frames[cid].panel
+		if _marks.has(cid):
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0, 0, 0, 0.35)
+			sb.border_color = MARK_COLORS.get(str(_marks[cid]), Color.WHITE)
+			sb.set_border_width_all(2)
+			panel.add_theme_stylebox_override("panel", sb)
+		else:
+			panel.remove_theme_stylebox_override("panel")
+
+
+func marked_kind(char_id: int) -> String:
+	return str(_marks.get(char_id, ""))
+
+
+func frame_text(char_id: int) -> String:
+	return str(_frames.get(char_id, {}).get("name", Label.new()).text)
 
 
 static func class_color(cls: String) -> Color:
@@ -157,7 +189,7 @@ func _frame(m: Dictionary, compact: bool) -> PanelContainer:
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(back)
 	var fill := ColorRect.new()
-	fill.color = Color(0.3, 0.75, 0.3)
+	fill.color = ALIVE_COLOR
 	fill.size = Vector2(width, BAR_H)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.add_child(fill)
@@ -167,7 +199,7 @@ func _frame(m: Dictionary, compact: bool) -> PanelContainer:
 	hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp.position = Vector2(4, -4)
 	back.add_child(hp)
-	_frames[cid] = {"fill": fill, "hp": hp, "width": width}
+	_frames[cid] = {"panel": p, "name": n, "label": n.text, "fill": fill, "hp": hp, "width": width}
 	return p
 
 

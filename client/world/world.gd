@@ -51,7 +51,6 @@ var dungeon_state := DungeonState.new()
 var dungeon_panel: DungeonPanel
 var _telegraphs: Array = []
 var raid_state := RaidState.new()
-var raid_frames: RaidFrames
 var _mark_fx: Array = []
 var _teams := {}  ## entity id -> arena team
 var _level: Node3D
@@ -202,12 +201,7 @@ func _ready() -> void:
 	hud.add_child(dungeon_panel)
 	dungeon_panel.enter_pressed.connect(_dungeon_enter)
 	dungeon_panel.leave_pressed.connect(_dungeon_leave)
-	dungeon_panel.convert_pressed.connect(_raid_convert)
-	raid_frames = RaidFrames.new()
-	hud.add_child(raid_frames)
 	raid_state.apply_lockouts(enter_data.get("self", {}).get("lockouts", []))
-	net.on("party", _on_party)
-	net.on("party_update", _on_party_update)
 	dungeon_state.set_instance(str(enter_data.get("instance", "")))
 	net.on("snap", _on_snap)
 	net.on("ev", _on_ev)
@@ -224,8 +218,6 @@ func _exit_tree() -> void:
 	net.off("ev", _on_ev)
 	net.off("error", _on_error)
 	net.off("region_change", _on_region_change)
-	net.off("party", _on_party)
-	net.off("party_update", _on_party_update)
 	net.off("npc_dialog", _on_npc_dialog)
 
 
@@ -445,7 +437,7 @@ func _process(delta: float) -> void:
 	_update_telegraphs()
 	_update_boss()
 	_update_raid()
-	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, raid_state, _my_char_id(), Time.get_unix_time_from_system())
+	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, party, raid_state, Time.get_unix_time_from_system())
 	var zone := Travel.zone_label(_region, _vis_pos)
 	hud.set_zone(zone, zone.begins_with("PvP"))
 	_update_maps()
@@ -948,35 +940,15 @@ func _on_dungeon(ev: Dictionary) -> void:
 			hud.show_message("You left the party and will be removed in %d s" % int(ev.get("in_s", 30)))
 
 
-func _my_char_id() -> int:
-	return int(enter_data.get("self", {}).get("id", -1))
-
-
-func _on_party(d: Dictionary) -> void:
-	raid_state.apply_party(d)
-
-
-func _on_party_update(d: Dictionary) -> void:
-	raid_state.apply_update(d)
-
-
-func _raid_convert() -> void:
-	net.request_errors("raid_convert", {}, func(e: Dictionary) -> void:
-		hud.show_message(Travel.error_text(str(e.get("code", "")), str(e.get("msg", "")))))
-
-
 func _update_raid() -> void:
 	raid_state.expire(now_tick())
-	var live := {}
 	var marked := {}
-	for m in raid_state.members:
-		var eid := entity_named(str(m.name))
-		if views.has(eid):
-			live[str(m.name)] = [views[eid].hp, views[eid].hp_max]
-			var mk := raid_state.mark_of(eid)
-			if not mk.is_empty():
-				marked[int(m.char_id)] = str(mk.kind)
-	raid_frames.refresh(raid_state, live, marked, _my_char_id())
+	for m in raid_state.marks:
+		for t in m.targets:
+			var cid := int(_char_ids.get(t, -1))
+			if cid >= 0 and (not marked.has(cid) or m.kind != "fixate"):
+				marked[cid] = str(m.kind)
+	party_frames.set_marks(marked)
 	_sync_mark_fx()
 
 

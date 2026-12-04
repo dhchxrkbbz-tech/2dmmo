@@ -14,38 +14,16 @@ func _check(ok: bool, what: String) -> void:
 		_fails += 1
 
 
-func _party(n: int, raid: bool) -> Dictionary:
+func _party(n: int, raid: bool) -> PartyState:
 	var ms := []
 	for i in n:
-		var m := {"char_id": 100 + i, "name": "P%d" % i, "class": "warrior", "level": 20, "online": true, "hp": 100, "hp_max": 100, "region": "r"}
-		if raid:
-			m["group"] = i / 5 + 1
-		ms.append(m)
-	var d := {"id": 3, "leader": 100, "members": ms}
-	if raid:
-		d["raid"] = true
-	return d
+		ms.append({"char_id": 100 + i, "name": "P%d" % i, "class": "warrior", "level": 20, "online": i != 2, "hp": 100, "hp_max": 100, "region": "r"})
+	var p := PartyState.new()
+	p.apply_party({"id": 3, "leader": 100, "members": ms, "raid": raid})
+	return p
 
 
 func _run() -> void:
-	var r := RaidState.new()
-	_check(not r.in_party(), "starts outside a party")
-	r.apply_party(_party(7, true))
-	_check(r.in_party() and r.raid and r.members.size() == 7 and r.is_leader(100) and not r.is_leader(101), "raid roster")
-	var cells := r.layout()
-	_check(cells[0].col == 0 and cells[0].row == 0 and cells[4].row == 4 and cells[5].col == 1 and cells[5].row == 0 and cells[6].row == 1, "groups become columns")
-	r.apply_party(_party(3, false))
-	_check(not r.raid and r.layout()[2].col == 0 and r.layout()[2].row == 2, "plain party is one column")
-	r.apply_party(_party(6, true))
-	r.apply_update({"id": 3, "members": [{"char_id": 101, "hp": 0, "hp_max": 100}, {"char_id": 102, "hp": 40, "hp_max": 80}]})
-	_check(RaidState.member_state(r.members[1]) == "dead" and is_equal_approx(RaidState.hp_frac(40, 80), 0.5), "party_update dead and hp fraction")
-	r.members[2]["online"] = false
-	_check(RaidState.member_state(r.members[2]) == "offline" and r.online_count() == 5, "offline state and count")
-	r.apply_update({"id": 99, "members": [{"char_id": 100, "hp": 1, "hp_max": 1}]})
-	_check(int(r.members[0].hp) == 100, "update for another party ignored")
-	r.apply_party({"id": null})
-	_check(not r.in_party() and r.members.is_empty(), "party cleared")
-
 	var m := RaidState.new()
 	m.apply_mark({"src": 9, "kind": "spread", "targets": [1, 2], "radius": 6.0, "resolve_tick": 180}, 100.0)
 	m.apply_mark({"src": 9, "kind": "stack", "targets": [2], "radius": 5.0, "resolve_tick": 160}, 100.0)
@@ -73,11 +51,17 @@ func _run() -> void:
 	m.apply_lockout({"raid": "ashen_sanctum", "until": until + 10})
 	_check(m.lockouts.ashen_sanctum == until + 10, "lockout event updates")
 
-	var p := RaidState.new()
-	_check(DungeonState.group_status("ashen_sanctum", p).begins_with("Raid required"), "raid status without party")
-	p.apply_party(_party(3, false))
-	_check("convert" in DungeonState.group_status("ashen_sanctum", p), "raid status needs conversion")
-	p.apply_party(_party(7, true))
-	_check(DungeonState.group_status("ashen_sanctum", p) == "Raid: 7/10 online (5 needed to start)", "raid status ready")
-	_check(DungeonState.group_status("sunken_bastion", RaidState.new()).begins_with("Party required"), "party dungeon needs a party")
+	_check(DungeonState.group_status("ashen_sanctum", PartyState.new()).begins_with("Raid required"), "raid status without party")
+	_check("convert" in DungeonState.group_status("ashen_sanctum", _party(3, false)), "raid status needs conversion")
+	_check(DungeonState.group_status("ashen_sanctum", _party(7, true)) == "Raid: 6/10 online (5 needed to start)", "raid status ready counts online only")
+	_check(DungeonState.group_status("sunken_bastion", PartyState.new()).begins_with("Party required"), "party dungeon needs a party")
+	var f := PartyFrames.new()
+	var ps := _party(5, true)
+	ps.members[1]["hp"] = 0
+	f.setup(ps, null)
+	ps.changed.emit()
+	f.set_marks({101: "spread", 102: "stack"})
+	_check(f.marked_kind(101) == "spread" and f.marked_kind(100) == "", "frame mark border state")
+	_check(f.frame_text(101) == "P1 (dead)" and f.frame_text(100) == "P0", "dead frame text")
+	f.free()
 	quit(1 if _fails > 0 else 0)
