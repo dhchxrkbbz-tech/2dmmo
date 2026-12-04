@@ -12,7 +12,7 @@ Read first: `docs/GAME_PLAN.md` (decisions D-xx are binding), `PROJECT_STATE.md`
 ## Session ownership
 | Session | Owns (only these may be written) |
 |---|---|
-| A (Claude Code desktop) | `server/`, `shared/`, `docs/PROTOCOL.md`, `docker-compose.yml`, root `CLAUDE.md`, `docs/GAME_PLAN.md` |
+| A (Claude Code desktop) | `server/`, `shared/` (incl. `shared/data/tips.json`), `docs/PROTOCOL.md`, `docker-compose.yml`, root `CLAUDE.md`, `docs/GAME_PLAN.md`, `tools/audio/`, `client/assets/audio/` (generated audio + `manifest.json`) |
 | B (Visual Studio) | `client/`, `tools/blender/`, `docs/ART_GUIDE.md` |
 | Both | `PROJECT_STATE.md` – each edits only its own section |
 
