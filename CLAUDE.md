@@ -12,8 +12,8 @@ Read first: `docs/GAME_PLAN.md` (decisions D-xx are binding), `PROJECT_STATE.md`
 ## Session ownership
 | Session | Owns (only these may be written) |
 |---|---|
-| A (Claude Code desktop) | `server/`, `shared/` (incl. `shared/data/tips.json`), `docs/PROTOCOL.md`, `docker-compose.yml`, root `CLAUDE.md`, `docs/GAME_PLAN.md`, `tools/audio/`, `client/assets/audio/` (generated audio + `manifest.json`) |
-| B (Visual Studio) | `client/`, `tools/blender/`, `docs/ART_GUIDE.md` |
+| A (Claude Code desktop) | `server/`, `shared/` (incl. `shared/data/tips.json`), `docs/PROTOCOL.md`, `docker-compose.yml`, root `CLAUDE.md`, `docs/GAME_PLAN.md`, `tools/audio/`, `client/assets/audio/` (generated audio + `manifest.json`), `tools/worldgen/`, `shared/world/`, `client/world/terrain/`, `client/addons/terrain_3d/` |
+| B (Visual Studio) | `client/` (except A's client folders above; incl. `client/shaders/`), `tools/blender/`, `docs/ART_GUIDE.md`, `docs/ART_UPGRADE_GUIDE.md` |
 | Both | `PROJECT_STATE.md` – each edits only its own section |
 
 - Never modify files owned by the other session.

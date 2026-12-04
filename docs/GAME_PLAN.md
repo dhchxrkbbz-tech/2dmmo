@@ -63,6 +63,32 @@ Izometrikus, high fantasy, szerver-hitelesített MMORPG. A v0.1 alapterv (felhas
 | D-25 | M1 = többjátékos mozgás és harc. |
 | D-26 | Az M1-től generált modellek vannak, nem placeholderek. |
 
+### Világ és látvány (2026-12-04, a „Világ és látvány” kör döntései; a D-30-at és a D-01–D-02 régiókra vonatkozó részét pontosítják)
+| ID | Döntés |
+|---|---|
+| D-31 | Irány: a karakter (játékos, NPC, mob) arra néz, amerre mozog. Támadásnál és castnál a cél felé fordul. Strafe mód: amíg a támadógomb nyomva van, a kurzor felé néz, és oldalazó vagy hátráló animációval mozog. |
+| D-32 | Támadás indításakor rövid megállás (~150–250 ms) és fordulás a cél felé, utána a mozgás folytatható. |
+| D-33 | Animációkészlet: mozgás-család (idle-variációk, séta, futás, indulás és megállás, fordulás, lejtő, úszás), harci család (fegyvertípusonként 3 ütéses kombó, képességenként saját cast vagy channel, találat-reakció, halál, újraéledés), élet-animációk (NPC-munka, ülés, emote-ok), mob-specifikus animációk. |
+| D-34 | Animáció-technika: kulcsképkockák Blender-scriptből, Godotban procedurális réteggel: IK lábtámasztás a terepen, dőlés kanyarban, légzés, másodlagos mozgás, blend-tree. |
+| D-35 | Folyamatos világ: egy ~1,5 × 1,5 km-es, áttöltés nélküli térkép. A főváros, a Greenvale és az Ember Wastes ennek része. |
+| D-36 | Instance csak a dungeon, a raid és az aréna. |
+| D-37 | A főváros fallal körülvett, nagyobb, többszintű város a világban: dombra épül, van alsó és felső városa, hídja és kapui. Belül safe zone. |
+| D-38 | Szerver: egy világszimuláció chunk-ráccsal (a mostani AOI-rács bővítése). |
+| D-39 | Domborzat: Terrain3D plugin (MIT) Godotban. A magasságtérképet a szerver is ismeri (mozgás, ütközés, lejtő). |
+| D-40 | Víz: a sekély víz gázolható és lassít, a mély vízben úszni lehet, harc nélkül. Van híd és gázló. |
+| D-41 | Lejtők: ~40°-ig járható terep, a meredekebb szikla fal. A hegyekre szerpentin ösvények vezetnek. |
+| D-42 | A térkép procedurális alapból (zaj, erózió, folyómeder, utak) és kézi irányításból (leíró fájl: város, folyó, hegylánc, bejáratok) készül, Python-generátorral. |
+| D-43 | Növényzet: instancolt fű széllel, ami a karakter körül elhajlik; fák és bokrok szélmozgása; interakció (rezgő bokor, hulló levél, lábnyom, por, víz-csobbanás). A lombszín régiónként a fix évszakhoz igazodik (D-45). |
+| D-44 | Ütközés: minden nagyobb tárgy szilárd (fatörzs, szikla, épület, kerítés, híd, láda, hordó), a bokor lassít, a fű és a virág nem. A kliens és a szerver ugyanabból az adatból dolgozik. Testek: játékosok és mobok is blokkolnak. A kis tárgyak fizikája csak kozmetikus, a kliensen fut. |
+| D-45 | Napciklus: 2 óra valós idő (~1,5 óra nappal, ~30 perc éjszaka). Az éjszaka hangulatos, de játszható: holdfény, fénykör a karakter körül, fáklyák és ablakok. Évszakok régiónként fixen. Az időjárás (eső, vihar, köd, hó, szél) csak látvány, és a szerver szinkronizálja. |
+| D-46 | Célhardver: csúcsminőség, RTX 2060-tól. Globális megvilágítás (SDFGI), volumetrikus köd és fénysugarak, árnyékoló pontfények, utófeldolgozás (bloom, SSAO, napszakos színkorrekció, mélységélesség, SSR a vízen). Alacsonyabb minőségi szintek is lesznek. |
+| D-47 | Anyagok: festett és PBR hibrid. Normal-, roughness- és AO-map is van, magasabb felbontással (karakter és terep 2K). Átmenetek: magasság alapú textúra-keverés, triplanár sziklafal, a domborzatba vágott, lágy szélű utak, a tárgyak tövénél dekálok és fű. Ez felülírja az `ART_GUIDE` „nincs normal map” szabályát. |
+| D-48 | Tónus: középút a D-30 és a Drakensang között. Stilizált, olvasható formák, több részlet, mélyebb árnyékok, kopottság; nappal barátságos, dungeonban és éjjel komor. Inspiráció a Drakensang Online minőségi szintje (sűrű környezet, festett és normal mappelt textúrák, erős pontfények), de saját designnal, másolás nélkül. |
+| D-49 | Kamera: fix izometrikus szög és zoom, ami követi a domborzatot. Ha fal takarja a karaktert, a kamera átlát rajta. |
+| D-50 | Biómok az első térképen: folyóvölgy és mezők (főváros), erdős dombvidék (Greenvale, kripta), hegyvidék és tó (észak). Az Ember Wastes a térkép egyik szélén van, látható határral. |
+| D-51 | A minitérkép a kör végén, a valódi terep felülnézeti renderjéből készül újra. |
+| D-52 | Folyamat: előbb egy ~200 × 200 m-es mintaterület készül teljes minőségben: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, fű, szél, fény, napszak, időjárás és animációk. A felhasználó jóváhagyása után ezzel a színvonallal készül a teljes térkép. A 0.1.0 ennek a körnek a végén jelenik meg (addig `v0.1.0-rc1`). |
+
 ## 3. MVP tartalom
 - Egy főváros (kereskedők, crafting, respec, teleport).
 - Egy kezdő régió (1–20. szint), amely később több régióra bővül 60-ig.

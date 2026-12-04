@@ -8,6 +8,42 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+**Backlog (Világ és látvány – A, a döntések: GAME_PLAN D-31–D-52):**
+
+*1. fázis – mintaterület (D-52); a 2. fázis csak a felhasználó jóváhagyása után indul.*
+- [ ] W-001 Világgenerátor (`tools/worldgen/`, Python):
+  - leíró fájl (`shared/world/<map>/layout.json`: város, folyó, hegy, utak, bejáratok, zónák);
+  - zaj alapú domborzat eróziós szimulációval, folyómeder és tó, utak bevágása a domborzatba;
+  - lejtő- és vízmélység-térkép, splat/control map (fű, föld, kő, szikla, út, part);
+  - növényzet- és prop-elhelyezés sűrűségtérképből, ütközőadatokkal;
+  - kimenet a `shared/world/<map>/` alá (16 bites heightmap, maps, `objects.json`);
+  - determinisztikus seed; tesztek.
+- [ ] W-002 Mintaterület (~200 × 200 m) a W-001-gyel: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, mező, néhány mobcsoport.
+- [ ] W-003 Szerveroldali terep:
+  - magasság-mintavétel, 40°-os lejtőkorlát, mélyvíz → úszás állapot (`state:"swim"`, nincs harc), sekély víz lassít;
+  - test-ütközés játékos–játékos és játékos–mob között (D-44);
+  - a protokoll bővítése (EntState `swim`, terepinfó a régióadatban).
+- [ ] W-004 Irány és támadás a szerveren (D-31, D-32):
+  - a `yaw` a mozgásirányt követi, a kliens strafe-jelzőt küld;
+  - támadásnál és castnál fordulás a cél felé és 150–250 ms rögzítés;
+  - mobok és NPC-k a mozgásirányba néznek.
+- [ ] W-005 Napszak és időjárás:
+  - 2 órás nap a szerveren;
+  - időjárás-állapotgép zónánként (eső, vihar, köd, hó, szél, szélerősség), fix évszak zónánként;
+  - `world_time` és `weather` üzenetek; szinkron belépéskor.
+- [ ] W-006 Kliens terep- és vízbekötés (`client/world/terrain/`, `client/addons/terrain_3d/`):
+  - a Terrain3D plugin telepítése, a generált adatok betöltése, a víz felületei és az úszás- és gázolás-állapot kezelése a kliensben;
+  - a B shaderjeit (`client/shaders/`) használja, ha elkészültek;
+  - a predikció a szerver terepszabályait követi.
+
+*2. fázis – teljes térkép (a jóváhagyás után):*
+- [ ] W-007 A ~1,5 km-es folyamatos világ generálása:
+  - a főváros (többszintű, dombon, híddal), a folyóvölgy, az erdős dombvidék, a hegyvidék a tóval, az Ember Wastes a szélén;
+  - a régiók és kijáratok megszüntetése, zónák (safe, PvP, szint);
+  - a dungeonportálok a világban;
+  - a mentett pozíciók migrációja; a mobok, NPC-k és questek áthelyezése; tempó-újraellenőrzés.
+- [ ] W-008 Minitérkép és világtérkép a valódi terep felülnézeti renderjéből (D-51).
+
 **Tulajdonjegyzet:** `tools/audio/`, `client/assets/audio/`, `shared/data/tips.json` → A (B-től átvéve).
 
 **Átvett tételek (B-től):**
@@ -88,6 +124,38 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 
 ## B — kliens + asset (`client` ág)
 **Folyamatban:** –
+
+**Backlog (Világ és látvány – B, a felhasználó döntései alapján az A session írta; GAME_PLAN D-31–D-52):**
+
+*1. fázis – mintaterület (D-52):*
+- [ ] V-001 Mozgás és irány a kliensen (D-31, D-32):
+  - a karakter a mozgásirányba néz;
+  - strafe mód nyomva tartott támadógombbal, oldalazó és hátráló animációval;
+  - támadásnál rövid megállás és fordulás;
+  - a mobok és NPC-k is így viselkednek (a szerverszabály: W-004).
+- [ ] V-002 Animációk (D-33, D-34):
+  - teljes mozgás-, harci, élet- és mob-specifikus készlet Blenderben;
+  - Godotban procedurális réteg: IK lábtámasztás a terepen, dőlés, légzés, másodlagos mozgás, blend-tree.
+- [ ] V-003 Shaderek (`client/shaders/`):
+  - instancolt fű széllel és szétnyílással;
+  - fa- és bokor-szél vertex colorral;
+  - terep-anyag magasság alapú keveréssel és triplanár sziklával;
+  - víz habbal, áramlással, mélységgel, SSR-rel;
+  - interakciós effektek: lábnyom, por, csobbanás, rezgő bokor, hulló levél.
+- [ ] V-004 Fények és utófeldolgozás (D-45, D-46):
+  - SDFGI, volumetrikus köd és fénysugarak, árnyékoló pontfények (fáklya, ablak, varázslat);
+  - napszakos színkorrekció a `world_time` alapján, éjszakai beállítás holdfénnyel és fénykörrel;
+  - minőségi szintek.
+- [ ] V-005 Időjárás-látvány a `weather` események alapján: eső, vihar villámmal, köd, hó, a szélerősség a shaderekbe kötve.
+- [ ] V-006 Festett és PBR hibrid pipeline (D-47):
+  - normal-, roughness- és AO-map sütése, 2K;
+  - kopottság (a tégla és a fa elhasználtsága, moha, karcok);
+  - a mintaterület készlete: városfal és kapu, híd, sziklafal, kövek, fák és bokrok szél-vertex-colorral.
+- [ ] V-007 Kamera: követi a domborzatot, és átlát a takaró falon (D-49).
+- [ ] V-008 Kozmetikus kliensfizika a kis tárgyakra (D-44).
+- [ ] V-009 A mintaterület kompozíciója és finomítása A generátorával együtt (dekálok, átmenetek, fű a tárgyak tövénél), majd a jóváhagyó demó a felhasználónak.
+
+*2. fázis – a jóváhagyás után:* az összes asset átállítása az új pipeline-ra, a teljes térkép látvány-finomítása, a minitérkép-stílus.
 
 **Backlog (M2)** (a felhasználó jóváhagyásával az A session írta; a protokoll a `docs/PROTOCOL.md` „Progression” és „Itemek és inventory” szakasza):
 
