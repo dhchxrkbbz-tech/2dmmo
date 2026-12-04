@@ -1,4 +1,6 @@
 """mob_skeleton_warrior: bony stylized skeleton on the shared humanoid rig, 7 animations (ART-004)."""
+import math
+
 import bpy
 
 from hae import common as c
@@ -27,7 +29,16 @@ mb.tube((0, 0.03, 1.02), (0, 0.03, 1.54),
 for i, z in enumerate((1.18, 1.25, 1.32, 1.39, 1.46)):
     w = (.17, .21, .24, .26, .24)[i]
     bone = "Spine" if i == 0 else ("Chest" if i < 3 else "UpperChest")
-    mb.ellipsoid((0, 0, z), (w, w * .66, .026), N + 4, 6, [(0, bone)], BONE)
+    ry = w * .62
+    for sx in (1, -1):
+        prev = None
+        for k in range(6):
+            th = .2 + (2.85 - .2) * k / 5
+            pt = (sx * w * math.sin(th), .0 - ry * math.cos(th), z - .03 * math.sin(th * .5))
+            if prev:
+                rr = .016 + .012 * math.sin(math.pi * k / 5)
+                mb.tube(prev, pt, [(0, rr, rr), (1, rr, rr)], 5, [(0, bone)], BONE if k < 4 else SHADOW)
+            prev = pt
 mb.tube((0, -.13, 1.20), (0, -.15, 1.48), [(0, .03, .02), (.5, .04, .025), (1, .03, .02)], 8,
         [(0, "Chest"), (1, "UpperChest")], BONE, 2)
 mb.tube((-.22, 0, 1.51), (.22, 0, 1.51), [(0, .035, .035), (.5, .04, .04), (1, .035, .035)], 8,
