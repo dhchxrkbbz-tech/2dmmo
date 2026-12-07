@@ -1,0 +1,68 @@
+[
+ {
+  "glb": "weapon_mace_t1.glb",
+  "tris": 1188,
+  "textures": {
+   "weapon_mace_t1_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_mace_t1_orm": [
+    1024,
+    1024
+   ],
+   "weapon_mace_t1_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.093,
+   -0.084,
+   -0.181
+  ],
+  "bbox_max_m": [
+   0.093,
+   0.084,
+   0.829
+  ],
+  "emission_strength": 0.0,
+  "armature": {},
+  "actions": []
+ },
+ {
+  "glb": "weapon_mace_t2.glb",
+  "tris": 1932,
+  "textures": {
+   "weapon_mace_t2_emissive": [
+    1024,
+    1024
+   ],
+   "weapon_mace_t2_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_mace_t2_orm": [
+    1024,
+    1024
+   ],
+   "weapon_mace_t2_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.093,
+   -0.093,
+   -0.189
+  ],
+  "bbox_max_m": [
+   0.093,
+   0.093,
+   0.894
+  ],
+  "emission_strength": 0.4,
+  "armature": {},
+  "actions": []
+ }
+]

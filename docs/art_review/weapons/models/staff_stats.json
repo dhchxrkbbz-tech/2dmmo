@@ -1,0 +1,72 @@
+[
+ {
+  "glb": "weapon_staff_t1.glb",
+  "tris": 916,
+  "textures": {
+   "weapon_staff_t1_emissive": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t1_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t1_orm": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t1_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.059,
+   -0.065,
+   -0.825
+  ],
+  "bbox_max_m": [
+   0.062,
+   0.037,
+   1.456
+  ],
+  "emission_strength": 0.8,
+  "armature": {},
+  "actions": []
+ },
+ {
+  "glb": "weapon_staff_t2.glb",
+  "tris": 1816,
+  "textures": {
+   "weapon_staff_t2_emissive": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t2_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t2_orm": [
+    1024,
+    1024
+   ],
+   "weapon_staff_t2_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.121,
+   -0.108,
+   -0.831
+  ],
+  "bbox_max_m": [
+   0.121,
+   0.108,
+   1.594
+  ],
+  "emission_strength": 3.2,
+  "armature": {},
+  "actions": []
+ }
+]

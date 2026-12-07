@@ -1,0 +1,93 @@
+[
+ {
+  "glb": "weapon_bow_t1.glb",
+  "tris": 796,
+  "textures": {
+   "weapon_bow_t1_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_bow_t1_orm": [
+    1024,
+    1024
+   ],
+   "weapon_bow_t1_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.029,
+   -0.038,
+   -0.932
+  ],
+  "bbox_max_m": [
+   0.03,
+   0.182,
+   0.932
+  ],
+  "emission_strength": 0.0,
+  "armature": {
+   "BowRig": [
+    "Grip",
+    "LimbUpper",
+    "LimbLower",
+    "String"
+   ]
+  },
+  "actions": [
+   "bow_draw",
+   "bow_hold",
+   "bow_release"
+  ]
+ },
+ {
+  "glb": "weapon_bow_t2.glb",
+  "tris": 1292,
+  "textures": {
+   "weapon_bow_t2_emissive": [
+    1024,
+    1024
+   ],
+   "weapon_bow_t2_albedo": [
+    1024,
+    1024
+   ],
+   "weapon_bow_t2_orm": [
+    1024,
+    1024
+   ],
+   "weapon_bow_t2_normal": [
+    1024,
+    1024
+   ]
+  },
+  "bbox_min_m": [
+   -0.029,
+   -0.049,
+   -0.932
+  ],
+  "bbox_max_m": [
+   0.029,
+   0.182,
+   0.932
+  ],
+  "emission_strength": 0.7,
+  "armature": {
+   "BowRig.001": [
+    "Grip",
+    "LimbUpper",
+    "LimbLower",
+    "String"
+   ]
+  },
+  "actions": [
+   "bow_draw",
+   "bow_draw.001",
+   "bow_hold",
+   "bow_hold.001",
+   "bow_release",
+   "bow_release.001"
+  ]
+ }
+]

@@ -1,4 +1,4 @@
-"""weapon_sword_t2: see hae/weapons.py."""
-from hae import weapons
+"""weapon_sword_t2: see hae/weapon_models.py."""
+from hae import weapon_models
 
-weapons.build("sword", 2, "weapon_sword_t2")
+weapon_models.build("sword", 2, "weapon_sword_t2")

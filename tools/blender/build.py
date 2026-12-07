@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parents[1] / "client" / "assets" / "generated"
-CATEGORIES = ["characters", "npcs", "armor", "weapons", "mobs", "props", "terrain"]
+CATEGORIES = ["characters", "npcs", "armor", "weapons", "mobs", "props", "terrain", "projectiles"]
 DEFAULT_BLENDER = r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe"
 
 
