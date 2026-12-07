@@ -1,4 +1,4 @@
-"""gloves_warlord_gauntlets: see hae/armor.py."""
-from hae import armor
+"""gloves_warlord_gauntlets: hero-fitted armor, see hae/armor_sets.py (refit: python tools/blender/build.py armor_ or gloves_warlord_gauntlets)."""
+from hae import armor_sets
 
-armor.build("gloves", 2, "d", "gloves_warlord_gauntlets")
+armor_sets.build("gloves_warlord_gauntlets")

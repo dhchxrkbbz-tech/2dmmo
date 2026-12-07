@@ -1,4 +1,4 @@
-"""chest_lich_shroud: see hae/armor.py."""
-from hae import armor
+"""chest_lich_shroud: hero-fitted armor, see hae/armor_sets.py (refit: python tools/blender/build.py armor_ or chest_lich_shroud)."""
+from hae import armor_sets
 
-armor.build("chest", 2, "u", "chest_lich_shroud")
+armor_sets.build("chest_lich_shroud")

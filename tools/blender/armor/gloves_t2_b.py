@@ -1,4 +1,4 @@
-"""gloves_t2_b: see hae/armor.py."""
-from hae import armor
+"""gloves_t2_b: hero-fitted armor, see hae/armor_sets.py (refit: python tools/blender/build.py armor_ or gloves_t2_b)."""
+from hae import armor_sets
 
-armor.build("gloves", 2, "b", "gloves_t2_b")
+armor_sets.build("gloves_t2_b")

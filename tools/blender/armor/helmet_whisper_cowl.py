@@ -1,4 +1,4 @@
-"""helmet_whisper_cowl: see hae/armor.py."""
-from hae import armor
+"""helmet_whisper_cowl: hero-fitted armor, see hae/armor_sets.py (refit: python tools/blender/build.py armor_ or helmet_whisper_cowl)."""
+from hae import armor_sets
 
-armor.build("helmet", 2, "u", "helmet_whisper_cowl")
+armor_sets.build("helmet_whisper_cowl")
