@@ -310,7 +310,7 @@
         "defense": 2,
         "hp": 6
       },
-      "model": "helmet_t1_a", "name": "Leather Cap",
+      "model": "helmet_t1_a", "name": "Iron Nasal Helm",
       "sell_value": 2
     },
     "chest_t1_a": {
@@ -322,7 +322,7 @@
         "defense": 4,
         "hp": 12
       },
-      "model": "chest_t1_a", "name": "Leather Jerkin",
+      "model": "chest_t1_a", "name": "Mail Hauberk",
       "sell_value": 3
     },
     "gloves_t1_a": {
@@ -334,7 +334,7 @@
         "defense": 2,
         "attack": 1
       },
-      "model": "gloves_t1_a", "name": "Leather Gloves",
+      "model": "gloves_t1_a", "name": "Iron-Backed Gloves",
       "sell_value": 2
     },
     "boots_t1_a": {
@@ -346,7 +346,7 @@
         "defense": 2,
         "hp": 5
       },
-      "model": "boots_t1_a", "name": "Leather Boots",
+      "model": "boots_t1_a", "name": "Iron-Shod Boots",
       "sell_value": 2
     },
     "ring_t1_a": {
@@ -370,7 +370,7 @@
         "defense": 3,
         "hp": 9
       },
-      "model": "helmet_t1_b", "name": "Iron Helm",
+      "model": "helmet_t1_b", "name": "Hunter's Hood",
       "sell_value": 3
     },
     "chest_t1_b": {
@@ -382,7 +382,7 @@
         "defense": 6,
         "hp": 18
       },
-      "model": "chest_t1_b", "name": "Chainmail Vest",
+      "model": "chest_t1_b", "name": "Hide Jerkin",
       "sell_value": 5
     },
     "gloves_t1_b": {
@@ -394,7 +394,7 @@
         "defense": 2,
         "attack": 2
       },
-      "model": "gloves_t1_b", "name": "Iron Gauntlets",
+      "model": "gloves_t1_b", "name": "Laced Hide Gloves",
       "sell_value": 2
     },
     "boots_t1_b": {
@@ -406,7 +406,7 @@
         "defense": 2,
         "hp": 8
       },
-      "model": "boots_t1_b", "name": "Iron Greaves",
+      "model": "boots_t1_b", "name": "Hide Wrap Boots",
       "sell_value": 2
     },
     "ring_t1_b": {
@@ -512,7 +512,7 @@
         "defense": 6,
         "hp": 18
       },
-      "model": "helmet_t2_a", "name": "Knight's Helm",
+      "model": "helmet_t2_a", "name": "Vanguard Helm",
       "sell_value": 6
     },
     "chest_t2_a": {
@@ -524,7 +524,7 @@
         "defense": 12,
         "hp": 36
       },
-      "model": "chest_t2_a", "name": "Knight's Cuirass",
+      "model": "chest_t2_a", "name": "Vanguard Cuirass",
       "sell_value": 10
     },
     "gloves_t2_a": {
@@ -536,7 +536,7 @@
         "defense": 4,
         "attack": 3
       },
-      "model": "gloves_t2_a", "name": "Knight's Gauntlets",
+      "model": "gloves_t2_a", "name": "Dawnwarden Gauntlets",
       "sell_value": 5
     },
     "boots_t2_a": {
@@ -548,7 +548,7 @@
         "defense": 4,
         "hp": 15
       },
-      "model": "boots_t2_a", "name": "Knight's Greaves",
+      "model": "boots_t2_a", "name": "Dawnwarden Greaves",
       "sell_value": 5
     },
     "ring_t2_a": {
@@ -572,7 +572,7 @@
         "defense": 7,
         "hp": 21
       },
-      "model": "helmet_t2_b", "name": "Ranger's Hood",
+      "model": "helmet_t2_b", "name": "Windstalker Hood",
       "sell_value": 7
     },
     "chest_t2_b": {
@@ -584,7 +584,7 @@
         "defense": 14,
         "hp": 42
       },
-      "model": "chest_t2_b", "name": "Ranger's Jerkin",
+      "model": "chest_t2_b", "name": "Windstalker Brigandine",
       "sell_value": 11
     },
     "gloves_t2_b": {
@@ -596,7 +596,7 @@
         "defense": 5,
         "attack": 4
       },
-      "model": "gloves_t2_b", "name": "Ranger's Gloves",
+      "model": "gloves_t2_b", "name": "Warden's Bracers",
       "sell_value": 6
     },
     "boots_t2_b": {
@@ -608,7 +608,7 @@
         "defense": 5,
         "hp": 18
       },
-      "model": "boots_t2_b", "name": "Ranger's Boots",
+      "model": "boots_t2_b", "name": "Warden's Riding Boots",
       "sell_value": 6
     },
     "ring_t2_b": {

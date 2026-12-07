@@ -16,6 +16,8 @@ const MARKER_COLORS := {"available": Color(1.0, 0.85, 0.2), "ready": Color(1.0, 
 const WEAPON_DIR := "res://assets/generated/weapons/%s.glb"
 const ARMOR_DIR := "res://assets/generated/armor/%s.glb"
 const ARMOR_SLOTS := ["helmet", "chest", "gloves", "boots"]
+const BodyZones := preload("res://entities/body_zones.gd")
+const CloakRig := preload("res://entities/cloak_rig.gd")
 const SOCKET_FOR_TYPE := {
 	"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR",
 	"bow": "Socket_ShieldL", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
@@ -68,7 +70,11 @@ var _mark_label: Label3D
 var _skeleton: Skeleton3D
 var _far := false
 var _far_acc := 0.0
-var _gear := {}  ## slot -> {"model": id, "node": Node}
+var _gear := {}  ## slot -> {"model": id, "node": Node, "extra": Node (cloak attachment, optional)}
+var _body_mats: Array = []  ## zone-masking ShaderMaterials of the body mesh(es)
+var _hair: Node3D
+var _zone_mask := 0
+var _cloak: BoneAttachment3D  ## transient: cloak attachment produced by the last _attach
 var _ea: EntityAnim  ## animation tree layer; null = plain AnimationPlayer playback (old clip sets)
 var _pose: ProceduralPose
 var _model: Node3D
@@ -148,6 +154,11 @@ func setup(kind: String, proto_id: String = "") -> void:
 	if kind == "player":
 		_skeleton = _find_skeleton(model)
 	_collect_meshes(model)
+	if kind == "player":
+		_hair = model.find_child("Hair", true, false) as Node3D
+		for mi: MeshInstance3D in _meshes:
+			if mi.skin != null and _hair != mi and not (_hair != null and _hair.is_ancestor_of(mi)):
+				_body_mats.append_array(BodyZones.prepare(mi, _skeleton))
 	if kind == "npc":
 		_build_name(NpcDialog.display_name(proto_id))
 	elif rank != "boss":
@@ -506,12 +517,39 @@ func set_equipment(eq: Dictionary) -> void:
 		if cur.has("node"):
 			var old := cur.node as Node
 			_meshes.erase(old)
+			if cur.has("extra"):
+				_free_cloak(cur.extra)
 			old.free()
 			_gear.erase(slot)
 		if id != "":
 			var node := _attach(slot, id)
 			if node != null:
 				_gear[slot] = {"model": id, "node": node}
+				if _cloak != null:
+					_gear[slot]["extra"] = _cloak
+					_cloak = null
+	_apply_zones()
+
+
+func _free_cloak(att: Node) -> void:
+	for mi in att.find_children("*", "MeshInstance3D", true, false):
+		_meshes.erase(mi)
+	att.free()
+
+
+func zone_mask() -> int:
+	return _zone_mask
+
+
+func _apply_zones() -> void:
+	var models := {}
+	for slot: String in _gear:
+		models[slot] = _gear[slot].model
+	_zone_mask = BodyZones.mask_for(models)
+	for m: ShaderMaterial in _body_mats:
+		m.set_shader_parameter("hidden_mask", _zone_mask)
+	if _hair != null:
+		_hair.visible = not _gear.has("helmet")
 
 
 func gear_nodes() -> Dictionary:
@@ -528,7 +566,12 @@ func _attach(slot: String, id: String) -> Node:
 		return null
 	var inst := scene.instantiate()
 	if armor:
-		var mi := _first_mesh(inst)
+		var cloak := CloakRig.find(inst)
+		var mi := _first_mesh(inst, cloak)
+		if cloak != null and mi != null and slot == "chest":
+			_cloak = CloakRig.attach(cloak, inst, _skeleton)
+			if _cloak != null:
+				_collect_meshes(_cloak)
 		if mi != null:
 			mi.get_parent().remove_child(mi)
 			mi.owner = null
@@ -565,11 +608,13 @@ static func _type_of(model_id: String) -> String:
 	return _model_types.get(model_id, "")
 
 
-func _first_mesh(n: Node) -> MeshInstance3D:
+func _first_mesh(n: Node, skip: Node = null) -> MeshInstance3D:
+	if n == skip:
+		return null
 	if n is MeshInstance3D:
 		return n
 	for c in n.get_children():
-		var r := _first_mesh(c)
+		var r := _first_mesh(c, skip)
 		if r != null:
 			return r
 	return null
