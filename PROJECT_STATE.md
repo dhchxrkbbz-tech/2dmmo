@@ -129,6 +129,12 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## B — kliens + asset (`client` ág)
 **Folyamatban:** –
 
+- [x] WPN-001 Fegyver-upgrade (segítő session 2dmmo-02, felhasználói kérésre, 2026-12-07; döntések: memória `weapons-upgrade-brief`):
+  - modellek: `hae/weapon_models.py`, `weapon_{sword,mace,staff,bow}_t{1,2}` (796–2372 tri, 1024², ×1,25, t2 + t1 bot: külön rúna-emissive), off-handek változatlanok; íj: `BowRig` (`Grip/LimbUpper/LimbLower/String`) + `bow_draw/bow_hold/bow_release`; review: `tools/blender/reference/weapon_review.py`, `docs/art_review/weapons/models/`;
+  - animációk: `hae/weapon_anims.py` → `characters/anims_weapons.glb` (külön AnimationLibrary „weapons”; `attack_sword/mace/bow`, `cast_staff`, 6 képesség-klip), `EntityAnim.add_weapon_library`, `EntityView.play_ability` (`world._on_cast` hívja); az impact-idők a `weapon_anims.py`-ban és az `entity_anim.gd`-ben duplikálva;
+  - VFX: `projectiles/projectile_arrow.glb`, `client/combat/{projectile_fx,ground_fx,telegraph_fx,swing_trail,vfx_assets}.gd`, `shaders/vfx_{orb,ground,telegraph}`; ívelt nyíl (azonos érkezés), beálló nyíl 2,5 s, `Vfx.hit_flash`, `Vfx.swing_trail`;
+  - nyitott: játékban nem ellenőrzött (nyíl `ARROW_ROT` a kézben, íj-húr szinkron, bot 2,4 m hossza, sötét mob-gömb mérete); `EntityView.flash()` használaton kívül; a talajeffektek nem követik a terepmagasságot.
+
 **Átvett tételek A-tól (2026-12-04, a felhasználó kérésére; A a W-007c után nem kezd új feladatba):**
 - [x] H-001 A kliens átállítása a folyamatos világra (W-007c után): egy `haelion` régió zónákkal; `zone` esemény; nincs régióváltás a világban, csak az instance-okba. Kész: `ZoneState` (zóna-banner, HUD safe/PvP jelző, zónazene ha van a manifestben), `pvp` delta (hiányzó = false), quest `explore`/`pvp_kill` `zone`-alapú (`Travel.area_shapes`), respawn/teleport a régión belül, `client/data` szinkron, smoke-ok `haelion`-ra. A `manifest.json` zenéi a régi id-ket (`haelion_city`, `greenvale`, `ember_wastes`) használják: ezek egyeznek a zóna-id-kkel, külön `haelion` track nincs.
 - [x] H-002 Utolsó generátor-kör (`tools/worldgen/`):

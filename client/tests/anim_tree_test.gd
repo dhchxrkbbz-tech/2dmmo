@@ -58,6 +58,20 @@ func _run() -> void:
 	_check(not EntityAnim.ik_active(false, true, "dead", true), "ik off when dead")
 	_check(not EntityAnim.ik_active(false, true, "dodge", true), "ik off while dodging")
 	_check(not EntityAnim.ik_active(false, true, "move", false), "ik off without ground sampler")
+	# weapon clips
+	var wk := all.duplicate()
+	for n in ["attack_sword", "attack_mace", "attack_bow", "cast_staff", "cleave", "smite"]:
+		wk[n] = n
+	_check(EntityAnim.attack_clip("sword", 0, wk) == "attack_sword", "sword clip")
+	_check(EntityAnim.attack_clip("sword", 1, wk) == "attack_2", "sword combo alternates")
+	_check(EntityAnim.attack_clip("mace", 0, wk) == "attack_mace", "mace clip")
+	_check(EntityAnim.attack_clip("bow", 3, wk) == "attack_bow", "bow clip")
+	_check(EntityAnim.cast_clip("staff", wk) == "cast_staff" and EntityAnim.cast_clip("mace", wk) == "cast", "cast clip per weapon")
+	_check(EntityAnim.cast_clip("staff", all) == "cast", "staff cast falls back")
+	_check(EntityAnim.ability_clip("cleave", wk) == "cleave" and EntityAnim.ability_clip("cleave", all) == "" and EntityAnim.ability_clip("nope", wk) == "", "ability clips")
+	_check(EntityAnim.impact_delay("cleave") == 0.3 and EntityAnim.impact_delay("idle") < 0.0, "impact times")
+	_check(EntityAnim.bow_clip(PackedStringArray(["RESET", "Bow_Draw", "bow_release"]), "draw") == "Bow_Draw", "bow clip lookup")
+	_check(EntityAnim.bow_clip(PackedStringArray(["RESET"]), "hold") == "", "missing bow clip")
 	# lean
 	_check(EntityAnim.lean_angles(Vector3(0, 0, 3), 0.0, 0.0).x > 0, "accelerating leans forward")
 	_check(EntityAnim.lean_angles(Vector3.ZERO, 3.0, 5.0).y < 0, "left turn rolls toward +X")
@@ -80,6 +94,14 @@ func _run() -> void:
 	var p := EntityView.new()
 	root.add_child(p)
 	p.setup("player", "")
+	_check(p._ea.avail.has("attack_sword") and p._ea.avail.has("heal_circle"), "weapon library merged")
+	for ab in EntityAnim.ABILITY_CLIPS:
+		var anim := p._anim.get_animation(p._ea.avail[ab])
+		_check(anim.length > 0.4 and anim.get_track_count() > 10 and EntityAnim.impact_delay(ab) < anim.length, "%s clip ok (len %.2f tracks %d)" % [ab, anim.length, anim.get_track_count()])
+	var idle0 := p._anim.get_animation(p._ea.avail["idle"])
+	_check(EntityAnim.track_prefix(p._anim.get_animation(p._ea.avail["cleave"])) == EntityAnim.track_prefix(idle0), "weapon tracks share the skeleton path")
+	p.play_ability("cleave")
+	p.play_ability("nope")
 	_check(p._ea.has_2d and p._ea.upper_ok, "humanoid: 2D blend space and upper-body filter")
 	var sk: Skeleton3D = p._find_skeleton(p._model)
 	var foot := sk.find_bone("LeftFoot")

@@ -987,7 +987,7 @@ func _on_hit(ev: Dictionary) -> void:
 	if not views.has(dst):
 		return
 	var v: EntityView = views[dst]
-	v.flash()
+	Vfx.hit_flash(v, bool(ev.get("crit", false)))
 	v.hit()
 	prop_physics.push(Vector2(v.position.x, v.position.z), 1.8, 2.5 + minf(float(ev.get("amt", 0)), 200.0) / 100.0)
 	var crit := bool(ev.get("crit", false))
@@ -1006,8 +1006,24 @@ func _on_cast(ev: Dictionary) -> void:
 		spec = GameData.classes().get(v.proto, {}).get("basic_attack", {})
 	else:
 		spec = GameData.abilities().get(key, {})
+		v.play_ability(key)
 	var t: Array = ev.get("target", [v.position.x, v.position.z])
-	Vfx.cast(self, v.position, Vector3(t[0], 0, t[1]), spec)
+	var to := Vector3(t[0], v.position.y, t[1])
+	Vfx.cast(self, v.position, to, spec, key, v.proto, _view_near(to, src))
+
+
+## Entity view (other than `skip`) standing within 1.5 m of `p`, or null; arrows stick in it.
+func _view_near(p: Vector3, skip: int) -> Node3D:
+	var best: Node3D = null
+	var best_d := 2.25
+	for id in views:
+		if id == skip or not is_instance_valid(views[id]):
+			continue
+		var d := Vector2(views[id].position.x - p.x, views[id].position.z - p.z).length_squared()
+		if d < best_d:
+			best_d = d
+			best = views[id]
+	return best
 
 
 ## Arena team of the own character (0/1), -1 outside a match.
@@ -1032,7 +1048,7 @@ func _on_telegraph(ev: Dictionary, start_tick: float) -> void:
 	if sp.is_empty() or Telegraph.is_expired(sp, now_tick()):
 		return
 	var color := Telegraph.color_for(int(_teams.get(sp.src, -1)), my_team())
-	var t := Telegraph.new()
+	var t := TelegraphFx.new()
 	add_child(t)
 	t.setup(sp, color)
 	_telegraphs.append(t)

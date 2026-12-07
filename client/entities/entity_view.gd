@@ -24,6 +24,12 @@ const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death", "swim": "swim",
 }
 const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
+const ARROW_MODEL := "res://assets/generated/projectiles/projectile_arrow.glb"
+const ARROW_ROT := Quaternion(-0.6081, -0.6176, 0.0, 0.4988)  ## maps the arrow's -Z tip onto world-forward at full draw
+const ARROW_OFFSET := Vector3(0, 0.06, 0)
+const TRAIL_LEAD := 0.1
+const TRAIL_TIME := 0.25
+const ABILITY_DEDUP_MS := 250
 const MOTION_RATE := 12.0
 const TELEPORT_SPEED := 30.0
 const HIT_BLOCKED := ["attack", "cast", "dodge", "dead"]
@@ -78,6 +84,9 @@ var _combo_ms := 0
 var _ea_state := "idle"
 var _pose_clip := ""
 var _weapon_type := ""
+var _fire_serial := 0
+var _ability_ms := -1000
+var _arrow: BoneAttachment3D
 var run_speed := EntityAnim.RUN_SPEED
 var swim_mult := 0.7  ## balance.terrain.swim_mult: the blend reaches full run at this fraction of the speed
 
@@ -149,11 +158,16 @@ func setup(kind: String, proto_id: String = "") -> void:
 
 
 func _setup_tree(model: Node3D) -> void:
+	var sk := _find_skeleton(model)
+	var idle := ""
+	for n in _anim.get_animation_list():
+		if _short(n) == "idle":
+			idle = n
+	EntityAnim.add_weapon_library(_anim, sk, idle)
 	var clips := {}
 	for n in _anim.get_animation_list():
 		clips[_short(n)] = n
 	var ea := EntityAnim.new()
-	var sk := _find_skeleton(model)
 	if not ea.setup(model, _anim, sk, clips):
 		return
 	_ea = ea
@@ -240,6 +254,8 @@ func set_state(s: String) -> void:
 		_hit = false
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
+	if s == "dead":
+		_show_arrow(false)
 	_set_windup(s == "cast" and rank != "")
 	for slot: String in ["weapon", "offhand"]:
 		if _gear.has(slot):
@@ -303,11 +319,108 @@ func _fire_state(s: String) -> void:
 		var now := Time.get_ticks_msec()
 		_combo = EntityAnim.next_combo(_combo, _combo_ms, now)
 		_combo_ms = now
-		_ea.fire(EntityAnim.shot_slot("attack", moving), EntityAnim.attack_clip(_weapon_type, _combo, _ea.avail))
+		if Time.get_ticks_msec() - _ability_ms < ABILITY_DEDUP_MS:
+			return
+		var clip := EntityAnim.attack_clip(_weapon_type, _combo, _ea.avail)
+		if _ea.fire(EntityAnim.shot_slot("attack", moving), clip):
+			_after_fire(clip)
 	elif s == "cast":
-		_ea.fire(EntityAnim.shot_slot("cast", moving), "cast")
+		if Time.get_ticks_msec() - _ability_ms < ABILITY_DEDUP_MS:
+			return
+		var clip := EntityAnim.cast_clip(_weapon_type, _ea.avail)
+		if _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
+			_after_fire(clip)
 	elif s == "dodge":
 		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail))
+
+
+## Player ability clip (shield_bash, cleave, ...) from the server cast event; unknown ids are ignored.
+func play_ability(ab: String) -> void:
+	if _ea == null or state == "dead":
+		return
+	var clip := EntityAnim.ability_clip(ab, _ea.avail)
+	if clip == "":
+		return
+	_ability_ms = Time.get_ticks_msec()
+	var moving := Vector2(_local_vel.x, _local_vel.z).length() >= EntityAnim.DEADZONE
+	if _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
+		_after_fire(clip)
+
+
+## Schedules the swing trail and the bow draw/release sync for a freshly fired weapon or ability clip.
+func _after_fire(clip: String) -> void:
+	_fire_serial += 1
+	var serial := _fire_serial
+	var impact := EntityAnim.impact_delay(clip)
+	if impact < 0.0 or not is_inside_tree():
+		return
+	if clip in EntityAnim.BOW_CLIPS:
+		_bow_draw(impact)
+		get_tree().create_timer(impact).timeout.connect(_bow_release.bind(clip, serial))
+	if EntityAnim.TRAIL_SLOT.has(clip) and _on_screen and not _far:
+		get_tree().create_timer(maxf(impact - TRAIL_LEAD, 0.0)).timeout.connect(_start_trail.bind(clip, serial))
+
+
+func _start_trail(clip: String, serial: int) -> void:
+	if serial != _fire_serial or not _gear.has(EntityAnim.TRAIL_SLOT[clip]):
+		return
+	var att := _gear[EntityAnim.TRAIL_SLOT[clip]].node as Node
+	var w := (att.get_child(0) if att.get_child_count() > 0 else att) as Node3D
+	Vfx.swing_trail(w, TRAIL_TIME, clip in EntityAnim.ABILITY_CLIPS)
+
+
+func _bow_player() -> AnimationPlayer:
+	if _weapon_type != "bow" or not _gear.has("weapon"):
+		return null
+	return _find_player(_gear.weapon.node)
+
+
+func _bow_draw(impact: float) -> void:
+	_show_arrow(true)
+	var bp := _bow_player()
+	if bp == null:
+		return
+	var names := bp.get_animation_list()
+	var draw := EntityAnim.bow_clip(names, "draw")
+	var hold := EntityAnim.bow_clip(names, "hold")
+	if draw == "":
+		return
+	var dur := bp.get_animation(draw).length
+	bp.play(draw, 0.05, dur / impact if dur > 0.0 and impact > 0.0 else 1.0)
+	if hold != "":
+		bp.get_animation(hold).loop_mode = Animation.LOOP_LINEAR
+		bp.queue(hold)
+
+
+func _bow_release(clip: String, serial: int) -> void:
+	if serial != _fire_serial:
+		return
+	_show_arrow(false)
+	var bp := _bow_player()
+	if bp == null:
+		return
+	var rel := EntityAnim.bow_clip(bp.get_animation_list(), "release")
+	if rel == "":
+		return
+	bp.play(rel, 0.0)
+	var rest := "RESET" if bp.has_animation("RESET") else ""
+	if rest != "":
+		bp.queue(rest)
+
+
+## Arrow in the right hand while drawing; silently skipped when the model or bone is missing.
+func _show_arrow(on: bool) -> void:
+	if _arrow == null and on and _skeleton != null and _skeleton.find_bone("RightHand") >= 0:
+		var scene := _scene(ARROW_MODEL, "projectile_arrow")
+		if scene != null:
+			_arrow = BoneAttachment3D.new()
+			_skeleton.add_child(_arrow)
+			_arrow.bone_name = "RightHand"
+			var inst := scene.instantiate() as Node3D
+			inst.transform = Transform3D(Basis(ARROW_ROT), ARROW_OFFSET)
+			_arrow.add_child(inst)
+	if _arrow != null:
+		_arrow.visible = on
 
 
 func _on_anim_finished(n: StringName) -> void:

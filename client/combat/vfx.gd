@@ -1,6 +1,6 @@
 class_name Vfx
 extends RefCounted
-## Short-lived combat effects built from primitives: floating numbers, cast bursts, projectiles.
+## Combat effects facade: floating numbers, projectiles, ground areas, hit flash, swing trails (see projectile_fx.gd, ground_fx.gd, swing_trail.gd).
 
 const COLOR_DAMAGE := Color(1, 1, 1)
 const COLOR_CRIT := Color(1.0, 0.82, 0.2)
@@ -47,39 +47,65 @@ static func level_up(parent: Node3D, at: Vector3) -> void:
 	floating_text(parent, at + Vector3(0, 2.6, 0), "LEVEL UP!", COLOR_CRIT, true)
 
 
-## `spec` is the ability or basic_attack dict; `from`/`to` are world points.
-static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary) -> void:
-	var color := COLOR_HEAL if spec.has("heal_pct") else COLOR_CAST
+## `spec` is the ability or basic_attack dict; `from`/`to` are world points; `ab` the ability key ("attack" for basics);
+## `proto` the caster's class/mob id; `target` the node hit at `to` (arrows stick in it).
+static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, ab: String = "", proto: String = "", target: Node3D = null) -> void:
+	var mob := str(spec.get("owner", "")) == "mob"
 	match str(spec.get("shape", "melee_arc")):
 		"projectile":
-			var o := _orb(parent, color, 0.16)
-			o.position = from + Vector3(0, 1.1, 0)
 			var dur := maxf(from.distance_to(to) / maxf(float(spec.get("speed", 20.0)), 1.0), 0.08)
-			var t := o.create_tween()
-			t.tween_property(o, "position", to + Vector3(0, 1.1, 0), dur)
-			t.tween_callback(o.queue_free)
+			var kind := ProjectileFx.Kind.DARK if mob else (ProjectileFx.Kind.ARROW if proto == "ranger" else ProjectileFx.Kind.HOLY)
+			var strong := ab == "piercing_shot" or ab == "smite"
+			ProjectileFx.spawn(parent, kind, from + Vector3(0, 1.1, 0), to + Vector3(0, 1.1, 0), dur, strong, target)
 		"circle":
 			var r := float(spec.get("radius", 3.0))
-			var d := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = r
-			c.bottom_radius = r
-			c.height = 0.05
-			d.mesh = c
-			d.material_override = _glow(color, 0.45)
-			d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			d.position = Vector3(to.x, 0.05, to.z)
-			parent.add_child(d)
-			var t := d.create_tween()
-			t.tween_property(d.material_override, "albedo_color:a", 0.0, 0.5)
-			t.tween_callback(d.queue_free)
+			if spec.has("heal_pct"):
+				GroundFx.heal_circle(parent, to, r)
+			elif ab == "arrow_rain":
+				GroundFx.arrow_rain(parent, to, r)
 		_:
-			var o := _orb(parent, color, 0.5)
+			var o := _orb(parent, COLOR_CAST, 0.5)
 			o.position = from.lerp(to, 0.6) + Vector3(0, 1.0, 0)
 			var t := o.create_tween().set_parallel(true)
 			t.tween_property(o, "scale", Vector3.ONE * 1.8, 0.18)
 			t.tween_property(o.material_override, "albedo_color:a", 0.0, 0.18)
 			t.chain().tween_callback(o.queue_free)
+
+
+## Brief tint overlay on every MeshInstance3D under `node`; materials are restored afterwards. Skips meshes that
+## already carry an overlay.
+static func hit_flash(node: Node3D, crit: bool = false, duration: float = 0.14) -> void:
+	if node == null or not is_instance_valid(node) or node.has_meta("vfx_flash"):
+		return
+	var meshes: Array[MeshInstance3D] = []
+	for n in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_overlay == null and mi.visible:
+			meshes.append(mi)
+	if meshes.is_empty():
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var c := Color(1.0, 0.8, 0.35, 0.65) if crit else Color(1, 1, 1, 0.6)
+	mat.albedo_color = c
+	for mi in meshes:
+		mi.material_overlay = mat
+	node.set_meta("vfx_flash", true)
+	var t := node.create_tween()
+	t.tween_property(mat, "albedo_color:a", 0.0, duration)
+	t.tween_callback(func() -> void:
+		node.remove_meta("vfx_flash")
+		for mi in meshes:
+			if is_instance_valid(mi) and mi.material_overlay == mat:
+				mi.material_overlay = null)
+
+
+## Ribbon behind `weapon`'s tip for `duration` seconds; `strong` for heavy hits. No-op for null/freed weapons.
+static func swing_trail(weapon: Node3D, duration: float, strong: bool) -> void:
+	if weapon == null or not is_instance_valid(weapon):
+		return
+	SwingTrail.start(weapon, duration, strong)
 
 
 static func _orb(parent: Node3D, color: Color, radius: float) -> MeshInstance3D:

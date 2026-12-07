@@ -18,6 +18,22 @@ const WEAPON_CHAIN := {
 	"bow": [["shoot", "attack"]], "staff": [["cast", "attack"]], "tome": [["cast", "attack"]],
 	"mace": [["attack_3", "attack"], ["attack_1", "attack"]],
 }
+const WEAPON_LIB := "res://assets/generated/characters/anims_weapons.glb"
+const WEAPON_LIB_NAME := "weapons"
+const WEAPON_ATTACK := {"sword": "attack_sword", "mace": "attack_mace", "bow": "attack_bow"}
+const WEAPON_CAST := {"staff": "cast_staff"}
+const ABILITY_CLIPS := ["shield_bash", "cleave", "piercing_shot", "arrow_rain", "smite", "heal_circle"]
+const BOW_CLIPS := ["attack_bow", "piercing_shot", "arrow_rain"]
+## Impact (or arrow release) second per clip; mirrors tools/blender/hae/weapon_anims.py CLIPS.
+const IMPACT_S := {
+	"attack_sword": 0.267, "attack_mace": 0.467, "attack_bow": 0.567, "cast_staff": 0.4, "shield_bash": 0.2,
+	"cleave": 0.3, "piercing_shot": 0.4, "arrow_rain": 0.6, "smite": 0.4, "heal_circle": 0.6,
+}
+## Clips that leave a swing trail, and the gear slot whose model carries it.
+const TRAIL_SLOT := {
+	"attack_sword": "weapon", "attack_mace": "weapon", "cast_staff": "weapon", "cleave": "weapon", "smite": "weapon",
+	"shield_bash": "offhand",
+}
 const COMBO_WINDOW_MS := 1200
 const HIT_CLIPS := ["hit", "hit_2"]
 const DEATH_CLIPS := ["death", "death_2", "death_3"]
@@ -26,6 +42,8 @@ const MAX_LEAN_PITCH := 7.0
 const MAX_LEAN_ROLL := 9.0
 const LEAN_PITCH_K := 0.9
 const LEAN_ROLL_K := 1.4
+
+static var _lib_cache := {}
 
 var tree: AnimationTree
 var avail := {}  ## short clip name -> full animation name
@@ -49,8 +67,35 @@ static func pick(cands: Array, available: Dictionary) -> String:
 
 
 static func attack_clip(weapon_type: String, combo: int, available: Dictionary) -> String:
+	var own: String = WEAPON_ATTACK.get(weapon_type, "")
+	if own != "" and available.has(own) and not (weapon_type == "sword" and combo % 2 == 1 and available.has("attack_2")):
+		return own
 	var chain: Array = WEAPON_CHAIN.get(weapon_type, ATTACK_CHAIN)
 	return pick(chain[combo % chain.size()], available)
+
+
+static func cast_clip(weapon_type: String, available: Dictionary) -> String:
+	return pick([WEAPON_CAST.get(weapon_type, "cast"), "cast", "attack"], available)
+
+
+static func ability_clip(ab: String, available: Dictionary) -> String:
+	return ab if ab in ABILITY_CLIPS and available.has(ab) else ""
+
+
+## Seconds from clip start to its impact moment; -1 when the clip has none.
+static func impact_delay(clip: String) -> float:
+	return IMPACT_S.get(clip, -1.0)
+
+
+## First bow clip name containing `kind` (draw, hold, release), exact "bow_<kind>" first; "" when absent.
+static func bow_clip(names: PackedStringArray, kind: String) -> String:
+	for n: String in names:
+		if n.to_lower() == "bow_" + kind or n.to_lower() == kind:
+			return n
+	for n: String in names:
+		if n != "RESET" and kind in n.to_lower():
+			return n
+	return ""
 
 
 static func next_combo(prev: int, last_ms: int, now_ms: int) -> int:
@@ -85,6 +130,68 @@ static func ik_active(far: bool, on_screen: bool, state: String, has_ground: boo
 static func lean_angles(local_accel: Vector3, turn_rate: float, speed: float) -> Vector2:
 	return Vector2(clampf(local_accel.z * LEAN_PITCH_K, -MAX_LEAN_PITCH, MAX_LEAN_PITCH),
 		clampf(-turn_rate * speed * LEAN_ROLL_K, -MAX_LEAN_ROLL, MAX_LEAN_ROLL))
+
+
+static func track_prefix(anim: Animation) -> String:
+	for i in anim.get_track_count():
+		var p := str(anim.track_get_path(i))
+		if ":" in p:
+			return p.get_slice(":", 0)
+	return ""
+
+
+static func _first_player(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var r := _first_player(c)
+		if r != null:
+			return r
+	return null
+
+
+## Weapon clips from anims_weapons.glb with their bone tracks re-rooted under `prefix` (the character's own
+## skeleton path), so any humanoid GLB with the shared bone names plays them. Null when the file is missing.
+static func _build_library(prefix: String) -> AnimationLibrary:
+	if not ResourceLoader.exists(WEAPON_LIB):
+		return null
+	var scene := load(WEAPON_LIB) as PackedScene
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	var src := _first_player(root)
+	var lib := AnimationLibrary.new()
+	if src != null:
+		for n in src.get_animation_list():
+			var short := str(n).get_slice("|", str(n).get_slice_count("|") - 1)
+			if short == "RESET":
+				continue
+			var a := src.get_animation(n).duplicate() as Animation
+			for i in a.get_track_count():
+				var p := str(a.track_get_path(i))
+				if ":" in p:
+					a.track_set_path(i, NodePath(prefix + ":" + p.substr(p.find(":") + 1)))
+			lib.add_animation(StringName(short), a)
+	root.free()
+	return lib if lib.get_animation_list().size() > 0 else null
+
+
+## Adds the weapon clip library to a humanoid player (needs the weapon socket bone). False when not applicable.
+static func add_weapon_library(player: AnimationPlayer, skeleton: Skeleton3D, idle: String) -> bool:
+	if skeleton == null or skeleton.find_bone("Socket_WeaponR") < 0 or idle == "" or not player.has_animation(idle):
+		return false
+	if player.has_animation_library(WEAPON_LIB_NAME):
+		return true
+	var prefix := track_prefix(player.get_animation(idle))
+	if prefix == "":
+		return false
+	if not _lib_cache.has(prefix):
+		_lib_cache[prefix] = _build_library(prefix)
+	var lib: AnimationLibrary = _lib_cache[prefix]
+	if lib == null:
+		return false
+	player.add_animation_library(WEAPON_LIB_NAME, lib)
+	return true
 
 
 static func can_build(clips: Dictionary) -> bool:
