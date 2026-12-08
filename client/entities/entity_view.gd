@@ -20,14 +20,20 @@ const BodyZones := preload("res://entities/body_zones.gd")
 const CloakRig := preload("res://entities/cloak_rig.gd")
 const SOCKET_FOR_TYPE := {
 	"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR",
-	"bow": "Socket_ShieldL", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
+	"bow": "LeftHand", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
 }
 const ANIM_FOR_STATE := {
 	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death", "swim": "swim",
 }
 const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
 const ARROW_MODEL := "res://assets/generated/projectiles/projectile_arrow.glb"
-const ARROW_ROT := Quaternion(-0.6081, -0.6176, 0.0, 0.4988)  ## maps the arrow's -Z tip onto world-forward at full draw
+## Per-type grip on the attach bone. Bow: inverse of the hero's LeftHand basis at full draw (attack_bow 0.567 s), so the
+## bow stands upright in the fist with the string (-Z) toward the body; the origin (grip) sits 8 cm along the hand.
+static var GRIP_FOR_TYPE := {
+	"bow": Transform3D(Basis(Vector3(0.64, 0.26, 0.72), Vector3(0.76, -0.11, -0.64), Vector3(-0.09, 0.96, -0.27)).orthonormalized(), Vector3(0, 0.08, 0)),
+}
+## Arrow in RightHand: the hero's RightHand basis at full draw mapped so the -Z tip points forward and +Y up.
+static var ARROW_BASIS := Basis(Vector3(-0.35, 0.36, 0.87), Vector3(0.70, 0.71, -0.01), Vector3(-0.62, 0.60, -0.50))
 const ARROW_OFFSET := Vector3(0, 0.06, 0)
 const TRAIL_LEAD := 0.1
 const TRAIL_TIME := 0.25
@@ -428,7 +434,7 @@ func _show_arrow(on: bool) -> void:
 			_skeleton.add_child(_arrow)
 			_arrow.bone_name = "RightHand"
 			var inst := scene.instantiate() as Node3D
-			inst.transform = Transform3D(Basis(ARROW_ROT), ARROW_OFFSET)
+			inst.transform = Transform3D(ARROW_BASIS.orthonormalized(), ARROW_OFFSET)
 			_arrow.add_child(inst)
 	if _arrow != null:
 		_arrow.visible = on
@@ -588,6 +594,8 @@ func _attach(slot: String, id: String) -> Node:
 	_skeleton.add_child(att)
 	att.bone_name = socket
 	att.add_child(inst)
+	if inst is Node3D:
+		(inst as Node3D).transform = GRIP_FOR_TYPE.get(_type_of(id), Transform3D.IDENTITY)
 	return att
 
 
