@@ -1,79 +1,119 @@
-"""humanoid_base: 1.85 m heroic stylized human (~7.4 heads, V-taper), shared rig, 7 animations (ART-003)."""
-import math
+"""humanoid_base: 1.85 m player hero (~7.4 heads), organic SDF body (hae/hero_body.py), shared rig and clips."""
+import os
 
+import bmesh
 import bpy
+import numpy as np
 
 from hae import common as c
+from hae import hero_body as hb
+from hae import hero_boots as hboot
+from hae import hero_cloth as hcloth
+from hae import hero_hair as hhair
+from hae import hero_hands as hhand
+from hae import hero_head as hh
+from hae import hero_paint as hpaint
 from hae import humanoid as h
 from hae import human_parts as hp
 
-PANTS, TUNIC, SKIN, BOOT, HAIR = "#6E5338", "cloth_blue", hp.SKIN, "#6B4426", "#3B2A20"
-BELT, BUCKLE = "#5A3A22", "#C9A24A"
-N = 20
+hp.SKIN = "#C98E63"
+PANTS, TUNIC, BOOT = "#6E5338", "cloth_blue", "#6B4426"
+COLS = {"skin": hp.SKIN, "tunic": TUNIC, "cuff": "#1F3F5C", "belt": "#5A3A22", "pants": PANTS,
+        "boot": BOOT, "boot_top": "#7E5230", "pouch": "#644027"}
+THREADS = {"tunic": "#C8B188", "leather": "#D9C59C"}
+BUCKLE, HAIR = "#C9A24A", "#3A2616"
+TEX = int(os.environ.get("HAE_TEX", 1024))
 
 c.reset_scene()
 scene = bpy.context.scene
 scene.frame_start = 0
 
+rig = h.make_rig()
+body, field = hb.build_body(rig, COLS)
+head, head_field = hh.build_head(rig, hp.SKIN, HAIR)
+eyes = hh.build_eyes()
+hair, hair_field, locks = hhair.build_hair(head_field, HAIR)
+# Only faces above the hairline: big decimated triangles elsewhere (nose, lids, neck) have centres below the surface.
+hb.drop_faces(head, lambda cen: (hair_field.sample(cen) < -0.0025) & (hhair.hairline_margin(cen) > -2.0))
+hands = [hhand.build_hand(rig, side, s) for side, s in (("Left", 1), ("Right", -1))]
+
+
+def under_hand(cen):
+    """Body wrist skin past the cuff is inside the hand's wrist stub."""
+    hidden = np.zeros(len(cen), bool)
+    for s in (1, -1):
+        t, dist = hb.arm_t(cen, s)
+        hidden |= (s * cen[:, 0] > 0.3) & (t > hhand.cuff_cut(s)) & (dist < 0.06)
+    return hidden
+
+
+hb.drop_faces(body, under_hand)
+
+boots = [hboot.build_boot(rig, side, s, field) for side, s in (("Left", 1), ("Right", -1))]
+hboot.cut_body(body)
 mb = c.MeshBuilder()
+hcloth.build_buckle(mb, field.width_at(1.04, axis=1)[0], BUCKLE)
+parts = mb.to_object("Parts")
 
+print("[hae] part_tris " + " ".join(f"{o.name}={sum(len(p.vertices) - 2 for p in o.data.polygons)}"
+                                     for o in (body, head, eyes, hair, *hands, *boots, parts)))
+bpy.ops.object.select_all(action="DESELECT")
+for o in (parts, head, eyes, hair, *hands, *boots, body):
+    o.select_set(True)
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.join()
+body.name = body.data.name = "Body"
 
-# Torso: pelvis to shoulders (V-taper), blended through Hips/Spine/Chest/UpperChest.
-t = lambda z: (z - h.TORSO_Z0) / (h.TORSO_Z1 - h.TORSO_Z0)
-mb.tube(*h.TORSO_P, h.TORSO_ROWS, N, h.TORSO_BONES, [(t(1.0), PANTS), (t(1.58), TUNIC), (1.0, "#1F3F5C")], 1)
-mb.tube((0, 0, 1.0), (0, 0, 1.075), [(0, .208, .15), (1, .178, .143)], N, [(0, "Hips"), (1, "Spine")], BELT, 1)
-mb.tube((0, -.15, 1.018), (0, -.15, 1.062), [(0, 0, 0), (.15, .022, .007), (.85, .022, .007), (1, 0, 0)], 8, [(0, "Hips")], BUCKLE)
-mb.tube((0, .006, 1.572), (0, .006, 1.608), [(0, .084, .08), (1, .066, .064)], 14, [(0, "UpperChest")], "#1F3F5C", 1)
-mb.tube(*h.NECK_P, h.NECK_ROWS, 12, [(0.0, "UpperChest"), (0.3, "Neck"), (0.6, "Head")], SKIN, 2)
-
-# Head: sculpted skull and painted face, hair volume.
-hp.build_head(mb)
-hp.build_hair(mb)
-
-# Pelvis: crotch patch and glutes so the legs never open a gap.
-mb.ellipsoid((0, 0.0, 0.875), (.115, .1, .075), 12, 5, [(0, "Hips")], PANTS)
-for s in (1, -1):
-    mb.ellipsoid((s * .085, .062, .93), (.105, .095, .1), 10, 5, [(0, "Hips")], PANTS)
-
-CUFF = "#1F3F5C"
-CAP = .05
-
-
-def arm_tube(side, s):
-    """Sleeve tube from a rounded deltoid cap (CAP metres behind the shoulder joint) to the wrist."""
-    sh, wr = h.arm_p(s)
-    d = [(b - a) for a, b in zip(sh, wr)]
-    ln = math.sqrt(sum(x * x for x in d))
-    p0 = tuple(a - x / ln * CAP for a, x in zip(sh, d))
-    ln2 = ln + CAP
-    tt = lambda t: (CAP + t * ln) / ln2
-    rows = [(0, 0, 0), (.012 / ln2, .046, .05), (.028 / ln2, .064, .069)] + [(tt(r[0]), r[1], r[2]) for r in h.ARM_ROWS]
-    rows[3] = (CAP / ln2, .071, .076)
-    bones = [(tt(t), b) for t, b in h.arm_bones(side)]
-    mb.tube(p0, wr, rows, 10, bones, [(tt(.8), TUNIC), (tt(.9), CUFF), (1.0, SKIN)], 1)
-
-
-for side, s in (("Left", 1), ("Right", -1)):
-    # Fitted long sleeve with a deltoid cap, elbow folds, cuff, then the hand.
-    arm_tube(side, s)
-    hp.build_hand(mb, side, s)
-    # Leg: hip to boot cuff in pants, leather boot below.
-    lt = lambda z: (h.LEG_Z0 - z) / (h.LEG_Z0 - h.LEG_Z1)
-    mb.tube(*h.leg_p(s), h.LEG_ROWS, 12, h.leg_bones(side), [(lt(0.46), PANTS), (1.0, BOOT)], 1)
-    hp.build_boot(mb, side, s)
-
-hp.paint(mb, TUNIC, PANTS, BOOT)
-body = mb.to_object("Body")
 body.data.materials.append(c.painted_vertex_material("mat_humanoid_base"))
 c.finalize(body)
+hh.smooth_organic(body)
 c.smart_uv(body)
-c.bake_albedo(body, 1024, ao=0.55, wear="body", island=0.15, pbr="full")
+hh.boost_texels(body)
+c.bake_albedo(body, TEX, ao=0.55, wear="body", island=0.15, pbr="full")
+P, flat, part = hpaint.texel_maps(body, TEX)
+ao = hpaint.read_image("Body_orm")[:, 0]
+
+labels = np.full(len(part), "", dtype=object)
+labels[part == 0] = hcloth._label(flat[part == 0], COLS)
+
+
+def albedo(px):
+    hh.base_skin(px, P, flat, ao, part)
+    hh.paint_face(px, P, part, HAIR)
+    hhair.paint_roots(px, P, part, hair_field, HAIR)
+    hh.paint_eyes(px, P, part)
+    hhair.paint_hair(px, P, flat, ao, part, locks)
+    hhand.paint_hands(px, P, flat, ao, part)
+    hboot.paint_boots(px, P, flat, ao, part)
+    hcloth.paint_cloth(px, P, flat, part, COLS, THREADS)
+    hpaint.unify(px, P, ao, part, labels)
+
+
+def split_hair(obj):
+    """Hair faces (hero_part 3) become their own skinned mesh so armour can hide them."""
+    new = obj.copy()
+    new.data = obj.data.copy()
+    bpy.context.scene.collection.objects.link(new)
+    for o, keep_hair in ((obj, False), (new, True)):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        layer = bm.faces.layers.int["hero_part"]
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f[layer] == 3) != keep_hair], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+    new.name = new.data.name = "Hair"
+    return new
+
+
+hpaint.edit_image("Body_albedo", albedo, part)
+hpaint.edit_image("Body_orm", lambda px: hh.paint_orm(px, part), part)
+hpaint.edit_image("Body_normal", lambda px: hh.paint_normal(px, part), part)
 body.data.color_attributes.remove(body.data.color_attributes["Col"])
 
-rig = h.make_rig()
+hair_obj = split_hair(body)
 c.bind_mesh(body, rig)
+c.bind_mesh(hair_obj, rig)
 bpy.context.view_layer.objects.active = rig
-
 
 h.animate(rig)
 

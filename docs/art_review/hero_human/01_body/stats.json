@@ -1,0 +1,94 @@
+{
+ "meshes": [
+  "Body"
+ ],
+ "triangles": 9734,
+ "materials": [
+  "mat_humanoid_base"
+ ],
+ "images": {
+  "Body_albedo": [
+   1024,
+   1024
+  ],
+  "Body_orm": [
+   1024,
+   1024
+  ],
+  "Body_normal": [
+   1024,
+   1024
+  ]
+ },
+ "max_influences": 4,
+ "bones": [
+  "Hips",
+  "Spine",
+  "Chest",
+  "UpperChest",
+  "Neck",
+  "Head",
+  "Socket_Helmet",
+  "LeftShoulder",
+  "LeftUpperArm",
+  "LeftLowerArm",
+  "LeftHand",
+  "Socket_ShieldL",
+  "RightShoulder",
+  "RightUpperArm",
+  "RightLowerArm",
+  "RightHand",
+  "Socket_WeaponR",
+  "Socket_Back",
+  "LeftUpperLeg",
+  "LeftLowerLeg",
+  "LeftFoot",
+  "LeftToes",
+  "RightUpperLeg",
+  "RightLowerLeg",
+  "RightFoot",
+  "RightToes"
+ ],
+ "actions": [
+  "attack",
+  "attack_1",
+  "attack_2",
+  "attack_3",
+  "backpedal",
+  "block",
+  "cast",
+  "death",
+  "death_2",
+  "death_3",
+  "dodge_back",
+  "dodge_left",
+  "dodge_right",
+  "emote_cheer",
+  "emote_wave",
+  "hit",
+  "hit_2",
+  "hit_heavy",
+  "idle",
+  "idle_2",
+  "revive",
+  "roll",
+  "run",
+  "shoot",
+  "sit",
+  "strafe_left",
+  "strafe_right",
+  "turn_left",
+  "turn_right",
+  "walk"
+ ],
+ "bbox_min": [
+  -0.6984,
+  -0.275,
+  -0.0081
+ ],
+ "bbox_max": [
+  0.7006,
+  0.1689,
+  1.85
+ ]
+}

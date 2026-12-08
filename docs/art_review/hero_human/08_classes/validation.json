@@ -1,0 +1,416 @@
+{
+ "note": "New = tools/blender/out_tmp/humanoid_base.glb (1024 textures). Old = client/assets/generated/characters/humanoid_base.glb. Stray 'Icosphere' (bone shape helper, 80 tris) exists in both exports and is excluded from mesh numbers. Boundary edges are counted after welding UV-seam duplicates.",
+ "baseline_vs_new": {
+  "bone_count": {
+   "old": 26,
+   "new": 26
+  },
+  "bone_names_identical": true,
+  "sockets": {
+   "old": {
+    "Socket_Helmet": [
+     0.0,
+     0.0,
+     1.72
+    ],
+    "Socket_ShieldL": [
+     0.5031,
+     0.0,
+     1.1669
+    ],
+    "Socket_WeaponR": [
+     -0.6534,
+     0.0,
+     1.0166
+    ],
+    "Socket_Back": [
+     0.0,
+     0.16,
+     1.35
+    ]
+   },
+   "new": {
+    "Socket_Helmet": [
+     0.0,
+     0.0,
+     1.72
+    ],
+    "Socket_ShieldL": [
+     0.5031,
+     0.0,
+     1.1669
+    ],
+    "Socket_WeaponR": [
+     -0.6534,
+     0.0,
+     1.0166
+    ],
+    "Socket_Back": [
+     0.0,
+     0.16,
+     1.35
+    ]
+   },
+   "present_new": [
+    "Socket_Back",
+    "Socket_Helmet",
+    "Socket_ShieldL",
+    "Socket_WeaponR"
+   ],
+   "identical_positions": true
+  },
+  "clip_count": {
+   "old": 30,
+   "new": 30
+  },
+  "clip_names_identical": true,
+  "clip_frame_ranges_identical": true,
+  "clip_ranges_new": {
+   "attack": [
+    0,
+    14
+   ],
+   "attack_1": [
+    0,
+    14
+   ],
+   "attack_2": [
+    0,
+    17
+   ],
+   "attack_3": [
+    0,
+    22
+   ],
+   "backpedal": [
+    0,
+    26
+   ],
+   "block": [
+    0,
+    48
+   ],
+   "cast": [
+    0,
+    19
+   ],
+   "death": [
+    0,
+    29
+   ],
+   "death_2": [
+    0,
+    30
+   ],
+   "death_3": [
+    0,
+    38
+   ],
+   "dodge_back": [
+    0,
+    12
+   ],
+   "dodge_left": [
+    0,
+    12
+   ],
+   "dodge_right": [
+    0,
+    12
+   ],
+   "emote_cheer": [
+    0,
+    48
+   ],
+   "emote_wave": [
+    0,
+    48
+   ],
+   "hit": [
+    0,
+    7
+   ],
+   "hit_2": [
+    0,
+    7
+   ],
+   "hit_heavy": [
+    0,
+    17
+   ],
+   "idle": [
+    0,
+    48
+   ],
+   "idle_2": [
+    0,
+    96
+   ],
+   "revive": [
+    0,
+    30
+   ],
+   "roll": [
+    0,
+    12
+   ],
+   "run": [
+    0,
+    19
+   ],
+   "shoot": [
+    0,
+    24
+   ],
+   "sit": [
+    0,
+    48
+   ],
+   "strafe_left": [
+    0,
+    26
+   ],
+   "strafe_right": [
+    0,
+    26
+   ],
+   "turn_left": [
+    0,
+    19
+   ],
+   "turn_right": [
+    0,
+    19
+   ],
+   "walk": [
+    0,
+    26
+   ]
+  },
+  "max_influences": {
+   "old": 2,
+   "new": 4
+  },
+  "weight_sum_max_error_new": 0.0,
+  "unweighted_verts_new": 0,
+  "meshes": {
+   "old": [
+    "Body"
+   ],
+   "new": [
+    "Body",
+    "Hair"
+   ],
+   "new_armature_modifier": {
+    "Body": [
+     "Armature"
+    ],
+    "Hair": [
+     "Armature"
+    ]
+   }
+  },
+  "materials": {
+   "old": [
+    "mat_humanoid_base"
+   ],
+   "new": [
+    "mat_humanoid_base"
+   ]
+  },
+  "images": {
+   "old": {
+    "Body_albedo": [
+     1024,
+     1024
+    ],
+    "Body_normal": [
+     1024,
+     1024
+    ],
+    "Body_orm": [
+     1024,
+     1024
+    ]
+   },
+   "new": {
+    "Body_albedo": [
+     1024,
+     1024
+    ],
+    "Body_normal": [
+     1024,
+     1024
+    ],
+    "Body_orm": [
+     1024,
+     1024
+    ]
+   }
+  },
+  "tris_per_mesh": {
+   "old": {
+    "Body": 6888
+   },
+   "new": {
+    "Body": 9994,
+    "Hair": 1900
+   }
+  },
+  "total_tris": {
+   "old": 6888,
+   "new": 11894
+  },
+  "bbox_height_m": {
+   "old": 1.8581,
+   "new": 1.8716
+  },
+  "bbox_old_body": [
+   [
+    -0.6984,
+    -0.275,
+    -0.0081
+   ],
+   [
+    0.7006,
+    0.1689,
+    1.85
+   ]
+  ],
+  "bbox_new_body_hair": [
+   [
+    -0.6653,
+    -0.2365,
+    0.0
+   ],
+   [
+    0.6804,
+    0.1631,
+    1.8716
+   ]
+  ],
+  "glb_bytes": {
+   "old": 1638284,
+   "new": 1609656
+  },
+  "mesh_integrity_new": {
+   "Body": {
+    "boundary_edges_welded": 246,
+    "nonmanifold_edges_welded": 246,
+    "zero_area_faces": 0,
+    "flipped_faces_vs_recalc": 0
+   },
+   "Hair": {
+    "boundary_edges_welded": 356,
+    "nonmanifold_edges_welded": 356,
+    "zero_area_faces": 0,
+    "flipped_faces_vs_recalc": 2
+   }
+  },
+  "mesh_integrity_old": {
+   "Body": {
+    "boundary_edges_welded": 120,
+    "nonmanifold_edges_welded": 148,
+    "zero_area_faces": 0,
+    "flipped_faces_vs_recalc": 0
+   }
+  }
+ },
+ "head_mesh_build_check": {
+  "boundary_edges": 0,
+  "nonmanifold_edges": 0,
+  "note": "build_head output before hair drop; measured in a separate diagnostic run"
+ },
+ "fit_check_generic": {
+  "IoU_front_full": 0.802,
+  "IoU_front_core": 0.841,
+  "IoU_side_full": 0.641,
+  "IoU_side_core": 0.635,
+  "IoU_back_full": 0.821,
+  "IoU_back_core": 0.855
+ },
+ "armor_fit_check": {
+  "pass": 20,
+  "fail": 2,
+  "failing": {
+   "boots_t1_b": "2.87% run:10, 29.6 mm",
+   "boots_t2_b": "2.20% run:0, 25.8 mm"
+  },
+  "note": "boots_t1_a/boots_t2_a pass (0.27%/0.00%)"
+ },
+ "npc_byte_identity": {
+  "npc_guard": {
+   "committed": "e673f968409354d2",
+   "build_current_tree_run1": "04fe60ff846fd103",
+   "build_current_tree_run2": "04fe60ff846fd103",
+   "build_with_HEAD_human_parts": "04fe60ff846fd103",
+   "deterministic": true,
+   "identical_to_HEAD_generator_build": true,
+   "identical_to_committed_glb": false
+  },
+  "npc_blacksmith": {
+   "committed": "01eb582b3c60dc35",
+   "build_current_tree_run1": "3049d2b8aed647f3",
+   "build_current_tree_run2": "3049d2b8aed647f3",
+   "build_with_HEAD_human_parts": "3049d2b8aed647f3",
+   "deterministic": true,
+   "identical_to_HEAD_generator_build": true,
+   "identical_to_committed_glb": false
+  }
+ },
+ "class_previews": {
+  "items": {
+   "warrior_t1": [
+    "helmet_t1_a",
+    "chest_t1_a",
+    "gloves_t1_a",
+    "boots_t1_a",
+    "sword_t1",
+    "shield_t1"
+   ],
+   "warrior_t2": [
+    "helmet_t2_a",
+    "chest_t2_a",
+    "gloves_t2_a",
+    "boots_t2_a",
+    "sword_t2",
+    "shield_t2"
+   ],
+   "ranger_t1": [
+    "helmet_t1_a",
+    "chest_t1_a",
+    "gloves_t1_a",
+    "boots_t1_a",
+    "bow_t1",
+    "quiver_t1"
+   ],
+   "ranger_t2": [
+    "helmet_t2_a",
+    "chest_t2_a",
+    "gloves_t2_a",
+    "boots_t2_a",
+    "bow_t2",
+    "quiver_t2"
+   ],
+   "cleric_t1": [
+    "helmet_t1_a",
+    "chest_t1_a",
+    "gloves_t1_a",
+    "boots_t1_a",
+    "mace_t1"
+   ],
+   "cleric_t2": [
+    "helmet_t2_b",
+    "chest_t2_b",
+    "gloves_t2_b",
+    "boots_t2_b",
+    "mace_t2"
+   ]
+  },
+  "poses": {
+   "warrior": "attack:5",
+   "ranger": "shoot:12",
+   "cleric": "cast:9"
+  }
+ }
+}

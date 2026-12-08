@@ -252,7 +252,8 @@ def build_hand(mb, side, s, skin=SKIN):
         pos = end
 
 
-def build_boot(mb, side, s, leather="#6B4426", sole="#2A1C14", heel="#3A261A", cap="#8A5E38", lace="#DCCDAA"):
+def build_boot(mb, side, s, leather="#6B4426", sole="#2A1C14", heel="#3A261A", cap="#8A5E38", lace="#DCCDAA", shaft=True):
+    """shaft=False skips the shaft cuff ring and shin laces (the hero body sculpts its own boot shaft)."""
     x = s * h.LEG_XA
     dy = h.FOOT_DY
     fb = [(0.66, f"{side}Foot"), (0.78, f"{side}Toes")]
@@ -264,8 +265,9 @@ def build_boot(mb, side, s, leather="#6B4426", sole="#2A1C14", heel="#3A261A", c
     mb.ellipsoid((x, .087 + dy, .036), (.052, .042, .03), 8, 4, [(0, f"{side}Foot")], heel)
     mb.ellipsoid((x, -.195 + dy, .05), (.062, .054, .036), 10, 4, [(0, f"{side}Toes")], cap)
     cx = s * h.leg_x(.46)
-    mb.tube((cx, dy * .6, .44), (cx, dy * .6, .485), [(0, .082, .104), (1, .084, .106)], 12, [(0, f"{side}LowerLeg")], "#7E5230")
-    for zz in (.17, .22, .29, .36):
+    if shaft:
+        mb.tube((cx, dy * .6, .44), (cx, dy * .6, .485), [(0, .082, .104), (1, .084, .106)], 12, [(0, f"{side}LowerLeg")], "#7E5230")
+    for zz in ((.17, .22, .29, .36) if shaft else ()):
         xx = s * h.leg_x(zz)
         pts = [(xx - .03, -.0625 + dy, zz), (xx, -.0725 + dy, zz), (xx + .03, -.0625 + dy, zz)]
         for a, b in zip(pts, pts[1:]):
