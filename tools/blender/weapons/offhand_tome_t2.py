@@ -1,4 +1,4 @@
-"""offhand_tome_t2: see hae/weapons.py."""
-from hae import weapons
+"""offhand_tome_t2: see hae/offhand_models.py."""
+from hae import offhand_models
 
-weapons.build("tome", 2, "offhand_tome_t2")
+offhand_models.build("tome", 2, "offhand_tome_t2")

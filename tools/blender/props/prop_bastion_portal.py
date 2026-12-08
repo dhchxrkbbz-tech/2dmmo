@@ -1,4 +1,4 @@
-"""prop_bastion_portal: parametric Greenvale nature kit (hae/nature.py)."""
-from hae import nature as n
+"""prop_bastion_portal: dungeon gateway, see hae/dungeon_portals.py."""
+from hae import dungeon_portals
 
-n.portal("glow_cyan", 1, "prop_bastion_portal")
+dungeon_portals.build("bastion", 2, "prop_bastion_portal")

@@ -1,4 +1,4 @@
-"""prop_sanctum_portal: parametric Greenvale nature kit (hae/nature.py)."""
-from hae import nature as n
+"""prop_sanctum_portal: dungeon gateway, see hae/dungeon_portals.py."""
+from hae import dungeon_portals
 
-n.portal("glow_amber", 1, "prop_sanctum_portal")
+dungeon_portals.build("sanctum", 3, "prop_sanctum_portal")

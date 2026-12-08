@@ -2,4 +2,4 @@
 from hae import dungeon as d
 
 mb, th = d.pillar("sanctum", 1.0, 4.4, 23, False)
-d.finish(mb, "prop_sanctum_pillar", th, 512)
+d.finish(mb, "prop_sanctum_pillar", th, 1024, emissive=True)

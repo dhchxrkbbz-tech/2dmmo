@@ -2,4 +2,4 @@
 from hae import dungeon as d
 
 mb, th = d.wall("sanctum", 2.0, 4.0, 3.4, False, 13)
-d.finish(mb, "prop_sanctum_wall", th)
+d.finish(mb, "prop_sanctum_wall", th, emissive=True)
