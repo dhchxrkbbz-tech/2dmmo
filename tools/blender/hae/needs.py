@@ -8,8 +8,9 @@ from mathutils import Vector
 from hae import architecture as a
 from hae import capital as k
 from hae import common as c
+from hae import settlement_kit as K
 
-ST = a.STONE
+ST = K.STONE
 
 
 def castle_keep():
@@ -19,8 +20,9 @@ def castle_keep():
     with steps. Pivot base centre. Joins: none (stand-alone)."""
     mb, rng = a.new(101)
     a.block(mb, (0, 0, 0.3), (13.9, 13.9, 0.6), "#7E7566", taper=0.15)
-    for (x0, y0, x1, y1) in ((-5.0, -5.0, 5.0, -5.0), (5.0, -5.0, 5.0, 5.0), (5.0, 5.0, -5.0, 5.0), (-5.0, 5.0, -5.0, -5.0)):
-        k.masonry(mb, rng, (x0, y0, 0), (x1, y1, 0), 0.6, 16.6, 1.1, 1.1, 1.0, 2.0)
+    a.block(mb, (0, 0, 8.6), (10.0, 10.0, 16.0), "#625D54")
+    for (x0, y0, x1, y1) in ((-3.4, -5.0, 3.4, -5.0), (5.0, -3.4, 5.0, 3.4), (3.4, 5.0, -3.4, 5.0), (-5.0, 3.4, -5.0, -3.4)):
+        k.masonry(mb, rng, (x0, y0, 0), (x1, y1, 0), 0.6, 16.6, 1.1, 1.35, 1.1, 2.0, colors=ST)
     a.block(mb, (0, 0, 16.75), (10.8, 10.8, 0.35), "#7E7566")
     a.block(mb, (0, 0, 12.3), (10.3, 10.3, 0.22), "#6E675B")
     a.block(mb, (0, 0, 7.3), (10.3, 10.3, 0.22), "#6E675B")
@@ -32,8 +34,16 @@ def castle_keep():
     for sx in (-1, 1):
         for sy in (-1, 1):
             cx, cy = sx * 4.8, sy * 4.8
-            a.tube(mb, (cx, cy, 0), (cx, cy, 19.2), [(0, 2.05, 2.05), (.03, 2.0, 2.0), (.5, 1.9, 1.9), (1, 1.8, 1.8)], 16,
-                   [(0.2, "#8A8070"), (0.6, "#9C9182"), (1.0, "#A89E8E")], 3)
+            for bz in range(6):
+                z0, z1 = bz * 3.2, (bz + 1) * 3.2
+                r0 = 2.05 - 0.25 * z0 / 19.2
+                r1 = 2.05 - 0.25 * z1 / 19.2
+                a.tube(mb, (cx, cy, z0), (cx, cy, z1 + 0.02), [(0, r0 + 0.05, r0 + 0.05), (.12, r0, r0), (1, r1, r1)], 14,
+                       [(1.0, ST[(bz + sx + sy) % 4])], 1)
+            for i in range(14):
+                ang = 2 * math.pi * i / 14
+                a.block(mb, (cx + 1.95 * math.cos(ang), cy + 1.95 * math.sin(ang), 18.7), (0.28, 0.4, 0.4), ST[i % 4], taper=0.03,
+                        yaw=math.degrees(ang))
             for z in (5.0, 10.0, 15.0):
                 a.tube(mb, (cx, cy, z), (cx, cy, z + 0.2), [(0, 2.0, 2.0), (1, 2.0, 2.0)], 16, "#7E7566")
             a.tube(mb, (cx, cy, 19.0), (cx, cy, 19.7), [(0, 1.8, 1.8), (.5, 2.15, 2.15), (1, 2.15, 2.15)], 16, "#7E7566")
@@ -47,10 +57,16 @@ def castle_keep():
                 a.block(mb, (cx + 1.95 * math.cos(ang), cy + 1.95 * math.sin(ang), z), (0.4, 0.3, 1.2), "#2B3A4A", taper=0.04,
                         yaw=math.degrees(ang) + 90)
     a.tube(mb, (0, 0, 17.0), (0, 0, 22.0), [(0, 3.1, 3.1), (.5, 2.85, 2.85), (1, 2.6, 2.6)], 16,
-           [(0.5, "#9C9182"), (1.0, "#A89E8E")], 3)
+           [(0.5, ST[0]), (1.0, ST[2])], 1)
     a.tube(mb, (0, 0, 21.8), (0, 0, 22.3), [(0, 2.6, 2.6), (.5, 3.05, 3.05), (1, 3.0, 3.0)], 16, "#7E7566")
-    a.tube(mb, (0, 0, 22.2), (0, 0, 26.0), [(0, 3.35, 3.35), (.08, 3.1, 3.1), (.55, 1.7, 1.7), (.9, .35, .35), (1, 0, 0)], 16,
-           [(0.3, "#94362A"), (0.7, "#A6402F"), (1.0, "#B24A36")], 3)
+    pts = [(0, 3.2), (.08, 3.0), (.55, 1.7), (.9, .35), (1, 0.0)]
+
+    def keep_roof(t):
+        for (t0, r0), (t1, r1) in zip(pts, pts[1:]):
+            if t <= t1:
+                return r0 + (r1 - r0) * (t - t0) / (t1 - t0)
+        return 0.0
+    K.cone_roof(mb, rng, 0, 0, 22.2, 26.0, 3.3, 10, ["#2F5476", "#294A68", "#35597C", "#2B4F6F"], 16, lip=0.09, profile=keep_roof)
     a.tube(mb, (0, 0, 25.6), (0, 0, 26.0), [(0, .08, .08), (1, .03, .03)], 6, "#D9A441")
     for q in range(4):
         ang = math.radians(45 + 90 * q)
@@ -70,8 +86,18 @@ def castle_keep():
     for z, dp in ((0.0, 1.4), (0.2, 1.0), (0.4, 0.6)):
         a.block(mb, (0, fy - dp / 2, z + 0.1), (3.6, dp, 0.2), ST[0], taper=0.04)
     for sx in (-1, 1):
-        a.block(mb, (sx * 2.7, fy - 0.2, 4.5), (0.5, 0.2, 1.4), "#2B3A4A", taper=0.04)
-        a.obox(mb, (sx * 3.4, fy - 0.3, 6.0), (sx * 3.4, fy - 0.3, 9.5), 1.0, 0.04, "#A6402F" if sx < 0 else "#2F5D8A", side=(1, 0, 0))
+        K.banner(mb, sx * 2.05, fy - 0.2, 12.3, w=0.9, h=3.6, facing=-1)
+        K.arrow_slit(mb, sx * 2.05, fy + 0.2, 6.6, side=-1, axis="x", h=1.3, w=0.2)
+        K.window(mb, sx * 1.6, fy + 0.1, 14.4, w=0.8, h=1.2, side=-1, shutters=True)
+    K.shield_plaque(mb, 0, fy - 0.3, 5.0, size=1.5)
+    K.window(mb, 0, fy + 0.1, 10.0, w=1.2, h=1.8, side=-1, shutters=True)
+    K.corbels(mb, rng, -5.0, 5.0, -5.62, 16.2, 10, depth=0.3, w=0.55, h=0.5)
+    K.corbels(mb, rng, -5.0, 5.0, 5.62, 16.2, 10, depth=0.3, w=0.55, h=0.5)
+    for q in range(6):
+        for sx in (-1, 1):
+            a.block(mb, (sx * 5.58, -4.2 + q * 1.7, 16.2), (0.3, 0.55, 0.5), rng.choice(ST), taper=0.04)
+    K.moss_tufts(mb, rng, -6.2, 6.2, -6.4, 0.0, 10, scale=1.3)
+    K.moss_tufts(mb, rng, -6.2, 6.2, 6.4, 0.0, 6, scale=1.3)
     c.finish_static(mb, "prop_castle_keep", 2048, 12.0, wear="city", pbr="full")
 
 
@@ -96,6 +122,18 @@ def dock_pier():
         a.block(mb, (sx * 1.35, -L + 0.25, 0.55), (0.16, 0.16, 0.3), "#54331C")
     a.tube(mb, (-1.1, -L + 0.5, 0.5), (-1.1, -L + 0.5, 0.58), [(0, .22, .22), (1, .22, .22)], 8, "#6E4526")
     a.tube(mb, (0.9, -3.0, 0.5), (0.9, -3.0, 0.62), [(0, .2, .2), (.5, .26, .26), (1, .2, .2)], 8, "#6E4526")
+    for i in range(int(L / 0.3)):
+        for sx in (-1, 1):
+            if i % 2 == 0:
+                a.block(mb, (sx * 1.0, -i * 0.3 - 0.15, 0.51), (0.04, 0.04, 0.02), a.IRON)
+    for y in (-2.0, -6.0, -10.0):
+        for sx in (-1, 1):
+            a.block(mb, (sx * 1.35, y, 0.5), (0.16, 0.16, 0.16), "#4A2E19")
+    a.block(mb, (1.35, -L + 0.25, 0.62), (0.2, 0.03, 0.2), K.BLUE)
+    a.block(mb, (1.35, -L + 0.25, 0.68), (0.1, 0.035, 0.04), K.GOLD)
+    for y in (-0.1, -4.0, -8.0):
+        for sx in (-1, 1):
+            K.moss_tufts(mb, rng, sx * 1.2, sx * 1.2 + 0.1, y, -0.7, 2, scale=0.7)
     c.finish_static(mb, "prop_dock_pier", 1024, 8.0, wear=("wild", {"nometal": 1, "moss": 0.15}), pbr="full")
 
 
@@ -148,6 +186,14 @@ def boat_rowing():
         a.obox(mb, (sx * 0.15, y + 0.1, 0.5), (sx * 0.85, y + 0.15, 0.58), 0.08, 0.07, "#B79A62", side=(0, 1, 0))
         a.obox(mb, (sx * 0.85, y + 0.15, 0.58), (sx * 1.0, y + 0.25, 0.3), 0.17, 0.04, "#B79A62", side=(0, 1, 0))
     a.tube(mb, (0.3, 1.9, 0.14), (0.3, 1.9, 0.19), [(0, .18, .18), (1, .16, .16)], 8, "#B79A62")
+    for y in (-1.6, -0.8, 0.8, 1.7):
+        t = (y + 2.5) / 5
+        beam = 0.7 * (0.12 + 0.88 * (1 - abs(2 * t - 1) ** 2.2))
+        zg = 0.45 + (0.18 * (1 - 2 * t) ** 2 if t < 0.5 else 0.08 * (2 * t - 1) ** 2)
+        for sx in (-1, 1):
+            a.block(mb, (sx * (beam + 0.005), y, zg - 0.1), (0.04, 0.5, 0.1), K.BLUE)
+            a.block(mb, (sx * (beam + 0.01), y, zg - 0.18), (0.03, 0.5, 0.03), K.GOLD)
+    a.tube(mb, (0, -2.45, 0.4), (0, -2.45, 0.9), [(0, .04, .04), (1, .02, .02)], 6, K.GOLD)
     c.finish_static(mb, "prop_boat_rowing", 1024, 8.0, wear=("wild", {"nometal": 1, "moss": 0}), pbr="full")
 
 
@@ -176,7 +222,12 @@ def statue_fountain():
     a.tube(mb, (0.32, 0, 3.42), (0.55, -0.1, 3.95), [(0, .09, .09), (1, .08, .08)], 8, sc)
     a.obox(mb, (0.58, -0.1, 3.85), (0.68, -0.15, 4.0), 0.06, 0.03, "#C8C8C8", side=(0, 1, 0))
     a.obox(mb, (-0.18, 0.2, 3.5), (-0.1, 0.3, 2.85), 0.45, 0.06, "#9C9182", side=(1, 0, 0))
-    c.finish_static(mb, "prop_statue_fountain", 1024, 8.0, wear="ruin", pbr="full")
+    for q in range(4):
+        ang = math.radians(45 + 90 * q)
+        a.block(mb, (2.5 * math.cos(ang), 2.5 * math.sin(ang), 0.5), (0.2, 0.2, 0.2), ST[0], taper=0.1)
+        a.tube(mb, (1.2 * math.cos(ang), 1.2 * math.sin(ang), 0.7), (1.8 * math.cos(ang), 1.8 * math.sin(ang), 0.7), [(0, .05, .05), (1, .04, .04)], 6, "#4F7C86")
+    K.moss_tufts(mb, rng, -2.3, 2.3, -2.55, 0.1, 6)
+    c.finish_static(mb, "prop_statue_fountain", 1024, 8.0, wear=("ruin", {"moss": 0.3}), pbr="full")
 
 
 def signpost():
@@ -185,12 +236,12 @@ def signpost():
     mb, rng = a.new(105)
     a.block(mb, (0, 0, 1.2), (0.15, 0.15, 2.4), "#6E4526", taper=0.03)
     a.block(mb, (0, 0, 0.1), (0.3, 0.3, 0.2), "#9C9182", taper=0.05)
-    for z, yaw, ln, col in ((1.95, 8, 0.7, "#8B5A2B"), (1.55, -140, 0.55, "#9A6A38")):
+    for z, yaw, ln, col in ((1.95, 8, 0.7, "#2F5D8A"), (1.55, -140, 0.55, "#244A6E")):
         ang = math.radians(yaw)
         d = Vector((math.cos(ang), math.sin(ang), 0))
         a.obox(mb, d * 0.0 + Vector((0, 0, z)), d * ln + Vector((0, 0, z)), 0.2, 0.05, col, side=(0, 0, 1), taper=0.0)
         a.obox(mb, d * ln + Vector((0, 0, z)), d * (ln + 0.14) + Vector((0, 0, z)), 0.2, 0.05, col, side=(0, 0, 1), taper=0.09)
-        a.obox(mb, d * (ln * 0.4) + Vector((0, 0, z + 0.015)), d * (ln * 0.8) + Vector((0, 0, z + 0.015)), 0.04, 0.056, "#E4D2A8", side=(0, 0, 1))
+        a.obox(mb, d * (ln * 0.4) + Vector((0, 0, z + 0.015)), d * (ln * 0.8) + Vector((0, 0, z + 0.015)), 0.04, 0.056, "#D9A441", side=(0, 0, 1))
         a.block(mb, (0.0, 0.0, z), (0.2, 0.2, 0.05), "#4B4F5C")
     a.block(mb, (0, 0, 2.43), (0.22, 0.22, 0.08), "#54331C", taper=0.04)
     c.finish_static(mb, "prop_signpost", 512, 8.0, wear=("wild", {"nometal": 1, "moss": 0.1}), pbr="lite")
@@ -224,9 +275,12 @@ def watchtower_wood():
             a.block(mb, (sx * 1.1, sy * 1.1, zp + 1.5), (0.16, 0.16, 2.5), "#6E4526")
     a.block(mb, (0, 0, zp + 2.8), (2.7, 2.7, 0.18), "#54331C")
     for sx in (-1, 1):
-        a.obox(mb, (sx * 1.5, 0, zp + 2.75), (sx * 0.04, 0, zp + 3.9), 3.0, 0.14, "#A6402F", side=(0, 1, 0))
-        a.obox(mb, (sx * 1.5, 0, zp + 2.72), (sx * 0.9, 0, zp + 3.3), 3.1, 0.2, "#94362A", side=(0, 1, 0))
-    a.block(mb, (0, 0, zp + 3.85), (0.3, 3.1, 0.12), "#7E2D22")
+        for q in range(5):
+            xa, xb = 1.5 - 1.5 * q / 5, 1.5 - 1.5 * (q + 1) / 5
+            a.obox(mb, (sx * xa, 0, zp + 2.72 + 1.18 * q / 5), (sx * xb, 0, zp + 2.72 + 1.18 * (q + 1) / 5 + 0.04), 3.15 - 0.05 * (q % 2), 0.1 + 0.05 * (q == 0),
+                   rng.choice(K.OCHRE), side=(0, 1, 0))
+    a.block(mb, (0, 0, zp + 3.95), (0.3, 3.2, 0.14), "#5E3B20")
+    K.banner(mb, 0, -1.4, zp + 3.0, w=0.5, h=1.1, facing=-1)
     for sx in (-0.3, 0.3):
         a.obox(mb, (sx, -1.35, 0.0), (sx * 0.95, -1.0, zp + 0.3), 0.1, 0.1, "#8B5A2B", side=(1, 0, 0))
     for i in range(14):
@@ -257,6 +311,12 @@ def campfire():
         ang = 6.2832 * i / 3 + 1.0
         a.obox(mb, (0.5 * math.cos(ang), 0.5 * math.sin(ang), 0.07), (-0.2 * math.cos(ang), -0.2 * math.sin(ang), 0.1), 0.12, 0.12, "#6E4526",
                side=(0, 0, 1))
+    for i in range(6):
+        ang = 6.2832 * i / 6 + 0.6
+        mb.ellipsoid((0.2 * math.cos(ang), 0.2 * math.sin(ang), 0.13), (0.045, 0.04, 0.03), 5, 3, a.B, [(1.0, "glow_amber" if i % 2 else "glow_red")])
+    for i in range(4):
+        ang = 6.2832 * i / 4 + 0.2
+        a.block(mb, (0.5 * math.cos(ang), 0.5 * math.sin(ang), 0.02), (0.3, 0.2, 0.03), "#2B2420", yaw=math.degrees(ang))
     c.finish_static(mb, "prop_campfire", 512, 8.0, wear=("wild", {"nometal": 1, "moss": 0, "dirt": 0.1}), pbr="lite", emissive=True)
 
 
@@ -287,6 +347,12 @@ def camp_tent():
             a.obox(mb, (x, sy * 1.5, 0.2), (x, sy * 1.5, -0.0), 0.06, 0.06, "#4A3220", side=(1, 0, 0))
     for sx in (-1, 1):
         a.obox(mb, (sx * 1.72, 0, zr + 0.02), (sx * 1.74, -1.45, 0.05), 0.02, 0.02, "#B79A62", side=(1, 0, 0))
+    for q in range(3):
+        x = -1.1 + q * 1.1
+        for sy in (-1, 1):
+            a.block(mb, (x, sy * 0.78, zr - 1.0), (0.04, 0.03, 0.9), "#3A2A1E")
+    for sy in (-1, 1):
+        a.obox(mb, (0, sy * 0.12, zr + 0.01), (0, sy * 1.45, 0.1), 0.05, 0.04, "#C9B27C", side=(1, 0, 0))
     c.finish_static(mb, "prop_camp_tent", 1024, 8.0, wear=("wild", {"dirt": 0.3, "stain": 0.3, "moss": 0, "nometal": 1}), pbr="full")
 
 
@@ -308,39 +374,19 @@ def farm_house():
         for x in (-3.2, -1.6, 0.0, 1.0):
             a.block(mb, (x, sy * 2.47, 0.4 + wh / 2 + 0.3), (0.14, 0.14, wh - 0.8), a.TIMBER)
     fy = -2.53
-    a.block(mb, (-0.5, fy - 0.02, 1.55), (1.3, 0.14, 2.3), "#7B4A2A")
-    for q in range(3):
-        a.block(mb, (-0.9 + q * 0.4, fy - 0.08, 1.55), (0.34, 0.06, 2.2), "#8B5A2B" if q % 2 else "#7B4A2A", taper=0.01)
-    a.block(mb, (-0.5, fy - 0.1, 2.75), (1.7, 0.18, 0.16), a.TIMBER_DARK)
-    a.block(mb, (-0.5, fy - 0.5, 0.45), (1.7, 0.8, 0.1), ST[0], taper=0.03)
+    K.door(mb, -0.5, fy, 0.45, w=1.2, h=2.1, side=-1)
     for x in (-3.0, 1.0):
-        a.block(mb, (x, fy - 0.02, 1.75), (0.9, 0.14, 0.9), "#6C8FA6")
-        a.block(mb, (x, fy - 0.08, 1.75), (0.08, 0.1, 0.94), a.TIMBER)
-        a.block(mb, (x, fy - 0.08, 1.75), (0.94, 0.1, 0.08), a.TIMBER)
-        a.block(mb, (x, fy - 0.2, 1.25), (1.1, 0.25, 0.1), a.TIMBER_DARK)
-        for sx in (-1, 1):
-            a.block(mb, (x + sx * 0.6, fy - 0.1, 1.75), (0.3, 0.08, 0.9), "#4E7A3A")
+        K.window(mb, x, fy, 1.75, w=0.9, h=0.9, side=-1, flowers=(x > 0), shutter_col="#4E7A3A")
+    for yy in (-0.8, 1.0):
+        K.window(mb, x0 - 0.02, yy, 1.75, w=0.7, h=0.8, side=-1, yaw_axis="y", shutters=False)
     zt = 0.4 + wh
     rise, run = 2.7, 2.8
-    for sy in (-1, 1):
-        n = 7
-        for q in range(n):
-            t0, t1 = q / n, (q + 1) / n
-            a.obox(mb, (-1.1 + rng.uniform(-0.05, 0.05), sy * run * (1 - t0), zt + rise * t0 - 0.1),
-                   (-1.1 + rng.uniform(-0.05, 0.05), sy * run * (1 - t1), zt + rise * t1 - 0.1),
-                   6.5 - 0.3 * t0 + 0.1 * (q % 2), 0.32 + 0.14 * (1 - t0), rng.choice(k.THATCH), side=(1, 0, 0))
-            for j in range(8):
-                xx = -4.3 + 0.88 * j + rng.uniform(-0.05, 0.05)
-                a.obox(mb, (xx, sy * run * (1 - t0 - 0.02), zt + rise * t0 - 0.2), (xx + rng.uniform(-0.03, 0.03), sy * run * (1 - t0 + 0.01) * 1.0 + sy * 0.02, zt + rise * t0 - 0.38 - rng.uniform(0, 0.1)),
-                       0.18, 0.04, rng.choice(k.THATCH), side=(1, 0, 0))
-        a.obox(mb, (-4.4, sy * (run + 0.0), zt - 0.2), (2.2, sy * (run + 0.0), zt - 0.2), 0.3, 0.3, "#A98A44", side=(0, 1, 0))
-    a.block(mb, (-1.1, 0, zt + rise + 0.05), (6.7, 0.6, 0.35), "#B8964A")
+    K.thatch_roof(mb, rng, run, rise, zt - 0.1, 6.4, rows=7, cx=-1.25)
     for sx, xc in ((-1, x0 + 0.06), (1, x1 - 0.06)):
         a.solid(mb, [(xc - 0.02, -2.4, zt - 0.05), (xc - 0.02, 2.4, zt - 0.05), (xc - 0.02, 0, zt + rise - 0.25),
                      (xc + 0.04, -2.4, zt - 0.05), (xc + 0.04, 2.4, zt - 0.05), (xc + 0.04, 0, zt + rise - 0.25)],
                 [(0, 1, 2), (5, 4, 3), (0, 2, 5, 3), (1, 4, 5, 2), (0, 3, 4, 1)], "#E4D2A8")
-    a.block(mb, (-3.4, 1.3, zt + rise - 0.3), (0.8, 0.8, 1.9), "#8A8070", taper=0.05)
-    a.block(mb, (-3.4, 1.3, zt + rise + 0.7), (1.0, 1.0, 0.14), "#7E7566")
+    K.chimney(mb, rng, -3.4, 1.3, zt + rise - 0.6, 0.9, size=0.85)
     xl0, xl1 = 2.0, 4.2
     a.block(mb, ((xl0 + xl1) / 2, 0, 0.4 + 1.0), (xl1 - xl0, 4.7, 2.0), "#D9C39A")
     a.block(mb, ((xl0 + xl1) / 2, 0, 0.7), (xl1 - xl0 + 0.08, 4.78, 0.6), "#9C9182")
@@ -409,4 +455,7 @@ def ruin_pillar():
     a.tube(mb, (-0.1, -0.5, 0.2), (0.3, -0.5, 0.28), [(0, .24, .22), (.5, .27, .25), (1, .24, .22)], 10, "#8A8070")
     a.block(mb, (0.5, 0.35, 0.12), (0.3, 0.22, 0.2), "#7E7566", taper=0.04, yaw=20)
     a.block(mb, (-0.45, 0.4, 0.1), (0.2, 0.2, 0.16), "#6E675B", taper=0.03, yaw=-12)
-    c.finish_static(mb, "prop_ruin_pillar", 1024, 8.0, wear="ruin", pbr="full")
+    K.moss_tufts(mb, rng, -0.6, 0.6, 0.0, 0.1, 5, scale=1.2)
+    for ang in (0.5, 2.4, 4.1):
+        a.obox(mb, (0.47 * math.cos(ang), 0.47 * math.sin(ang), 0.5), (0.45 * math.cos(ang + 0.2), 0.45 * math.sin(ang + 0.2), 2.4), 0.05, 0.03, "#3F5A2C", side=(0, 0, 1))
+    c.finish_static(mb, "prop_ruin_pillar", 1024, 8.0, wear=("ruin", {"moss": 0.35}), pbr="full")

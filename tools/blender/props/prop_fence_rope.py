@@ -1,4 +1,4 @@
-"""prop_fence_rope: parametric Greenvale nature kit (hae/nature.py)."""
-from hae import nature as n
+"""prop_fence_rope: 3.8 m rope fence, posts at x +-1.9; contract in hae/settlement_town.py."""
+from hae import settlement_town as t
 
-n.fence("rope", 1, "prop_fence_rope")
+t.fence("rope", 1, "prop_fence_rope")
