@@ -1,4 +1,4 @@
-"""prop_flowers_white: parametric Greenvale nature kit (hae/nature.py)."""
-from hae import nature as n
+"""prop_flowers_white: wildflower clump ~1 m, ~0.5 m high, no collision (hae/nature_ground.py; see its docstring)."""
+from hae import nature_ground as n
 
-n.flowers("white", 1, "prop_flowers_white")
+n.flowers("white", 2, "prop_flowers_white")

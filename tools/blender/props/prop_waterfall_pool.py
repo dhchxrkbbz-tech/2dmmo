@@ -1,4 +1,4 @@
-"""prop_waterfall_pool: mountain kit (hae/mountain.py)."""
-from hae import mountain as m
+"""prop_waterfall_pool: pool, pivot = water surface, r 2.2 water, mat_pool_water (hae/nature_rocks.py; see its docstring)."""
+from hae import nature_rocks as n
 
-m.waterfall_pool(42, 'prop_waterfall_pool')
+n.waterfall_pool(42, "prop_waterfall_pool")

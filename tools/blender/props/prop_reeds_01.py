@@ -1,4 +1,4 @@
-"""prop_reeds_01: mountain kit (hae/mountain.py)."""
-from hae import mountain as m
+"""prop_reeds_01: reed / cattail clump ~1.4 m, no collision (hae/nature_ground.py; see its docstring)."""
+from hae import nature_ground as n
 
-m.reeds(1, 51, 'prop_reeds_01')
+n.reeds(1, 51, "prop_reeds_01")
