@@ -136,7 +136,7 @@ def chest_t1_a(mb, H):
 
 def chest_t1_b(mb, H):
     """Hide Jerkin: laced leather jerkin, shoulder caps, short split leather skirt, bandolier."""
-    P, ctr, _ = K.torso_layer(mb, H, 0.97, 1.555, 0.011, lambda i, j: LEATHER_L if j in (5, 6, 12, 13) else LEATHER,
+    P, ctr, _ = K.torso_layer(mb, H, 1.0, 1.555, 0.012, lambda i, j: LEATHER_L if j in (5, 6, 12, 13) else LEATHER,
                               rows=10, n=18)
     lace = [(1.10 + 0.05 * k, 0) for k in range(8)]
     mb.part(K.TZ)
@@ -151,8 +151,8 @@ def chest_t1_b(mb, H):
     for s_, s in SIDES:
         K.sleeve(mb, H, s, 0.0, 1.04, 0.012, LEATHER, rows=4, n=12)
         K.shoulder_cap(mb, H, s, LEATHER_L, LEATHER_D, off=0.022)
-        K.skirt(mb, H, s, 0.99, 0.76, -30, 90, 0.026, LEATHER, rows=4, cols=5, trim=LEATHER_D)
-        K.skirt(mb, H, s, 0.99, 0.78, 95, 215, 0.026, LEATHER, rows=4, cols=5, trim=LEATHER_D)
+        K.skirt(mb, H, s, 0.99, 0.76, -30, 90, 0.033, LEATHER, rows=4, cols=5, trim=LEATHER_D)
+        K.skirt(mb, H, s, 0.99, 0.78, 95, 215, 0.031, LEATHER, rows=4, cols=5, trim=LEATHER_D)
     K.belt(mb, H, 1.035, 0.045, 0.026, LEATHER_D, buckle=IRON, pouch=LEATHER_L)
     K.strap(mb, H, [(1.49, -150), (1.46, -40), (1.30, 0), (1.12, 35), (1.02, 70), (1.0, 120), (1.12, 170),
                     (1.32, 200), (1.47, 215)], 0.03, 0.04, LEATHER_D, buckle=IRON)
@@ -559,7 +559,7 @@ def boots_t1_b(mb, H):
     """Hide Boots: soft leather boots with a turned-down cuff and criss-cross leg wraps."""
     for s_, s in SIDES:
         K.boot_last(mb, H, s, 0.007, LEATHER)
-        P, ctr, ax = K.shaft(mb, H, s, 0.47, 0.1, 0.012, LEATHER, flare=0.006, plate=(0, 1, 1))
+        P, ctr, ax = K.shaft(mb, H, s, 0.47, 0.1, 0.016, LEATHER, flare=0.01)
         Pc, cc, _ = K.shaft(mb, H, s, 0.535, 0.44, 0.024, LEATHER_L, flare=0.012, rows=3)
         mb.part(f"shin_{'L' if s > 0 else 'R'}")
         for i in range(1, len(P) - 1):
@@ -588,7 +588,7 @@ def boots_t2_b(mb, H):
     straps and a brass toe tip."""
     for s_, s in SIDES:
         K.boot_last(mb, H, s, 0.008, LEATHER_D, toe_col=LEATHER_D)
-        P, ctr, ax = K.shaft(mb, H, s, 0.5, 0.1, 0.013, LEATHER_D, flare=0.008, plate=(0, 1, 1))
+        P, ctr, ax = K.shaft(mb, H, s, 0.5, 0.1, 0.017, LEATHER_D, flare=0.012)
         Pc, cc, _ = K.shaft(mb, H, s, 0.56, 0.48, 0.024, BLUE, flare=0.014, rows=3, trim=BRASS)
         for i in (2, 4):
             K.rim(mb, K.rowpath(P, ctr, i, 0.004) + [K.rowpath(P, ctr, i, 0.004)[0]], 0.007, LEATHER, n=4,
