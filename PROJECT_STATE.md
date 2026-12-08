@@ -138,7 +138,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - 22 páncél (`hae/armor_fit.py` mérés+héj+súlyátvitel, `armor_kit.py`, `armor_sets.py`; a `hae/armor.py` API változatlan az NPC/mob ruhákhoz); 872–3164 tri, mellvért 2048², többi 1024², glow csak a 6 egyedin; t2 + egyedi mellvért: köpeny (`CloakRig` Skeleton3D, `Cloak_0..3`, `Cloak` mesh);
   - refit: `python tools/blender/reference/armor_refit.py [--review]` (hős GLB: env `HERO_GLB` → `tools/blender/out_tmp/humanoid_base.glb` → a commitolt); fit check: `armor_fit_check.py` (22/22 pass); ikonok: `armor_icons.py` (nem `make_icons.py`); review: `docs/art_review/armor/`;
   - kliens: `entities/body_zones.gd` + `shaders/body_mask.gdshader` (csontsúly-alapú zóna-rejtés: mellvért→törzs+felkar, kesztyű→kéz, csizma→lábfej), sisaknál a „Hair” node rejtve, `entities/cloak_rig.gd` (UpperChest + SpringBoneSimulator3D); teszt: `body_zones_test`;
-  - adat: új páncélnevek az `items.json`-ban; `sets.json`: Windstalker = bow/quiver/helmet_t2_b/chest_t2_b, Dawnwarden = mace/tome/gloves_t2_a/boots_t2_a;
+  - adat: új páncélnevek az `items.json`-ban; a `sets.json` változatlan (a darabcsere a groupsim-egyensúlyt rontotta, mert a t2_b req_level 16): ehelyett a gloves/boots_t2_a könnyű ranger (Windstalker), a helmet/chest_t2_b nehéz cleric (Dawnwarden) kinézetű;
   - nyitott: a hős végleges GLB-je után refit kell; köpeny-spring hangolás játékban; boots_t2_a 1600 tri; a server tesztek nem futottak (nincs pytest a gépen).
 
 **Átvett tételek A-tól (2026-12-04, a felhasználó kérésére; A a W-007c után nem kezd új feladatba):**

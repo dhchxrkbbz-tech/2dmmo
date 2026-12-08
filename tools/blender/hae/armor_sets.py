@@ -1,10 +1,11 @@
 """The 22 armor bases fitted to the hero (toolkit: hae/armor_fit.py + hae/armor_kit.py).
 
 Themes: *_a heavy (warrior / cleric: plate, mail, tabard), *_b light (ranger: leather, hoods, bracers);
-t1 plain / worn iron + leather + linen, t2 noble steel + blue + gold. Set motifs (shared/data/sets.json):
-Vanguard (sword_t2 / shield_t2: gold shield badge, blue gem, scrolled guard) on helmet_t2_a + chest_t2_a;
-Windstalker (bow_t2: dark wood, blue bands, brass hexagon limb plates) on helmet_t2_b + chest_t2_b;
-Dawnwarden (mace_t2: brass flanges as a sunburst, blue gems) on gloves_t2_a + boots_t2_a.
+t1 plain / worn iron + leather + linen, t2 noble steel + blue + gold. Set motifs (shared/data/sets.json)
+follow the set's class, not the a/b column: Vanguard (sword_t2 / shield_t2: gold shield badge, blue gem)
+on helmet_t2_a + chest_t2_a (heavy); Windstalker (bow_t2: blue bands, brass hexagon limb plates) on
+gloves_t2_a + boots_t2_a, built LIGHT (ranger leather); Dawnwarden (mace_t2: brass flanges as a sunburst,
+blue gems) on helmet_t2_b + chest_t2_b, built HEAVY (cleric steel + brass).
 Uniques glow only through rune / eye geometry in glow-palette colours (separate emissive map).
 """
 import math
@@ -188,24 +189,24 @@ def chest_t2_a(mb, H):
 
 
 def chest_t2_b(mb, H):
-    """Windstalker Brigandine: blue cloth brigandine studded with brass, leather shoulder lames, brass
-    hexagon limb plates down the chest, split leather skirt over blue cloth strips, short hooded-cut cloak."""
-    P, ctr, _ = K.torso_layer(mb, H, 0.98, 1.54, 0.014, BLUE_D, rows=8, n=18, plate=(0, 1, 1),
-                              bands=(None, LEATHER_D), ztop=ztop(1.44, 1.55))
-    for i in range(2, 8, 2):
-        K.rivets(mb, P, ctr, i, [j for j in range(18) if j % 2 == i // 2 % 2 and j not in (0, 9)], 0.0045, BRASS)
-    mb.part(K.TZ, rigid=1.0)
-    for j, ln in ((17, 0.06), (0, 0.1), (1, 0.06)):
-        n = K.nrm(P, ctr, 6, j)
-        hex_plate(mb, P[6][j] + n * 0.004, P[7][j] - P[5][j], n, ln, BRASS, w=1.2 if j == 0 else 1.0)
+    """Dawnwarden Cuirass (heavy cleric): steel breastplate with brass rolled edges and a large brass sunburst
+    with a blue gem, mail sleeves, rounded single-lame pauldrons, steel tassets over a long blue cloth skirt,
+    studded belt, blue cloak with brass trim."""
+    K.torso_layer(mb, H, 1.30, 1.55, 0.012, ribbed(MAIL, MAIL_D), rows=4, n=16, thick=0.0)
+    P, ctr = _vanguard_plate(mb, H, STEEL, BRASS, BRASS, ridge_k=0.01)
+    i = 6
+    n = K.nrm(P, ctr, i, 0)
+    mb.part("torso", rigid=1.0)
+    sunburst(BRASS, GEM_BLUE, rays=10, r0=0.02, r1=0.048)(mb, P[i][0] + n * 0.004, n)
+    K.torso_layer(mb, H, 1.53, 1.595, 0.016, STEEL, rows=3, n=16, plate=(1, 1, 2), thick=0.006,
+                  bands=(None, BRASS), lip=1, zone="neck", part_zone="neck+torso")
     for s_, s in SIDES:
-        K.sleeve(mb, H, s, 0.0, 1.04, 0.012, LEATHER, rows=4, n=10)
-        K.pauldron(mb, H, s, [(0.7, 1.0, 0.03)], LEATHER, BRASS, dome=(0.1, 0.74, 0.026), n=12)
-        K.skirt(mb, H, s, 0.995, 0.70, -20, 80, 0.03, BLUE, rows=4, cols=4)
-        K.skirt(mb, H, s, 0.995, 0.72, -10, 120, 0.036, LEATHER, rows=4, cols=5, plates=2, step=0.005, trim=BRASS)
-        K.skirt(mb, H, s, 0.995, 0.72, 135, 225, 0.03, LEATHER, rows=4, cols=4)
-    K.belt(mb, H, 1.03, 0.05, 0.036, LEATHER_D, buckle=BRASS, studs=BRASS)
-    chain, _, _ = K.cloak(mb, H, BLUE, BRASS, z_bottom=0.72, widen=0.3, back=0.15, lining=BLUE_D)
+        K.sleeve(mb, H, s, 0.0, 1.04, 0.012, ribbed(MAIL, MAIL_D), rows=5, n=10)
+        K.pauldron(mb, H, s, [(0.7, 1.06, 0.04)], STEEL, BRASS, dome=(0.1, 0.76, 0.034), rivet=BRASS, n=10)
+        K.skirt(mb, H, s, 0.995, 0.66, -25, 200, 0.028, BLUE, rows=5, cols=7, trim=BRASS)
+        K.skirt(mb, H, s, 0.99, 0.8, -10, 100, 0.04, STEEL, rows=3, cols=5, trim=BRASS, rivet=BRASS)
+    K.belt(mb, H, 1.0, 0.045, 0.042, LEATHER_D, buckle=BRASS, n=18, studs=BRASS)
+    chain, _, _ = K.cloak(mb, H, BLUE, BRASS, z_bottom=0.6, widen=0.4, back=0.18, lining=BLUE_D, cols=7)
     K.cloak_clasps(mb, H, BRASS, GEM_BLUE)
     return chain
 
@@ -361,18 +362,22 @@ def helmet_t2_a(mb, H):
 
 
 def helmet_t2_b(mb, H):
-    """Windstalker Hood: deep blue hood with a brass circlet set with a hexagon limb plate and blue gems,
-    brass-edged cowl."""
-    P, ctr = _hood(mb, H, BLUE_D, BLUE, BRASS, peak=0.02)
-    i = 5
-    band = K.rowpath(P, ctr, i, 0.004)
-    K.rim(mb, band + [band[0]], 0.007, BRASS, n=4, flat=0.5)
-    n = K.nrm(P, ctr, i, 0)
+    """Dawnwarden Helm (heavy cleric): open-faced steel helm with a low ridge, brass brow band and rim, brass
+    sunburst with a blue gem on the brow, steel cheek line and a mail aventail."""
+    def ridge_(i, j, phi, b):
+        return 0.006 * F.gauss(math.sin(b), 0.12) * (1 if math.cos(b) > -0.9 else 0.5)
+    P, ctr = K.helm_shell(mb, H, _rim(80, 108, 112), 0.014, STEEL, rows=9, n=20, extra=ridge_, thick=0.007)
+    rows = len(P)
+    K.rim(mb, K.rowpath(P, ctr, rows - 1, 0.002) + [K.rowpath(P, ctr, rows - 1, 0.002)[0]], 0.006, BRASS, n=4)
+    brow = 5
+    band = K.rowpath(P, ctr, brow, 0.003)
+    K.rim(mb, band + [band[0]], 0.009, BRASS, n=4, flat=0.5)
+    K.rivets(mb, P, ctr, brow + 2, range(2, 20, 3), 0.005, BRASS)
     mb.part("head", rigid=1.0)
-    hex_plate(mb, P[i][0] + n * 0.007, P[i + 1][0] - P[i - 1][0], n, 0.05, BRASS, w=1.1)
-    for j in (4, 16):
-        n = K.nrm(P, ctr, i, j)
-        F.ell(mb, P[i][j] + n * 0.007, (0.007, 0.007, 0.004), 6, 3, GEM_BLUE, (*tangent_frame(n), n))
+    n = K.nrm(P, ctr, brow - 1, 0)
+    sunburst(BRASS, GEM_BLUE, rays=10, r0=0.012, r1=0.03, gems4=False)(mb, P[brow - 1][0] + n * 0.006, n)
+    K.neck_guard(mb, H, 1.66, 1.50, 0.03, 0.05, ribbed(MAIL, MAIL_D), rows=5, n=18, front=False, z0b=1.7,
+                 zone="neck+head+torso")
 
 
 def helmet_whisper_cowl(mb, H):
@@ -468,23 +473,18 @@ def gloves_t1_b(mb, H):
 
 
 def gloves_t2_a(mb, H):
-    """Dawnwarden Gauntlets: flared steel cuffs with brass studs, blue wrist wraps, steel hand plates with
-    gold edges, gold knuckle studs and a brass sunburst on the back of the hand."""
+    """Windstalker Bracers (light ranger): supple leather gloves, long leather archer's bracers with brass
+    trim and brass hexagon limb plates, blue wrist wraps."""
     for s_, s in SIDES:
-        _glove_base(mb, H, s, lambda q: LEATHER_D if q[0] > 0.09 else STEEL_D)
-        P, ctr, ax = K.cuff(mb, H, s, ax_t(H, s, -0.14), ax_t(H, s, -0.01), 0.013, STEEL, flare=0.024, trim=GOLD)
-        Pw, cw, _ = K.cuff(mb, H, s, ax_t(H, s, -0.012), ax_t(H, s, 0.012), 0.009, ribbed(BLUE, BLUE_D), rows=3,
-                           n=12, thick=0.0)
+        _glove_base(mb, H, s, lambda q: LEATHER_D if q[0] > 0.085 else LEATHER)
+        P, ctr, ax = K.cuff(mb, H, s, ax_t(H, s, -0.16), ax_t(H, s, -0.012), 0.011, LEATHER, flare=0.012,
+                            rows=5, plate=(0, 1, 1), trim=BRASS)
+        K.cuff(mb, H, s, ax_t(H, s, -0.014), ax_t(H, s, 0.012), 0.008, ribbed(BLUE, BLUE_D), rows=3, n=12,
+               thick=0.0)
         mb.part(f"forearm_{s_}", rigid=0.5)
-        for j in (1, 4, 7, 10):
-            n = K.nrm(P, ctr, 1, j)
-            F.stud(mb, (P[1][j] + P[2][j]) / 2 + n * 0.002, n, 0.006, BRASS)
-        Ph, ch = K.hand_plate(mb, H, s, 0.01, 0.08, 0.037, 0.009, STEEL, trim=GOLD)
-        K.rivets(mb, Ph, ch, 3, [0, 2, 4], 0.0055, GOLD, wrap=False)
-        mb.part(f"hand_{s_}", rigid=1.0)
-        i, j = len(Ph) // 2 - 1, len(Ph[0]) // 2
-        n = K.nrm(Ph, ch, i, j, wrap=False)
-        sunburst(BRASS, GEM_BLUE, rays=8, r0=0.007, r1=0.018, gems4=False, lo=True)(mb, Ph[i][j] + n * 0.004, n)
+        for j, ln in ((0, 0.07), (3, 0.09), (6, 0.07)):
+            n = K.nrm(P, ctr, 2, j)
+            hex_plate(mb, P[2][j] + n * 0.004, P[0][j] - P[4][j], n, ln, BRASS)
 
 
 def gloves_t2_b(mb, H):
@@ -570,20 +570,17 @@ def boots_t1_b(mb, H):
 
 
 def boots_t2_a(mb, H):
-    """Dawnwarden Greaves: full steel greaves with a gold-edged knee cop, laminated sabatons, a brass
-    sunburst on the shin and a blue ankle wrap."""
+    """Windstalker Boots (light ranger): soft leather boots, brass-trimmed top, blue ankle wrap, brass
+    hexagon limb plates down the shin and a leather toe."""
     for s_, s in SIDES:
-        Pl, cl, A, T, sole = K.boot_last(mb, H, s, 0.012, STEEL_D, toe_col=STEEL)
-        mb.part(f"foot_{s_}", rigid=0.4)
-        for k, i in enumerate((5, 7)):
-            K.rim(mb, K.rowpath(Pl, cl, i, 0.003, js=range(0, 8)), 0.006, STEEL, n=4, flat=0.5)
-        P, ctr, ax = K.shaft(mb, H, s, 0.52, 0.11, 0.02, STEEL, flare=0.01, trim=GOLD)
-        Pw, cw, _ = K.shaft(mb, H, s, 0.17, 0.12, 0.03, ribbed(BLUE, BLUE_D), rows=3, thick=0.0)
-        K.knee_cop(mb, H, s, 0.026, STEEL, GOLD, size=0.85)
+        K.boot_last(mb, H, s, 0.008, LEATHER, toe_col=LEATHER_D)
+        P, ctr, ax = K.shaft(mb, H, s, 0.5, 0.1, 0.013, LEATHER, flare=0.01, plate=(0, 1, 1), trim=BRASS)
+        K.shaft(mb, H, s, 0.19, 0.13, 0.022, ribbed(BLUE, BLUE_D), rows=3, thick=0.0)
         mb.part(f"shin_{s_}", rigid=0.6)
         i = len(P) // 2
-        n = K.nrm(P, ctr, i, 0)
-        sunburst(BRASS, GEM_BLUE, rays=8, r0=0.011, r1=0.027, gems4=False, lo=True)(mb, P[i][0] + n * 0.004, n)
+        for j, ln in ((11, 0.07), (0, 0.11), (1, 0.07)):
+            n = K.nrm(P, ctr, i, j)
+            hex_plate(mb, P[i][j] + n * 0.004, P[i - 1][j] - P[i + 1][j], n, ln, BRASS, w=1.2 if j == 0 else 1.0)
 
 
 def boots_t2_b(mb, H):

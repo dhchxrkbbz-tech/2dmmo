@@ -536,7 +536,7 @@
         "defense": 4,
         "attack": 3
       },
-      "model": "gloves_t2_a", "name": "Dawnwarden Gauntlets",
+      "model": "gloves_t2_a", "name": "Windstalker Bracers",
       "sell_value": 5
     },
     "boots_t2_a": {
@@ -548,7 +548,7 @@
         "defense": 4,
         "hp": 15
       },
-      "model": "boots_t2_a", "name": "Dawnwarden Greaves",
+      "model": "boots_t2_a", "name": "Windstalker Boots",
       "sell_value": 5
     },
     "ring_t2_a": {
@@ -572,7 +572,7 @@
         "defense": 7,
         "hp": 21
       },
-      "model": "helmet_t2_b", "name": "Windstalker Hood",
+      "model": "helmet_t2_b", "name": "Dawnwarden Helm",
       "sell_value": 7
     },
     "chest_t2_b": {
@@ -584,7 +584,7 @@
         "defense": 14,
         "hp": 42
       },
-      "model": "chest_t2_b", "name": "Windstalker Brigandine",
+      "model": "chest_t2_b", "name": "Dawnwarden Cuirass",
       "sell_value": 11
     },
     "gloves_t2_b": {
