@@ -163,12 +163,16 @@ class Combat:
         reach = float(spec.get("range", 0))
         dx, dz = (target[0] - p.x, target[1] - p.z) if target else (0.0, 0.0)
         d = math.hypot(dx, dz)
-        if d < 1e-6:
+        if not d >= self.w.data.balance.get("combat", {}).get("aim_min_dist_m", 0.75):
+            # no target, or one too close to give a stable direction: face the aim yaw (a near point stays the circle centre)
             yaw = p.yaw if aim_yaw is None else aim_yaw
-            dx, dz, d, aim_d = math.sin(yaw), math.cos(yaw), 1.0, reach
+            aim_d = d if 1e-6 <= d < math.inf else reach
+            dx, dz, d = math.sin(yaw), math.cos(yaw), 1.0
         else:
             aim_d = min(d, reach)
         dx, dz = dx / d, dz / d
+        if spec["shape"] == "circle":
+            aim_d = self._clear_aim(p, dx, dz, aim_d)
         aim = (p.x + dx * aim_d, p.z + dz * aim_d, dx, dz)
         p.yaw = math.atan2(dx, dz)
         self.root(p)
@@ -181,6 +185,16 @@ class Combat:
             p.state = "attack"
             self._resolve(p, spec, aim)
         self._touch(p)
+
+    def _clear_aim(self, p: Player, dx: float, dz: float, dist: float) -> float:
+        """Line of fire of a ground-aimed circle: the distance up to the last step before an obstacle or the world edge."""
+        reg, clear = self.w.region, 0.0
+        for i in range(1, math.ceil(dist / STEP_M) + 1):
+            s = min(i * STEP_M, dist)
+            if reg.blocked(p.x + dx * s, p.z + dz * s, 0.05):
+                break
+            clear = s
+        return clear
 
     def _dodge(self, p: Player, move: tuple[float, float], aim: float | None = None) -> None:
         cfg = self.w.data.balance["dodge"]

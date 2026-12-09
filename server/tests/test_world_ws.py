@@ -47,7 +47,8 @@ async def test_input_requires_world_and_validates(ws):
                 {"seq": 1, "move": [0, 0], "sprint": 1}, {"seq": 1, "move": [0, 0], "jump": True},
                 {"seq": 1, "move": [0, 0], "jump": -1}, {"seq": 1, "move": [0, 0], "jump": 1.5},
                 {"seq": 1, "move": [0, 0], "dodge_dir": [1]}, {"seq": 1, "move": [0, 0], "dodge_dir": [0, "x"]},
-                {"seq": 1, "move": [0, 0], "dodge_dir": "up"}):
+                {"seq": 1, "move": [0, 0], "dodge_dir": "up"}, {"seq": 1, "move": [0, 0], "target": [1e7, 0]},
+                {"seq": 1, "move": [0, 0], "target": [0, -1e300]}, {"seq": 1, "move": [0, 0], "target": [1]}):
         await ws.send(json.dumps({"t": "input", "d": bad}))
         err = await recv_until(ws, lambda m: m["t"] == "error")
         assert err["d"]["code"] == "INVALID_INPUT"

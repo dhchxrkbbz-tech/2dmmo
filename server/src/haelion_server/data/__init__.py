@@ -155,6 +155,8 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("jump.stamina_cost must be <= stamina.max")
     if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
         c.fail("combat.action_root_ms must be in 0..1000")
+    if "aim_min_dist_m" in b.get("combat", {}) and not 0 <= c.num(b["combat"], "aim_min_dist_m", min_=0) <= 5:
+        c.fail("combat.aim_min_dist_m must be in 0..5")
     tn = c.obj(b, "terrain")
     c.num(tn, "max_slope_deg", positive=True)
     c.num(tn, "edge_margin_m", min_=0)

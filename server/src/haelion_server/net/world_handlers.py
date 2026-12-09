@@ -18,6 +18,7 @@ from .session import Session
 
 log = logging.getLogger(__name__)
 
+MAX_COORD = 1e6  # an aim point farther than this from the origin is nonsense (and overflows distance maths)
 ACTS = ("attack", "dodge", "ab1", "ab2", "ab3", "ab4", "ab5")
 
 
@@ -76,6 +77,8 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             if not isinstance(target, list) or len(target) != 2:
                 raise ProtocolError("INVALID_INPUT", "target must be [x, z]")
             target = (_number(target[0]), _number(target[1]))
+            if max(abs(target[0]), abs(target[1])) > MAX_COORD:
+                raise ProtocolError("INVALID_INPUT", "target out of range")
         strafe = env.d.get("strafe", False)
         if not isinstance(strafe, bool):
             raise ProtocolError("INVALID_INPUT", "strafe must be a boolean")
