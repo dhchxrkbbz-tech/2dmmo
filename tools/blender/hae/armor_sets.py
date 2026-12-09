@@ -235,8 +235,8 @@ def chest_lich_shroud(mb, H):
         K.sleeve(mb, H, s, 0.0, 1.04, 0.014, SHROUD_L, rows=5, n=10, flare=lambda u: 0.035 * max(0.0, u - 0.5) / 0.54)
         K.pauldron(mb, H, s, [(0.7, 1.05, 0.034)], SHROUD_L, BONE_D, dome=(0.1, 0.75, 0.03), n=10,
                    spike=([1, 4, 7], 0.09, BONE))
-        K.skirt(mb, H, s, 0.99, 0.46, -40, 100, 0.036, SHROUD, rows=6, cols=6, zigzag=0.02, flare=0.10)
-        Ps = K.skirt(mb, H, s, 0.99, 0.44, 100, 235, 0.036, SHROUD, rows=6, cols=6, zigzag=0.02, flare=0.10)
+        K.skirt(mb, H, s, 0.99, 0.46, -40, 100, 0.03, SHROUD, rows=6, cols=6, zigzag=0.02, flare=0.06)
+        Ps = K.skirt(mb, H, s, 0.99, 0.44, 100, 235, 0.03, SHROUD, rows=6, cols=6, zigzag=0.02, flare=0.06)
         P, ctr = Ps[0]
         rune_row(mb, P, ctr, 1, [1, 3], VIOLET, h=0.05, w=0.005, wrap=False)
     Pb, cb = K.belt(mb, H, 1.03, 0.06, 0.032, SHROUD_L)

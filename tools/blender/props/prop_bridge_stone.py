@@ -1,4 +1,4 @@
-"""prop_bridge_stone: parametric Greenvale nature kit (hae/nature.py)."""
-from hae import nature as n
+"""prop_bridge_stone: 12 x 3 m two-arch stone bridge; deck/ramp/length contract in hae/settlement_bridges.py."""
+from hae.settlement_bridges import bridge
 
-n.bridge("stone", 1, "prop_bridge_stone")
+bridge("stone", 1, "prop_bridge_stone")

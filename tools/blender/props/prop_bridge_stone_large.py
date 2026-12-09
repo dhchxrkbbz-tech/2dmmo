@@ -1,4 +1,4 @@
-"""prop_bridge_stone_large: 24 x 6 m stone arch bridge (hae/nature.py)."""
-from hae import nature as n
+"""prop_bridge_stone_large: 24 x 6 m four-arch stone bridge; deck/ramp/length contract in hae/settlement_bridges.py."""
+from hae.settlement_bridges import bridge
 
-n.bridge("stone_large", 2, "prop_bridge_stone_large")
+bridge("stone_large", 2, "prop_bridge_stone_large")
