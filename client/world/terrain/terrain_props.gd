@@ -28,11 +28,6 @@ func setup(d: TerrainData) -> void:
 	ring.setup(d.size_m, d.origin_m, d.obj_chunk_m, BUILD_RADIUS, FREE_RADIUS)
 	ring.build_fn = _start_chunk
 	ring.free_fn = _free_chunk
-	# Models load in background threads while the map builds; the first use of a prop then finds it (nearly) ready.
-	for id in d.meta.get("object_stats", {}).get("by_id", d.objects_ids()):
-		var path: String = LevelBuilder.PROP_DIR % id
-		if ResourceLoader.exists(path):
-			ResourceLoader.load_threaded_request(path)
 
 
 ## Starts missing chunks (cheap: an empty container + the object list) and fills the queued ones while the budget lasts.
