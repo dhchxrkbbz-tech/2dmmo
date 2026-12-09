@@ -8,6 +8,12 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+- [x] Playtest 2026-12-09 javítások (képek: `docs/art_review/playtest_1209/`):
+  - #1 minimap/térkép nyíl a test irányát (`_facing.body_yaw`) követi, nem a kurzort.
+  - #9 hó-fenyő/hó-szikla `snow_rel`: a `snow_height-2`-től indul (layoutból), haelion újragenerálva + térkép, `client/data/world/haelion` szinkron (BC7 `.import` érintetlen); `snow_props_before_after.jpg`.
+  - #5 láb-IK: térd fix előre-pólus, csak ≥2,5 cm talajeltérésnél fut (`ENGAGE_ERROR`).
+  - #3 íj: nem-támadó állapotban külön carry-fogás (modelltérben függőleges, alsó szár előre-le), húzásnál átmenet a húzó-fogásra; draw időzítés a klip hosszából; `before.jpg`/`after.jpg` (`tests/playtest_shots.gd`).
+  - #11 dodge: UpperAnim abort, a dodge-ablak alatt nincs attack/cast input és az anim-állapot nem vált vissza; `EntityAnim.DODGE_BY_CLASS` hely a class-onkénti klipnek (üres).
 **Backlog (Világ és látvány – A, a döntések: GAME_PLAN D-31–D-52):**
 
 *1. fázis – mintaterület (D-52); a 2. fázis csak a felhasználó jóváhagyása után indul.*
