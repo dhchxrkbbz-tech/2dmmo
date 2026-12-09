@@ -146,7 +146,16 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** –
+**Folyamatban:** íjász-regressziók (tartás, lövés, mozgás, gurulás) – szünetel, a user playtest-visszajelzésére vár.
+
+**Backlog (sorrend; forrás: playtest 1209 + `docs/art_review/audit_2026-12-09/README.md`):**
+1. Mocap-kör (CC0/CMU, licenc dokumentálva): hős walk/run, swim (#10), íj-lövés + tartás, roll/dodge_*/harcos leap (pounce helyett), jobb idle.
+2. Humanoid mob- és bosskészlet + 5 NPC újraépítése a hero_* testre (audit #7), egy csomagban.
+3. Négylábú járás + farkas (audit #8); a nyúl lába túl hosszú, `material_raw_hide`/`boar_tusk` túl lapos.
+4. `prop_field_wheat` / `prop_field_cabbage` nature_v2-re (audit #5).
+5. Terep-realizmus, csempék (#6, audit #6).
+6. Eső-rework, a vihar nem csökkentheti a látótávot.
+7. Apróságok (audit #9): `lava_crack`, `rock_mossy_cluster` (utolsó régi `nature.py` id), havas fenyő színe; HUD bal-alsó levágás 1280×720-on.
 
 - [x] LW-C1 Élő világ kliens: `mobs.json`/`items.json` szinkron; vadállat-modellek (`animal_*` → `mob_animal_*.glb` fallback); snapshot `elite`+`name` → arany keret+név, `night` → ☾ kék név (`EntityView.set_mob_flags`); a `death.night` nem használt; kép: `docs/art_review/playtest_1209/living_world.jpg` (`tests/living_world_shot.gd`).
 - [x] Élő világ: `mob_animal_deer/rabbit/boar` (2456/2340/2472 tri, wolf-rig `hae/animal_parts.py` + `quadruped.make_rig(scale)`, a kliens `mob_<id>` névvel találja; `mobs.json` `scale` állítható), `material_raw_hide`/`material_boar_tusk` (444/476 tri) + ikonok `raw_hide.png`/`boar_tusk.png` (`render_icons.py` az items.json-tól függetlenül is rendereli); kép `docs/art_review/playtest_1209/animals.jpg`; nyitott: A `mobs.json`/`items.json` bejegyzés (`model` mezők), vadállat-támadás klip a rabbithoz nincs külön.
