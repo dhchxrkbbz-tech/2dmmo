@@ -54,7 +54,9 @@
   },
   "combat": {
     "action_root_ms": 200,
-    "aim_min_dist_m": 0.75
+    "aim_min_dist_m": 0.75,
+    "melee_max_targets": 5,
+    "melee_extra_target_mult": 0.75
   },
   "terrain": {
     "max_slope_deg": 40,

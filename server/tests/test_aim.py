@@ -103,12 +103,12 @@ def test_projectile_still_stops_at_a_wall(cw):
     assert m.hp == m.hp_max
 
 
-def test_arc_is_not_line_of_fire_checked(cw):
+def test_arc_is_blocked_by_a_wall_in_between(cw):
     _, p = setup(cw)
     m = mob(cw, 1.5, 0)
     cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((0.95, -5.0, 1.05, 5.0),))
     act(cw, p, "attack", target=(1.5, 0.0))
-    assert m.hp < m.hp_max
+    assert m.hp == m.hp_max
 
 
 def test_huge_yaw_is_wrapped(cw):

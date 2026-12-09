@@ -1,12 +1,12 @@
 {
   "shield_bash": {
     "class": "warrior", "slot_hint": "ab1", "cooldown_s": 8.0, "cast_time_s": 0.2,
-    "range": 2.5, "shape": "melee_arc", "angle_deg": 90, "skill_pct": 1.2,
+    "range": 2.5, "shape": "melee_arc", "angle_deg": 90, "max_targets": 3, "skill_pct": 1.2,
     "effects": [{ "type": "stun", "duration_s": 1.5 }]
   },
   "cleave": {
     "class": "warrior", "slot_hint": "ab2", "cooldown_s": 6.0, "cast_time_s": 0.3,
-    "range": 3.0, "shape": "melee_arc", "angle_deg": 160, "skill_pct": 1.6,
+    "range": 3.0, "shape": "melee_arc", "angle_deg": 160, "max_targets": 5, "skill_pct": 1.6,
     "effects": []
   },
   "piercing_shot": {

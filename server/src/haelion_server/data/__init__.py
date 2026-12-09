@@ -157,6 +157,11 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("combat.action_root_ms must be in 0..1000")
     if "aim_min_dist_m" in b.get("combat", {}) and not 0 <= c.num(b["combat"], "aim_min_dist_m", min_=0) <= 5:
         c.fail("combat.aim_min_dist_m must be in 0..5")
+    cb = c.obj(b, "combat")
+    if c.num(cb, "melee_max_targets", positive=True) != int(cb["melee_max_targets"]):
+        c.fail("combat.melee_max_targets must be an integer")
+    if not 0 < c.num(cb, "melee_extra_target_mult", positive=True) <= 1:
+        c.fail("combat.melee_extra_target_mult must be in (0, 1]")
     tn = c.obj(b, "terrain")
     c.num(tn, "max_slope_deg", positive=True)
     c.num(tn, "edge_margin_m", min_=0)
@@ -229,6 +234,8 @@ def _check_attack_shape(c: _Checker, d: dict[str, Any]) -> None:
         c.num(d, "range", positive=True)
         if not 0 < c.num(d, "angle_deg", positive=True) <= 360:
             c.fail("'angle_deg' must be in (0, 360]")
+        if "max_targets" in d and c.num(d, "max_targets", positive=True) != int(d["max_targets"]):
+            c.fail("'max_targets' must be an integer")
     elif shape == "projectile":
         c.num(d, "range", positive=True)
         c.num(d, "speed", positive=True)

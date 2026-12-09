@@ -186,8 +186,8 @@ class Combat:
             self._resolve(p, spec, aim)
         self._touch(p)
 
-    def _clear_aim(self, p: Player, dx: float, dz: float, dist: float) -> float:
-        """Line of fire of a ground-aimed circle: the distance up to the last step before an obstacle or the world edge."""
+    def _clear_aim(self, p: Entity, dx: float, dz: float, dist: float) -> float:
+        """Line of fire: the distance up to the last step before an obstacle or the world edge."""
         reg, clear = self.w.region, 0.0
         for i in range(1, math.ceil(dist / STEP_M) + 1):
             s = min(i * STEP_M, dist)
@@ -195,6 +195,9 @@ class Combat:
                 break
             clear = s
         return clear
+
+    def _clear_line(self, p: Entity, dx: float, dz: float, dist: float) -> bool:
+        return self._clear_aim(p, dx, dz, max(0.0, dist)) >= max(0.0, dist) - 1e-6
 
     def _dodge(self, p: Player, move: tuple[float, float], aim: float | None = None) -> None:
         cfg = self.w.data.balance["dodge"]
@@ -287,11 +290,18 @@ class Combat:
                     continue
                 if shape == "melee_arc" and d > 1e-6 and math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > half:
                     continue
+                if shape == "melee_arc" and d > 1e-6 and not self._clear_line(p, ex / d, ez / d, d - e.radius):
+                    continue
                 hits.append(e)
-        for e in hits:
-            self._apply(p, e, spec)
+            if shape == "melee_arc":
+                hits.sort(key=lambda e: (math.hypot(e.x - p.x, e.z - p.z), e.id))
+                cap = self.w.data.balance["combat"]["melee_max_targets"]
+                del hits[int(spec.get("max_targets", cap)):]
+        extra = self.w.data.balance["combat"]["melee_extra_target_mult"] if shape == "melee_arc" else 1.0
+        for i, e in enumerate(hits):
+            self._apply(p, e, spec, extra if i else 1.0)
 
-    def _apply(self, src: Entity, dst: Entity, spec: Any) -> None:
+    def _apply(self, src: Entity, dst: Entity, spec: Any, mult: float = 1.0) -> None:
         tick = self.w.tick_no
         if "heal_pct" in spec:
             amt = min(dst.hp_max - dst.hp, round(dst.hp_max * spec["heal_pct"]))
@@ -305,7 +315,7 @@ class Combat:
             return
         if self.w.region.in_safe_zone(src.x, src.z) or self.w.region.in_safe_zone(dst.x, dst.z):
             return
-        amt, crit = roll_damage(src.atk, spec["skill_pct"], dst.defense, src.duel_level or src.level, src.crit,
+        amt, crit = roll_damage(src.atk, spec["skill_pct"] * mult, dst.defense, src.duel_level or src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
         if src.kind == dst.kind == "player":
             amt = max(1, round(amt * self.w.data.balance["pvp"]["damage_mult"]))
