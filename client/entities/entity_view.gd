@@ -37,7 +37,8 @@ static var GRIP_FOR_TYPE := {
 ## Arrow in RightHand: the hero's RightHand basis at full draw mapped so the -Z tip points forward and +Y up.
 ## Bow carried while not drawing: held in the model frame (upright, string toward the body) and leaned so the lower
 ## limb points down-forward, whatever the hand bone does in idle / run.
-const BOW_CARRY_TILT := 32.0
+const BOW_CARRY_TILT := 62.0
+const BOW_CARRY_GRIP := Vector3(-0.011, 0.094, -0.019)  ## fist centre in the LeftHand bone frame
 const BOW_GRIP_MIX_RATE := 10.0
 const BOW_DRAW_TAIL := 0.2
 static var ARROW_BASIS := Basis(Vector3(-0.35, 0.36, 0.87), Vector3(0.70, 0.71, -0.01), Vector3(-0.62, 0.60, -0.50))
@@ -420,7 +421,7 @@ func _update_bow_grip(dt: float) -> void:
 	var want := 1.0 if Time.get_ticks_msec() < _bow_draw_until else 0.0
 	_bow_mix = move_toward(_bow_mix, want, BOW_GRIP_MIX_RATE * dt)
 	var hand := _skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var carry := Transform3D(hand.inverse() * Basis(Vector3(1, 0, 0), deg_to_rad(-BOW_CARRY_TILT)), GRIP_FOR_TYPE.bow.origin)
+	var carry := Transform3D(hand.inverse() * Basis(Vector3(1, 0, 0), deg_to_rad(-BOW_CARRY_TILT)), BOW_CARRY_GRIP)
 	(node.get_child(0) as Node3D).transform = carry.interpolate_with(GRIP_FOR_TYPE.bow, _bow_mix)
 
 
