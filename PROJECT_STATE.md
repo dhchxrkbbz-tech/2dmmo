@@ -156,7 +156,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** C-050 kamera-prototípus + C-052 köd ki (agent), C-051 mocap-pipeline (agent). Az íjász-regressziók a C-051/WPN-002 után.
+**Folyamatban:** szünet (a felhasználó jelzésére folytatódik): S-054 kliens-predikció + íves/kör célzás-előnézet (félbehagyva, nincs kódváltozás), asset-újraépítés C-055/C-056/ARM-001 (félbehagyva, nem commitolt kimenetek a munkakönyvtárban).
 
 **Backlog (3rd person + lények + világ; terv: `docs/TERV_2026-12-09.md`):**
 - [x] C-050 (kész, vizuális átnézés hátra; `ThirdCamera`, Tab = egérnézés ki/be, Space = ugrás, dupla WASD = kitérés, célkereszt, S-051/S-053 kliensoldal, 500 m látótáv; mérés: ~31 FPS High, a bench a gépen 18–31 között ingadozik) 3rd person kamera-prototípus: orbit/követő kamera egérrel, ütközéssel, váll mögötti zoommal; célkereszt középen, célzás a kamera irányából (S-051-re kész interfész); dupla koppintásos kitérés (`dodge_dir`), Space = ugrás (`jump` számláló, S-050); ~500 m látótáv légköri elhalványulással; mérés a laptopon: ≥30 FPS magas beállításon.
@@ -168,6 +168,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-056 Település-kit: a 35ed532-ben változott részek bírálata a 12-07/08-i mércéhez; házak egyben, Blender-generátorban.
 - [ ] C-057 A sziget újratervezése (4. fázis): utak, kerítések, falvak, tanyák, romok, tornyok, hidak, barlangok, mini-dungeonok; bejárható közösségi épületek; régiónkénti fényhangulat.
 - [ ] C-058 Harc-mélység (5. fázis): mágus (cleric átnevezése; kétkezes bot vagy pálca + könyv), osztályonkénti képesség-animációk, visszafogott VFX és új lövedékmodellek.
+- [ ] C-060 Playtest 3 (2026-12-09, felhasználó): (1) a kamera nem követi az egeret, a célkereszt elválik a kurzortól → az egérbefogás induláskor/fókuszvesztéskor nem aktív: az első kattintás fogja be, fókusz-visszatéréskor újra, és jelezze a HUD, ha szabad a kurzor; (2) a járás keresztlépéses, befelé lép („mintha be akarna pisilni”) → a mocap-retargetben a lábak oldaltávolságának megtartása (csípőszélességű nyomvonal, láb-IK oldalirányú korlát) walk/run/sprint klipeknél, esetleg más CMU-take; (3) az ég megújítása (festett felhők, napszakos színek, napkelte/naplemente, csillagok, holdfény) – előtte kérdéskör a hangulatról; (4) talaj/fű/víz/régi fák: a C-055 szerint (a HANDOFF/PLAYTEST lista megvan).
 - [ ] C-059 Nyitott hibák: WPN-002 íjhúzás KÉSZ (2026-12-09: mocap attack_bow/piercing_shot/arrow_rain íjász-vonal IK-val, `entities/bow_string.gd` húr követi a jobb kezet, íj/nyíl a húzásvonalra igazítva; képek: `docs/art_review/weapons/grip/after2_bow_*.jpg`; maradt: teljes húzásnál a kar takarhatja a nyilat, félúton a könyök megemelkedik), ARM-001 `chest_lich_shroud` fit (21/22).
 
 **Backlog (sorrend; forrás: playtest 1209 + `docs/art_review/audit_2026-12-09/README.md`):**
