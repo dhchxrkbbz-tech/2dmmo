@@ -22,8 +22,8 @@ const CASES := [
 	["flat_free", 120, 50, 1, 0, 4, 121.0, 50.0],
 	["tree_circle", 163.53, 130.39, 1, 0, 20, 165.74, 130.39],
 	["bush_slow", 127.50999999999999, 192.39, 1, 0, 12, 129.91000000000003, 192.39],
-	["wall_box", 24.0, 147.0, 0, 1, 20, 24.877064476162346, 148.9],
-	["bridge_rail", 66.68, 105.13, 0.926084583837229, 0.3773159731299835, 30, 68.07828236096435, 105.67378896110161],
+	["wall_box", 24.0, 147.0, 0, 1, 20, 24.029162388766657, 148.9],
+	["bridge_rail", 67.285, 105.37, 0.9266495157397223, 0.3759264222947599, 30, 68.67068087698448, 105.9321478732563],
 	["edge_clamp", 0.6, 100, -1, 0, 10, 0.4, 100.0],
 ]
 
@@ -45,11 +45,11 @@ func _run() -> void:
 	var sum := 0
 	for v in png.samples:
 		sum += v
-	_check(png.w == 400 and png.depth == 16 and png.samples[0] == 5302 and png.samples[12345] == 7378 and sum == 2213527927, "16-bit PNG decode matches server decoder")
+	_check(png.w == 400 and png.depth == 16 and png.samples[0] == 5302 and png.samples[12345] == 7378 and sum == 2213978742, "16-bit PNG decode matches server decoder")
 	_check(PngRaw.decode_gray(PackedByteArray([1, 2, 3])).is_empty(), "garbage is not a PNG")
 
 	var t := TerrainData.get_map("sample")
-	_check(t != null and t.w == 400 and is_equal_approx(t.size_m.x, 200.0) and t.objects.size() == 1068, "sample map loads")
+	_check(t != null and t.w == 400 and is_equal_approx(t.size_m.x, 200.0) and t.objects.size() == 1066, "sample map loads")
 	if t == null:
 		quit(1)
 		return
@@ -61,18 +61,18 @@ func _run() -> void:
 		var ok := absf(t.height(s[0], s[1]) - s[2]) < 1e-9 and absf(t.depth(s[0], s[1]) - s[3]) < 1e-9 \
 			and absf(t.slope_deg(s[0], s[1]) - s[4]) < 1e-9 and absf(t.water_mult(s[0], s[1]) - s[5]) < 1e-9
 		_check(ok, "terrain sample at (%s, %s) equals server" % [s[0], s[1]])
-	_check(t.swimming(60, 100) and not t.swimming(130.19, 129.74) and t.depth(66.68, 105.13) == 0.0 and t.water_depth_raw(66.68, 105.13) > 0.5, "swim / ford / bridge deck")
-	var dk := t.deck_height(66.68, 105.13)
-	_check(not is_nan(dk) and absf(dk - 9.681) < 1e-6 and t.ground(66.68, 105.13) > t.height(66.68, 105.13), "bridge centre stands on the deck")
-	var ax := cos(1.1799)
-	var az := -sin(1.1799)
-	_check(not is_nan(t.deck_height(66.68 + ax * 4.5, 105.13 + az * 4.5)) and not is_nan(t.deck_height(66.68 - ax * 4.5, 105.13 - az * 4.5)), "bridge ends are on the deck")
-	_check(is_nan(t.deck_height(66.68 + ax * 6.0, 105.13 + az * 6.0)) and is_nan(t.deck_height(60, 100)) and t.ground(60, 100) == t.height(60, 100), "off the bridge the ground is the terrain")
+	_check(t.swimming(60, 100) and not t.swimming(130.19, 129.74) and t.depth(67.285, 105.37) == 0.0 and t.water_depth_raw(67.285, 105.37) > 0.5, "swim / ford / bridge deck")
+	var dk := t.deck_height(67.285, 105.37)
+	_check(not is_nan(dk) and absf(dk - 10.902) < 1e-6 and t.ground(67.285, 105.37) > t.height(67.285, 105.37), "bridge centre stands on the deck")
+	var ax := cos(1.1854)
+	var az := -sin(1.1854)
+	_check(not is_nan(t.deck_height(67.285 + ax * 8.7, 105.37 + az * 8.7)) and not is_nan(t.deck_height(67.285 - ax * 8.7, 105.37 - az * 8.7)), "bridge ends are on the deck")
+	_check(is_nan(t.deck_height(67.285 + ax * 9.5, 105.37 + az * 9.5)) and is_nan(t.deck_height(60, 100)) and t.ground(60, 100) == t.height(60, 100), "off the bridge the ground is the terrain")
 	var cross_ok := true
 	for i in 21:
-		var f := -4.5 + 9.0 * i / 20.0
-		var bx := 66.68 + ax * f
-		var bz := 105.13 + az * f
+		var f := -8.7 + 17.4 * i / 20.0
+		var bx := 67.285 + ax * f
+		var bz := 105.37 + az * f
 		cross_ok = cross_ok and not t.swimming(bx, bz) and t.ground(bx, bz) >= dk - 1e-9
 	_check(cross_ok, "walking across the bridge stays out of the water")
 	_check(t.normal(104.4, 82.0).y < 0.99 and t.normal(104.4, 82.0).y > 0.9 and absf(t.normal(33.33, 171.9).length() - 1.0) < 1e-6, "heightmap normals")
@@ -136,7 +136,7 @@ func _run() -> void:
 	while props.update_focus(Vector2(100, 100), big) and guard < 100:
 		big.start(60000.0)
 		guard += 1
-	_check(props.individual_count + props.batched_instances == 1068, "every object is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
+	_check(props.individual_count + props.batched_instances == 1066, "every object is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
 	_check(props.multimesh_count < 400, "multimesh count stays small")
 	props.free()
 
