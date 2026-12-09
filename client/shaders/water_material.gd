@@ -26,6 +26,9 @@ static func make_sea() -> ShaderMaterial:
 	m.set_shader_parameter("foam_scale", 0.22)
 	m.set_shader_parameter("normal_scale", 0.14)
 	m.set_shader_parameter("normal_strength", 1.0)
+	m.set_shader_parameter("swell_amp", 0.12)
+	m.set_shader_parameter("swell_len", 18.0)
+	m.set_shader_parameter("foam_crest", 0.55)
 	return m
 
 

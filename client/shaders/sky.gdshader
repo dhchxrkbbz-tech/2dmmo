@@ -159,15 +159,16 @@ void sky() {
 		vec3 ccol = vec3(0.0);
 		for (int i = 0; i < 2; i++) {
 			float fi = float(i);
-			float sc = mix(2.1, 3.4, fi) * mix(1.0, 0.38, overcast);
+			float sc = mix(2.1, 3.4, fi) * mix(1.0, 0.3, overcast);
 			vec2 p = uv * sc + cloud_offset * mix(0.8, 1.6, fi) + fi * 31.7;
 			float n = fbm_cloud(p);
 			float thr = 1.0 - cover * mix(0.95, 0.8, fi);
 			float d = smoothstep(thr, thr + 0.16, n);
 			float n2 = fbm_cloud(p + sdir * 1.6);
-			float lit = clamp(0.62 + (n - n2) * 3.2 - d * 0.2 - (n - thr) * 0.35, 0.22, 1.0);
+			float lit = clamp(0.62 + (n - n2) * 3.2 * (1.0 - overcast * 0.9) - d * 0.2 - (n - thr) * 0.35 * (1.0 - overcast * 0.8), 0.22, 1.0);
+			lit = mix(lit, 0.58 + 0.2 * vnoise(p * 0.18 + 3.0), overcast * 0.6);
 			vec3 c = mix(shade_c, light_c, lit * mix(1.0, 0.72, overcast));
-			c = mix(c, vec3(dot(c, vec3(0.33))) * mix(0.95, 0.6, storm), overcast * 0.65);
+			c = mix(c, vec3(dot(c, vec3(0.33))) * mix(0.95, 0.42, storm), overcast * 0.8);
 			c += light_c * pow(max(dot(v, s), 0.0), 18.0) * (1.0 - d) * 0.5;
 			float a = d * fade * (0.95 - 0.15 * fi);
 			ccol = mix(ccol, c, a);
@@ -180,7 +181,7 @@ void sky() {
 
 		vec3 body = vec3(0.0);
 		float sd = smoothstep(0.99935, 0.99975, dot(v, s));
-		float glow = pow(max(dot(v, s), 0.0), 260.0) * 0.35 + pow(max(dot(v, s), 0.0), 14.0) * 0.05;
+		float glow = pow(max(dot(v, s), 0.0), 260.0) * 0.3 + pow(max(dot(v, s), 0.0), 26.0) * 0.032;
 		body += (sd * 6.0 + glow) * lcol * sun_vis;
 		float mglow;
 		vec3 moon = moon_disc(v, normalize(moon_dir), mglow);

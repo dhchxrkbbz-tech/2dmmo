@@ -25,6 +25,20 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _run() -> void:
+	var wf: PackedScene = load("res://assets/generated/props/prop_waterfall.glb")
+	var wf_root := wf.instantiate() as Node3D
+	var foot: Variant = WaterfallMaterial.foot_of(wf_root)
+	var wf_n := WaterfallMaterial.apply(wf_root)
+	var sprays := 0
+	for c in wf_root.get_children():
+		if c is GPUParticles3D:
+			sprays += 1
+	_check(wf_n >= 1 and sprays == 2 and foot != null, "waterfall prop gets animated surfaces and two spray emitters")
+	wf_root.free()
+	var tuft := GrassMaterial.tuft_mesh(5, 2, 0.03, 0.2, 0.4, 0.2, 1)
+	var tv: PackedVector3Array = tuft.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ti: PackedInt32Array = tuft.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	_check(tv.size() == 5 * 5 and ti.size() == 5 * 9, "grass tuft: 5 blades x (2 rows + tip), 3 triangles each")
 	var sky_sh: Shader = load("res://shaders/sky.gdshader")
 	_check(sky_sh != null and sky_sh.get_mode() == Shader.MODE_SKY and sky_sh.get_shader_uniform_list().size() >= 8, "sky shader loads as a sky shader with its uniforms")
 	for n in SHADERS:
@@ -79,7 +93,8 @@ func _run() -> void:
 	TerrainLayersScript.apply(tm)
 	for u in ["layer_albedo", "layer_normal", "layer_orm"]:
 		var ta := tm.get_shader_parameter(u) as TextureLayered
-		_check(ta != null and ta.get_layers() == 6 and ta.get_width() == 1024 and ta.get_height() == 1024 and ta.has_mipmaps(), u + " 6 layers 1024 mipmapped")
+		_check(ta != null and ta.get_layers() == 6 and ta.get_width() == TerrainLayersScript.SIZE and ta.get_height() == TerrainLayersScript.SIZE and ta.has_mipmaps(), u + " 6 layers 2048 mipmapped")
+	_check(tm.get_shader_parameter("macro_tex") is Texture2D, "terrain macro_tex set")
 	var fmt := (tm.get_shader_parameter("layer_albedo") as TextureLayered).get_format()
 	_check(fmt == Image.FORMAT_RGB8 or fmt == Image.FORMAT_RGBA8 or fmt == Image.FORMAT_DXT1 or fmt == Image.FORMAT_DXT5 or fmt == Image.FORMAT_BPTC_RGBA, "layer format %d" % fmt)
 	for u in ["height_weight", "anti_noise_scale", "detail_scale", "detail_strength", "detail_fade_start", "detail_fade_end", "blend_sharpness"]:

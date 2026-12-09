@@ -104,8 +104,8 @@ func update_focus(pos: Vector3) -> void:
 	budget.start()
 	chunks.ring.build_radius = NEAR_TERRAIN_M
 	_pending = chunks.update_focus(f, budget)
-	_pending = props.update_focus(f, budget) or _pending
 	_pending = grass.update_focus(f, budget) or _pending
+	_pending = props.update_focus(f, budget) or _pending
 	chunks.ring.build_radius = TerrainChunks.BUILD_RADIUS
 	_pending = chunks.update_focus(f, budget) or _pending
 

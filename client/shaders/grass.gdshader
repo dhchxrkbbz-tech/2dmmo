@@ -19,6 +19,7 @@ group_uniforms colour;
 uniform vec3 base_a : source_color = vec3(0.20, 0.34, 0.09);
 uniform vec3 base_b : source_color = vec3(0.34, 0.45, 0.13);
 uniform vec3 tip_tint : source_color = vec3(0.62, 0.66, 0.28);
+uniform vec3 dry_color : source_color = vec3(0.50, 0.45, 0.20);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float albedo_tex_mix : hint_range(0.0, 1.0) = 0.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.7;
@@ -34,16 +35,18 @@ uniform float trample_bend = 1.1;
 uniform float trample_flatten = 0.6;
 group_uniforms distance;
 uniform float fade_start = 40.0;
-uniform float fade_end = 60.0;
+uniform float fade_end = 56.0;
 
 varying float v_tip;
 varying float v_vary;
+varying float v_dry;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float w = COLOR.r;
 	v_tip = w;
-	v_vary = INSTANCE_CUSTOM.r;
+	v_vary = clamp(INSTANCE_CUSTOM.r * 0.55 + COLOR.g * 0.6, 0.0, 1.0);
+	v_dry = INSTANCE_CUSTOM.a;
 	float hscale = max(INSTANCE_CUSTOM.g, 0.0);
 	if (INSTANCE_CUSTOM.g == 0.0) {
 		hscale = 1.0;
@@ -79,6 +82,7 @@ void vertex() {
 
 void fragment() {
 	vec3 col = mix(base_a, base_b, v_vary);
+	col = mix(col, dry_color * (0.8 + 0.4 * v_vary), v_dry * 0.75);
 	col = mix(col * 0.55, col, smoothstep(0.0, 0.6, v_tip));
 	col = mix(col, tip_tint, smoothstep(0.65, 1.0, v_tip) * 0.35);
 	if (albedo_tex_mix > 0.0) {

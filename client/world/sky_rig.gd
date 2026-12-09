@@ -134,9 +134,10 @@ static func compose(base: Dictionary, w: WeatherState, allow_weather: bool) -> D
 	var lum := clampf((l.sky as Color).get_luminance() / 0.5, 0.15, 1.0)
 	var gray := Color(0.45, 0.52, 0.62) * (1.0 - 0.4 * dim) * lum
 	l.sky = (l.sky as Color).lerp(gray, clampf(dim * 1.3, 0.0, 1.0))
-	l.sun_energy = float(l.sun_energy) * (1.0 - 0.7 * dim) + w.flash * FLASH_SUN
-	l.amb_energy = float(l.amb_energy) * (1.0 - 0.25 * dim) + w.flash * FLASH_AMB
-	l.saturation = float(l.saturation) * (1.0 - 0.3 * dim - 0.1 * w.cur.snow)
+	var storm := clampf((dim - 0.3) / 0.4, 0.0, 1.0)
+	l.sun_energy = float(l.sun_energy) * (1.0 - 0.7 * dim) * (1.0 - 0.4 * storm) + w.flash * FLASH_SUN
+	l.amb_energy = float(l.amb_energy) * (1.0 - 0.25 * dim - 0.15 * storm) + w.flash * FLASH_AMB
+	l.saturation = float(l.saturation) * (1.0 - 0.3 * dim - 0.1 * w.cur.snow - 0.3 * storm)
 	return l
 
 
