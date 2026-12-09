@@ -27,10 +27,14 @@ def drop(world: Any, mob: Any) -> None:
     table_id = mdata.get("loot_table")
     if table_id is None:
         return
-    mult = mdata.get("elite", {}).get("loot_mult", 1)
+    mult = mdata.get("elite", {}).get("loot_mult", 1) * mob.loot_mult
     table, rng, items = world.data.loot[table_id], world.item_rng, world.data.items
     pool = drop_pool(items, mob.level, table.get("slots"))
     weights = table.get("rarity_weights") or {r: items["rarities"][r]["weight"] for r in RARITIES}
+    if mob.night:
+        night = world.data.camps["night"]
+        mult *= night["loot_mult"]
+        weights = {r: w * (1 if r == "common" else night["rarity_mult"]) for r, w in weights.items()}
     for pid in progression.credited(world, mob):
         p = world.players[pid]
         if world.boss_loot_denied(p, mob):
@@ -42,6 +46,11 @@ def drop(world: Any, mob: Any) -> None:
             base = rng.choice(pool)
             rarity = rng.choices(RARITIES, [weights.get(r, 0) for r in RARITIES])[0]
             item = roll_item(world.data, base, mob.level, rarity, rng)
+            _spawn(world, p, mob, base, item=item, rarity=item.rarity)
+        if mob.elite and pool:
+            gw = world.data.camps["elite"]["guaranteed_rarity_weights"]
+            base = rng.choice(pool)
+            item = roll_item(world.data, base, mob.level, rng.choices(RARITIES, [gw.get(r, 0) for r in RARITIES])[0], rng)
             _spawn(world, p, mob, base, item=item, rarity=item.rarity)
         if (g := table.get("guaranteed")) is not None and pool:
             for _ in range(g["count"]):

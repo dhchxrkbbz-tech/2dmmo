@@ -54,7 +54,7 @@ def credited(world: Any, mob: Entity) -> dict[int, float]:
 
 def award_xp(world: Any, combat: Any, mob: Entity) -> None:
     d = world.data.mobs[mob.proto]
-    reward = d["xp_reward"] * d.get("elite", {}).get("xp_mult", 1)
+    reward = d["xp_reward"] * d.get("elite", {}).get("xp_mult", 1) * mob.xp_mult
     for pid, share in credited(world, mob).items():
         p = world.players[pid]
         grant_xp(world, combat, p, round(reward * share * xp_factor(world, p.level, mob.level)))

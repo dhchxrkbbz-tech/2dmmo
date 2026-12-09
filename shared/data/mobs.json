@@ -237,5 +237,79 @@
     "attack_interval_s": 1.5,
     "respawn_s": 3600,
     "xp_reward": 0
+  },
+  "goblin_scrapper": {
+    "model": "mob_bandit_cutthroat", "rig": "humanoid", "rank": "normal", "scale": 0.75, "abilities": [],
+    "level": 2, "hp": 170, "attack": 14, "defense": 5, "move_speed_mps": 4.0,
+    "aggro_radius_m": 11, "leash_radius_m": 28, "attack_range_m": 1.8, "attack_interval_s": 1.3,
+    "respawn_s": 60, "xp_reward": 12, "pack_radius_m": 10, "loot_table": "bandit"
+  },
+  "goblin_raider": {
+    "model": "mob_bandit_cutthroat", "rig": "humanoid", "rank": "normal", "scale": 0.85, "abilities": [],
+    "level": 5, "hp": 300, "attack": 15, "defense": 11, "move_speed_mps": 4.3,
+    "aggro_radius_m": 12, "leash_radius_m": 30, "attack_range_m": 1.9, "attack_interval_s": 1.2,
+    "respawn_s": 60, "xp_reward": 17, "pack_radius_m": 10, "loot_table": "bandit"
+  },
+  "goblin_brute": {
+    "model": "mob_bandit_cutthroat", "rig": "humanoid", "rank": "normal", "scale": 1.2, "abilities": [],
+    "level": 9, "hp": 560, "attack": 17, "defense": 13, "move_speed_mps": 3.8,
+    "aggro_radius_m": 12, "leash_radius_m": 30, "attack_range_m": 2.2, "attack_interval_s": 1.5,
+    "respawn_s": 60, "xp_reward": 20, "pack_radius_m": 10, "loot_table": "bandit"
+  },
+  "bandit_ruffian": {
+    "model": "mob_bandit_cutthroat", "rig": "humanoid", "rank": "normal", "scale": 1.05, "abilities": ["cutthroat_slash"],
+    "level": 11, "hp": 700, "attack": 17, "defense": 19, "move_speed_mps": 4.3,
+    "aggro_radius_m": 12, "leash_radius_m": 32, "attack_range_m": 2.0, "attack_interval_s": 1.2,
+    "respawn_s": 60, "xp_reward": 18, "pack_radius_m": 10, "loot_table": "bandit"
+  },
+  "young_wolf": {
+    "model": "mob_forest_wolf", "rig": "quadruped", "rank": "normal", "scale": 0.85, "abilities": ["wolf_pounce"],
+    "level": 4, "hp": 260, "attack": 9, "defense": 5, "move_speed_mps": 6.2,
+    "aggro_radius_m": 13, "leash_radius_m": 32, "attack_range_m": 1.7, "attack_interval_s": 0.9,
+    "respawn_s": 60, "xp_reward": 14, "pack_radius_m": 14, "loot_table": "wolf"
+  },
+  "winter_wolf": {
+    "model": "mob_forest_wolf", "rig": "quadruped", "rank": "normal", "scale": 1.3, "abilities": ["wolf_pounce"],
+    "level": 16, "hp": 1000, "attack": 20, "defense": 16, "move_speed_mps": 7.0,
+    "aggro_radius_m": 15, "leash_radius_m": 36, "attack_range_m": 1.9, "attack_interval_s": 0.9,
+    "respawn_s": 60, "xp_reward": 17, "pack_radius_m": 14, "loot_table": "wolf"
+  },
+  "ghoul_stalker": {
+    "model": "mob_skeleton_warrior", "rig": "humanoid", "rank": "normal", "scale": 1.12, "abilities": [],
+    "level": 13, "hp": 880, "attack": 21, "defense": 16, "move_speed_mps": 4.4,
+    "aggro_radius_m": 13, "leash_radius_m": 32, "attack_range_m": 2.0, "attack_interval_s": 1.2,
+    "respawn_s": 60, "xp_reward": 17, "pack_radius_m": 10, "loot_table": "skeleton"
+  },
+  "revenant": {
+    "model": "mob_grave_knight", "rig": "humanoid", "rank": "normal", "scale": 0.95, "abilities": [],
+    "level": 17, "hp": 1050, "attack": 24, "defense": 22, "move_speed_mps": 4.0,
+    "aggro_radius_m": 13, "leash_radius_m": 32, "attack_range_m": 2.2, "attack_interval_s": 1.4,
+    "respawn_s": 60, "xp_reward": 17, "pack_radius_m": 10, "loot_table": "cultist"
+  },
+  "deer": {
+    "_note": "wildlife 'flee': runs from players closer than aggro_radius_m (here the flee distance) and from anyone who hurts it",
+    "model": "animal_deer", "rig": "quadruped", "rank": "normal", "abilities": [], "wildlife": "flee",
+    "level": 1, "hp": 70, "attack": 1, "defense": 0, "move_speed_mps": 8.0,
+    "aggro_radius_m": 14, "leash_radius_m": 45, "attack_range_m": 1.0, "attack_interval_s": 2.0,
+    "respawn_s": 90, "xp_reward": 3, "loot_table": "game_small"
+  },
+  "rabbit": {
+    "model": "animal_rabbit", "rig": "quadruped", "rank": "normal", "scale": 0.5, "abilities": [], "wildlife": "flee",
+    "level": 1, "hp": 25, "attack": 1, "defense": 0, "move_speed_mps": 7.0,
+    "aggro_radius_m": 9, "leash_radius_m": 35, "attack_range_m": 1.0, "attack_interval_s": 2.0,
+    "respawn_s": 90, "xp_reward": 1, "loot_table": "game_small"
+  },
+  "wild_boar": {
+    "_note": "wildlife 'retaliate': never starts a fight, but fights to the death once hurt",
+    "model": "animal_boar", "rig": "quadruped", "rank": "normal", "abilities": [], "wildlife": "retaliate",
+    "level": 4, "hp": 320, "attack": 12, "defense": 8, "move_speed_mps": 5.8,
+    "aggro_radius_m": 8, "leash_radius_m": 30, "attack_range_m": 1.6, "attack_interval_s": 1.3,
+    "respawn_s": 90, "xp_reward": 12, "loot_table": "boar"
+  },
+  "tusker": {
+    "model": "animal_boar", "rig": "quadruped", "rank": "normal", "scale": 1.25, "abilities": [], "wildlife": "retaliate",
+    "level": 11, "hp": 720, "attack": 18, "defense": 16, "move_speed_mps": 6.0,
+    "aggro_radius_m": 8, "leash_radius_m": 30, "attack_range_m": 1.8, "attack_interval_s": 1.3,
+    "respawn_s": 90, "xp_reward": 16, "loot_table": "boar"
   }
 }

@@ -10,6 +10,7 @@ from ..ai.system import MobAI
 from ..combat.system import Combat
 from ..data import ATTRS, GameData
 from .boss import BossFight
+from .camps import CampSystem
 from .entities import PLAYER_RADIUS, Entity, Player
 from .region import Region
 from .snapshot import build_snapshot, save_sig
@@ -25,7 +26,8 @@ class World:
     """Simulation of one region: its entities, spatial grid, AI, combat and loot. A Realm routes players between regions."""
 
     def __init__(self, data: GameData, region_id: str = CITY, tick_rate: int = 20, rng: Any = None,
-                 realm: Any = None, ids: Iterator[int] | None = None, instance_id: str | None = None) -> None:
+                 realm: Any = None, ids: Iterator[int] | None = None, instance_id: str | None = None,
+                 camps: bool = False) -> None:
         self.data = data
         self.realm = realm
         self.instance_id = instance_id
@@ -54,7 +56,10 @@ class World:
         self.mobs: list[Entity] = []
         self.npc_defs: dict[str, Any] = {}
         self.npc_ents: list[Entity] = []
+        self.camps: CampSystem | None = None  # the living world (camps, elites, wildlife, night layer); off unless asked for
         self._spawn_mobs()
+        if camps and instance_id is None:
+            self.camps = CampSystem.create(self)
         self.boss_fight: BossFight | None = None
         if (bs := self.region.boss_spawn) is not None:
             self.boss_fight = BossFight(self, self.spawn_mob({"mob": bs["boss"], "pos": bs["pos"], "radius": 0}),
@@ -368,6 +373,8 @@ class World:
                     quests.on_tick(self, p)
         if self.boss_fight is not None:
             self.boss_fight.tick(tick)
+        if self.camps is not None:
+            self.camps.tick(tick)
         self.ai.tick(tick)
         self.combat.tick(tick)
         if self.players:

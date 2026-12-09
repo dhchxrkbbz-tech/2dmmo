@@ -48,6 +48,13 @@
     "unique": { "chance": 0.35, "bases": ["ring_drowned_signet", "gloves_warlord_gauntlets", "boots_tidewalker_greaves"] },
     "materials": [{ "base": "bone_dust", "chance": 1.0, "qty": [6, 10] }, { "base": "arcane_dust", "chance": 1.0, "qty": [3, 5] }, { "base": "enhance_shard", "chance": 0.8, "qty": [3, 5] }]
   },
+  "game_small": {
+    "materials": [{ "base": "raw_hide", "chance": 0.6, "qty": [1, 2] }]
+  },
+  "boar": {
+    "gold": [1, 2],
+    "materials": [{ "base": "raw_hide", "chance": 0.8, "qty": [1, 2] }, { "base": "boar_tusk", "chance": 0.5, "qty": [1, 1] }]
+  },
   "ashen_colossus": {
     "gold": [100, 150],
     "guaranteed": { "count": 2, "rarity_weights": { "rare": 40, "epic": 60 } },

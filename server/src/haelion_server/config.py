@@ -11,6 +11,7 @@ class Config:
     max_message_bytes: int = 65536
     data_dir: str = "shared/data"
     dev_cheats: bool = False
+    living_world: bool = True  # camps, elites, wildlife and the night layer (HAELION_LIVING_WORLD=0 switches them off)
     max_conn_per_ip: int = 8
     max_connections: int = 200
     handshake_timeout_s: float = 10.0
@@ -31,6 +32,7 @@ class Config:
             max_message_bytes=int(os.environ.get("HAELION_MAX_MESSAGE_BYTES", d.max_message_bytes)),
             data_dir=os.environ.get("HAELION_DATA_DIR", d.data_dir),
             dev_cheats=os.environ.get("HAELION_DEV_CHEATS") == "1",
+            living_world=os.environ.get("HAELION_LIVING_WORLD", "1") != "0",
             max_conn_per_ip=int(os.environ.get("HAELION_MAX_CONN_PER_IP", d.max_conn_per_ip)),
             max_connections=int(os.environ.get("HAELION_MAX_CONNECTIONS", d.max_connections)),
             handshake_timeout_s=float(os.environ.get("HAELION_HANDSHAKE_TIMEOUT_S", d.handshake_timeout_s)),

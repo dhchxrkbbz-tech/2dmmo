@@ -37,7 +37,7 @@ class Instance:
 class Realm:
     """All regions: one World simulation each, ticked together; routes players between them."""
 
-    def __init__(self, data: GameData, tick_rate: int = 20, rng: Any = None) -> None:
+    def __init__(self, data: GameData, tick_rate: int = 20, rng: Any = None, living_world: bool = False) -> None:
         self._ids = itertools.count(1)
         self._rng = rng
         self._serial = itertools.count(1)
@@ -46,7 +46,7 @@ class Realm:
         self.tick_no = 0
         self.clock = time.monotonic
         self.utc = time.time  # wall clock for quest days and raid lockouts
-        self.worlds = {rid: World(data, rid, tick_rate, rng, realm=self, ids=self._ids)
+        self.worlds = {rid: World(data, rid, tick_rate, rng, realm=self, ids=self._ids, camps=living_world)
                        for rid, r in data.regions.items() if not r.get("instance")}
         self.instances: dict[str, Instance] = {}
         self.owned: dict[int, Instance] = {}  # char id -> the solo instance it owns (at most one)

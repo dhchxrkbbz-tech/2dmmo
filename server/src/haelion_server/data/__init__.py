@@ -41,6 +41,7 @@ class GameData:
     bosses: Mapping[str, Any]
     terrains: Mapping[str, Terrain] = field(default_factory=dict)
     weather: Mapping[str, Any] = field(default_factory=dict)
+    camps: Mapping[str, Any] = field(default_factory=dict)
 
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
@@ -1019,6 +1020,70 @@ def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any])
     return out
 
 
+BIOMES = ("meadow", "fields", "forest", "hills", "mountain", "volcanic", "city")
+
+
+def _check_camps(camps: dict[str, Any], regions: dict[str, Any], mobs: dict[str, Any]) -> None:
+    if not camps:
+        return
+    c = _Checker("camps.json", "")
+    if bad := [r for r in camps.get("regions", ()) if r not in regions]:
+        c.fail(f"unknown regions {bad}")
+    for k in ("respawn_s", "level_tolerance"):
+        c.num(camps, k, positive=True)
+    for sec, keys in (("placement", ("cell_m", "wildlife_cell_m", "road_buffer_m", "safe_buffer_m", "poi_buffer_m",
+                                     "mob_spawn_buffer_m", "water_buffer_m", "max_slope_deg")),
+                      ("activation", ("activate_m", "deactivate_m", "check_ticks", "in_combat_s", "dawn_grace_s")),
+                      ("elite", ("hp_mult", "dmg_mult", "xp_mult", "loot_mult")),
+                      ("night", ("hp_mult", "dmg_mult", "loot_mult", "rarity_mult"))):
+        o = c.obj(camps, sec)
+        for k in keys:
+            c.num(o, k, positive=True)
+    pl, ac, el = camps["placement"], camps["activation"], camps["elite"]
+    for k in ("jitter", "fill_chance", "night_extra_chance", "wildlife_fill_chance"):
+        if not 0 <= c.num(pl, k, min_=0) <= 1:
+            c.fail(f"placement.{k} must be in [0, 1]")
+    if not 0 <= c.num(el, "chance", min_=0) <= 1:
+        c.fail("elite.chance must be in [0, 1]")
+    if ac["deactivate_m"] <= ac["activate_m"]:
+        c.fail("activation.deactivate_m must exceed activate_m")
+    gw = c.obj(el, "guaranteed_rarity_weights")
+    if not set(gw) <= set(RARITIES) or not any(gw.values()):
+        c.fail("elite.guaranteed_rarity_weights must map rarities to weights, one positive")
+    if c.num(camps["night"], "tier_bonus", min_=0) != int(camps["night"]["tier_bonus"]):
+        c.fail("night.tier_bonus must be an integer")
+    tpls = c.obj(camps, "templates")
+    for tid, t in tpls.items():
+        tc = _Checker("camps.json", tid)
+        if t.get("kind") not in ("camp", "wildlife"):
+            tc.fail("'kind' must be 'camp' or 'wildlife'")
+        if not t.get("biomes") or not set(t["biomes"]) <= set(BIOMES):
+            tc.fail(f"'biomes' must be a non-empty list of {list(BIOMES)}")
+        lo, hi = _span(tc, t.get("size"), "'size'")
+        if lo < 1 or hi != int(hi) or lo != int(lo):
+            tc.fail("'size' must be integers >= 1")
+        tiers = t.get("tiers")
+        if not isinstance(tiers, list) or not tiers or any(m not in mobs for m in tiers):
+            tc.fail("'tiers' must be a non-empty list of known mobs")
+        if any(mobs[a]["level"] > mobs[b]["level"] for a, b in zip(tiers, tiers[1:])):
+            tc.fail("'tiers' must rise in level")
+        if t["kind"] == "wildlife" and not all("wildlife" in mobs[m] for m in tiers):
+            tc.fail("wildlife tiers must be mobs with a 'wildlife' behaviour")
+        if t["kind"] == "camp":
+            if any("wildlife" in mobs[m] for m in tiers):
+                tc.fail("camp tiers must not be wildlife")
+            names = tc.obj(t, "elite_names")
+            if not names.get("first") or not names.get("epithet"):
+                tc.fail("'elite_names' needs non-empty 'first' and 'epithet' lists")
+        if "weight" in t:
+            tc.num(t, "weight", positive=True)
+        if "respawn_s" in t:
+            tc.num(t, "respawn_s", positive=True)
+    for mid, m in mobs.items():
+        if m.get("wildlife", "flee") not in ("flee", "retaliate"):
+            _Checker("mobs.json", mid).fail("'wildlife' must be 'flee' or 'retaliate'")
+
+
 MECHANIC_KINDS = ("spread", "stack", "fixate")
 
 
@@ -1179,6 +1244,8 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_dungeons(dungeons, regions, mobs, bosses)
     weather = _load_json(root / "weather.json")
     _check_weather(weather, regions, areas_of)
+    camps = _load_json(root / "camps.json") if (root / "camps.json").is_file() else {}
+    _check_camps(camps, regions, mobs)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
                                            recipes, dungeons, bosses)), terrains=terrains,
-                    weather=_freeze(weather))
+                    weather=_freeze(weather), camps=_freeze(camps))

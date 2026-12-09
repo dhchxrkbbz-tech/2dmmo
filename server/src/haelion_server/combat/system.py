@@ -321,7 +321,7 @@ class Combat:
         self.dead[e.id] = self.w.tick_no
         if isinstance(e, Player):
             e.inputs.clear()
-        self._emit(e.x, e.z, {"k": "death", "id": e.id})
+        self._emit(e.x, e.z, {"k": "death", "id": e.id, **({"night": True} if e.night else {})})
         if e.kind == "player" and killer is not None and killer.kind == "player":
             pvp.on_kill(self.w, killer, e)
         if e.kind == "mob":
@@ -389,6 +389,9 @@ class Combat:
             elif e.kind == "player":
                 if self.w.arena is None and tick >= t0 + self.ticks(PLAYER_RESPAWN_S):
                     self._respawn(e, *self.w.region.respawn)
+            elif e.camp is not None:
+                if tick >= t0 + self.ticks(DESPAWN_S):
+                    self.w.camps.reap(e)
             elif self.w.instance_id is None and tick >= t0 + self.ticks(self.w.data.mobs[e.proto]["respawn_s"]):
                 self._respawn(e, *self.w.spawn_pos(e.spawn))
             elif tick >= t0 + self.ticks(DESPAWN_S) and eid not in self._despawned:

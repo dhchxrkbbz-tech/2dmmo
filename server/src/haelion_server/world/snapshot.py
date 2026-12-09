@@ -23,6 +23,11 @@ def _full(eid: int, e: Entity) -> dict[str, Any]:
         ent["pvp"] = True
         if (arena := getattr(e, "arena", None)) is not None:
             ent["team"] = arena.team
+    if e.kind == "mob":
+        if e.elite:
+            ent["elite"], ent["name"] = True, e.name
+        if e.night:
+            ent["night"] = True
     return ent
 
 

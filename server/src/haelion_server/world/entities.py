@@ -50,6 +50,13 @@ class Entity:
     duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
     root_until: int = 0  # movement is ignored until this tick (action root, W-004)
     body_r: float = 0.0  # radius of the body that blocks other bodies (D-44); 0 = the default of its kind
+    camp: Any = None  # camps.Camp that owns this mob (it is spawned and removed by the camp system, never respawned in place)
+    elite: bool = False  # generated elite of a camp
+    night: bool = False  # spawned by the night layer: its loot gets the night bonus
+    name: str = ""  # elite mobs only (Player has its own)
+    xp_mult: float = 1.0
+    loot_mult: float = 1.0
+    flee_until: int = 0  # wildlife: keeps running until this tick
 
     @property
     def radius(self) -> float:

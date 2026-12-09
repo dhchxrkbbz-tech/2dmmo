@@ -209,6 +209,9 @@ class Terrain:
         self.zones = zones
         self.pois = pois or []
         self.walk_bounds = _walk_bounds(walk_bounds)
+        self.roads: list[dict[str, Any]] = []  # features.json roads: {"width", "samples": [[x, z, y], ...]}
+        self.biome: array | None = None  # 8-bit index into `biomes`, same raster layout as the height map
+        self.biomes: tuple[str, ...] = ()
         # (cx, cz, half length, half width, cos, sin): above these decks the river runs underneath, not around the walker
         self._decks = [_deck(b) for b in bridges]
 
@@ -245,8 +248,22 @@ class Terrain:
                 rasters[name] = (w, h, d, samples)
         except (OSError, ValueError, KeyError, zlib.error, struct.error) as e:
             raise TerrainError(f"{folder}: {e}") from None
-        return cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules,
-                   ZoneMap(features.get("zones", [])), features.get("pois", []), features.get("walk_bounds"))
+        t = cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules,
+                ZoneMap(features.get("zones", [])), features.get("pois", []), features.get("walk_bounds"))
+        t.roads = features.get("roads", [])
+        biome = folder / "biome.png"
+        if biome.is_file() and meta.get("biomes"):
+            w, h, d, samples = decode_png(biome.read_bytes())
+            if (w, h, d) == (t.w, t.h, 8):
+                t.biome, t.biomes = samples, tuple(meta["biomes"])
+        return t
+
+    def biome_at(self, x: float, z: float) -> str | None:
+        if self.biome is None:
+            return None
+        i = min(max(int(x / self.res), 0), self.w - 1)
+        j = min(max(int(z / self.res), 0), self.h - 1)
+        return self.biomes[self.biome[j * self.w + i]]
 
     def _bilinear(self, arr: array, x: float, z: float) -> float:
         u = min(max(x / self.res - 0.5, 0.0), self.w - 1.0)

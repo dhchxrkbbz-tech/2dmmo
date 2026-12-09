@@ -36,7 +36,7 @@ def test_pacing_is_deterministic():
 
 @pytest.mark.parametrize("rank,lo,hi", [("normal", 3.0, 8.0), ("elite", 20.0, 42.0)])
 def test_ttk_bands_by_rank(rank, lo, hi):
-    rows = [r for r in pacing.ttk_table(DATA) if r[2] == rank]
+    rows = [r for r in pacing.ttk_table(DATA) if r[2] == rank and DATA.mobs[r[0]].get("wildlife") != "flee"]  # game that runs is not a fight
     assert rows
     for mid, _, _, per_class, _ in rows:
         for c, t in per_class.items():

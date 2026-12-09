@@ -98,7 +98,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 ```
 {"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
  "hp", "hp_max", "state": "idle"|"move"|"swim"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
- "name"?: str, "char_id"?: int, "boss"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
+ "name"?: str, "char_id"?: int, "boss"?: true, "elite"?: true, "night"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
 ```
 - A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `team` és `rarity` szintén csak az első megjelenéskor. A `pvp` a teljes (első) bejegyzésben csak `true` értékkel van meg (hiánya: `false`), és változáskor delta-ként jön (`pvp: true|false`), mert a zónahatár átlépésével változik.
 - `name` és `char_id`: játékosnál (`kind:"player"`) mindig benne van; a karakter neve (névcímkéhez) és id-je (`trade_request`, `party_kick` és hasonló hívásokhoz). A `char_id` nem azonos az entity id-vel.
@@ -106,6 +106,9 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 - `proto`: játékosnál az osztály id-je, mobnál a mob id-je (például `skeleton_warrior`), NPC-nél az NPC id-je, lootnál az item base id-je vagy `"gold"`.
 - `eq`: `{slot: model_id}` a `weapon`, `offhand`, `helmet`, `chest`, `gloves`, `boots` slotra (a gyűrű nem látszik). Az entitás első megjelenésekor mindig benne van (mobnál, NPC-nél, lootnál és üres felszerelésnél `{}`); ha változik, a teljes dict újra elküldésre kerül.
 - `boss: true`: a boss mob (`kind:"mob"`).
+- `elite: true` + `name`: a generált elit mob (`kind:"mob"`, élő világ, LW-A2): a tábor vezére, saját névvel (például `"Grikk the Cutpurse"`); a `proto` az alapmob (a `mobs.json` `rank` ettől még `normal`), a kliens aranykeretet és a nevet rajzolja. A `mobs.json` `rank:"elite"` mobokhoz nem jön `elite` mező (azok a `proto`-ból ismertek).
+- `night: true`: az éjszakai réteg mobja (`kind:"mob"`): éjjel előhívott vagy megerősített tábor tagja; a megölése éjszakai loot-bónuszt ad (a `death` esemény `night` mezője). A kliens ezzel jelölheti (izzó szem, lila keret).
+- Vadállatok (`mobs.json` `wildlife`: `flee` | `retaliate`, például `deer`, `rabbit`, `wild_boar`) külön mezőt nem kapnak: normál `kind:"mob"` entitások, a `proto`-juk adja a modellt (`animal_deer`, `animal_rabbit`, `animal_boar`). A `flee` állatok a játékos közeledtére elfutnak (`state:"move"`), a `retaliate` (vaddisznó) csak sebzés után támad.
 - `pvp: true`: játékosnál a PvP-zónában (a safe pontjain kívül) vagy arénában. `team`: arénában a csapat száma.
 - `rarity`: csak `kind:"loot"` esetén, az item ritkasága.
 - NPC entity (`kind:"npc"`): statikus, nem támadható; `hp`/`hp_max` mindig 1, `state:"idle"`, `eq:{}`: tartalmatlan, a kliens hagyja figyelmen kívül. A modell az `npcs.json` `model` mezője, a név az `npc_dialog`-ban jön.
@@ -170,7 +173,7 @@ Az `ev` listában az alábbi eseményfajták (`k`) szerepelnek. A "Címzett" osz
 | `dmg` | `src`, `dst`, `amt`, `crit` (bool) | AOI | |
 | `heal` | `src`, `dst`, `amt` | AOI | `amt` a ténylegesen visszakapott HP |
 | `cast` | `src`, `ab`, `target` [x, z] | AOI | alaptámadásnál `ab` = `"attack"`, egyébként a képesség id-je; a `target` hatótávra vágott. Mobnál telegrafált képességnél a `resolve_tick`-en jön (találati animáció jele), lövedéknél a felkészülés elején. Raid-mechanika feloldása: `ab` = `raid_spread`, `raid_stack`, `fixate_blast` |
-| `death` | `id` | AOI | |
+| `death` | `id`, `night?` | AOI | `night: true`: az éjszakai réteg mobja halt meg (loot-bónusz) |
 | `respawn` | `id`, `pos` | AOI | |
 | `cd` | `ab`, `ready_tick`, `charges`? | saját | dodge-nál `ab`="dodge" és `charges`; a `ready_tick` a következő tick, amelyen használható (szabad töltésnél az aktuális tick) |
 | `dodge` | `src`, `style`: `leap`\|`roll`\|`blink`, `yaw`, `to`? [x, z] | AOI | a dodge indulásakor; `yaw` a dodge iránya; `to` csak `blink`-nél: a cél, ahol a játékos már ebben a tickben áll |
@@ -410,8 +413,9 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | `classes.json` | osztályok: alapstatok, `move_speed`, képességlista, `dodge_style` (`leap`\|`roll`\|`blink`) |
 | `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
 | `items.json` | item base-ek: `model`, slot, típus (`kind`), alapstatok, `req_level` |
+| `camps.json` | élő világ (szerveroldali; a kliens nem igényli): tábor-sablonok, elit-, éjszaka- és aktiválási szabályok |
 | `loot.json` | loot-táblák (szerveroldali; a kliens nem igényli a viselkedéshez) |
-| `mobs.json` | mobok: `model`, `rig`, `rank` (`normal`\|`elite`), `scale`, képességek |
+| `mobs.json` | mobok: `model`, `rig`, `rank` (`normal`\|`elite`), `scale`, `wildlife` (`flee`\|`retaliate`, vadállat), képességek |
 | `npcs.json` | NPC-k: `model`, szerepkörök, pozíció, interakciós sugár |
 | `quests.json` | questek: célok, jutalmak, előfeltételek |
 | `recipes.json` | crafting receptek |
@@ -550,3 +554,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v1 (2026-12-04): napszak és időjárás (W-005): S→C `world_time` és `weather` (6.17), `balance.world`, `shared/data/weather.json` (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-04): folyamatos világ (W-007c, D-35/D-36): a `haelion` az egyetlen játékvilág-régió (`greenvale`, `haelion_city`, `ember_wastes` megszűnt, nincsenek kijáratok és `region_change` a helyek között); S→C `zone` esemény; a `pvp_zone` zónaalapú (6.16); `weather.zone` időjárás-zóna id (6.17, `weather.json` `regions`); `explore`/`pvp_kill` quest-cél `zone` mezővel; régió-JSON `zone_names`, a `city`/`safe`/`city_zone`/`pvp`/`safe_zones` megszűnt; a dungeon-portálok a világban (a `proto` 1 marad; a kliensnek a régió-id-k és a quest-célmezők változását kell követnie)
 - v1 (2026-12-09): playtest-javítások (PT-A1..PT-A4): `input.sprint`, `snap.stamina`/`stamina_max`, CharState `stamina`/`stamina_max`, `balance.stamina`, `player.sprint_mult`, `dodge.{blink_distance_m, stamina_cost}`, `classes.json` `dodge_style`, AOI `dodge` esemény (`style`: `leap`|`roll`|`blink`); lejtő a lejtő-raszter szerint, világ pereme (`features.json` `walk_bounds`, `terrain.edge_margin_m`). Új hibakód nincs (nem törő változás, a `proto` 1 marad)
+- v1 (2026-12-09): élő világ, 1. fázis (LW-A1..A4): az EntState mob-entitásán `elite: true` + `name` (generált elit) és `night: true` (éjszakai réteg); a `death` esemény `night?` mezője; új mobok (goblin, farkas-, bandita-, élőhalott-szintek, vadállatok `deer`/`rabbit`/`wild_boar`/`tusker` `wildlife` mezővel), új anyagok (`raw_hide`, `boar_tusk`), `shared/data/camps.json` (nem törő változás, a `proto` 1 marad; a kliensnek az új `model`-azonosítók kellenek, hiányukban a tintázott humanoid tartalék jelenik meg)

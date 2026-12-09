@@ -7,11 +7,14 @@ from ..world.entities import MOB_RADIUS, Entity
 SWITCH_RATIO = 1.1
 WANDER_SPEED = 0.4
 WANDER_WAIT_S = (2.0, 6.0)
+CAMP_WAIT_S = (6.0, 16.0)  # a camp's mobs mostly stand around their fire
 ARRIVE_M = 0.3
 LEASH_REGEN_S = 2.0
 STEER_ANGLES = (0.0, 0.7, -0.7, 1.4, -1.4)
 MIN_GAP = 2 * MOB_RADIUS
 RESCAN_TICKS = 5
+FLEE_AFTER_HIT_S = 4.0
+FLEE_STEP_M = 8.0
 
 
 class MobAI:
@@ -38,10 +41,40 @@ class MobAI:
         p = self.w.players.get(pid)
         return p if p is not None and p.state != "dead" else None
 
+    def _flee(self, m: Entity, tick: int, data: Any) -> None:
+        """Wildlife that runs: from a player closer than its aggro radius, and for a few seconds from whoever hurt it."""
+        near, best = None, data["aggro_radius_m"]
+        for eid in self.w.grid.candidates(m.x, m.z, best):
+            p = self._alive_player(eid)
+            if p is not None and (d := math.hypot(p.x - m.x, p.z - m.z)) <= best:
+                near, best = p, d
+        if m.threat and tick - m.combat_tick <= 1:  # hurt just now (the threat map stays: it credits the kill)
+            near = self._alive_player(max(m.threat, key=m.threat.get)) or near
+            m.flee_until = tick + round(FLEE_AFTER_HIT_S * self.w.tick_rate)
+        elif m.threat and tick >= m.flee_until:
+            m.threat.clear()
+        if m.ai != "leash" and math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"]:
+            m.ai, m.flee_until = "leash", 0
+        if m.ai == "leash":
+            self._leash(m, tick, data)
+        elif near is None and tick >= m.flee_until:
+            m.ai = "idle"
+            self._wander(m, tick, data)
+        else:
+            m.ai = "flee"
+            dx, dz = (m.x - near.x, m.z - near.z) if near is not None else (math.sin(m.yaw), math.cos(m.yaw))
+            d = math.hypot(dx, dz) or 1.0
+            self._walk(m, m.x + dx / d * FLEE_STEP_M, m.z + dz / d * FLEE_STEP_M, data["move_speed_mps"] * m.speed_mult, steer=True)
+            m.state = "move"
+
     def _think(self, m: Entity, tick: int, data: Any) -> None:
+        wild = data.get("wildlife")
+        if wild == "flee":
+            self._flee(m, tick, data)
+            return
         if m.ai != "leash":
             scan = m.ai != "chase" or (tick + m.id) % RESCAN_TICKS == 0  # a mob in a fight looks for newcomers a few times a second
-            if scan:
+            if scan and wild is None:  # wildlife that fights back never starts a fight
                 for eid in self.w.grid.candidates(m.x, m.z, data["aggro_radius_m"]):
                     p = self.w.players.get(eid)
                     if p and p.state != "dead" and eid not in m.threat \
@@ -130,7 +163,7 @@ class MobAI:
         moved = self._walk(m, *m.wander_to, data["move_speed_mps"] * WANDER_SPEED, steer=False)
         if moved < 1e-3 or math.hypot(m.wander_to[0] - m.x, m.wander_to[1] - m.z) <= ARRIVE_M:
             m.wander_to = None
-            m.wait_until = tick + round(self.rng.uniform(*WANDER_WAIT_S) * self.w.tick_rate)
+            m.wait_until = tick + round(self.rng.uniform(*(WANDER_WAIT_S if m.camp is None else CAMP_WAIT_S)) * self.w.tick_rate)
             m.state = "idle"
         else:
             m.state = "move"

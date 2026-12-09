@@ -27,7 +27,7 @@ async def main() -> None:
         raise SystemExit(f"another server already uses {config.db_path}")
     game_data = load_game_data(config.data_dir)
     db = Database(config.db_path)
-    realm = Realm(game_data, tick_rate=config.tick_rate)
+    realm = Realm(game_data, tick_rate=config.tick_rate, living_world=config.living_world)
     gc.collect()
     gc.freeze()  # the loaded game data and the worlds never die: keep them out of every later collection (shorter pauses)
     persistence = Persistence(db, realm)

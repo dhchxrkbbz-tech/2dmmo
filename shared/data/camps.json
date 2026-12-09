@@ -1,0 +1,101 @@
+{
+  "_note": "Living world, phase 1 (LW-A1..A4): camps, elites, wildlife and the night layer of the regions that list themselves in 'regions'. Sites are generated once, deterministically, from the map (shared/world/<map>/features.json zones, pois, roads; biome, slope and water rasters) with 'placement'. A camp only exists as mob entities while a player is within activation.activate_m, a little beyond the AOI so they never pop in (they vanish again beyond deactivate_m unless fighting), so thousands of sites cost nothing until someone walks by. A cleared camp is ready again after its respawn_s (template, else the top-level respawn_s). 'tiers' are mob ids by rising level: a site takes the tier whose level fits the zone's level band best (level_tolerance, wildlife ignores it); at night the tier moves up by night.tier_bonus and the stats scale by night.*_mult. 'elite' (chance per camp) turns the first pack member into a named elite with the elite.* multipliers and a guaranteed rare-or-better drop. Wildlife mobs carry 'wildlife' in mobs.json: flee (runs from players) or retaliate (fights back once hurt).",
+  "regions": ["haelion"],
+  "respawn_s": 240,
+  "level_tolerance": 3.5,
+  "placement": {
+    "seed": "haelion-camps",
+    "cell_m": 30,
+    "jitter": 0.25,
+    "fill_chance": 0.9,
+    "night_extra_chance": 0.3,
+    "wildlife_cell_m": 70,
+    "wildlife_fill_chance": 0.8,
+    "road_buffer_m": 14,
+    "safe_buffer_m": 30,
+    "poi_buffer_m": 22,
+    "mob_spawn_buffer_m": 12,
+    "water_buffer_m": 3,
+    "max_slope_deg": 22
+  },
+  "activation": {
+    "activate_m": 55,
+    "deactivate_m": 85,
+    "check_ticks": 10,
+    "in_combat_s": 6,
+    "dawn_grace_s": 60
+  },
+  "elite": {
+    "chance": 0.2,
+    "hp_mult": 5,
+    "dmg_mult": 1.6,
+    "xp_mult": 6,
+    "loot_mult": 3,
+    "guaranteed_rarity_weights": { "rare": 60, "epic": 32, "legendary": 8 }
+  },
+  "night": {
+    "tier_bonus": 1,
+    "hp_mult": 1.25,
+    "dmg_mult": 1.2,
+    "loot_mult": 1.5,
+    "rarity_mult": 1.6
+  },
+  "templates": {
+    "goblin_camp": {
+      "kind": "camp", "biomes": ["meadow", "fields", "forest", "hills"], "weight": 4, "size": [3, 5],
+      "tiers": ["goblin_scrapper", "goblin_raider", "goblin_brute"],
+      "elite_names": { "first": ["Grikk", "Snaga", "Nibbit", "Zogg", "Murk", "Skabb"],
+                       "epithet": ["the Cutpurse", "Bonegnasher", "the Reeking", "Ironnose", "the Cruel", "Rotfang"] }
+    },
+    "bandit_camp": {
+      "kind": "camp", "biomes": ["meadow", "fields", "hills", "forest", "volcanic"], "weight": 3, "size": [3, 5],
+      "tiers": ["bandit_cutthroat", "bandit_ruffian", "bandit_marauder"],
+      "elite_names": { "first": ["Dagan", "Maro", "Varric", "Corvin", "Brannoc", "Hale"],
+                       "epithet": ["the Red Hand", "Knifegrin", "the Toll-Taker", "Stonecut", "the Hollow", "Ravencloak"] }
+    },
+    "wolf_den": {
+      "kind": "camp", "biomes": ["forest", "hills", "meadow", "mountain"], "weight": 3, "size": [2, 4],
+      "tiers": ["young_wolf", "forest_wolf", "dire_wolf", "winter_wolf"],
+      "elite_names": { "first": ["Greyfang", "Ashmane", "Nightpaw", "Bloodmaw", "Frostjaw", "Ragetail"],
+                       "epithet": ["the Pack-Father", "Alpha", "of the Hollow", "the Gaunt", "the Howler", "Many-Scars"] }
+    },
+    "undead_camp": {
+      "kind": "camp", "biomes": ["hills", "mountain", "forest", "volcanic"], "weight": 2, "size": [3, 5],
+      "area_weight": { "old_ruins": 12 },
+      "tiers": ["skeleton_warrior", "crypt_skeleton", "ghoul_stalker", "revenant"],
+      "elite_names": { "first": ["Mordrek", "Vaelis", "Othram", "Kharn", "Sellith", "Dravos"],
+                       "epithet": ["the Unburied", "Gravewalker", "the Pale", "Cryptlord", "the Hollow King", "Boneweaver"] }
+    },
+    "cultist_circle": {
+      "kind": "camp", "biomes": ["forest", "hills", "mountain", "volcanic"], "weight": 1.5, "size": [2, 4],
+      "tiers": ["cultist_acolyte", "cultist_zealot"],
+      "elite_names": { "first": ["Brother Valen", "Sister Mor", "Thess", "Ordrin", "Ysolde", "Malach"],
+                       "epithet": ["the Ashen Voice", "of the Black Flame", "the Unblinking", "Soulreader", "the Devout"] }
+    },
+    "night_undead": {
+      "kind": "camp", "night_only": true, "biomes": ["meadow", "fields", "forest", "hills", "mountain"], "weight": 1,
+      "area_weight": { "old_ruins": 10 }, "size": [3, 5],
+      "tiers": ["skeleton_warrior", "crypt_skeleton", "ghoul_stalker", "revenant"],
+      "elite_names": { "first": ["Nyx", "Morwen", "Karth", "Ulric", "Selwyn"],
+                       "epithet": ["the Night-Risen", "Gravecaller", "the Hungering", "Mournblade", "the Restless"] }
+    },
+    "night_wolves": {
+      "kind": "camp", "night_only": true, "biomes": ["forest", "hills", "meadow"], "weight": 1, "size": [3, 5],
+      "tiers": ["young_wolf", "forest_wolf", "dire_wolf", "winter_wolf"],
+      "elite_names": { "first": ["Moonmaw", "Shadowpelt", "Duskfang", "Blackhowl", "Nightrender"],
+                       "epithet": ["the Moon-Hunter", "Pack-Tyrant", "the Gaunt", "the Starving", "of the Long Night"] }
+    },
+    "deer_herd": {
+      "kind": "wildlife", "biomes": ["meadow", "forest", "fields"], "weight": 1, "size": [1, 3], "tiers": ["deer"],
+      "level_free": true, "respawn_s": 120
+    },
+    "rabbit_warren": {
+      "kind": "wildlife", "day_only": true, "biomes": ["meadow", "fields"], "weight": 1, "size": [2, 4], "tiers": ["rabbit"],
+      "level_free": true, "respawn_s": 90
+    },
+    "boar_sounder": {
+      "kind": "wildlife", "biomes": ["forest", "hills", "meadow"], "weight": 1, "size": [1, 3], "tiers": ["wild_boar", "tusker"],
+      "level_free": true, "respawn_s": 150
+    }
+  }
+}
