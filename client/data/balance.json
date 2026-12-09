@@ -35,6 +35,12 @@
     "blink_distance_m": 6.0,
     "stamina_cost": 25
   },
+  "jump": {
+    "height_m": 1.2,
+    "duration_s": 0.6,
+    "cooldown_s": 0.15,
+    "stamina_cost": 6
+  },
   "player": {
     "move_speed_mps": 5.0,
     "sprint_mult": 1.6
@@ -47,7 +53,10 @@
     "sprint_resume": 20
   },
   "combat": {
-    "action_root_ms": 200
+    "action_root_ms": 200,
+    "aim_min_dist_m": 0.75,
+    "melee_max_targets": 5,
+    "melee_extra_target_mult": 0.75
   },
   "terrain": {
     "max_slope_deg": 40,
