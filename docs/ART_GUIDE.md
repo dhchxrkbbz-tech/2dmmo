@@ -2,6 +2,18 @@
 
 Kötelező konvenciók minden generált assetre (`tools/blender/` → `client/assets/generated/`). Stílus: D-30 (Torchlight/WoW-szerű, túlzó arányok, telt meleg színek, vastag formák). A kamera fix izometrikus 3/4 (D-01), ezért a sziluett és a felülnézeti olvashatóság fontosabb a részleteknél.
 
+## 0. Szabvány-pipeline (felhasználói döntés, 2026-12-09)
+
+Minden új vagy átdolgozott asset a 2026-12-07–09 között készült generátorokkal és eszközökkel készül; ezek a minőségi mérce:
+- hős: `hae/hero_*.py`, `characters/humanoid_base.py`;
+- páncél: `hae/armor_fit.py`, `armor_kit.py`, `armor_sets.py` és a refit/fit-check/review eszközök;
+- fegyver: `hae/weapon_models.py`, `hae/weapon_anims.py` (BowRig);
+- természet: `hae/nature_v2.py` (külön `_leaves` mesh), `nature_ground.py`, `nature_rocks.py`;
+- dungeon/portál/loot/off-hand: `hae/dungeon.py`, `dungeon_portals.py`, `loot.py`, `offhand_models.py`;
+- ellenőrzés: `tools/blender/reference/` review/validate eszközei; build: `tools/blender/blender_low.bat` (egyszerre egy példány, alacsony prioritás, 4 szál).
+
+A régi pipeline-nal készült asseteket (NPC-k, mobok, régebbi propok/kitek) érintéskor ugyanezekkel a technikákkal kell újraépíteni (organikus SDF testek, külön levél-mesh, fit → review → validate ciklus), nem a régi generátorokkal.
+
 ## 1. Mértékegység és tengelyek
 - 1 Blender unit = 1 méter = 1 Godot unit. A Scene Unit Scale értéke 1.0.
 - Blenderben Z-felfelé, előre a −Y irány. A glTF exporter Godotba Y-felfelé, előre −Z irányba konvertál (`export_yup=True`).
