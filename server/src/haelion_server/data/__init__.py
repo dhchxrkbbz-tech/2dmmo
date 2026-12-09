@@ -157,6 +157,11 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("combat.action_root_ms must be in 0..1000")
     if "aim_min_dist_m" in b.get("combat", {}) and not 0 <= c.num(b["combat"], "aim_min_dist_m", min_=0) <= 5:
         c.fail("combat.aim_min_dist_m must be in 0..5")
+    ai = c.obj(b, "ai")
+    for k in ("chase_speed_mult", "attack_interval_mult", "leash_min_m", "give_up_m", "noise_radius_m"):
+        c.num(ai, k, positive=True)
+    for k in ("attack_windup_s", "noise_delay_s"):
+        c.num(ai, k, min_=0)
     cb = c.obj(b, "combat")
     if not 0 < c.num(cb, "attack_move_mult", positive=True) <= 1:
         c.fail("combat.attack_move_mult must be in (0, 1]")
@@ -345,9 +350,11 @@ def _check_mobs(mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
             c.fail("'rank' must be 'normal', 'elite' or 'boss'")
         if "scale" in mob:
             c.num(mob, "scale", positive=True)
-        for k in ("keep_range_m", "pack_radius_m"):
+        for k in ("keep_range_m", "pack_radius_m", "give_up_m"):
             if k in mob:
                 c.num(mob, k, positive=True)
+        if "attack_windup_s" in mob:
+            c.num(mob, "attack_windup_s", min_=0)
         ids = mob.get("abilities")
         if not isinstance(ids, list):
             c.fail("'abilities' must be a list")

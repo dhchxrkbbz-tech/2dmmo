@@ -200,10 +200,10 @@ def test_ai_uses_abilities_by_cooldown(aw):
     place(aw, p, 90.0, 90.0)
     m = spawn_mob(aw, "bandit_cutthroat", 90.0, 92.5)
     tick(aw, 135)
-    first = evs(s, "telegraph")
+    first = [e for e in evs(s, "telegraph") if e["ab"] != "attack"]
     assert len(first) == 1 and first[0]["ab"] == "cutthroat_slash"
     tick(aw, 40)
-    rt = [e["resolve_tick"] for e in evs(s, "telegraph")]
+    rt = [e["resolve_tick"] for e in evs(s, "telegraph") if e["ab"] != "attack"]
     assert len(rt) == 2 and rt[1] - rt[0] >= round(AB["cutthroat_slash"]["cooldown_s"] * aw.tick_rate)
 
 

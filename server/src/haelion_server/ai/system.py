@@ -23,6 +23,7 @@ class MobAI:
     def __init__(self, world: Any, rng: random.Random | None = None) -> None:
         self.w = world
         self.rng = rng or random.Random(0)
+        self.cfg = world.data.balance["ai"]
 
     def tick(self, tick: int) -> None:
         for m in self.w.mobs:
@@ -78,13 +79,19 @@ class MobAI:
                 for eid in self.w.grid.candidates(m.x, m.z, data["aggro_radius_m"]):
                     p = self.w.players.get(eid)
                     if p and p.state != "dead" and eid not in m.threat \
-                            and math.hypot(p.x - m.x, p.z - m.z) <= data["aggro_radius_m"]:
+                            and (d := math.hypot(p.x - m.x, p.z - m.z)) <= data["aggro_radius_m"] \
+                            and (m.boss or self._sees(m, p, d)):
                         m.threat[eid] = 0.0
-            for pid in [i for i in m.threat if self._alive_player(i) is None]:
+            if wild is None and not m.threat and not m.boss and (tick + m.id) % RESCAN_TICKS == 0:
+                self._listen(m, tick)
+            give_up = data.get("give_up_m", self.cfg["give_up_m"])
+            for pid in [i for i in m.threat if (p := self._alive_player(i)) is None
+                        or (not m.boss and math.hypot(p.x - m.x, p.z - m.z) > give_up)]:
                 del m.threat[pid]
             if scan and m.threat and "pack_radius_m" in data:
-                self._call_pack(m, data["pack_radius_m"])
-            if not m.boss and (math.hypot(m.x - m.home[0], m.z - m.home[1]) > data["leash_radius_m"]
+                self._call_pack(m, data["pack_radius_m"], give_up)
+            leash = data["leash_radius_m"] if m.boss or wild else max(data["leash_radius_m"], self.cfg["leash_min_m"])
+            if not m.boss and (math.hypot(m.x - m.home[0], m.z - m.home[1]) > leash
                                or (m.ai == "chase" and not m.threat)):
                 m.ai, m.target, m.wander_to = "leash", 0, None
                 m.threat.clear()
@@ -97,14 +104,35 @@ class MobAI:
             m.ai = "idle"
             self._wander(m, tick, data)
 
-    def _call_pack(self, m: Entity, radius: float) -> None:
+    def _sees(self, m: Entity, p: Entity, dist: float) -> bool:
+        """Line of sight: walls and obstacles between a mob and a player block it."""
+        return dist < 1e-6 or self.w.combat._clear_line(m, (p.x - m.x) / dist, (p.z - m.z) / dist, dist)
+
+    def _listen(self, m: Entity, tick: int) -> None:
+        """A mob without a target hears a fight within `ai.noise_radius_m` and joins it `ai.noise_delay_s` later."""
+        r, rate = self.cfg["noise_radius_m"], self.w.tick_rate
+        if m.alert_at:
+            if tick >= m.alert_at:
+                p, m.alert_at = self._alive_player(m.alert_pid), 0
+                if p is not None and math.hypot(p.x - m.x, p.z - m.z) <= r:
+                    m.threat[p.id] = 0.0
+            return
+        for eid in self.w.grid.candidates(m.x, m.z, r):
+            p = self._alive_player(eid)
+            if p is not None and tick - p.combat_tick <= rate and math.hypot(p.x - m.x, p.z - m.z) <= r:
+                m.alert_at, m.alert_pid = tick + round(self.cfg["noise_delay_s"] * rate), eid
+                return
+
+    def _call_pack(self, m: Entity, radius: float, give_up: float) -> None:
         """Pack mobs share aggro: nearby living packmates of the same kind join the fight."""
         for eid in self.w.grid.candidates(m.x, m.z, radius):
             o = self.w.entities[eid]
             if o is not m and o.kind == "mob" and o.proto == m.proto and o.state != "dead" and o.ai != "leash" \
                     and math.hypot(o.x - m.x, o.z - m.z) <= radius:
                 for pid in m.threat:
-                    o.threat.setdefault(pid, 0.0)
+                    p = self.w.players.get(pid)
+                    if p is not None and math.hypot(p.x - o.x, p.z - o.z) <= give_up:
+                        o.threat.setdefault(pid, 0.0)
 
     def _use_ability(self, m: Entity, tick: int, data: Any, t: Entity, dist: float) -> bool:
         for key in data["abilities"] if m.abilities is None else m.abilities:
@@ -136,20 +164,32 @@ class MobAI:
         dist = math.hypot(t.x - m.x, t.z - m.z)
         if self._use_ability(m, tick, data, t, dist):
             return
-        if dist <= data["attack_range_m"] or dist <= data.get("keep_range_m", 0):
+        speed = data["move_speed_mps"] * m.speed_mult * (1.0 if m.boss else self.cfg["chase_speed_mult"])
+        keep = data.get("keep_range_m", 0)
+        if keep and not m.boss and dist < keep / 2:  # a ranged mob backs off from a player who closes in
+            self._walk(m, m.x + (m.x - t.x), m.z + (m.z - t.z), speed, steer=True)
+            m.state = "move"
+        elif dist <= data["attack_range_m"] or dist <= keep:
             m.yaw = math.atan2(t.x - m.x, t.z - m.z)
             if dist > data["attack_range_m"]:
                 m.state = "idle"
                 self._separate(m)
                 return
             if tick >= m.next_attack:
-                m.next_attack = tick + round(data["attack_interval_s"] * self.w.tick_rate)
-                self.w.combat.attack(m, t)
+                interval = data["attack_interval_s"] * (1.0 if m.boss else self.cfg["attack_interval_mult"])
+                m.next_attack = tick + round(interval * self.w.tick_rate)
+                windup = data.get("attack_windup_s", self.cfg["attack_windup_s"])
+                if windup > 0 and not m.boss:
+                    self.w.combat.mob_ability(m, "attack", {
+                        "shape": "cone", "range": data["attack_range_m"] + 0.3, "angle_deg": 100, "telegraph_s": windup,
+                        "skill_pct": 1.0, "effects": ()}, t)
+                else:
+                    self.w.combat.attack(m, t)
             else:
                 m.state = "idle"
             self._separate(m)
         else:
-            self._walk(m, t.x, t.z, data["move_speed_mps"] * m.speed_mult, steer=True)
+            self._walk(m, t.x, t.z, speed, steer=True)
             m.state = "move" if tick >= m.root_until else "attack"
 
     def _wander(self, m: Entity, tick: int, data: Any) -> None:

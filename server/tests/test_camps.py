@@ -147,14 +147,15 @@ def test_nothing_exists_until_a_player_comes_near(lw, sites):
     assert not c.active and not c.members and all(i not in lw.entities for i in ids)
 
 
-def test_camp_in_a_fight_stays_even_when_the_player_is_far(lw, sites):
+def test_camp_in_a_fight_stays_while_the_player_is_within_the_give_up_range(lw, sites):
     s = find(sites, template="goblin_camp")
     _, p = at(lw, s)
     c = camp(lw, s)
     c.members[0].threat[p.id] = 1.0
-    lw.teleport_to(p, s.x + 400, s.z)
+    lw.teleport_to(p, s.x + 30, s.z)
     tick(lw, 11)
     assert c.active
+    lw.teleport_to(p, s.x + 400, s.z)
     calm(c)
     tick(lw, 11)
     assert not c.active

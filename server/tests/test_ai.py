@@ -76,6 +76,7 @@ def test_chase_blocked_by_wall_then_steers_around_circle(aw):
 def test_chase_steers_around_circle(aw):
     s, p = player(aw, 0, 0)
     m = mob(aw, 8, 0)
+    m.threat[p.id] = 0.0  # the circle blocks the line of sight: it has to be a fight already
     add_circle(aw, 4.0, 0, 1.0)
     tick(aw, 250)
     assert dist(m, p) <= MOB["attack_range_m"] + 0.1
@@ -84,13 +85,20 @@ def test_chase_steers_around_circle(aw):
 def test_attack_interval_and_damage(aw):
     s, p = player(aw, 0, 0)
     m = mob(aw, 1.5, 0)
+    AI = DATA.balance["ai"]
+    windup = round(AI["attack_windup_s"] * aw.tick_rate)
+    interval = round(MOB["attack_interval_s"] * AI["attack_interval_mult"] * aw.tick_rate)
     tick(aw)
+    tele = evs(s, "telegraph")[0]
+    assert tele["src"] == m.id and tele["ab"] == "attack" and tele["shape"] == "cone" and p.hp == p.hp_max
+    assert tele["resolve_tick"] == aw.tick_no + windup
     hit = roll_damage(MOB["attack"], 1.0, p.defense, MOB["level"], 0, DATA.balance["damage"], FixedRng())[0]
+    tick(aw, windup)
     assert p.hp == p.hp_max - hit and m.state == "attack"
     assert evs(s, "cast")[0]["src"] == m.id
-    tick(aw, 27)
+    tick(aw, interval - windup - 1)
     assert p.hp == p.hp_max - hit
-    tick(aw)
+    tick(aw, windup + 1)
     assert p.hp == p.hp_max - 2 * hit
     assert [e["dst"] for e in evs(s, "dmg")] == [p.id, p.id]
 
@@ -106,15 +114,15 @@ def test_iframes_prevent_mob_damage(aw):
 def test_leash_returns_invulnerable_and_heals(aw):
     s, p = player(aw, 5, 5)
     m = mob(aw, 5, 0)
-    m.home, m.spawn = (-30.0, 0.0), {"pos": [-30, 0], "radius": 0}
+    m.home, m.spawn = (-50.0, 0.0), {"pos": [-50, 0], "radius": 0}
     m.hp = 10
     tick(aw)
     assert m.ai == "leash" and not m.threat
     aw.combat._apply(p, m, HIT)
     assert m.hp >= 10 and not evs(s, "dmg")
-    tick(aw, 300)
+    tick(aw, 420)
     assert m.ai == "idle" and m.hp == m.hp_max and dist(m, p) > 20
-    assert math.hypot(m.x + 30, m.z) <= 1.0
+    assert math.hypot(m.x + 50, m.z) <= 1.0
 
 
 def test_threat_switch_requires_110_percent(aw):
@@ -122,6 +130,7 @@ def test_threat_switch_requires_110_percent(aw):
     s2, p2 = player(aw, 2, 0, 2)
     m = mob(aw, 1, 0)
     m.ai, m.target, m.threat = "chase", p1.id, {p1.id: 100.0, p2.id: 105.0}
+    m.next_attack = 10 ** 6  # no windup in the way of the re-pick
     tick(aw)
     assert m.target == p1.id
     m.threat[p2.id] = 111.0
@@ -145,6 +154,7 @@ def test_dead_or_departed_target_resets(aw):
     m = mob(aw, 1.5, 0)
     m.home = (6.0, 0.0)
     m.hp = 50
+    m.next_attack = 10 ** 6  # no windup in the way of the reset
     tick(aw)
     p.hp = 1
     aw.combat._apply(m, p, HIT)

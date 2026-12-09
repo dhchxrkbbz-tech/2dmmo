@@ -57,6 +57,8 @@ class Entity:
     name: str = ""  # elite mobs only (Player has its own)
     xp_mult: float = 1.0
     loot_mult: float = 1.0
+    alert_at: int = 0  # heard combat noise: joins the fight at this tick (0 = nothing heard)
+    alert_pid: int = 0  # the player whose fight it heard
     flee_until: int = 0  # wildlife: keeps running until this tick
 
     @property
