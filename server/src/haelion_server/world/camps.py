@@ -288,6 +288,7 @@ class CampSystem:
         m = Entity(w._new_id(), "mob", proto, x, z, rng.uniform(-math.pi, math.pi), hp, hp, level=d["level"],
                    atk=d["attack"] * dmg_mult, defense=d["defense"], spawn={"pos": (s.x, s.z), "radius": s.radius},
                    home=(x, z), body_r=w.data.balance["body"]["mob_radius_m"] * d.get("scale", 1), camp=c, night=night)
+        m.wait_until = w.tick_no + round(rng.uniform(0, 16) * w.tick_rate)  # a fresh camp does not start moving all at once
         if elite:
             m.elite, m.name = True, s.elite_name
             m.xp_mult, m.loot_mult = cfg["elite"]["xp_mult"], cfg["elite"]["loot_mult"]

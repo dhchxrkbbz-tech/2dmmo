@@ -320,3 +320,24 @@ def test_a_saved_position_outside_the_edge_is_relocated():
     c = char(1) | {"entered": True, "region": "haelion", "pos_x": 54.0, "pos_z": 8.0, "yaw": 0.0, "hp": 100}
     p, _ = w.enter(FakeSession(), c)
     assert (p.x, p.z) == w.region.spawn
+
+
+def test_walk_area_fast_path_equals_the_exact_polygon_clamp():
+    import random
+    from haelion_server.world.terrain import WalkArea
+    poly = [tuple(p) for p in DATA.terrains["haelion"].walk_bounds.poly]
+    fast, rng = WalkArea(poly=poly), random.Random(11)
+    xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+    pts = [(rng.uniform(min(xs) - 40, max(xs) + 40), rng.uniform(min(zs) - 40, max(zs) + 40)) for _ in range(4000)]
+    for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):  # on and around every edge
+        t = rng.random()
+        pts += [(ax + (bx - ax) * t + dx, az + (bz - az) * t + dz) for dx in (-9, -1, 0, 1, 9) for dz in (-9, 0, 9)]
+    for x, z in pts:
+        for r in (0.0, 0.4, 3.0):
+            exact = x, z
+            for _ in range(4):
+                exact_next = fast._poly_push(*exact, r)
+                if not exact_next[2]:
+                    break
+                exact = exact_next[:2]
+            assert fast.clamp(x, z, r) == exact, (x, z, r)

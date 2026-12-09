@@ -21,6 +21,7 @@ from .zones import ZoneMap
 
 
 BRIDGE_LENGTH_M, BRIDGE_WIDTH_M = 4.93, 2.5  # the unscaled bridge_stone model (shared/world/README.md)
+SAFE_CELL_M = 16.0  # WalkArea.clamp skips the polygon test for points deeper inside than their cell's half-diagonal plus r
 
 
 # objects without a collision shape (flowers, ferns, mushrooms) are visual only and not kept; of the rest only what rules need
@@ -110,6 +111,7 @@ class WalkArea:
     def __init__(self, poly: list[tuple[float, float]] | None = None, circle: tuple[float, float, float] | None = None,
                  rect: tuple[float, float, float, float] | None = None) -> None:
         self.poly, self.circle, self.rect = poly, circle, rect
+        self._cells: dict[tuple[int, int], float] = {}
         if poly is not None:
             area = sum(ax * bz - bx * az for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]))
             self._ccw = area > 0
@@ -125,11 +127,31 @@ class WalkArea:
             cx, cz, rad = self.circle
             d, lim = math.hypot(x - cx, z - cz), max(rad - r, 0.0)
             return (x, z) if d <= lim else (cx + (x - cx) / d * lim, cz + (z - cz) / d * lim)
+        if self._clearance(x, z) > r + SAFE_CELL_M * 0.7072:  # well inside: nothing to push (the common case, 120 edges saved)
+            return x, z
         for _ in range(4):
             x, z, moved = self._poly_push(x, z, r)
             if not moved:
                 break
         return x, z
+
+    def _clearance(self, x: float, z: float) -> float:
+        """Distance from the centre of the SAFE_CELL_M cell around (x, z) to the polygon edge when that centre is inside,
+        else -1; computed once per cell. Any point of the cell is at least this minus the cell's half-diagonal from the edge."""
+        key = (math.floor(x / SAFE_CELL_M), math.floor(z / SAFE_CELL_M))
+        c = self._cells.get(key)
+        if c is None:
+            cx, cz = (key[0] + 0.5) * SAFE_CELL_M, (key[1] + 0.5) * SAFE_CELL_M
+            inside, best = False, math.inf
+            for (ax, az), (bx, bz) in zip(self.poly, self.poly[1:] + self.poly[:1]):
+                if (az > cz) != (bz > cz) and cx < ax + (cz - az) * (bx - ax) / (bz - az):
+                    inside = not inside
+                ex, ez = bx - ax, bz - az
+                L2 = ex * ex + ez * ez
+                t = min(max(((cx - ax) * ex + (cz - az) * ez) / L2, 0.0), 1.0) if L2 > 0 else 0.0
+                best = min(best, (cx - ax - ex * t) ** 2 + (cz - az - ez * t) ** 2)
+            c = self._cells[key] = math.sqrt(best) if inside else -1.0
+        return c
 
     def _poly_push(self, x: float, z: float, r: float) -> tuple[float, float, bool]:
         poly, inside = self.poly, False

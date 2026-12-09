@@ -3,7 +3,7 @@ from websockets.asyncio.client import connect
 
 import json
 
-from conftest import join, recv_until
+from conftest import WILD, join, recv_until
 from haelion_server.config import Config
 
 
@@ -52,7 +52,7 @@ async def test_dev_set_level_and_stats(cheat_url):
 async def test_dev_spawn_puts_a_pack_around_the_player(cheat_url):
     async with connect(cheat_url) as ws:
         await join(ws, "devspawn", "DevSpawn")
-        await ask(ws, "dev_goto", {"region": "haelion", "x": 0, "z": 0}, "region_change")
+        await ask(ws, "dev_goto", {"region": "haelion", "x": WILD[0], "z": WILD[1]}, "region_change")  # the origin is in the island's sea
         reply = await ask(ws, "dev_spawn", {"mob": "forest_wolf", "count": 5, "radius": 4}, "dev_spawn")
         assert reply["d"] == {"count": 5}
         for bad in ({"mob": "whisper_lich"}, {"mob": "nope"}, {"mob": "forest_wolf", "count": 41},
