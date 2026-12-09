@@ -17,10 +17,12 @@ def mean_hours(level):
 
 
 def test_pacing_hits_the_region_targets():
-    assert 2.0 <= mean_hours(10) <= 3.5, mean_hours(10)
-    assert 9.0 <= mean_hours(20) <= 14.0, mean_hours(20)
+    # S-056: levels 1-10 are fast (1-2 h). Level 20 moved from 9-14 h to 3.5-6.5 h with the 2-3 hit kills and the xp raise.
+    assert 1.0 <= mean_hours(10) <= 2.0, mean_hours(10)
+    assert 3.5 <= mean_hours(20) <= 6.5, mean_hours(20)
     for c in CLASSES:
-        assert 8.5 <= HOURS[c][20] <= 14.5, (c, HOURS[c][20])
+        assert 1.0 <= HOURS[c][10] <= 2.0, (c, HOURS[c][10])
+        assert 3.5 <= HOURS[c][20] <= 7.0, (c, HOURS[c][20])
 
 
 def test_pacing_is_monotone_and_complete():
@@ -34,13 +36,20 @@ def test_pacing_is_deterministic():
     assert pacing.simulate(DATA, "ranger") == HOURS["ranger"]
 
 
-@pytest.mark.parametrize("rank,lo,hi", [("normal", 3.0, 8.0), ("elite", 20.0, 42.0)])
+@pytest.mark.parametrize("rank,lo,hi", [("normal", 1.2, 4.0), ("elite", 10.0, 30.0)])
 def test_ttk_bands_by_rank(rank, lo, hi):
     rows = [r for r in pacing.ttk_table(DATA) if r[2] == rank and DATA.mobs[r[0]].get("wildlife") != "flee"]  # game that runs is not a fight
     assert rows
     for mid, _, _, per_class, _ in rows:
         for c, t in per_class.items():
             assert lo <= t <= hi, (mid, c, t)
+
+
+@pytest.mark.parametrize("rank,lo,hi", [("normal", 1.8, 3.3), ("veteran", 4.0, 7.0), ("elite", 13.5, 21.5)])
+def test_hits_to_kill_bands_by_rank(rank, lo, hi):
+    """User decision (S-056): normal 2-3 hits, veteran (camp elite) 5-6, elite 15-20, for every class at the mob's level."""
+    for c, (low, high) in pacing.hits_table(DATA)[rank].items():
+        assert lo <= low and high <= hi, (rank, c, low, high)
 
 
 def test_solo_boss_ttk_is_under_two_and_a_half_minutes_and_beats_the_enrage():

@@ -48,9 +48,9 @@ def test_solo_crypt_boss_stays_well_below_the_enrage_for_every_class():
 
 
 @pytest.mark.parametrize("dungeon,n,level,lo,hi", [
-    *[("sunken_bastion", 3, lv, 20, 40) for lv in LEVELS],
-    ("ashen_sanctum", 10, 20, 20, 40),
-    ("ashen_sanctum", 5, 20, 20, 60),
+    *[("sunken_bastion", 3, lv, 8, 40) for lv in LEVELS],
+    ("ashen_sanctum", 10, 20, 8, 40),
+    ("ashen_sanctum", 5, 20, 8, 60),
 ])
 def test_trash_pulls_take_twenty_to_forty_seconds(dungeon, n, level, lo, hi):
     pulls = groupsim.trash_pulls(DATA, dungeon)

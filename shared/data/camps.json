@@ -27,9 +27,9 @@
   },
   "elite": {
     "chance": 0.2,
-    "hp_mult": 5,
+    "hp_mult": 2.2,
     "dmg_mult": 1.6,
-    "xp_mult": 6,
+    "xp_mult": 3,
     "loot_mult": 3,
     "guaranteed_rarity_weights": { "rare": 60, "epic": 32, "legendary": 8 }
   },

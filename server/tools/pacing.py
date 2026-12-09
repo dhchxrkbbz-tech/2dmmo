@@ -77,6 +77,24 @@ def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime:
     return dps * uptime
 
 
+def avg_hit(data: GameData, class_id: str, level: int, defense: float, st: dict[str, float] | None = None) -> float:
+    """Average damage of one landed hit in the class's rotation (basic attacks and damaging abilities, crit averaged).
+    Single target: a melee arc's falloff (`combat.melee_extra_target_mult`) only reduces the 2nd and later targets."""
+    cls = data.classes[class_id]
+    abilities = [data.abilities[a] for a in cls["abilities"] if "skill_pct" in data.abilities[a]]
+    rate = sum(1 / ab["cooldown_s"] for ab in abilities)
+    busy = sum(ab["cast_time_s"] / ab["cooldown_s"] for ab in abilities)
+    basic = cls["basic_attack"]
+    st = st or player_stats(data, class_id, level)
+    rate += st["atk_speed"] / basic["interval_s"] * max(0.0, 1 - busy)
+    return class_dps(data, class_id, level, defense, 1.0, st) / rate
+
+
+def hits_to_kill(data: GameData, class_id: str, level: int, mob_id: str) -> float:
+    m = data.mobs[mob_id]
+    return mob_hp(data, mob_id) / avg_hit(data, class_id, level, m["defense"])
+
+
 def mob_hp(data: GameData, mob_id: str) -> float:
     m = data.mobs[mob_id]
     return m["hp"] * m.get("elite", {}).get("hp_mult", 1)
@@ -96,7 +114,8 @@ def hp_lost_pct(data: GameData, class_id: str, level: int, mob_id: str) -> float
     for aid in m["abilities"]:
         ab = data.abilities[aid]
         dps += atk * ab["skill_pct"] * mit / ab["cooldown_s"]
-    dps += atk * mit / m["attack_interval_s"]
+    interval = m["attack_interval_s"] * (1.0 if m["rank"] == "boss" else data.balance["ai"]["attack_interval_mult"])
+    dps += atk * mit / interval  # S-055: non-boss mobs attack `attack_interval_mult` x less often
     return 100 * dps * ttk(data, class_id, level, mob_id) / st["hp"]
 
 
@@ -241,6 +260,29 @@ def ttk_table(data: GameData) -> list[tuple[str, int, str, dict[str, float], dic
     return sorted(rows, key=lambda r: r[1])
 
 
+def veteran_hits(data: GameData, class_id: str, level: int, mob_id: str) -> float:
+    """Hits to kill the camp elite ("veteran", camps.json `elite.hp_mult`) made of a normal mob."""
+    m = data.mobs[mob_id]
+    return m["hp"] * data.camps["elite"]["hp_mult"] / avg_hit(data, class_id, level, m["defense"])
+
+
+def hits_table(data: GameData) -> dict[str, dict[str, tuple[float, float]]]:
+    """Rank (normal | veteran | elite) -> class -> (min, max) hits to kill over the fightable mobs at their own level."""
+    out: dict[str, dict[str, tuple[float, float]]] = {}
+    for mid, m in data.mobs.items():
+        if m.get("wildlife") == "flee" or m["rank"] == "boss":
+            continue
+        ranks = {"normal": hits_to_kill} if m["rank"] == "normal" else {"elite": hits_to_kill}
+        if m["rank"] == "normal" and "wildlife" not in m:
+            ranks["veteran"] = veteran_hits
+        for rank, fn in ranks.items():
+            for c in data.classes:
+                lo, hi = out.setdefault(rank, {}).get(c, (math.inf, 0.0))
+                v = fn(data, c, m["level"], mid)
+                out[rank][c] = (min(lo, v), max(hi, v))
+    return out
+
+
 def main(argv: list[str]) -> None:
     data = load_game_data(argv[1] if len(argv) > 1 else DATA_DIR)
     table = pacing_table(data)
@@ -249,6 +291,9 @@ def main(argv: list[str]) -> None:
     for lv, row in table.items():
         vals = list(row.values())
         print(f"{lv:>5}  " + "  ".join(f"{v:8.2f}" for v in vals) + f"  {sum(vals) / len(vals):8.2f}")
+    print("\nHits to kill (min-max over the mobs at their own level; veteran = camp elite)")
+    for rank, per_class in hits_table(data).items():
+        print(f"{rank:<8}" + "".join(f"{c:>8} {lo:4.1f}-{hi:4.1f}" for c, (lo, hi) in per_class.items()))
     print("\nTTK seconds at the mob's own level (assumes gear and uptime from the module docstring)")
     print(f"{'mob':<18}{'lvl':>4} {'rank':<7}" + "".join(f"{c:>9}" for c in classes) + "   hp lost % per kill")
     for mid, lvl, rank, row, lost in ttk_table(data):

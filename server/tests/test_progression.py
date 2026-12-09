@@ -26,6 +26,9 @@ def kill(w, s, m, *attackers):
     tick(w)
 
 
+XP = DATA.mobs["skeleton_warrior"]["xp_reward"]
+
+
 def events(s, kind):
     return [e for t, d in s.sent if t == "ev" for e in d["list"] if e["k"] == kind]
 
@@ -33,8 +36,8 @@ def events(s, kind):
 def test_kill_awards_xp_and_events(cw):
     s, p = setup(cw)
     kill(cw, s, mob(cw, 1.0, 0.0), p)
-    assert p.xp == 20 and p.level == 1
-    assert events(s, "xp") == [{"k": "xp", "amt": 20, "xp": 20, "xp_next": DATA.xp_to_next(1)}]
+    assert p.xp == XP and p.level == 1
+    assert events(s, "xp") == [{"k": "xp", "amt": XP, "xp": XP, "xp_next": DATA.xp_to_next(1)}]
 
 
 def test_all_damagers_get_full_xp_and_non_damagers_none(cw):
@@ -42,7 +45,7 @@ def test_all_damagers_get_full_xp_and_non_damagers_none(cw):
     s2, p2 = setup(cw, cid=2)
     s3, p3 = setup(cw, cid=3)
     kill(cw, s1, mob(cw, 1.0, 0.0), p1, p2)
-    assert (p1.xp, p2.xp, p3.xp) == (20, 20, 0)
+    assert (p1.xp, p2.xp, p3.xp) == (XP, XP, 0)
 
 
 def test_no_xp_for_player_death(cw):
@@ -63,7 +66,7 @@ def test_scaled_xp_applied(cw):
     s, p = setup(cw)
     p.level = 10
     kill(cw, s, mob(cw, 1.0, 0.0), p)
-    assert p.xp == 10
+    assert p.xp == XP // 2
 
 
 def test_multi_level_up_heals_and_emits(cw):
