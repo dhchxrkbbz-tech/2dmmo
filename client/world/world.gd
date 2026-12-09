@@ -533,7 +533,7 @@ func _update_maps() -> void:
 		elif views[id].state != "dead":
 			mobs.append(at)
 	party_pos.append_array(party.positions(seen))
-	var snap := {"me": _vis_pos, "yaw": _yaw, "players": players, "party": party_pos, "hostile": hostile, "mobs": mobs, "npcs": npcs,
+	var snap := {"me": _vis_pos, "yaw": _facing.body_yaw, "players": players, "party": party_pos, "hostile": hostile, "mobs": mobs, "npcs": npcs,
 		"objectives": quests.objective_points(_quest_shapes)}
 	minimap.set_dynamic(snap, state.waypoints)
 	teleport_panel.map.set_dynamic(snap, state.waypoints)
