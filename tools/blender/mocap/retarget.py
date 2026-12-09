@@ -392,7 +392,7 @@ def build_clip(src, spec):
     v_out = v_src * k if loop else 0.0
     if spec.get("ik", True):
         lock = loop or spec.get("root") in ("center", "ref")
-        Qo, Ho = foot_cleanup(Qo, Ho, v_out, loop, lock, free)
+        Qo, Ho = foot_cleanup(Qo, Ho, v_out, loop, lock, free, spec.get("track"))
     if spec.get("window"):
         Qo = bow_ik(Qo, Ho, spec)
     if free is not None:  # keep the airborne soles above the take-off floor
@@ -426,15 +426,17 @@ def contact_weight(s, sp, lo=0.035, hi=0.09, slow=0.4, fast=1.2):
     return np.clip(smooth(w[:, None], 1.0)[:, 0], 0, 1)
 
 
-def foot_cleanup(Q, Ho, v, loop, lock, free=None):
+def foot_cleanup(Q, Ho, v, loop, lock, free=None, track=None):
     """Leg IK per foot: soles near the floor are snapped onto it (never below), and with `lock` the planted
-    foot is held still in the world (the body moves along -Y at v). Foot and toe world rotations are kept."""
+    foot is held still in the world (the body moves along -Y at v). With `track` (metres) each foot's planted
+    position sits that far out from the root line (no cross-stepping) and the knees point forward-out.
+    Foot and toe world rotations are kept."""
     n = len(Ho)
     t = np.arange(n) / FPS
     Ho = Ho.copy()
     for it in range(2):
         W, head, tail = fk(Q, Ho)
-        targets = {s: _foot_target(head, s, n, t, v, loop, lock, free) for s in ("Left", "Right")}
+        targets = {s: _foot_target(head, s, n, t, v, loop, lock, free, track) for s in ("Left", "Right")}
         if it == 1:
             break
         # Lower the hips where a planted foot is out of the hero's reach (shorter legs than the actor's).
@@ -449,7 +451,11 @@ def foot_cleanup(Q, Ho, v, loop, lock, free=None):
     for s in ("Left", "Right"):
         ul, ll, ft = f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Foot"
         T = targets[s][0]
-        two_bone(W, head, ul, ll, ft, T)
+        pole = None
+        if track:
+            out = 1.0 if s == "Left" else -1.0
+            pole = np.broadcast_to(_norm(np.array([0.05 * out, -1.0, 0])), (n, 3))
+        two_bone(W, head, ul, ll, ft, T, pole)
     Q2 = basis(W)
     for hb in Q2:
         Q2[hb] = qcontinuous(Q2[hb])
@@ -586,7 +592,7 @@ def bow_ik(Q, Ho, spec):
     return Q2
 
 
-def _foot_target(head, s, n, t, v, loop, lock, free=None):
+def _foot_target(head, s, n, t, v, loop, lock, free=None, track=None):
     """Ankle target (frames, 3) and contact weight for one foot."""
     pts = np.stack(sole_points(head, s))
     low = np.argmin(pts[:, :, 2], axis=0)
@@ -628,6 +634,15 @@ def _foot_target(head, s, n, t, v, loop, lock, free=None):
             i = j + 1
         if loop:
             delta[-1] = delta[0]
+    if track:
+        # Track width: shift the whole foot path so the planted ankle sits `track` out from the root line, and
+        # keep the swing between a third of that and 5 cm further out.
+        out = 1.0 if s == "Left" else -1.0
+        x = head[f"{s}Foot"][:, 0] + delta[:, 0]
+        c = w > 0.5
+        xs = x + out * track - (x[c].mean() if c.any() else x.mean())
+        xs = out * smooth(np.clip(out * xs, track / 3, track + 0.05)[:, None], 1.0)[:, 0]
+        delta[:, 0] = xs - head[f"{s}Foot"][:, 0]
     return head[f"{s}Foot"] + delta, w
 
 

@@ -121,6 +121,9 @@ var _fire_serial := 0
 var _ability_ms := -1000
 var _arrow: BoneAttachment3D
 var _bow_string: BowString
+var _windup_until := 0  ## msec; S-055 telegraph: the mob stands in its windup pose until then
+var _trans := ""  ## running locomotion transition clip (run_start / run_stop)
+var _trans_until := 0  ## msec
 var run_speed := EntityAnim.RUN_SPEED
 var swim_mult := 0.7  ## balance.terrain.swim_mult: the blend reaches full run at this fraction of the speed
 
@@ -302,6 +305,7 @@ func _update_motion(dt: float) -> void:
 	_local_vel = Basis(Vector3.UP, _blend_yaw).inverse() * _world_vel
 	if not _on_screen:
 		return
+	_update_transition(Vector2(prev_local.x, prev_local.z).length(), _local_vel)
 	_blend = _blend.lerp(EntityAnim.blend_position(_local_vel, run_speed), 1.0 - exp(-EntityAnim.BLEND_RATE * dt))
 	_ea.set_loco(_blend)
 	var lean := EntityAnim.lean_angles((_local_vel - prev_local) / dt, turn, Vector2(_local_vel.x, _local_vel.z).length()) if state != "dead" else Vector2.ZERO
@@ -313,6 +317,25 @@ func _update_motion(dt: float) -> void:
 		_pose.forward = global_basis * Vector3(0, 0, 1)
 		_pose.ground = ground_fn
 		_pose.ik_on = EntityAnim.ik_active(_far, _on_screen, state, ground_fn.is_valid())
+
+
+## Mocap start / stop one-shots on idle <-> run changes; dropped when the player contradicts them.
+func _update_transition(prev_speed: float, vel: Vector3) -> void:
+	var speed := Vector2(vel.x, vel.z).length()
+	var now := Time.get_ticks_msec()
+	if _trans != "":
+		if now > _trans_until or state not in ["idle", "move"]:
+			_trans = ""
+		elif EntityAnim.transition_broken(_trans, speed):
+			_ea.stop_full()
+			_trans = ""
+		return
+	if state not in ["idle", "move"] or _hit or _windup_active():
+		return
+	var clip := EntityAnim.loco_transition(prev_speed, speed, vel.z)
+	if clip != "" and _ea.fire("full", clip):
+		_trans = clip
+		_trans_until = now + int(_clip_length(clip) * 1000.0)
 
 
 func set_state(s: String) -> void:
@@ -378,10 +401,39 @@ func _refresh_tree() -> void:
 		else:
 			_fire_state(state)
 	if state != "dead":
-		_ea.set_pose("talk" if _talking and state == "idle" else _pose_clip)
+		_ea.set_pose(_windup_clip() if _windup_active() else ("talk" if _talking and state == "idle" else _pose_clip))
+
+
+## Server telegraph (S-055 basic attack): stand still in a windup pose (windup, else block, else idle) for
+## `seconds`; never walk or run meanwhile. The attack, cast or dodge that follows ends it early.
+func play_windup(seconds: float) -> void:
+	if _ea == null or state == "dead" or seconds <= 0.0 or _windup_clip() == "":
+		return
+	_windup_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	if _trans != "":
+		_ea.stop_full()
+		_trans = ""
+	_ea.set_pose(_windup_clip())
+	get_tree().create_timer(seconds).timeout.connect(_end_windup.bind(_windup_until))
+
+
+func _end_windup(until: int) -> void:
+	if until == _windup_until and _ea != null:
+		_windup_until = 0
+		_refresh_tree()
+
+
+func _windup_active() -> bool:
+	return _windup_until > 0 and Time.get_ticks_msec() < _windup_until
+
+
+func _windup_clip() -> String:
+	return EntityAnim.windup_clip(_ea.avail) if _ea != null else ""
 
 
 func _fire_state(s: String) -> void:
+	if s in ["attack", "cast", "dodge", "dead"]:
+		_windup_until = 0
 	var moving := Vector2(_local_vel.x, _local_vel.z).length() >= EntityAnim.DEADZONE
 	if s == "attack":
 		var now := Time.get_ticks_msec()
@@ -410,6 +462,9 @@ func _fire_state(s: String) -> void:
 func play_ability(ab: String) -> void:
 	if _ea == null or state == "dead":
 		return
+	if _windup_until > 0:
+		_windup_until = 0
+		_ea.set_pose("talk" if _talking and state == "idle" else _pose_clip)
 	var clip := EntityAnim.ability_clip(ab, _ea.avail)
 	if clip == "":
 		return

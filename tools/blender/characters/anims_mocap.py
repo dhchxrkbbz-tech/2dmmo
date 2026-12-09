@@ -2,7 +2,7 @@
 tools/blender/mocap/data/hero_clips.json), exported as a bone-only GLB like anims_weapons. The client merges
 these clips over the procedural ones (EntityAnim.add_mocap_library). Licence: docs/MOCAP_LICENSE.md.
 
-Review strips (front 3/4 and side, the hero body GLB rebound to a fresh rig):
+Review strips (front, front 3/4 and side, the hero body GLB rebound to a fresh rig):
 blender -b --factory-startup -P tools/blender/characters/anims_mocap.py -- --out x.glb --review <dir>
     --body <humanoid_base.glb> [--clips a,b]
 """
@@ -138,7 +138,8 @@ def review(args):
     sc.render.image_settings.file_format = "PNG"
     review_dir = os.path.abspath(args.review)
     os.makedirs(review_dir, exist_ok=True)
-    views = {"front": ((-2.8, -3.0, 1.0), (86, 0, -43)), "side": ((-4.0, 0.0, 1.0), (88, 0, -90))}
+    views = {"front": ((0.0, -4.0, 1.0), (88, 0, 0)), "front34": ((-2.8, -3.0, 1.0), (86, 0, -43)),
+             "side": ((-4.0, 0.0, 1.0), (88, 0, -90))}
     for name in want:
         clip = data[name]
         n = len(clip["hips_loc"]) - 1
@@ -163,7 +164,7 @@ def review(args):
             for im, p in zip(imgs, shots):
                 bpy.data.images.remove(im)
                 os.remove(p)
-        sheet = np.concatenate(rows[::-1], 0)  # pixel rows run bottom-up: front ends on top
+        sheet = np.concatenate(rows[::-1], 0)  # pixel rows run bottom-up: the first view ends on top
         out = bpy.data.images.new(f"sheet_{name}", sheet.shape[1], sheet.shape[0])
         out.pixels = sheet.ravel()
         out.filepath_raw = os.path.join(review_dir, f"{name}.jpg")

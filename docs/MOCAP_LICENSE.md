@@ -30,7 +30,7 @@ A projekt CC0-szabályához (`docs/HANDOFF_2026-12-09.md`) képest: a CMU-adat n
 | `run` | 16_46 | run/jog | 0,05–1,1 közül keresett ciklus | 0,57 s, loop, 5,0 m/s |
 | `sprint` | 143_01 | Run | 0,05–0,8 közül keresett ciklus | 0,60 s, loop, 8,0 m/s |
 | `run_start` | 143_03 | Start to Run | 0,9–1,75 | 0,83 s |
-| `run_stop` | 143_02 | Run to Stop | 0,3–1,35 | 1,03 s |
+| `run_stop` | 143_02 | Run to Stop | 0,3–1,1 | 0,80 s |
 | `jump` | 13_39 | jump | 1,15–2,2 (repülés 0,6 s-ra igazítva, ív nélkül) | 1,13 s |
 | `roll` | 127_23 | Run Dive Over Roll Run | 1,0–2,1 + átvezetés a 0,45 s-os pózból | 0,80 s |
 | `dodge_left` | 141_05 | Jump Sideways | 0,45–1,05 | 0,47 s |

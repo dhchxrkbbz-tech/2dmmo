@@ -130,6 +130,32 @@ static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: Stri
 	return pick([want, "pounce", "roll"] if want == "leap" else [want, "roll"], available)
 
 
+## Locomotion transitions (mocap run_start / run_stop) from the smoothed planar speed of the last two updates:
+## a forward start from standing, or a sharp drop out of a run. "" when neither.
+const START_FROM := 0.5  ## m/s: below this the body counts as standing
+const START_FWD := 0.8  ## m/s forward needed in the update that crosses START_FROM
+const STOP_FROM := 3.5  ## m/s: a stop only follows a run
+const STOP_TO := 2.0
+
+
+static func loco_transition(prev_speed: float, speed: float, forward: float) -> String:
+	if prev_speed < START_FROM and speed >= START_FROM and forward >= START_FWD * speed:
+		return "run_start"
+	if prev_speed >= STOP_FROM and speed < STOP_TO:
+		return "run_stop"
+	return ""
+
+
+## A playing transition is dropped once the player contradicts it (stops while starting, moves while stopping).
+static func transition_broken(clip: String, speed: float) -> bool:
+	return (clip == "run_start" and speed < START_FROM) or (clip == "run_stop" and speed > STOP_TO)
+
+
+## Telegraph pose before a mob's basic attack: its own windup clip, else the guard pose, else idle.
+static func windup_clip(available: Dictionary) -> String:
+	return pick(["windup", "block", "idle"], available)
+
+
 static func variant(names: Array, available: Dictionary, seed_value: int) -> String:
 	var have: Array = names.filter(func(n: String) -> bool: return available.has(n))
 	return "" if have.is_empty() else have[absi(seed_value) % have.size()]
@@ -372,6 +398,11 @@ func fire(slot: String, clip: String) -> bool:
 ## Cuts a running upper-body one-shot (attack / cast) so a full-body clip is not fought by it.
 func stop_upper() -> void:
 	tree.set("parameters/Upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+## Cuts a running full-body one-shot (used to drop a start/stop transition the player overrode).
+func stop_full() -> void:
+	tree.set("parameters/Full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 
 
 func set_dead(on: bool, clip: String = "death") -> void:
