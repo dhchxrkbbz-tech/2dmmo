@@ -1,0 +1,29 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://dj8kcsqqi40in"
+path.s3tc="res://.godot/imported/layers_orm.webp-1338f27f55916a18e3b7b926c04dc54c.s3tc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/generated/terrain/layers_orm.webp"
+dest_files=["res://.godot/imported/layers_orm.webp-1338f27f55916a18e3b7b926c04dc54c.s3tc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=6
+slices/vertical=1

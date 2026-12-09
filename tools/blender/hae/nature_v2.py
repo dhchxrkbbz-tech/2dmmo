@@ -796,14 +796,14 @@ def _needle_spray(cv, rng, ox, oy, S, st, pal, bark, shaded):
         col = rng.choice(pal) * np.float32(0.72 + 0.38 * depth)
         cv.stroke((x, y), (x + math.cos(a) * L, y + math.sin(a) * L), 2.2, 0.8, col)
     if st.get("snow"):
-        sn = [srgb(h) for h in ("#DDE6EE", "#EEF3F8", "#C9D5E2")]
+        sn = [srgb(h) for h in st.get("snow_cols", ("#DDE6EE", "#EEF3F8", "#C9D5E2"))]
         for p0, p1 in twigs:
-            n_s = int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 26)
+            n_s = int(math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / st.get("snow_step", 26))
             for k in range(n_s):
                 t = (k + rng.uniform(.2, .8)) / max(n_s, 1)
                 x, y = p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t + 5
                 col = rng.choice(sn) * (0.8 if shaded else 1.0)
-                for j in range(3):
+                for j in range(st.get("snow_dots", 3)):
                     cv.dot(x + rng.uniform(-9, 9), y + rng.uniform(-3, 6), rng.uniform(9, 16), col, 1.0, 0.04)
 
 
@@ -846,8 +846,9 @@ STYLE = {
                 "leaf": ("#5E8C52", "#6A9858", "#557F4E", "#7AA562"), "shade_tint": (0.62, 0.68, 0.66)},
     "pine": {"form": "needles", "L": 0.095, "forks": 8, "leaf": ("#2F5230", "#3A6236", "#466E3A", "#284A2A", "#557A3E"),
              "twig": "#3E2E22", "shade_tint": (0.62, 0.68, 0.64)},
-    "pine_snow": {"form": "needles", "L": 0.095, "forks": 8, "snow": True,
-                  "leaf": ("#2E5030", "#385E36", "#42683C", "#284A2C"), "twig": "#3E2E22", "shade_tint": (0.62, 0.7, 0.74)},
+    "pine_snow": {"form": "needles", "L": 0.095, "forks": 8, "snow": True, "snow_step": 24, "snow_dots": 2,
+                  "snow_cols": ("#ECEEEC", "#F6F7F5", "#DADFDF"),
+                  "leaf": ("#2E5432", "#38603A", "#446C40", "#284A2C"), "twig": "#3E2E22", "shade_tint": (0.6, 0.66, 0.6)},
 }
 
 
@@ -1187,8 +1188,6 @@ def pine(seed, name, h=5.6, snow=False, wide=1.5, tiers=9, base_r=0.42):
     tpts = curve((0, 0, -0.08), (0, 0, tz), (rng.uniform(-.05, .05), rng.uniform(-.05, .05), 0), 6)
     sweep(mb, tpts, taper(base_r, 0.06, 6, 0.8), 10, _bark_cols(7, "#2E241C", "#46362A", "#5A4636"),
           flare(0.4, 0.12, 4, rng.uniform(0, 6)))
-    if snow:
-        mb.ellipsoid((0, 0, -.02), (2.1, 2.0, .2), 12, 4, B, [(1.0, "#DCE7F2")])
     cards = Cards()
     cn = ellipsoid_normal((0, 0, h * 0.42), (wide * 1.2, wide * 1.2, h * 0.62))
     z0 = 0.9

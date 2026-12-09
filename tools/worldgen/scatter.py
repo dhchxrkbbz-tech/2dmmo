@@ -104,7 +104,7 @@ BIOMES_WORLD = {
     "mountain": {"grass": 0.35, "rules": [
         {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.85, "scale": [0.9, 1.5], "fade_y": [60.0, 125.0],
          "space": 1.6},
-        {"props": ["tree_pine_snow_01", "tree_pine_snow_02"], "density": 0.7, "scale": [0.9, 1.4], "snow_rel": True, "min_y": -2.0, "fade_y": [-2.0, 57.0],
+        {"props": ["tree_pine_snow_01", "tree_pine_snow_02"], "density": 0.7, "scale": [0.9, 1.4], "snow_rel": True, "min_y": 4.0, "fade_y": [-2.0, 57.0],
          "space": 1.6},
         {"props": ["rock_medium", "rock_large"], "density": 0.35, "scale": [0.8, 1.5], "snow_rel": True, "max_y": -2.0},
         {"props": ["rock_snow_small", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "snow_rel": True, "min_y": -2.0},

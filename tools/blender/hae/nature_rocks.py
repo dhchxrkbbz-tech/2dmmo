@@ -347,52 +347,82 @@ def rock_spire(seed, name):
     _finish(mb, name, 1024, EMBER, 1000, kind="basalt", emissive=True)
 
 
+def _disc(mb, rng, rad, z, ring_cols, n=28, wob=.18):
+    """Flat irregular disc: rings at the given radius fractions with noisy outline; ring_cols [(frac, col)]."""
+    ph = [rng.uniform(0, 6.28) for _ in range(3)]
+    rings = [(0.0, [((0, 0, z + .005), c.rgba(ring_cols[0][1]))])]
+    for k, (f, col) in enumerate(ring_cols[1:], 1):
+        pts = []
+        for i in range(n):
+            a = 6.2832 * i / n
+            r = rad * f * (1 + wob * (.6 * math.sin(3 * a + ph[0]) + .3 * math.sin(5 * a + ph[1]) + .2 * math.sin(8 * a + ph[2])))
+            pts.append(((r * math.cos(a), r * math.sin(a), z - .02 * f * f), c.rgba(col)))
+        rings.append((k / len(ring_cols), pts))
+    mb.rings(rings, B)
+
+
 def lava_crack(variant, seed, name):
-    """3.9 x 3.9 m low slab (<= 0.27 m high, walkable, no collision): glowing lava bed with dark crusted basalt plates
-    leaving glowing fissures."""
+    """~3.9 x 3.9 m irregular basalt crust (<= 0.25 m high, walkable, no collision): crusted plates packed tightly over
+    a glowing bed that shows only in the fissures; the bed fades to cinder and ash at a ragged edge (no square
+    outline)."""
     c.reset_scene()
     rng = random.Random(seed)
     mb = c.MeshBuilder()
     mb.bevel_boxes = False
-    mb.box((0, 0, .03), (3.9, 3.9, .06), "glow_red")
-    plate = dict(sub=2, p=4.0, taper=.15, cuts=4, depth=(.8, .95), amp=.05, planes=[((0, 0, 1), .7)])
+    _disc(mb, rng, 1.75, .03, [(0, "glow_red"), (.75, "glow_red"), (.88, "#2A1E1A"), (1.0, "#3A3430")])
+    _disc(mb, rng, 1.95, .012, [(0, "#2A2624"), (.85, "#2E2A27"), (1.0, "#4A4540")], wob=.22)
+    plate = dict(sub=2, p=3.6, taper=.12, cuts=4, depth=(.86, .97), amp=.05, planes=[((0, 0, 1), .62)])
+    pts = []
     if variant == 1:
-        for i in range(3):
-            for j in range(3):
-                x, y = -1.33 + 1.33 * i + rng.uniform(-.1, .1), -1.33 + 1.33 * j + rng.uniform(-.1, .1)
-                rock(mb, rng, (x, y, .02), (.64 + rng.uniform(-.04, .08), .64 + rng.uniform(-.04, .08),
-                                            .1 + rng.uniform(0, .04)), BASALT, **plate)
+        for i in range(-2, 3):
+            for j in range(-2, 3):
+                x, y = .62 * i + (.31 if j % 2 else 0) + rng.uniform(-.07, .07), .56 * j + rng.uniform(-.07, .07)
+                if x * x + y * y < 1.62 ** 2:
+                    pts.append((x, y, .4 + rng.uniform(-.02, .03)))
     else:
-        for sgn in (-1, 1):
-            for k in range(3):
-                x = sgn * (.55 + .45 * k) + rng.uniform(-.1, .1)
-                y = -1.4 + k * 1.4 + sgn * rng.uniform(.0, .3)
-                rock(mb, rng, (x, y, .02), (.78, .7, .11 + rng.uniform(0, .04)), BASALT, **plate)
-        for _ in range(5):
-            rock(mb, rng, (rng.uniform(-1.7, 1.7), rng.uniform(-1.7, 1.7), .02), (.22, .2, .07), BASALT, sub=1, p=3.4,
-                 cuts=3)
-    _finish(mb, name, 1024, ("wild", {"dirt": .06, "moss": 0, "nometal": 1}), 1000, kind="basalt", emissive=True)
+        for k in range(26):
+            a, d = k * 2.399, 1.62 * math.sqrt((k + .5) / 26)
+            pts.append((d * math.cos(a) + rng.uniform(-.05, .05), d * math.sin(a) + rng.uniform(-.05, .05),
+                        .37 + rng.uniform(-.02, .04)))
+    for x, y, r in pts:
+        edge = math.hypot(x, y) / 1.62
+        rock(mb, rng, (x, y, .0), (r, r * rng.uniform(.82, .96), .06 + .06 * (1 - edge) + rng.uniform(0, .03)), BASALT,
+             **plate)
+    for _ in range(14):
+        a, d = rng.uniform(0, 6.28), rng.uniform(1.55, 1.95)
+        s = rng.uniform(.06, .14)
+        rock(mb, rng, (d * math.cos(a), d * math.sin(a), -.01), (s, s * .85, s * .55), BASALT, sub=1, p=2.6, cuts=2)
+    _finish(mb, name, 1024, ("wild", {"dirt": .06, "moss": 0, "nometal": 1}), 1400, kind="basalt", emissive=True)
 
 
 def ash_pile(seed, name):
-    """Low ash mound ~2.3 x 2.0 m, 0.5 m high, walkable, no collision; ember specks glow (emissive)."""
+    """Burnt-out campfire / pyre remains ~2.3 x 2.0 m, ~0.45 m high, walkable, no collision: low slumped mound of
+    grey-black ash and charcoal lumps, half-burnt logs lying across it, scattered cinders, embers glowing in the
+    hollows (emissive)."""
     c.reset_scene()
     rng = random.Random(seed)
     mb = c.MeshBuilder()
-    cols = [(.3, "#2E2B29"), (.7, "#4A4643"), (1.0, "#66615C")]
-    mb.ellipsoid((0, 0, -.1), (1.15, 1.0, .6), 14, 7, B, cols)
-    for _ in range(5):
-        ang = rng.uniform(0, 6.28)
-        d = rng.uniform(.4, .9)
-        r = rng.uniform(.3, .5)
-        mb.ellipsoid((math.cos(ang) * d, math.sin(ang) * d, -.02), (r, r * .9, r * .3), 9, 5, B, cols)
-    for _ in range(6):
-        ang = rng.uniform(0, 6.28)
-        d = rng.uniform(.2, 1.0)
-        rock(mb, rng, (math.cos(ang) * d, math.sin(ang) * d, .12 * (1 - d)), (.1, .07, .05), BASALT, sub=1, cuts=2)
-    for _ in range(3):
-        ang, d = rng.uniform(0, 6.28), rng.uniform(.2, .7)
-        v2.sweep(mb, v2.curve((math.cos(ang) * d, math.sin(ang) * d, .3), (math.cos(ang) * d + .5, math.sin(ang) * d + .2,
-                                                                            .2), (0, 0, .05), 2), [.06, .05, .04], 6,
-                 "#1A1514")
-    _finish(mb, name, 512, ("wild", {"dirt": .05, "moss": 0, "nometal": 1}), 700, "lite", kind="ash", emissive=True)
+    ash = ("#24211F", "#3E3A37", "#6A655F")
+    rock(mb, rng, (0, 0, -.04), (1.05, .9, .24), ash, sub=3, p=1.8, cuts=2, depth=(.85, .97), amp=.16, taper=.4)
+    for _ in range(14):
+        a, d = rng.uniform(0, 6.28), rng.uniform(.15, 1.0)
+        r = rng.uniform(.14, .3)
+        rock(mb, rng, (math.cos(a) * d, math.sin(a) * d * .85, .26 * max(0.0, 1 - d) - .03), (r, r * .9, r * .35),
+             ash, sub=2, p=1.9, cuts=2, amp=.14, taper=.3)
+    for k in range(6):
+        a = k * 1.05 + rng.uniform(-.3, .3)
+        c0 = Vector((rng.uniform(-.3, .3), rng.uniform(-.25, .25), .22))
+        d = Vector((math.cos(a), math.sin(a), 0))
+        p0, p1 = c0 - d * rng.uniform(.3, .55), c0 + d * rng.uniform(.4, .75) + Vector((0, 0, rng.uniform(-.12, .02)))
+        r = rng.uniform(.06, .09)
+        v2.sweep(mb, [p0, p0.lerp(p1, .5), p1], [r * .8, r, r * .9], 7, ["#3A2A20", "#1A1514", "#241C18"])
+        v2.sweep(mb, [p1 - d * .01, p1 + d * .02], [r * .75, r * .4], 7, "glow_red")
+    for _ in range(18):
+        a, d = rng.uniform(0, 6.28), rng.uniform(.3, 1.25)
+        rock(mb, rng, (math.cos(a) * d, math.sin(a) * d, .1 * max(0.0, 1.1 - d)), (.07, .055, .04), BASALT, sub=1, cuts=2)
+    for _ in range(12):
+        a, d = rng.uniform(0, 6.28), rng.uniform(.1, .7)
+        z = .2 * max(0.0, 1 - d) + .04
+        mb.ellipsoid((math.cos(a) * d, math.sin(a) * d * .85, z), (.06, .05, .025), 6, 3, B,
+                     "glow_amber" if rng.random() < .5 else "glow_red")
+    _finish(mb, name, 512, ("wild", {"dirt": .05, "moss": 0, "nometal": 1}), 1800, "lite", kind="ash", emissive=True)

@@ -339,6 +339,24 @@ def _bowl_r(prof, t, r):
     return prof[-1][1]
 
 
+def skull(mb, a, r, z, bone, s=1.0):
+    """Small skull on a bowl wall at angle a (facing outward): cranium, cheekbones, dark eye sockets and nose,
+    upper teeth row and a lower jaw."""
+    o, d = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+    p = Vector((r * math.cos(a), r * math.sin(a), z))
+    ell(mb, p + o * .02 * s + Vector((0, 0, .012 * s)), (.058 * s, .058 * s, .056 * s), 10, 6, bone)
+    ell(mb, p + o * .052 * s - Vector((0, 0, .02 * s)), (.04 * s, .04 * s, .03 * s), 8, 4, bone)
+    for sd in (-1, 1):
+        ell(mb, p + o * .07 * s + d * sd * .022 * s + Vector((0, 0, .008 * s)), (.017 * s, .017 * s, .016 * s), 6, 4,
+            "#1A1612")
+        ell(mb, p + o * .062 * s + d * sd * .04 * s - Vector((0, 0, .01 * s)), (.014 * s, .014 * s, .012 * s), 5, 3, bone)
+    ell(mb, p + o * .084 * s - Vector((0, 0, .014 * s)), (.008 * s, .008 * s, .011 * s), 5, 3, "#1A1612")
+    for t in range(4):
+        q = p + o * .08 * s + d * (t - 1.5) * .011 * s - Vector((0, 0, .034 * s))
+        mb.box(tuple(q), (.008 * s, .009 * s, .012 * s), "#E6DCC2")
+    ell(mb, p + o * .05 * s - Vector((0, 0, .052 * s)), (.03 * s, .036 * s, .012 * s), 6, 3, bone)
+
+
 def brazier(theme, radius, seed=3, tall=1.1):
     th = THEMES[theme]
     mb, rng = start(seed)
@@ -374,8 +392,7 @@ def brazier(theme, radius, seed=3, tall=1.1):
                     "glow_amber")
     else:
         for k in range(3):
-            a = k * 2.094 + .4
-            ell(mb, (r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), tall - .22), (.06, .05, .07), 8, 4, th["accent"])
+            skull(mb, k * 2.094 + .4, r * 1.0, tall - .22, th["accent"])
         for sx in (-1, 1):
             ell(mb, (sx * r * 1.02, 0, tall - .24), (.03, .025, .035), 6, 3, IRON_D)
     flame(mb, 0, 0, tall - .02, 1.3 if tall < 1.2 else 1.5)
@@ -435,18 +452,35 @@ def sarcophagus(theme, seed=4):
 
 
 def water():
-    th = THEMES["bastion"]
+    """bastion_water: flooded cistern pool on the 2 x 4 m collision box (x +-1, y +-2): raised kerb of bevelled blocks
+    (0.3 m) with coping, water surface 0.1 m below the coping shading from teal at the edges to deep blue-black in the
+    middle, algae on the inner walls, an iron drain grate, a floating plank and a few scattered stones."""
+    th = dict(THEMES["bastion"], wear_o={"moss": .1, "stain": .5})
     mb, rng = start(5)
-    tube(mb, (0, 0, 0), (0, 0, .06), [(0, .96, 1.97), (.8, 1.0, 2.0), (1, .95, 1.95)], 28, "#2F6F8A")
-    for i in range(3):
-        k = .3 + i * .22
-        tube(mb, (0, 0, .055 + i * .004), (0, 0, .064 + i * .004), [(0, .9 * k, 1.8 * k), (1, .9 * k, 1.8 * k)], 24, "#6FB0C4")
-    for i in range(6):
-        wm.sweep(mb, [(rng.uniform(-.3, .3) + .15 * j, -1.6 + i * .6 + .05 * math.sin(j * 2), .07) for j in range(4)],
-                 [(.012, .012)] * 4, 4, "#9AD0DC")
-    for i in range(3):
-        ell(mb, (rng.uniform(-.7, .7), rng.uniform(-1.6, 1.6), .065), (.13, .11, .02), 8, 3, "#3E8A78")
-    tube(mb, (.5, .6, .06), (.5, .6, .068), [(0, .1, .1), (1, .1, .1)], 8, "#E8E0C8")
+    tube(mb, (0, 0, 0), (0, 0, .02), [(0, .9, 1.9), (1, .9, 1.9)], 4, "#0E1A22")
+    mb.box((0, 0, .168), (1.6, 3.6, .004), "#28546C")
+    for k, (rx, ry, col) in enumerate(((.74, 1.68, "#24525E"), (.58, 1.4, "#1A4250"), (.4, 1.05, "#123040"),
+                                       (.22, .65, "#0C2230"))):
+        tube(mb, (0, 0, .17 + k * .001), (0, 0, .172 + k * .001), [(0, rx, ry), (1, rx, ry)], 24, col)
+    for sx in (-1, 1):
+        for j in range(4):
+            y = -1.5 + j
+            rb(mb, rng, (sx * .88, y, .13), (.24, .96, .26), th["stone"][j % 4], bw=.025, jit=.008)
+            rb(mb, rng, (sx * .86, y + .02, .29), (.3, .94, .08), th["cap"], bw=.02, jit=.005)
+    for sy in (-1, 1):
+        for j in range(2):
+            x = -.45 + .9 * j
+            rb(mb, rng, (x, sy * 1.88, .13), (.88, .24, .26), th["stone"][(j + 1) % 4], bw=.025, jit=.008)
+            rb(mb, rng, (x, sy * 1.86, .29), (.9, .3, .08), th["cap"], bw=.02, jit=.005)
+    for sx in (-1, 1):
+        for j in range(5):
+            ell(mb, (sx * .75, -1.6 + .8 * j + rng.uniform(-.1, .1), .18), (.04, .2, .025), 6, 3, th["moss"])
+    for k in range(5):
+        tube(mb, (.42 + k * .05, 1.45, .29), (.42 + k * .05, 1.72, .29), [(0, .01, .01), (1, .01, .01)], 4, IRON_D)
+    rb(mb, rng, (-.2, .3, .185), (.18, .7, .03), "#5A4632", bw=.01, jit=.004, yaw=18)
+    for _ in range(4):
+        x, y = rng.choice((-1, 1)) * rng.uniform(.9, 1.0), rng.uniform(-1.9, 1.9)
+        rb(mb, rng, (x, y, .05), (.16, .14, .1), th["stone"][rng.randrange(4)], bw=.02, jit=.01, yaw=rng.uniform(0, 90))
     return mb, th
 
 

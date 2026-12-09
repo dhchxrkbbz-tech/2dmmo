@@ -67,22 +67,29 @@ def bone_dust(mb):
 
 
 def wolf_pelt(mb):
-    mb.ellipsoid((0, 0, .03), (.3, .2, .035), 14, 4, B, "#8A8F99")
-    mb.ellipsoid((.02, 0, .055), (.22, .14, .035), 12, 4, B, "#B4B9C2")
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            mb.ellipsoid((sx * .26, sy * .17, .028), (.1, .06, .025), 8, 3, B, "#8A8F99")
-    mb.ellipsoid((.36, 0, .04), (.1, .085, .04), 8, 3, B, "#6B6F78")
-    mb.tube((.4, 0, .04), (.5, 0, .045), [(0, .05, .03), (1, .018, .014)], 6, B, "#6B6F78")
+    """Grey wolf pelt folded into a soft bundle: two furry layers with a rounded fold at the back, a dark saddle on
+    top, the head lying over the front fold (ears, muzzle, nose), the bushy tail trailing off one side; a leather tie."""
+    grey, grey_d, grey_l, pale, dark = "#77716A", "#4E4943", "#958E84", "#B9B1A2", "#2A2622"
+    for z, w, col in ((.035, .2, grey_d), (.1, .19, grey)):
+        pts = [(-.24, .0, z), (-.1, .01, z + .01), (.06, -.01, z + .008), (.2, .0, z)]
+        wm.sweep(mb, pts, [(w * .9, .03), (w, .035), (w, .035), (w * .92, .03)], 12, col, side=(0, 1, 0))
+    mb.tube((-.24, -.19, .068), (-.24, .19, .068), [(0, .05, .05), (1, .05, .05)], 12, B, grey)
+    wm.sweep(mb, [(-.2, 0, .138), (0, .005, .142), (.17, 0, .136)], [(.08, .01)] * 3, 8, grey_d, side=(0, 1, 0))
+    hd = Vector((.22, .02, .12))
+    mb.ellipsoid(tuple(hd), (.08, .075, .045), 10, 5, B, grey)
+    mb.ellipsoid(tuple(hd + Vector((.08, 0, -.012))), (.06, .035, .03), 8, 4, B, grey_l)
+    mb.ellipsoid(tuple(hd + Vector((.138, 0, -.008))), (.016, .016, .013), 5, 3, B, dark)
     for sy in (-1, 1):
-        mb.tube((.36, sy * .06, .06), (.38, sy * .075, .12), [(0, .026, .014), (1, 0, 0)], 4, B, "#6B6F78")
-    mb.tube((-.28, 0, .035), (-.5, .05, .03), [(0, .07, .035), (.5, .075, .04), (1, 0, 0)], 8, B, "#6B6F78")
-    for k in range(7):
-        x = -.2 + k * .075
-        mb.tube((x, -.16, .05), (x + .02, .16, .05), [(0, .01, .008), (.5, .016, .01), (1, .01, .008)], 4, B,
-                "#D8DCE3" if k % 2 else "#6B6F78")
+        mb.tube(tuple(hd + Vector((-.03, sy * .045, .02))), tuple(hd + Vector((-.06, sy * .07, .075))),
+                [(0, .026, .012), (1, 0, 0)], 4, B, grey_d)
+        mb.ellipsoid(tuple(hd + Vector((.05, sy * .032, .02))), (.011, .007, .005), 4, 3, B, dark)
+    tail = [(-.2, .17, .09), (-.25, .26, .06), (-.2, .36, .035), (-.12, .42, .025)]
+    wm.sweep(mb, tail, [(.04, .03), (.05, .035), (.045, .03), (0, 0)], 8, [grey, grey, grey_d, dark])
     for sy in (-1, 1):
-        mb.ellipsoid((.4, sy * .04, .07), (.02, .016, .012), 4, 3, B, "#1A1612")
+        mb.tube((.12, sy * .2, .03), (.17, sy * .28, .02), [(0, .03, .012), (.7, .025, .01), (1, .02, .01)], 6, B, grey_d)
+        mb.ellipsoid((.18, sy * .29, .022), (.025, .02, .012), 6, 3, B, dark)
+    wm.sweep(mb, [(-.05, -.215, .02), (-.05, -.2, .135), (-.05, 0, .152), (-.05, .2, .135), (-.05, .215, .02)],
+             [(.014, .005)] * 5, 5, "#4A2E1A", side=(1, 0, 0))
 
 
 def raw_hide(mb):
@@ -178,17 +185,25 @@ def loot_bag(mb):
 
 
 def gold_pile(mb):
-    mb.ellipsoid((0, 0, 0), (.27, .23, .27), 12, 5, B, "#D9A441")
-    for i in range(13):
-        a = i * 2.4
-        rr = .03 + .2 * ((i * 0.618) % 1.0) ** .8
-        z = .03 + .26 * max(0.0, 1 - (rr / .29) ** 2) ** .5
-        _coin(mb, rr * math.cos(a), rr * .88 * math.sin(a), z, .075, math.cos(a) * rr * 2.2, math.sin(a) * rr * 2.2,
-              ("#D9A441", "#F0C766", "#B8862F")[i % 3])
-    mb.ellipsoid((.06, .02, .31), (.04, .04, .045), 6, 4, B, "#A82626")
-    mb.ellipsoid((-.1, -.06, .26), (.032, .032, .04), 6, 4, B, "#3D78C8")
-    mb.tube((-.2, .13, .06), (-.2, .13, .21), [(0, .04, .04), (.3, .014, .014), (.6, .02, .02), (1, .046, .046)], 8, B,
-            "#F0C766")
+    """Heap of gold coins spilling out over the ground: a low coin mound (dark gold under, bright coins on top),
+    ~70 tilted coins, two short stacks, a goblet and two cut gems."""
+    mb.ellipsoid((0, 0, -.02), (.25, .22, .12), 14, 5, B, [(0.5, "#8A6420"), (1.0, "#B8862F")])
+    cols = ("#D9A441", "#F0C766", "#B8862F", "#E3B552")
+    for i in range(70):
+        a = i * 2.39996
+        f = ((i + .5) / 70) ** .5
+        rr = .3 * f
+        h = .1 * max(0.0, 1 - (rr / .26) ** 2) ** .6 + .012
+        tilt = .25 + 1.6 * f
+        _coin(mb, rr * math.cos(a), rr * .9 * math.sin(a), h, .034, math.cos(a + 1.1 * (i % 3)) * tilt * .6,
+              math.sin(a + .7 * (i % 2)) * tilt * .6, cols[i % 4])
+    for (x, y, n) in ((.17, -.12, 5), (-.15, .14, 4)):
+        for k in range(n):
+            _coin(mb, x + .004 * (k % 2), y, .012 + .02 * k, .033, .0, .0, cols[k % 4])
+    mb.tube((-.05, .09, .07), (-.05, .09, .2), [(0, .035, .035), (.2, .012, .012), (.55, .016, .016), (.75, .04, .04),
+                                                (1, .05, .05)], 10, B, "#E3B552")
+    mb.ellipsoid((.06, -.03, .125), (.03, .03, .035), 6, 4, B, "#A82626")
+    mb.ellipsoid((-.12, -.08, .1), (.026, .026, .03), 6, 4, B, "#3D78C8")
 
 
 BUILDERS = {
@@ -200,6 +215,7 @@ BUILDERS = {
 }
 
 
+WEAR = {"material_wolf_pelt": ("loot", {"nometal": 1})}
 SCALE = {"prop_loot_bag": 1.3, "prop_gold_pile": 1.4, "quest_skeleton_charm": 1.5}
 
 
@@ -210,4 +226,4 @@ def build(name: str) -> None:
     k = SCALE.get(name, 1.6)
     for v in mb.bm.verts:
         v.co *= k
-    c.finish_static(mb, name, 512, wear="loot", pbr="lite", emissive=True)
+    c.finish_static(mb, name, 512, wear=WEAR.get(name, "loot"), pbr="lite", emissive=True)

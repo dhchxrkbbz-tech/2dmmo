@@ -24,15 +24,15 @@ uniform vec2 terrain_size = vec2(200.0, 200.0);
 uniform sampler2DArray layer_albedo : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray layer_orm : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform vec3 layer_scale_a = vec3(3.0, 3.0, 3.0);
-uniform vec3 layer_scale_b = vec3(3.0, 3.0, 3.0);
+uniform vec3 layer_scale_a = vec3(4.0, 4.0, 6.0);
+uniform vec3 layer_scale_b = vec3(4.0, 5.0, 5.0);
 uniform vec3 layer_height_bias_a = vec3(0.0);
 uniform vec3 layer_height_bias_b = vec3(0.0);
 uniform float blend_sharpness : hint_range(1.0, 32.0) = 8.0; // blend zone = 2 / sharpness in height units
 uniform float height_weight : hint_range(0.0, 2.0) = 0.8;
 uniform float anti_noise_scale = 23.0;
 uniform float detail_scale = 4.3;
-uniform float detail_strength : hint_range(0.0, 2.0) = 0.6;
+uniform float detail_strength : hint_range(0.0, 2.0) = 0.35;
 uniform float detail_fade_start = 8.0;
 uniform float detail_fade_end = 24.0;
 uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
