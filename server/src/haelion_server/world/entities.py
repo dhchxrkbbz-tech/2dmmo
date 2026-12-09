@@ -98,6 +98,11 @@ class Player(Entity):
     lockout_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
+    stamina: float = 100.0
+    stamina_max: float = 100.0
+    stamina_spent: int = -10 ** 9  # tick of the last sprint or dodge spending; regen waits `stamina.regen_delay_s` after it
+    exhausted: bool = False  # sprint emptied the pool: no sprint until `stamina.sprint_resume`
+    stamina_sent: int | None = None  # rounded stamina in the last snapshot
     loot: dict[int, "Loot"] = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     chat_times: deque = field(default_factory=deque)

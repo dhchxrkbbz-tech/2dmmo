@@ -39,6 +39,7 @@ class TerrainRules:
     swim_depth: float  # deeper than this a player swims
     wade_mult: float
     swim_mult: float
+    edge_margin: float = 0.0  # without `walk_bounds` in features.json the walkable area is the region rect inset by this
 
 
 def decode_png(data: bytes) -> tuple[int, int, int, array]:
@@ -99,6 +100,74 @@ def decode_png(data: bytes) -> tuple[int, int, int, array]:
     return w, h, 16, samples
 
 
+def _finite(v: Any) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v)
+
+
+class WalkArea:
+    """Where bodies may stand: a polygon, a circle or a rect. `clamp` moves a circle of radius r back inside."""
+
+    def __init__(self, poly: list[tuple[float, float]] | None = None, circle: tuple[float, float, float] | None = None,
+                 rect: tuple[float, float, float, float] | None = None) -> None:
+        self.poly, self.circle, self.rect = poly, circle, rect
+        if poly is not None:
+            area = sum(ax * bz - bx * az for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]))
+            self._ccw = area > 0
+
+    def contains(self, x: float, z: float) -> bool:
+        return self.clamp(x, z, 0.0) == (x, z)
+
+    def clamp(self, x: float, z: float, r: float) -> tuple[float, float]:
+        if self.rect is not None:
+            x0, z0, x1, z1 = self.rect
+            return min(max(x, x0 + r), x1 - r), min(max(z, z0 + r), z1 - r)
+        if self.circle is not None:
+            cx, cz, rad = self.circle
+            d, lim = math.hypot(x - cx, z - cz), max(rad - r, 0.0)
+            return (x, z) if d <= lim else (cx + (x - cx) / d * lim, cz + (z - cz) / d * lim)
+        for _ in range(4):
+            x, z, moved = self._poly_push(x, z, r)
+            if not moved:
+                break
+        return x, z
+
+    def _poly_push(self, x: float, z: float, r: float) -> tuple[float, float, bool]:
+        poly, inside = self.poly, False
+        best = (math.inf, 0.0, 0.0, 0.0, 0.0)
+        for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+            if (az > z) != (bz > z) and x < ax + (z - az) * (bx - ax) / (bz - az):
+                inside = not inside
+            ex, ez = bx - ax, bz - az
+            L2 = ex * ex + ez * ez
+            t = min(max(((x - ax) * ex + (z - az) * ez) / L2, 0.0), 1.0) if L2 > 0 else 0.0
+            qx, qz = ax + ex * t, az + ez * t
+            d2 = (x - qx) ** 2 + (z - qz) ** 2
+            if d2 < best[0]:
+                L = math.sqrt(L2) or 1.0
+                nx, nz = (-ez / L, ex / L) if self._ccw else (ez / L, -ex / L)  # inward normal of the edge
+                best = (d2, qx, qz, nx, nz)
+        d2, qx, qz, nx, nz = best
+        d = math.sqrt(d2)
+        if inside and d >= r:
+            return x, z, False
+        if d > 1e-9:
+            nx, nz = ((qx - x) / d, (qz - z) / d) if not inside else ((x - qx) / d, (z - qz) / d)
+        return qx + nx * (r + 1e-6), qz + nz * (r + 1e-6), True
+
+
+def _walk_bounds(wb: Any) -> WalkArea | None:
+    """`walk_bounds` of features.json: a polygon [[x, z], ...] or {"circle": [cx, cz, r]}; None when absent."""
+    if wb is None:
+        return None
+    if isinstance(wb, dict) and isinstance(c := wb.get("circle"), list) and len(c) == 3 and all(map(_finite, c)) \
+            and c[2] > 0:
+        return WalkArea(circle=(float(c[0]), float(c[1]), float(c[2])))
+    if isinstance(wb, list) and len(wb) >= 3 and all(isinstance(p, list) and len(p) == 2 and all(map(_finite, p))
+                                                     for p in wb):
+        return WalkArea(poly=[(float(p[0]), float(p[1])) for p in wb])
+    raise TerrainError("features.json: walk_bounds must be [[x, z], ...] (3+ points) or {\"circle\": [cx, cz, r]}")
+
+
 def _deck(b: dict[str, Any]) -> tuple[float, float, float, float, float, float]:
     """Deck rectangle of a bridge: the a-b abutment segment and `width` when the generator gave them, else the scaled model."""
     if "a" in b and "b" in b and "width" in b:
@@ -128,7 +197,7 @@ def _read_raw(path: Path, typecode: str, count: int, sha: str | None) -> array:
 class Terrain:
     def __init__(self, meta: dict[str, Any], height: array, water: array, slope: array, objects: list[dict[str, Any]],
                  bridges: list[dict[str, Any]], rules: TerrainRules, zones: ZoneMap | None = None,
-                 pois: list[dict[str, Any]] | None = None) -> None:
+                 pois: list[dict[str, Any]] | None = None, walk_bounds: Any = None) -> None:
         self.res = float(meta["resolution_m"])
         self.w, self.h = int(meta["width_px"]), int(meta["height_px"])
         self.h_min, self.h_span = float(meta["height_min"]), float(meta["height_max"]) - float(meta["height_min"])
@@ -139,6 +208,7 @@ class Terrain:
         self.rules = rules
         self.zones = zones
         self.pois = pois or []
+        self.walk_bounds = _walk_bounds(walk_bounds)
         # (cx, cz, half length, half width, cos, sin): above these decks the river runs underneath, not around the walker
         self._decks = [_deck(b) for b in bridges]
 
@@ -176,7 +246,7 @@ class Terrain:
         except (OSError, ValueError, KeyError, zlib.error, struct.error) as e:
             raise TerrainError(f"{folder}: {e}") from None
         return cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules,
-                   ZoneMap(features.get("zones", [])), features.get("pois", []))
+                   ZoneMap(features.get("zones", [])), features.get("pois", []), features.get("walk_bounds"))
 
     def _bilinear(self, arr: array, x: float, z: float) -> float:
         u = min(max(x / self.res - 0.5, 0.0), self.w - 1.0)
@@ -219,13 +289,18 @@ class Terrain:
         return r.wade_mult + (r.swim_mult - r.wade_mult) * (d - r.wade_depth) / (r.swim_depth - r.wade_depth)
 
     def can_step(self, x0: float, z0: float, x1: float, z1: float, swim: bool) -> bool:
-        """Is the step walkable? Too steep along the step, or (for walkers that cannot swim) into deep water, is not.
-        Someone already standing on a steep slope may always walk downhill, so a push or knockback never traps them."""
+        """Is the step walkable? Onto steep ground (slope raster at the target), too steep along the step, or (for walkers
+        that cannot swim) into deep water, is not. Someone already standing on steep ground may only leave it: step
+        downhill or onto less steep ground, so a push or knockback never traps them."""
         dist = math.hypot(x1 - x0, z1 - z0)
         if dist < 1e-9:
             return True
+        mx = self.rules.max_slope_deg
         dh = self.height(x1, z1) - self.height(x0, z0)
-        if math.degrees(math.atan2(abs(dh), dist)) > self.rules.max_slope_deg \
-                and not (dh <= 0 and self.slope_deg(x0, z0) > self.rules.max_slope_deg):
+        s0, s1 = self.slope_deg(x0, z0), self.slope_deg(x1, z1)
+        if s0 > mx:
+            if dh >= 0 and s1 >= s0:
+                return False
+        elif s1 > mx or math.degrees(math.atan2(abs(dh), dist)) > mx:
             return False
         return swim or not self.swimming(x1, z1) or self.depth(x1, z1) <= self.depth(x0, z0)

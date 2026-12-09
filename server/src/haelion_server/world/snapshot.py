@@ -88,10 +88,15 @@ def build_snapshot(
         for eid in gone:
             del known[eid]
 
-    if not ents and not gone and player.sent_ack == player.ack:
+    st = round(player.stamina)
+    if not ents and not gone and player.sent_ack == player.ack and st == player.stamina_sent:
         return None
     player.sent_ack = player.ack
-    return {"tick": tick, "ack": player.ack, "ents": ents, "gone": gone}
+    snap = {"tick": tick, "ack": player.ack, "ents": ents, "gone": gone}
+    if st != player.stamina_sent:
+        player.stamina_sent = st
+        snap["stamina"], snap["stamina_max"] = st, round(player.stamina_max)
+    return snap
 
 
 def save_at(p: Player, region_id: str) -> tuple[str, float, float, float, int]:

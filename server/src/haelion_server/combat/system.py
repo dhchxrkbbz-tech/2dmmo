@@ -186,20 +186,44 @@ class Combat:
         cfg = self.w.data.balance["dodge"]
         tick = self.w.tick_no
         p.dodge_used = [t for t in p.dodge_used if t > tick]
-        if len(p.dodge_used) >= cfg["charges"]:
+        if len(p.dodge_used) >= cfg["charges"] or p.stamina < cfg["stamina_cost"]:
             return
         length = math.hypot(*move)
         yaw = p.yaw if aim is None else aim
         dx, dz = (move[0] / length, move[1] / length) if length > 1e-6 else (math.sin(yaw), math.cos(yaw))
         steps = max(1, self.ticks(cfg["duration_s"]))
-        p.dodge = (steps, dx, dz, cfg["distance_m"] / steps)
+        style = self.w.data.classes[p.proto]["dodge_style"]
+        ev: dict[str, Any] = {"k": "dodge", "src": p.id, "style": style, "yaw": round(math.atan2(dx, dz), 3)}
+        if style == "blink":
+            self._blink(p, dx, dz, cfg["blink_distance_m"])
+            ev["to"] = [round(p.x, 2), round(p.z, 2)]
+            p.dodge = (steps, dx, dz, 0.0)  # in place for the rest of the window: i-frames, no actions
+        else:
+            p.dodge = (steps, dx, dz, cfg["distance_m"] / steps)
         p.iframe_until = tick + self.ticks(cfg["iframe_s"])
         p.dodge_used.append(tick + self.ticks(cfg["recharge_s"]))
+        p.stamina -= cfg["stamina_cost"]
+        p.stamina_spent = tick
         p.yaw = math.atan2(dx, dz)
         p.state = "dodge"
+        self._emit(p.x, p.z, ev)
         left = cfg["charges"] - len(p.dodge_used)
         self._emit_own(p, {"k": "cd", "ab": "dodge", "charges": left,
                            "ready_tick": tick if left else min(p.dodge_used)})
+        self._touch(p)
+
+    def _blink(self, p: Player, dx: float, dz: float, dist: float) -> None:
+        """Instant teleport along (dx, dz): walks the path in short steps and stops at the last spot that needs no push
+        out of an obstacle or the world edge and whose step the terrain allows, so it never passes a wall."""
+        reg, x, z = self.w.region, p.x, p.z
+        n = max(1, math.ceil(dist / STEP_M))
+        for _ in range(n):
+            nx, nz = x + dx * dist / n, z + dz * dist / n
+            if reg.blocked(nx, nz, p.radius) or (reg.terrain is not None and not reg.terrain.can_step(x, z, nx, nz, True)):
+                break
+            x, z = nx, nz
+        p.x, p.z = x, z
+        self.w.grid.update(p.id, x, z)
         self._touch(p)
 
     def _move(self, e: Entity, dx: float, dz: float, dist: float) -> None:
@@ -378,6 +402,8 @@ class Combat:
         e.stun_until = e.iframe_until = 0
         if e.kind == "mob":
             e.cd.clear()
+        elif e.kind == "player":
+            e.stamina, e.exhausted = e.stamina_max, False
         e.home = (x, z)
         self.w.grid.update(e.id, x, z)
         self._emit(x, z, {"k": "respawn", "id": e.id, "pos": [round(x, 2), round(z, 2)]})

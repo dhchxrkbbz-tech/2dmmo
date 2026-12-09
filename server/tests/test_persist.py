@@ -119,14 +119,14 @@ async def test_shutdown_flush_saves_everyone(db):
 
 
 def entered(w, **kw):
-    c = {**char(1), "entered": 1, "region": "haelion", "pos_x": 10.0, "pos_z": 10.0, "yaw": 0.5, "hp": 40,
+    c = {**char(1), "entered": 1, "region": "haelion", "pos_x": 700.0, "pos_z": 1180.0, "yaw": 0.5, "hp": 40,
          "xp": 0, "last_city": "haelion", **kw}
     return w.enter(FakeSession(), c)[0]
 
 
 def test_valid_saved_state_restored():
     p = entered(World(DATA))
-    assert (p.x, p.z, p.yaw, p.hp) == (10.0, 10.0, 0.5, 40)
+    assert (p.x, p.z, p.yaw, p.hp) == (700.0, 1180.0, 0.5, 40)
 
 
 @pytest.mark.parametrize("bad", [{"pos_x": -28.0, "pos_z": 30.0}, {"pos_x": 99999.0}, {"region": "elsewhere"}])

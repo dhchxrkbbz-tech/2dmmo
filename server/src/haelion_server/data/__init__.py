@@ -14,6 +14,7 @@ SHAPES = ("melee_arc", "projectile", "circle", "self")
 MOB_SHAPES = ("circle", "cone", "line", "projectile")
 EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
 DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
+DODGE_STYLES = ("leap", "roll", "blink")
 SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring")
 RARITIES = ("common", "rare", "epic", "legendary")
 ITEM_STATS = DERIVED + ATTRS
@@ -133,11 +134,23 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.num(d, k, positive=True)
     if d["iframe_s"] > d["duration_s"]:
         c.fail("dodge.iframe_s must be <= duration_s")
-    c.num(c.obj(b, "player"), "move_speed_mps", positive=True)
+    c.num(d, "blink_distance_m", positive=True)
+    c.num(d, "stamina_cost", min_=0)
+    pl = c.obj(b, "player")
+    c.num(pl, "move_speed_mps", positive=True)
+    if c.num(pl, "sprint_mult", positive=True) < 1:
+        c.fail("player.sprint_mult must be >= 1")
+    st = c.obj(b, "stamina")
+    for k in ("max", "regen_per_s", "sprint_drain_per_s"):
+        c.num(st, k, positive=True)
+    c.num(st, "regen_delay_s", min_=0)
+    if not 0 <= c.num(st, "sprint_resume", min_=0) <= st["max"] or d["stamina_cost"] > st["max"]:
+        c.fail("stamina.sprint_resume and dodge.stamina_cost must be <= stamina.max")
     if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
         c.fail("combat.action_root_ms must be in 0..1000")
     tn = c.obj(b, "terrain")
     c.num(tn, "max_slope_deg", positive=True)
+    c.num(tn, "edge_margin_m", min_=0)
     for k in ("shore_depth_m", "wade_depth_m", "swim_depth_m"):
         c.num(tn, k, positive=True)
     if not tn["shore_depth_m"] < tn["wade_depth_m"] < tn["swim_depth_m"]:
@@ -227,6 +240,8 @@ def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
         weights = c.attr_map(cls, "growth_weights")
         if abs(sum(weights.values()) - 1.0) > 1e-6:
             c.fail("'growth_weights' must sum to 1")
+        if cls.get("dodge_style") not in DODGE_STYLES:
+            c.fail(f"'dodge_style' must be one of {list(DODGE_STYLES)}")
         ba = c.obj(cls, "basic_attack")
         _check_attack_shape(c, ba)
         c.num(ba, "interval_s", positive=True)
@@ -984,7 +999,7 @@ def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any])
     """Terrain folders named by region JSON: next to the data folder (shared/world), else the repo's own copy."""
     tn = balance["terrain"]
     rules = TerrainRules(tn["max_slope_deg"], tn["shore_depth_m"], tn["wade_depth_m"], tn["swim_depth_m"],
-                         tn["wade_mult"], tn["swim_mult"])
+                         tn["wade_mult"], tn["swim_mult"], tn["edge_margin_m"])
     out: dict[str, Terrain] = {}
     for rid, reg in regions.items():
         name = reg.get("terrain")

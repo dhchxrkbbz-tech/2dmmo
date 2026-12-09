@@ -1,4 +1,5 @@
 """W-003: terrain rules on the sample map (slope, water, rotated collision, bushes) and body blocking (D-44)."""
+import dataclasses
 import json
 import math
 import random
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import DATA
+from conftest import DATA, WILD
 from haelion_server.world.region import Region
 from haelion_server.world.terrain import Terrain, TerrainError, _deck, decode_png
 from haelion_server.world.world import World
@@ -17,6 +18,7 @@ STEP = 5.0 / 20
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "shared" / "world" / "sample"
 FEATURES = json.loads((SAMPLE_DIR / "features.json").read_text())
 TERRAIN = DATA.terrains["sample"]
+WX, WZ = WILD  # open ground inside the world edge
 
 
 @pytest.fixture
@@ -29,7 +31,7 @@ def go(world, p, target, ticks):
     for _ in range(ticks):
         dx, dz = target[0] - p.x, target[1] - p.z
         n = math.hypot(dx, dz)
-        p.inputs.append((world.tick_no + 1, (dx / n, dz / n) if n > 0.1 else (0.0, 0.0), 0.0, None, None, False))
+        p.inputs.append((world.tick_no + 1, (dx / n, dz / n) if n > 0.1 else (0.0, 0.0), 0.0, None, None, False, False))
         world.tick(world.tick_no + 1)
 
 
@@ -110,7 +112,7 @@ def test_deep_water_swims_and_blocks_actions(sample):
     go(sample, p, (60.0, 100.0), 1)
     assert p.state == "swim"
     for act in ("attack", "ab1", "dodge"):
-        p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, act, (65.0, 100.0), False))
+        p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, act, (65.0, 100.0), False, False))
         sample.tick(sample.tick_no + 1)
         assert p.state == "swim" and p.next_attack == 0 and p.dodge is None and not p.cd and p.root_until == 0
     x0 = p.x
@@ -118,7 +120,7 @@ def test_deep_water_swims_and_blocks_actions(sample):
     assert p.x - x0 == pytest.approx(STEP * 0.7, rel=0.05)
     go(sample, p, (64.0, 100.0), 40)
     assert p.state in ("move", "idle") and TERRAIN.depth(p.x, p.z) <= 1.2
-    p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, "attack", (66.0, 100.0), False))
+    p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, "attack", (66.0, 100.0), False, False))
     sample.tick(sample.tick_no + 1)
     assert p.state == "attack"
 
@@ -152,7 +154,8 @@ def test_rotated_box_collision_bridge_railing(sample):
 def test_rotated_box_push_out_at_any_yaw():
     obj = {"pos": [10.0, 10.0], "yaw": math.pi / 4,
            "collision": {"shape": "box", "size": [6.0, 1.0], "offset": [0, 0], "solid": True}}
-    terrain = type("T", (), {"objects": [obj]})()
+    terrain = type("T", (), {"objects": [obj], "walk_bounds": None,
+                             "rules": dataclasses.replace(TERRAIN.rules, edge_margin=0.0)})()
     reg = Region.from_data({**DATA.regions["sample"], "obstacles": []}, terrain)
     c = math.cos(obj["yaw"])
     # the long axis runs along (1, -1)/sqrt2 and reaches 3 m, across it the box reaches 0.5 m
@@ -164,7 +167,8 @@ def test_rotated_box_push_out_at_any_yaw():
 
 
 def test_bush_slows_but_does_not_block(sample):
-    bush = next(o for o in TERRAIN.objects if o["kind"] == "bush" and o["pos"][0] > 125 and o["pos"][1] > 185)
+    bush = next(o for o in TERRAIN.objects if o["kind"] == "bush" and sample.region.walk.contains(o["pos"][0] + 6, o["pos"][1])
+                and sample.region.speed_mult(o["pos"][0] + 3, o["pos"][1]) == 1.0 and sample.region.terrain.slope_deg(*o["pos"]) < 20)
     bx, bz = bush["pos"]
     assert sample.region.speed_mult(bx, bz) == pytest.approx(0.6) and not sample.region.blocked(bx, bz, 0.4)
     assert sample.region.speed_mult(bx + 3, bz) == 1.0
@@ -174,27 +178,27 @@ def test_bush_slows_but_does_not_block(sample):
 
 
 def test_two_players_do_not_overlap(world):
-    _, a, _ = join(world, 1, pos=(0, 60))
-    _, b, _ = join(world, 2, pos=(1.2, 60))
-    go(world, a, (5, 60), 15)
+    _, a, _ = join(world, 1, pos=(WX, WZ))
+    _, b, _ = join(world, 2, pos=(WX + 1.2, WZ))
+    go(world, a, (WX + 5, WZ), 15)
     assert math.hypot(a.x - b.x, a.z - b.z) >= a.body + b.body - 1e-6 and a.x < b.x
-    assert b.x > 1.2  # the one walked into is pushed along
+    assert b.x > WX + 1.2  # the one walked into is pushed along
 
 
 def test_players_spawned_on_one_spot_spread_out(world):
-    ps = [join(world, i, pos=(0, 60))[1] for i in range(1, 6)]
+    ps = [join(world, i, pos=(WX, WZ))[1] for i in range(1, 6)]
     for _ in range(30):
         world.tick(world.tick_no + 1)
     assert min(math.hypot(a.x - b.x, a.z - b.z) for i, a in enumerate(ps) for b in ps[i + 1:]) >= 0.75
 
 
 def test_player_and_mob_do_not_overlap_and_a_boss_does_not_budge(world):
-    _, p, _ = join(world, 1, pos=(0, 60))
+    _, p, _ = join(world, 1, pos=(WX, WZ))
     m = world.mobs[0]
-    stand(world, m, 1.5, 60)
+    stand(world, m, WX + 1.5, WZ)
     m.stun_until = 10 ** 6
-    go(world, p, (5, 60), 15)
-    assert math.hypot(p.x - m.x, p.z - m.z) >= p.body + m.body - 1e-6 and m.x > 1.5
+    go(world, p, (WX + 5, WZ), 15)
+    assert math.hypot(p.x - m.x, p.z - m.z) >= p.body + m.body - 1e-6 and m.x > WX + 1.5
     m.boss = True
     stand(world, m, p.x + 0.5, p.z)
     mx = m.x
@@ -211,7 +215,7 @@ def test_perf_fifty_players_on_the_sample(sample, capsys):
         for p in ps:
             if t % 20 == 0:
                 moves[p.id] = (rng.uniform(-1, 1), rng.uniform(-1, 1))
-            p.inputs.append((sample.tick_no + 1, moves[p.id], 0.0, None, None, False))
+            p.inputs.append((sample.tick_no + 1, moves[p.id], 0.0, None, None, False, False))
         sample.tick(sample.tick_no + 1)
     ms = (time.perf_counter() - t0) / 60 * 1000
     with capsys.disabled():
@@ -314,7 +318,7 @@ def test_perf_fifty_players_spread_over_haelion(capsys):
         for p in ps:
             if t % 20 == 0:
                 moves[p.id] = (rng.uniform(-1, 1), rng.uniform(-1, 1))
-            p.inputs.append((world.tick_no + 1, moves[p.id], 0.0, None, None, False))
+            p.inputs.append((world.tick_no + 1, moves[p.id], 0.0, None, None, False, False))
         world.tick(world.tick_no + 1)
     ms = (time.perf_counter() - t0) / 60 * 1000
     with capsys.disabled():

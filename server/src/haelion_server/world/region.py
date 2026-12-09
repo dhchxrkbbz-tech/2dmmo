@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .terrain import Terrain
+from .terrain import Terrain, WalkArea
 from .zones import Spot, ZoneMap
 
 CELL_M = 4.0
@@ -109,6 +109,7 @@ class Region:
     terrain: Terrain | None = field(default=None, compare=False, repr=False)
     colliders: Colliders | None = field(default=None, compare=False, repr=False)
     dev: bool = False
+    walk: WalkArea | None = field(default=None, compare=False, repr=False)  # world edge (`walk_bounds` or inset rect)
 
     @property
     def zones(self) -> ZoneMap | None:
@@ -133,6 +134,10 @@ class Region:
             else:
                 w, h = ob["size"]
                 boxes.append((x - w / 2, z - h / 2, x + w / 2, z + h / 2))
+        walk = None
+        if terrain is not None:
+            (x0, z0), (x1, z1), m = d["bounds"]["min"], d["bounds"]["max"], terrain.rules.edge_margin
+            walk = terrain.walk_bounds or WalkArea(rect=(x0 + m, z0 + m, x1 - m, z1 - m))
         return cls(
             id=d["id"],
             min_x=d["bounds"]["min"][0], min_z=d["bounds"]["min"][1],
@@ -145,7 +150,7 @@ class Region:
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
             zone_names=d.get("zone_names", {}),
             terrain=terrain, colliders=_terrain_colliders(terrain) if terrain is not None else None,
-            dev=d.get("dev", False),
+            dev=d.get("dev", False), walk=walk,
         )
 
     def resolve(self, x: float, z: float, r: float) -> tuple[float, float]:
@@ -180,7 +185,8 @@ class Region:
                     moved = moved or hit
             if not moved:
                 break
-        return (min(max(x, self.min_x + r), self.max_x - r), min(max(z, self.min_z + r), self.max_z - r))
+        x, z = min(max(x, self.min_x + r), self.max_x - r), min(max(z, self.min_z + r), self.max_z - r)
+        return self.walk.clamp(x, z, r) if self.walk is not None else (x, z)
 
     def move(self, x: float, z: float, tx: float, tz: float, r: float, swim: bool = True) -> tuple[float, float]:
         """Walk from (x, z) toward (tx, tz): obstacles push out, terrain that is too steep (or deep water for those who

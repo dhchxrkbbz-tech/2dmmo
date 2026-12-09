@@ -44,6 +44,8 @@ class World:
         self.region = Region.from_data(reg, data.terrains.get(reg.get("terrain")))
         self.action_root = round(data.balance.get("combat", {}).get("action_root_ms", 200) / 1000 * tick_rate)
         self.tick_rate = tick_rate
+        self.stamina_cfg = data.balance["stamina"]
+        self.sprint_mult = float(data.balance["player"]["sprint_mult"])
         self.aoi = float(data.balance["aoi_radius_m"])
         self.grid = SpatialGrid(self.aoi)
         self.entities: dict[int, Entity] = {}
@@ -171,6 +173,7 @@ class World:
                    region=self.region.id, instance=self.instance_id, name=char.get("name", ""),
                    waypoints={w for w in json.loads(char.get("waypoints") or "[]") if w in self._wp_ids},
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
+                   stamina=float(self.stamina_cfg["max"]), stamina_max=float(self.stamina_cfg["max"]),
                    body_r=float(self.data.balance["body"]["player_radius_m"]),
                    level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
                    atk_speed=stats["atk_speed"], pvp_kills=char.get("pvp_kills", 0),
@@ -206,7 +209,8 @@ class World:
         p.inputs.clear()
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
-        p.state, p.stun_until, p.iframe_until, p.sent_ack = "idle", 0, 0, None
+        p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
+        p.stamina_spent = -10 ** 9  # tick numbers are per region
         p.pvp, p.spot = self.arena is not None, None
         self._add(p)
         self.players[p.id] = p
@@ -252,7 +256,8 @@ class World:
                     return
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
-                    act: str | None = None, target: tuple[float, float] | None = None, strafe: bool = False) -> bool:
+                    act: str | None = None, target: tuple[float, float] | None = None, strafe: bool = False,
+                    sprint: bool = False) -> bool:
         """Queue one input; False means the client is flooding and should be dropped."""
         now = time.monotonic()
         if now - p.window_start >= 1.0:
@@ -262,7 +267,7 @@ class World:
             return False
         if seq > p.last_queued_seq:
             p.last_queued_seq = seq
-            p.inputs.append((seq, move, yaw, act, target, strafe))
+            p.inputs.append((seq, move, yaw, act, target, strafe, sprint))
         return True
 
     def _step(self, p: Player) -> None:
@@ -271,7 +276,7 @@ class World:
         dt = 1.0 / self.tick_rate
         if not p.inputs:
             return
-        seq, (mx, mz), aim, act, target, strafe = p.inputs.popleft()
+        seq, (mx, mz), aim, act, target, strafe, sprint = p.inputs.popleft()
         p.ack = seq
         if self.combat.locked(p):
             return
@@ -285,6 +290,8 @@ class World:
             if self.tick_no >= p.root_until:
                 if length > 0:
                     k = self.region.speed_mult(p.x, p.z)
+                    if sprint and self._sprint(p, dt):
+                        k *= self.sprint_mult
                     p.x, p.z = self.region.move(p.x, p.z, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt,
                                                 PLAYER_RADIUS)
                     self.grid.update(p.id, p.x, p.z)
@@ -296,6 +303,22 @@ class World:
             if act and act != "dodge":
                 self.combat.act(p, act, target, (mx, mz), aim)
         p.refresh_sig()
+
+    def _sprint(self, p: Player, dt: float) -> bool:
+        """Spend sprint stamina for one moving step; False (walk) while swimming or exhausted."""
+        if p.exhausted or self.region.swim_at(p.x, p.z):
+            return False
+        p.stamina = max(0.0, p.stamina - self.stamina_cfg["sprint_drain_per_s"] * dt)
+        p.stamina_spent = self.tick_no
+        p.exhausted = p.stamina <= 0
+        return True
+
+    def _regen_stamina(self, p: Player) -> None:
+        cfg = self.stamina_cfg
+        if p.exhausted and p.stamina >= cfg["sprint_resume"]:
+            p.exhausted = False
+        if p.stamina < p.stamina_max and self.tick_no - p.stamina_spent >= round(cfg["regen_delay_s"] * self.tick_rate):
+            p.stamina = min(p.stamina_max, p.stamina + cfg["regen_per_s"] / self.tick_rate)
 
     def _push_bodies(self) -> None:
         """Bodies do not overlap (D-44): every pair with a player closer than the sum of the body radii is pushed apart
@@ -338,6 +361,7 @@ class World:
         for p in self.players.values():
             loot.expire(self, p)
             if p.state != "dead":
+                self._regen_stamina(p)
                 self._zone(p)
                 self._travel(p)
                 if p.quests:

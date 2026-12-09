@@ -43,7 +43,8 @@ async def test_input_requires_world_and_validates(ws):
     await join(ws, "bob", "Hero")
     for bad in ({"seq": "1", "move": [0, 0]}, {"seq": 1, "move": [0]}, {"seq": 1, "move": [0, "x"]},
                 {"seq": 1, "move": [0, 1e999]}, {"seq": 1, "move": [0, 0], "strafe": "yes"},
-                {"seq": 1, "move": [0, 0], "strafe": 1}):
+                {"seq": 1, "move": [0, 0], "strafe": 1}, {"seq": 1, "move": [0, 0], "sprint": "yes"},
+                {"seq": 1, "move": [0, 0], "sprint": 1}):
         await ws.send(json.dumps({"t": "input", "d": bad}))
         err = await recv_until(ws, lambda m: m["t"] == "error")
         assert err["d"]["code"] == "INVALID_INPUT"

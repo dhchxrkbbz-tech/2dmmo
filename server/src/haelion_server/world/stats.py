@@ -96,7 +96,8 @@ def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, A
     attrs, stats = player_stats(data, entity)
     return {
         "id": char["id"], "name": char["name"], "class": char["class"], "level": char["level"],
-        "hp": entity.hp, "hp_max": entity.hp_max, "pos": [entity.x, entity.z], "yaw": entity.yaw,
+        "hp": entity.hp, "hp_max": entity.hp_max,
+        "stamina": round(entity.stamina), "stamina_max": round(entity.stamina_max), "pos": [entity.x, entity.z], "yaw": entity.yaw,
         "attributes": attrs, "derived": stats,
         "abilities": list(data.classes[char["class"]]["abilities"]),
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,

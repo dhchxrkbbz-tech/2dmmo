@@ -14,6 +14,11 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
   - #5 láb-IK: térd fix előre-pólus, csak ≥2,5 cm talajeltérésnél fut (`ENGAGE_ERROR`).
   - #3 íj: nem-támadó állapotban külön carry-fogás (modelltérben függőleges, alsó szár előre-le), húzásnál átmenet a húzó-fogásra; draw időzítés a klip hosszából; `before.jpg`/`after.jpg` (`tests/playtest_shots.gd`).
   - #11 dodge: UpperAnim abort, a dodge-ablak alatt nincs attack/cast input és az anim-állapot nem vált vissza; `EntityAnim.DODGE_BY_CLASS` hely a class-onkénti klipnek (üres).
+- [x] Playtest 2026-12-09 szerveroldali javítások (`docs/PROTOCOL.md` 4. fejezet, változásnapló 2026-12-09; tesztek: `server/tests/test_playtest_1209.py`):
+  - PT-A1 futás és stamina: `input.sprint`, × `player.sprint_mult` (1,6), `balance.stamina` (100, 15/s visszatöltés 1 s után, 20/s futás, kimerülés után 20-nál indul újra), dodge 25 stamina; `snap.stamina`/`stamina_max` változáskor, CharState `stamina`/`stamina_max`. Mélyvízben nincs futás.
+  - PT-A2 action-root: minden osztály minden akciójára egyformán él (`combat.action_root_ms`, 200 ms); teszttel lefedve, kódváltozás nem kellett.
+  - PT-A3 osztályonkénti dodge: `classes.json` `dodge_style` (warrior `leap`, ranger `roll`, cleric `blink`), `dodge.blink_distance_m` 6 m; AOI `dodge` esemény (`style`, `yaw`, blinknél `to`); a blink falon, meredek talajon és a peremen nem jut át; a dodge alatti `act` szó nélkül elvész. A cast alatti dodge továbbra sem indul (a castot nem szakítja meg).
+  - PT-A4 járhatóság: `Terrain.can_step` a lejtő-raszter célcelláját is nézi (meredekre fel és le sem lehet lépni; meredekről csak lefelé vagy kevésbé meredek cellára); világ pereme: `features.json` `walk_bounds` (poligon vagy kör), ennek hiányában a régió téglalapja `terrain.edge_margin_m` (24 m) beljebb; a peremen kívül mentett pozíció belépéskor a spawnra kerül. B-nek: a sziget-partvonalhoz a `walk_bounds` mezőt a worldgen adja a `features.json`-ba.
 **Backlog (Világ és látvány – A, a döntések: GAME_PLAN D-31–D-52):**
 
 *1. fázis – mintaterület (D-52); a 2. fázis csak a felhasználó jóváhagyása után indul.*

@@ -192,6 +192,7 @@
         "act",
         "move",
         "seq",
+        "sprint",
         "strafe",
         "target",
         "yaw"
@@ -424,6 +425,7 @@
     "craft",
     "death",
     "dmg",
+    "dodge",
     "dungeon",
     "enhance",
     "friend",
