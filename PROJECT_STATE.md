@@ -156,7 +156,19 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** íjász-regressziók (tartás, lövés, mozgás, gurulás) – szünetel, a user playtest-visszajelzésére vár.
+**Folyamatban:** C-050 kamera-prototípus + C-052 köd ki (agent), C-051 mocap-pipeline (agent). Az íjász-regressziók a C-051/WPN-002 után.
+
+**Backlog (3rd person + lények + világ; terv: `docs/TERV_2026-12-09.md`):**
+- [ ] C-050 3rd person kamera-prototípus: orbit/követő kamera egérrel, ütközéssel, váll mögötti zoommal; célkereszt középen, célzás a kamera irányából (S-051-re kész interfész); dupla koppintásos kitérés (`dodge_dir`), Space = ugrás (`jump` számláló, S-050); ~500 m látótáv légköri elhalványulással; mérés a laptopon: ≥30 FPS magas beállításon.
+- [ ] C-051 Mocap-pipeline: CC0 CMU forrás, retarget a 26 csontos rigre, licenc dokumentálva; első kör: hős walk, run, sprint, indulás/megállás, ugrás, kitérés-stílusok, idle, íjlövés és tartás.
+- [ ] C-052 Köd kikapcsolása (`sky_rig.gd`, `weather_state.gd`, `sky_test.gd`), légköri elhalványulás helyette.
+- [ ] C-053 S-050 kliensoldal: `jy` interpoláció a pozícióval, ugrás-esemény (`t` tick) → ugrás-animáció és predikció.
+- [ ] C-054 Lények (2. fázis): humanoid mobok (7), bosszok (3), NPC-k (5) egy csomagban a `hero_*` testre, mob-klipek mocapból; négylábú pipeline: farkas, szarvas, nyúl, vaddisznó.
+- [ ] C-055 Talaj, víz, növényzet (3. fázis): sűrű 3D fű, 2048 px terep-rétegek; valósághű víz (hullám, tükröződés, parti hab, folyásirány, permet); a 12-09-i propok újraépítése (oak, zöld bokor, földek, bollard, statue_fountain, raw_hide, boar_tusk, rock_mossy_cluster, offhand_shield_t1); Weak 12-08-i elemek (lava_crack, pine_snow, ash_pile, wolf_pelt, grass_*, bastion_water).
+- [ ] C-056 Település-kit: a 35ed532-ben változott részek bírálata a 12-07/08-i mércéhez; házak egyben, Blender-generátorban.
+- [ ] C-057 A sziget újratervezése (4. fázis): utak, kerítések, falvak, tanyák, romok, tornyok, hidak, barlangok, mini-dungeonok; bejárható közösségi épületek; régiónkénti fényhangulat.
+- [ ] C-058 Harc-mélység (5. fázis): mágus (cleric átnevezése; kétkezes bot vagy pálca + könyv), osztályonkénti képesség-animációk, visszafogott VFX és új lövedékmodellek.
+- [ ] C-059 Nyitott hibák: WPN-002 íjhúzás (a jobb kéz a test felőli oldalon húzza a húrt), ARM-001 `chest_lich_shroud` fit (21/22).
 
 **Backlog (sorrend; forrás: playtest 1209 + `docs/art_review/audit_2026-12-09/README.md`):**
 1. Mocap-kör (CC0/CMU, licenc dokumentálva): hős walk/run, swim (#10), íj-lövés + tartás, roll/dodge_*/harcos leap (pounce helyett), jobb idle.
