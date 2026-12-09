@@ -488,6 +488,7 @@ for mob, a, b, n, r in EW_MOBS:
     mob_pois.append((f"{mob}_w{cnt[mob]}", x, z, n, r, mob, "wastes_road"))
 for pid, x, z, n, r, mob, base in mob_pois:
     poi(pid, "mob_spawn", x, z, max(16, r * 2), mob=mob, count=n, spawn_radius=r)
+pad_poly("grave_knight_w2_clearing", blob(*ew(-45, 35), 12, 11, 7.3, 0.15, 20), blend=14, ground="dirt", late=True)
 
 
 def branch(x, z, base_pts, name):
