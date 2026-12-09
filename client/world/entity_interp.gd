@@ -15,6 +15,13 @@ func add(t: float, pos: Variant, yaw: Variant) -> void:
 		_samples.pop_front()
 
 
+## Teleport: drop the history so the entity does not glide across the jump.
+func snap(t: float, pos: Vector2) -> void:
+	var yaw: float = _samples.back()[2] if not _samples.is_empty() else 0.0
+	_samples.clear()
+	_samples.append([t, pos, yaw])
+
+
 func is_empty() -> bool:
 	return _samples.is_empty()
 

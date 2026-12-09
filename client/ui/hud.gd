@@ -11,6 +11,9 @@ var _slots: Array = []  ## {act, cd, time}
 var _pips: Array = []  ## ColorRect fills
 var _hp_fill: ColorRect
 var _hp_text: Label
+var _st_back: ColorRect
+var _st_fill: ColorRect
+var _st_alpha := 0.0
 var _dead: Label
 var _xp_fill: ColorRect
 var _xp_text: Label
@@ -32,6 +35,7 @@ func setup(combat: CombatState) -> void:
 	_build_hotbar(root)
 	_build_hp(root)
 	_build_xp(root)
+	_build_stamina(root)
 	_dead = Label.new()
 	_dead.text = "You died. Respawning..."
 	_dead.add_theme_font_size_override("font_size", 28)
@@ -99,6 +103,35 @@ func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
 	_hp_fill.size.x = 240.0 * frac_hp
 	_hp_text.text = "%d / %d" % [hp, hp_max]
 	_dead.visible = dead
+
+
+## Slim stamina bar above the XP bar; visible only while below max or draining, fades out when full.
+func set_stamina(frac: float, active: bool, dt: float) -> void:
+	_st_fill.size.x = XP_W * frac
+	var want := 1.0 if active or frac < 0.999 else 0.0
+	_st_alpha = move_toward(_st_alpha, want, dt * (6.0 if want > _st_alpha else 1.5))
+	_st_back.modulate.a = _st_alpha
+	_st_fill.color = Color(0.85, 0.35, 0.2) if frac < 0.2 else Color(0.9, 0.78, 0.25)
+
+
+func stamina_alpha() -> float:
+	return _st_alpha
+
+
+func _build_stamina(root: Control) -> void:
+	_st_back = ColorRect.new()
+	_st_back.color = Color(0.1, 0.1, 0.1, 0.85)
+	_st_back.custom_minimum_size = Vector2(XP_W, 6)
+	_st_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_st_back.modulate.a = 0.0
+	root.add_child(_st_back)
+	_st_fill = ColorRect.new()
+	_st_fill.color = Color(0.9, 0.78, 0.25)
+	_st_fill.size = Vector2(XP_W, 6)
+	_st_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_st_back.add_child(_st_fill)
+	_st_back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	_st_back.position.y -= 46
 
 
 ## Short-lived notice near the top of the screen (server errors, pickup failures).

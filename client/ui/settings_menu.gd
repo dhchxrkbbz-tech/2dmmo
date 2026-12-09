@@ -8,6 +8,7 @@ const BINDINGS := [
 	["Attack", "Left mouse button"],
 	["Ability 1", "Right mouse button"],
 	["Abilities 2-5", "Q  E  R  F"],
+	["Sprint (hold, uses stamina)", "Shift"],
 	["Dodge", "Space"],
 	["Character", "C"],
 	["Inventory", "I"],

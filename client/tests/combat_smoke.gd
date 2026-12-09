@@ -158,6 +158,7 @@ func _run() -> void:
 	_check(not world.combat.act_ready("ab1", world.now_tick()), "ab1 gated by cooldown")
 	await _wait(0.5)
 	var p0: Vector2 = world.predictor.pos
+	var st_before: float = world.stamina.value
 	world.press_act("dodge")
 	var saw_dodge := false
 	var spent := false
@@ -172,5 +173,26 @@ func _run() -> void:
 	var moved: float = world.predictor.pos.distance_to(p0)
 	_check(moved > 2.0, "dodge moved player %.2f m (reconciled)" % moved)
 	_check(world.predictor.pending.size() <= 3, "prediction in sync after dodge")
+	_check(evs.any(func(e: Dictionary) -> bool: return e.k == "dodge" and int(e.src) == world.my_id and e.style == "leap"), "dodge event carries the warrior leap style")
+	_check(world.stamina.value < st_before, "dodge spent stamina %.0f -> %.0f" % [st_before, world.stamina.value])
+	var dir := Vector2.ZERO
+	for cand in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var probe: Vector2 = world.predictor.pos
+		world.move_override = cand
+		await _wait(0.4)
+		if world.predictor.pos.distance_to(probe) > 0.8:
+			dir = cand
+			break
+	var sp0: Vector2 = world.predictor.pos
+	var st0: float = world.stamina.value
+	world.sprint_override = true
+	world.move_override = dir
+	await _wait(1.0)
+	var sprinted: float = world.predictor.pos.distance_to(sp0)
+	var st1: float = world.stamina.value
+	world.move_override = Vector2.ZERO
+	world.sprint_override = false
+	_check(sprinted > 6.0, "sprint speed %.1f m/s (walk 5)" % sprinted)
+	_check(st1 < st0 - 8.0, "sprint drains stamina %.0f -> %.0f" % [st0, st1])
 	net.close()
 	quit(1 if _fails > 0 else 0)

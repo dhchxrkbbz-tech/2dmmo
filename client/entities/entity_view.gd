@@ -370,7 +370,7 @@ func _fire_state(s: String) -> void:
 		_bow_draw_until = 0
 		_fire_serial += 1
 		_show_arrow(false)
-		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail))
+		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail, proto))
 
 
 ## Player ability clip (shield_bash, cleave, ...) from the server cast event; unknown ids are ignored.

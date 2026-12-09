@@ -7,6 +7,11 @@ const INPUT_DT := 0.05
 const BODY_TURN_RATE := 18.0
 const MAX_CATCHUP := 2
 const SNAP_DIST := 3.0
+const BLINK_HIDE_S := 0.12
+const DUST_BURST := {"amount": 10, "life": 0.5, "size": 0.5, "speed": 1.6, "dir": Vector3.UP, "spread": 80.0, "gravity": Vector3(0, -1.0, 0),
+	"color": Color(0.7, 0.62, 0.5, 0.6), "end_color": Color(0.7, 0.62, 0.5), "additive": false, "sphere": 0.3}
+const BLINK_BURST := {"amount": 24, "life": 0.45, "size": 0.35, "speed": 3.0, "dir": Vector3.UP, "spread": 180.0,
+	"color": Color(0.6, 0.85, 1.0, 0.9), "end_color": Color(0.5, 0.4, 1.0), "sphere": 0.4}
 const SMOOTH_RATE := 25.0
 const FAR_ANIM_DIST := 16.0
 
@@ -20,6 +25,11 @@ var sky: SkyRig
 var occluders := OccluderFade.new()
 var prop_physics := PropPhysics.new()
 var _was_dodge := false
+var stamina := Stamina.new()
+var sprint_override := false  ## demo/smoke: act as if Shift is held
+var _sprinting := false
+var _blink_t := -9.0  ## clock of the last predicted own blink
+var _blink_from := Vector3.ZERO
 var weather_fx: WeatherFx
 var net: Node  ## connection; defaults to the Net autoload
 var combat: CombatState
@@ -125,6 +135,8 @@ func _ready() -> void:
 	_server_tick = int(enter_data.get("tick", 0))
 	_own_hp = int(me.get("hp", 0))
 	_own_hp_max = int(me.get("hp_max", 1))
+	stamina = Stamina.from_balance(GameData.balance())
+	stamina.apply(me)
 	combat = CombatState.new(me.get("abilities", []), GameData.abilities(), GameData.balance())
 	_add_lighting()
 	camera = IsoCamera.new()
@@ -495,6 +507,7 @@ func _process(delta: float) -> void:
 	_update_views(delta)
 	_refresh_marks()
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
+	hud.set_stamina(stamina.fraction(), _sprinting, delta)
 	_update_telegraphs()
 	_update_boss()
 	_update_raid()
@@ -570,6 +583,8 @@ func _send_input() -> void:
 		act = ""
 	if _my_state == "dodge" or _dodge_lock > 0:
 		act = "" if act != "dodge" else act
+	if act == "dodge" and not stamina.can_dodge():
+		act = ""
 	if FacingRule.blocked_in(_my_state, act):
 		act = ""
 	if _dodge_lock > 0:
@@ -579,8 +594,16 @@ func _send_input() -> void:
 	var locked := _lock_inputs > 0 or _my_state in ["dead", "cast", "dodge"] or act == "dodge"
 	if _lock_inputs > 0:
 		_lock_inputs -= 1
-	var r := predictor.input(m.x, m.y, not locked and not _facing.rooted(), _facing.speed_mult(_my_state))
+	var can_move := not locked and not _facing.rooted()
+	var wants_sprint := (sprint_override or (Input.is_physical_key_pressed(KEY_SHIFT) and not get_viewport().gui_get_focus_owner() is LineEdit)) and m.length() > 0.01
+	_sprinting = wants_sprint and can_move and _my_state != "swim" and stamina.can_sprint()
+	var r := predictor.input(m.x, m.y, can_move, _facing.speed_mult(_my_state) * (stamina.sprint_mult if _sprinting else 1.0))
 	_last_move = Vector2(r.mx, r.mz)
+	stamina.tick(INPUT_DT, _sprinting)
+	if act == "dodge":
+		stamina.spend_dodge()
+		if _own_dodge_style() == "blink":
+			_predict_blink(m)
 	var target: Variant = null
 	if _aim_point != null:
 		target = [snappedf(_aim_point.x, 0.01), snappedf(_aim_point.y, 0.01)]
@@ -593,7 +616,19 @@ func _send_input() -> void:
 			if td.length() > 0.05:
 				act_yaw = atan2(td.x, td.y)
 		_facing.step(Vector2(r.mx, r.mz), strafe, act != "", _yaw, act_yaw)
-	net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe})
+	net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe, "sprint": _sprinting})
+
+
+func _own_dodge_style() -> String:
+	return str(GameData.classes().get(str(views[my_id].proto) if views.has(my_id) else "", {}).get("dodge_style", "roll"))
+
+
+## Blink: the 6 m jump along the move direction (facing when standing), clamped by the known walkability.
+func _predict_blink(m: Vector2) -> void:
+	var dir := m if m.length() > 0.05 else Vector2(sin(_yaw), cos(_yaw))
+	_blink_from = views[my_id].position
+	_blink_t = _clock
+	predictor.blink(dir.x, dir.y, float(GameData.balance().get("dodge", {}).get("blink_distance_m", 6.0)))
 
 
 func _read_move() -> Vector2:
@@ -677,6 +712,7 @@ func _on_region_change(d: Dictionary) -> void:
 	_last_move = Vector2.ZERO
 	_own_hp = int(me.get("hp", _own_hp))
 	_own_hp_max = int(me.get("hp_max", _own_hp_max))
+	stamina.apply(me)
 	_hover_loot = -1
 	_clear_combat_fx()
 	dungeon_state.set_instance(str(d.get("instance", "")))
@@ -709,6 +745,7 @@ func _on_snap(d: Dictionary) -> void:
 func _apply_snap(d: Dictionary) -> void:
 	_server_tick = int(d.get("tick", _server_tick))
 	_tick_clock = _clock
+	stamina.apply(d)
 	for e in d.get("ents", []):
 		_apply_ent(e)
 	for g in d.get("gone", []):
@@ -914,6 +951,36 @@ func _on_ev(d: Dictionary) -> void:
 				zone_state.apply_pvp(bool(ev.get("on", false)))
 			"cd":
 				combat.apply_cd(ev, int(d.get("tick", 0)))
+			"dodge":
+				_on_dodge(ev)
+
+
+## Dodge flavour per style: leap kicks up dust, blink hides the model for a moment and bursts at both ends.
+func _on_dodge(ev: Dictionary) -> void:
+	var id := int(ev.get("src", -1))
+	if not views.has(id):
+		return
+	var v: EntityView = views[id]
+	var style := str(ev.get("style", "roll"))
+	if style == "leap":
+		VfxAssets.burst(self, v.position + Vector3(0, 0.1, 0), DUST_BURST)
+	elif style == "blink" and ev.has("to"):
+		var to := Vector2(float(ev.to[0]), float(ev.to[1]))
+		var predicted := id == my_id and _clock - _blink_t < 1.0
+		var from := _blink_from if predicted else v.position
+		VfxAssets.burst(self, from + Vector3(0, 1.0, 0), BLINK_BURST)
+		VfxAssets.burst(self, Vector3(to.x, _gy(to.x, to.y), to.y) + Vector3(0, 1.0, 0), BLINK_BURST)
+		v.visible = false
+		get_tree().create_timer(BLINK_HIDE_S).timeout.connect(func() -> void:
+			if is_instance_valid(v):
+				v.visible = true)
+		if id != my_id and _interp.has(id):
+			_interp[id].snap(_clock, to)
+		elif id == my_id and not predicted:
+			_server_pos = [to.x, to.y]
+			predictor.pending.clear()
+			predictor.reconcile(predictor.ack, _server_pos)
+			_vis_pos = predictor.pos
 
 
 ## Speech bubble for `say` lines; the speaker's entity is found by character name (EntState.name).

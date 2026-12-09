@@ -6,7 +6,8 @@
     "base_attributes": { "str": 10, "dex": 6, "int": 3, "vit": 10 },
     "growth_weights": { "str": 0.3, "dex": 0.1, "int": 0.05, "vit": 0.55 },
     "basic_attack": { "shape": "melee_arc", "range": 2.5, "angle_deg": 100, "interval_s": 0.8, "skill_pct": 1.0 },
-    "abilities": ["shield_bash", "cleave"]
+    "abilities": ["shield_bash", "cleave"],
+    "dodge_style": "leap"
   },
   "ranger": {
     "role": "dps",
@@ -15,7 +16,8 @@
     "base_attributes": { "str": 5, "dex": 12, "int": 4, "vit": 7 },
     "growth_weights": { "str": 0.1, "dex": 0.55, "int": 0.1, "vit": 0.25 },
     "basic_attack": { "shape": "projectile", "range": 18, "speed": 22, "interval_s": 0.9, "skill_pct": 1.0 },
-    "abilities": ["piercing_shot", "arrow_rain"]
+    "abilities": ["piercing_shot", "arrow_rain"],
+    "dodge_style": "roll"
   },
   "cleric": {
     "role": "healer",
@@ -24,6 +26,7 @@
     "base_attributes": { "str": 4, "dex": 5, "int": 12, "vit": 8 },
     "growth_weights": { "str": 0.05, "dex": 0.1, "int": 0.55, "vit": 0.3 },
     "basic_attack": { "shape": "projectile", "range": 12, "speed": 16, "interval_s": 1.1, "skill_pct": 0.9 },
-    "abilities": ["smite", "heal_circle"]
+    "abilities": ["smite", "heal_circle"],
+    "dodge_style": "blink"
   }
 }

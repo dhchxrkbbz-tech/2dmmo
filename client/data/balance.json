@@ -31,16 +31,27 @@
     "recharge_s": 4.0,
     "iframe_s": 0.3,
     "duration_s": 0.4,
-    "distance_m": 4.0
+    "distance_m": 4.0,
+    "blink_distance_m": 6.0,
+    "stamina_cost": 25
   },
   "player": {
-    "move_speed_mps": 5.0
+    "move_speed_mps": 5.0,
+    "sprint_mult": 1.6
+  },
+  "stamina": {
+    "max": 100,
+    "regen_per_s": 15,
+    "regen_delay_s": 1.0,
+    "sprint_drain_per_s": 20,
+    "sprint_resume": 20
   },
   "combat": {
     "action_root_ms": 200
   },
   "terrain": {
     "max_slope_deg": 40,
+    "edge_margin_m": 24,
     "shore_depth_m": 0.1,
     "wade_depth_m": 0.9,
     "swim_depth_m": 1.2,

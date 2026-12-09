@@ -4,7 +4,8 @@ extends RefCounted
 ## one-shots (upper-body or full), life transition (alive / dead / pose loop), plus the pure selection
 ## rules (blend position, clip picks, IK and lean rules) that the unit tests cover.
 
-const RUN_SPEED := 5.0
+const WALK_SPEED := 5.0  ## balance.player.move_speed_mps: the walk clip
+const RUN_SPEED := 8.0  ## walk x balance.player.sprint_mult: the run clip
 const DEADZONE := 0.25
 const BLEND_RATE := 10.0
 const LOCO_2D := {
@@ -54,9 +55,13 @@ var _bt: AnimationNodeBlendTree
 
 static func blend_position(local_vel: Vector3, run_speed: float = RUN_SPEED) -> Vector2:
 	## local_vel: velocity in the character's frame (+Z forward, +X left). Returns (strafe right+, forward+).
-	if Vector2(local_vel.x, local_vel.z).length() < DEADZONE:
+	## Walk speed lands on the walk clip (0.5), `run_speed` on the run clip (1.0).
+	var l := Vector2(local_vel.x, local_vel.z).length()
+	if l < DEADZONE:
 		return Vector2.ZERO
-	return Vector2(clampf(-local_vel.x / run_speed, -1.0, 1.0), clampf(local_vel.z / run_speed, -1.0, 1.0))
+	var walk := run_speed * WALK_SPEED / RUN_SPEED
+	var m := 0.5 * l / walk if l <= walk else 0.5 + 0.5 * (l - walk) / (run_speed - walk)
+	return Vector2(-local_vel.x, local_vel.z) / l * minf(m, 1.0)
 
 
 static func pick(cands: Array, available: Dictionary) -> String:
@@ -102,12 +107,14 @@ static func next_combo(prev: int, last_ms: int, now_ms: int) -> int:
 	return prev + 1 if now_ms - last_ms <= COMBO_WINDOW_MS and last_ms > 0 else 0
 
 
-## Per-class dodge clip (warrior hop, ranger roll, mage blink); a class without an entry rolls.
-const DODGE_BY_CLASS := {}
+## Per-class dodge clip (warrior leap, ranger roll, cleric blink arrival); a class without an entry rolls.
+const DODGE_BY_CLASS := {"warrior": "pounce", "ranger": "roll", "cleric": "cast"}
 
 
 static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: String = "") -> String:
 	var want: String = DODGE_BY_CLASS.get(class_id, "roll")
+	if want == "cast":
+		return pick([want, "roll"], available)
 	if Vector2(local_vel.x, local_vel.z).length() >= DEADZONE and absf(local_vel.x) > absf(local_vel.z):
 		want = "dodge_left" if local_vel.x > 0 else "dodge_right"
 	elif local_vel.z < -DEADZONE:

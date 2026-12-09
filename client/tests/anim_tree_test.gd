@@ -17,9 +17,9 @@ func _check(ok: bool, what: String) -> void:
 func _run() -> void:
 	# locomotion blend: local +Z forward, +X left
 	_check(EntityAnim.blend_position(Vector3.ZERO) == Vector2.ZERO, "standing -> idle point")
-	_check(EntityAnim.blend_position(Vector3(0, 0, 5)).is_equal_approx(Vector2(0, 1)), "run forward")
-	_check(EntityAnim.blend_position(Vector3(0, 0, 2.5)).is_equal_approx(Vector2(0, 0.5)), "walk forward")
-	_check(EntityAnim.blend_position(Vector3(0, 0, -2.5)).is_equal_approx(Vector2(0, -0.5)), "backpedal")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 8)).is_equal_approx(Vector2(0, 1)), "sprint speed -> run")
+	_check(EntityAnim.blend_position(Vector3(0, 0, 5)).is_equal_approx(Vector2(0, 0.5)), "walk speed -> walk")
+	_check(EntityAnim.blend_position(Vector3(0, 0, -5)).is_equal_approx(Vector2(0, -0.5)), "backpedal")
 	_check(EntityAnim.blend_position(Vector3(2.5, 0, 0)).x < 0, "moving left -> strafe_left side")
 	_check(EntityAnim.blend_position(Vector3(-2.5, 0, 0)).x > 0, "moving right -> strafe_right side")
 	_check(EntityAnim.blend_position(Vector3(0, 0, 0.1)) == Vector2.ZERO, "deadzone")
@@ -46,6 +46,10 @@ func _run() -> void:
 	_check(EntityAnim.dodge_clip(Vector3(-4, 0, 0), all) == "dodge_right", "right dodge")
 	_check(EntityAnim.dodge_clip(Vector3(0, 0, -4), all) == "dodge_back", "back dodge")
 	_check(EntityAnim.dodge_clip(Vector3(4, 0, 0), {"roll": "roll"}) == "roll", "dodge falls back to roll")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all, "warrior") == "pounce", "warrior leaps forward")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all, "ranger") == "roll", "ranger rolls")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all, "cleric") == "cast", "cleric blink arrival")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), {"roll": "roll"}, "warrior") == "roll", "leap falls back to roll")
 	_check(EntityAnim.shot_slot("attack", true) == "upper", "attack while moving is upper body")
 	_check(EntityAnim.shot_slot("attack", false) == "full", "attack standing is full body")
 	_check(EntityAnim.shot_slot("dodge", true) == "full", "dodge is full body")
