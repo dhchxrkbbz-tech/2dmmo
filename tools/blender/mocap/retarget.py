@@ -180,7 +180,9 @@ class Source:
     def heading(self, f0, f1, mode="travel", aim_f=0):
         """Yaw that turns the travel direction (or the mean hips facing when standing) onto -Y."""
         d = self.hip[f1, :2] - self.hip[f0, :2]
-        if mode == "aim":
+        if mode == "neck":  # a lying body: head direction from the hips
+            d = (self.P[(f0 + f1) // 2, self.b.idx["Neck1"]] - self.P[(f0 + f1) // 2, self.b.idx["Hips"]])[:2]
+        elif mode == "aim":
             d = (self.P[aim_f, self.b.idx["LeftHand"]] - self.P[aim_f, self.b.idx["RightHand"]])[:2]
         elif mode == "face" or np.linalg.norm(d) < 0.5:
             fwd = np.einsum("fij,j->fi", self.G[f0:f1 + 1, self.b.idx["Hips"]], [0, -1.0, 0]).mean(0)
@@ -285,7 +287,7 @@ def find_loop(src, f0, f1, pmin, pmax):
     return best
 
 
-def build_clip(src, spec):
+def build_clip(src, spec, load=None):
     fps_src = 1.0 / src.dt
     f0, f1 = (int(round(t * fps_src)) for t in spec["range"])
     f1 = min(f1, src.frames() - 1)
@@ -315,7 +317,15 @@ def build_clip(src, spec):
         hip[:, :2] -= hip[:, :2].mean(0)
     elif mode == "ref":
         hip[:, :2] -= hip_all[int(round(spec["ref_t"] * fps_src)), :2]
+    elif mode == "keep":  # root motion kept from the start position (a death fall)
+        hip[:, :2] -= hip[:1, :2]
     W = src.world(f0, f1, yaw)
+    if spec.get("body_pitch"):
+        # Tilt the whole body forward about the hips (swim: a standing actor laid horizontal).
+        Rx = _axis_angle(np.broadcast_to([1.0, 0, 0], (len(hip), 3)), np.full(len(hip), np.radians(spec["body_pitch"])))
+        for hb in W:
+            W[hb] = Rx @ W[hb]
+        hip[:, 2] = spec.get("hips_z", 0.9)
     Q = basis(W)
     for hb in Q:
         Q[hb] = smooth(Q[hb], spec.get("smooth", 1.5))
@@ -361,6 +371,29 @@ def build_clip(src, spec):
         hp[:2] = Ho[0, :2]
         Ho = np.concatenate([hp + s[:, None] * (Ho[0] - hp), Ho])
         n_out += m
+    if spec.get("tail"):
+        # Append a blend into a pose of another take (a crumple ending face down), then hold it.
+        tl = spec["tail"]
+        other = load(tl["take"])
+        ft = int(round(tl["t"] * (1.0 / other.dt)))
+        nk = other.P[ft, other.b.idx["Neck1"]] - other.P[ft, other.b.idx["Hips"]]
+        ty = -np.pi / 2 - np.arctan2(nk[1], nk[0])  # head ends along -Y from the hips: fell forward
+        Qt = basis(other.world(ft, ft, ty))
+        m = max(1, int(round(tl["dur"] * FPS)))
+        s = np.linspace(0, 1, m + 1)[1:]
+        s = s * s * (3 - 2 * s)
+        for hb in Qo:
+            a = Qo[hb][-1]
+            b = Qt[hb][0] * (1 if Qt[hb][0] @ a >= 0 else -1)
+            r = qmul(qinv(a), b)
+            post = np.stack([qmul(a, qpow(r, x)) for x in s] + [b] * int(round(tl.get("hold", 0.3) * FPS)))
+            Qo[hb] = qcontinuous(np.concatenate([Qo[hb], post]))
+        hz = np.einsum("ij,j->i", rot_z(ty), other.hip[ft])[2]
+        end = Ho[-1] + np.array([0, -tl.get("forward", 0.25), 0])
+        end[2] = hz
+        hold = int(round(tl.get("hold", 0.3) * FPS))
+        Ho = np.concatenate([Ho, Ho[-1] + s[:, None] * (end - Ho[-1]), np.repeat(end[None], hold, 0)])
+        n_out = len(Ho) - 1
     if loop:
         close_seam(Qo, Ho)
     # Ground: put the soles on the floor.
@@ -369,9 +402,23 @@ def build_clip(src, spec):
     low = np.minimum(so["Left"], so["Right"])
     ground = spec.get("ground", "p20")
     edge = max(2, n_out // 8)
-    dz = -{"p20": np.percentile(low, 20), "start": np.min(low[:edge]), "end": np.min(low[-edge:]),
-           "min": np.min(low)}[ground]
+    dz = 0.0 if ground == "none" else -{"p20": np.percentile(low, 20), "start": np.min(low[:edge]),
+                                         "end": np.min(low[-edge:]), "min": np.min(low)}[ground]
     Ho[:, 2] += dz
+    if spec.get("settle"):
+        # A fallen body rests on the floor: torso joints at least 10 cm up, limb joints 4 cm (mesh thickness).
+        _, head, tail = fk(Qo, Ho)
+        need = np.zeros(len(Ho))
+        for hb in ORDER:
+            floor = 0.10 if hb in ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head") else 0.04
+            low = np.minimum(head[hb][:, 2], tail[hb][:, 2])
+            need = np.maximum(need, floor - low)
+        Ho[:, 2] += smooth(np.maximum(need, 0)[:, None], 2.0)[:, 0]
+        # and rests on it: once down, the body does not hover either.
+        _, head, tail = fk(Qo, Ho)
+        low = np.min([np.minimum(head[hb][:, 2], tail[hb][:, 2]) for hb in ORDER], axis=0)
+        k0 = int(len(Ho) * spec["settle"])
+        Ho[k0:, 2] -= np.clip(low[k0:] - 0.04, 0, None) * np.linspace(0, 1, len(Ho) - k0)
     free = None
     if spec.get("flight_s"):
         # Jump: the server's `jy` lifts the body, so the ballistic arc is removed between takeoff and landing.
@@ -714,7 +761,11 @@ def main():
         key = (spec["take"], spec.get("mirror", False))
         if key not in cache:
             cache[key] = Source(os.path.join(a.src, spec["take"] + ".bvh"), spec.get("mirror", False))
-        clip, st = build_clip(cache[key], spec)
+        def load(take):
+            if (take, False) not in cache:
+                cache[(take, False)] = Source(os.path.join(a.src, take + ".bvh"))
+            return cache[(take, False)]
+        clip, st = build_clip(cache[key], spec, load)
         print(name, json.dumps(st))
         if spec.get("split"):
             data.update(split_clip(clip, spec["split"]))

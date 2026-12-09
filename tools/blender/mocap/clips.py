@@ -6,11 +6,14 @@ root: loop (in place), pin (hips over the origin; the server moves the body), ce
 split: slice the built clip into named parts (seconds, cyclic flag);
 warp: piecewise time map [(source s, clip s)]; window: bow-line IK weight (clip s: in0, in1, out0, out1), pitch
 (aim degrees up), anchor_z / anchor_fwd / anchor_side (string anchor from the head bone);
-heading: travel (default), face (mean hips facing), aim (left hand minus right hand at `aim_t`);
+heading: travel (default), face (mean hips facing), neck (lying: hips to neck), aim (left hand minus right hand
+at `aim_t`);
 flight_s: jump flight retimed to this many seconds with the arc removed (EntState `jy` lifts the body);
-ground: p20 (soles on the floor at the 20th percentile), start / end (standing first / last frames);
+ground: p20 (soles on the floor at the 20th percentile), start / end (standing first / last frames), none;
 lead_in: (source second, seconds) blend from an earlier pose into the first frame;
 track: planted ankle distance from the root line (m; hip-width tracking, knees forward-out);
+body_pitch / hips_z: lay the body forward about the hips at that height (swim); tail: blend into a pose of
+another take and hold it (take, t, dur, hold, forward); root keep: root motion from the start position; settle: (from this fraction on) rest the fallen body on the floor;
 damp: per-bone rotation scale (0..1) for noisy joints; ik: foot cleanup (default on). Licence and sources: docs/MOCAP_LICENSE.md."""
 WALK_SPEED = 1.6  # hero walk; EntityAnim.MOCAP_WALK_SPEED mirrors it
 RUN_SPEED = 5.0   # balance.player.move_speed_mps
@@ -31,9 +34,21 @@ CLIPS = {
     "run_stop": dict(take="143_02", range=(0.3, 1.1), track=TRACK, damp=HANDS),
     "jump": dict(take="13_39", range=(1.15, 2.2), flight_s=0.6, damp=HANDS, ground="start"),
     "roll": dict(take="127_23", range=(1.0, 2.1), length=0.65, lead_in=(0.45, 0.15), damp=HANDS, ground="end", ik=False),
-    "dodge_left": dict(take="141_05", range=(0.45, 1.05), heading="face", length=0.45, damp=HANDS, ground="start"),
-    "dodge_right": dict(take="141_05", range=(0.45, 1.05), heading="face", length=0.45, damp=HANDS, ground="start",
-                        mirror=True),
+    # Two crouched lateral bounds each way (143_07 "Jumping Sideways").
+    "dodge_left": dict(take="143_07", range=(2.62, 3.35), heading="face", length=0.5, damp=HANDS, ground="start"),
+    "dodge_right": dict(take="143_07", range=(0.72, 1.45), heading="face", length=0.5, damp=HANDS, ground="start"),
+    # Hit flinch: a quick duck played out and back (warp), feet planted. `hit` stays procedural (CMU has no
+    # clean get-hit take; the rug-pull fall start slides the feet).
+    "hit_2": dict(take="77_09", range=(1.75, 2.05), heading="face", ground="start", damp=HANDS,
+                  warp=[(1.75, 0.0), (2.02, 0.12), (1.9, 0.22), (1.75, 0.4)]),
+    # Deaths end lying still; the fall keeps its root motion.
+    "death": dict(take="90_18", range=(0.55, 1.9), heading="face", root="keep", ground="start", ik=False, damp=HANDS,
+                  settle=0.6),
+    "death_2": dict(take="77_09", range=(1.85, 2.3), heading="face", root="keep", ground="start", ik=False,
+                    damp=HANDS, tail=dict(take="90_16", t=4.8, dur=0.6, hold=0.4, forward=0.35), settle=0.7),
+    # Swim: freestyle captured lying prone; hips at the water line (entity y = surface - 1 m).
+    "swim": dict(take="126_10", range=(2.5, 8.0), loop=True, period=(1.6, 2.6), root="center", heading="neck",
+                 body_pitch=0.001, hips_z=0.9, ground="none", ik=False, damp=HANDS),
     "leap": dict(take="49_04", range=(1.2, 2.1), length=0.6, damp=HANDS, ground="end"),
     # Ranger shots (WPN-002) from the same take: nock at the bow, draw to the jaw, release on the gameplay moment
     # (EntityAnim.IMPACT_S: attack_bow 0.567 s, piercing_shot 0.4 s, arrow_rain 0.6 s), follow-through.

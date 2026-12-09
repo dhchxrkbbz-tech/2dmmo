@@ -125,7 +125,7 @@ func _run() -> void:
 		_check(mo.has(n) and str(mo[n]).begins_with("mocap/"), "mocap overrides %s" % n)
 	for n in EntityAnim.MOCAP_LOOPED:
 		_check(p._anim.get_animation(mo[n]).loop_mode == Animation.LOOP_LINEAR, "mocap %s loops" % n)
-	_check(str(mo["attack_sword"]).begins_with("weapons/") and not str(mo["death"]).begins_with("mocap/"), "attacks and death stay from the old sets")
+	_check(str(mo["attack_sword"]).begins_with("weapons/") and not str(mo["hit"]).begins_with("mocap/") and not str(mo["death_3"]).begins_with("mocap/"), "melee attacks, hit and death_3 stay from the old sets")
 	_check(EntityAnim.track_prefix(p._anim.get_animation(mo["run"])) == EntityAnim.track_prefix(idle0), "mocap tracks share the skeleton path")
 	_check(p._ea.loco_points()["sprint"] == 1.0 and p._ea.loco_points()["run"] == 0.5, "mocap blend points: run at move speed, sprint at 1")
 	var jump := p._anim.get_animation(mo["jump"])
@@ -151,12 +151,18 @@ func _run() -> void:
 	mob.setup("mob", "skeleton_warrior")
 	if mob._ea != null:
 		mob.play_windup(0.5)
-		_check(mob._windup_active() and mob._ea.tree.get("parameters/Life/current_state") == "pose" or mob._ea.tree.get("parameters/Life/transition_request") == "pose", "windup holds the pose slot")
+		var life: AnimationNodeTransition = mob._ea._bt.get_node("Life")
+		var pose_anim: AnimationNodeAnimation = mob._ea._bt.get_node("PoseAnim")
+		_check(mob._windup_active() and str(pose_anim.animation) == str(mob._ea.avail[EntityAnim.windup_clip(mob._ea.avail)]) and str(mob._ea.tree.get("parameters/Life/transition_request")) == "pose" and life != null, "windup holds the pose slot with the windup clip")
 		mob.set_state("attack")
 		_check(not mob._windup_active(), "attack ends the windup")
 		mob.play_windup(0.0)
 		_check(not mob._windup_active(), "zero windup ignored")
 	mob.queue_free()
+	for n in ["hit_2", "death", "death_2", "swim", "dodge_left", "dodge_right"]:
+		_check(str(mo.get(n, "")).begins_with("mocap/"), "mocap overrides %s" % n)
+	var dz := p._anim.get_animation(mo["death"])
+	_check(dz.loop_mode == Animation.LOOP_NONE and dz.length > 1.0, "death holds its last frame (%.2f s)" % dz.length)
 	p.play_jump()
 	p.set_state("dodge")
 	p.set_state("idle")

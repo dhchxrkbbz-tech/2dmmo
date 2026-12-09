@@ -401,7 +401,14 @@ func _refresh_tree() -> void:
 		else:
 			_fire_state(state)
 	if state != "dead":
-		_ea.set_pose(_windup_clip() if _windup_active() else ("talk" if _talking and state == "idle" else _pose_clip))
+		_ea.set_pose(_windup_clip() if _windup_active() else _base_pose())
+
+
+## Looping pose over locomotion: talking, swimming (in-place stroke when the set has one) or the set pose.
+func _base_pose() -> String:
+	if state == "swim" and _ea.avail.has("swim"):
+		return "swim"
+	return "talk" if _talking and state == "idle" else _pose_clip
 
 
 ## Server telegraph (S-055 basic attack): stand still in a windup pose (windup, else block, else idle) for
@@ -464,7 +471,7 @@ func play_ability(ab: String) -> void:
 		return
 	if _windup_until > 0:
 		_windup_until = 0
-		_ea.set_pose("talk" if _talking and state == "idle" else _pose_clip)
+		_ea.set_pose(_base_pose())
 	var clip := EntityAnim.ability_clip(ab, _ea.avail)
 	if clip == "":
 		return
