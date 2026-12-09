@@ -4,6 +4,8 @@ loop: find the best-matching cycle inside `range` (period seconds), detrend root
 speed: retime a loop to this ground speed (m/s); length: retime a one-shot to this many seconds;
 root: loop (in place), pin (hips over the origin; the server moves the body), center, ref (hips at `ref_t`);
 split: slice the built clip into named parts (seconds, cyclic flag);
+warp: piecewise time map [(source s, clip s)]; window: bow-line IK weight (clip s: in0, in1, out0, out1), pitch
+(aim degrees up), anchor_z / anchor_fwd / anchor_side (string anchor from the head bone);
 heading: travel (default), face (mean hips facing), aim (left hand minus right hand at `aim_t`);
 flight_s: jump flight retimed to this many seconds with the arc removed (EntState `jy` lifts the body);
 ground: p20 (soles on the floor at the 20th percentile), start / end (standing first / last frames);
@@ -31,6 +33,16 @@ CLIPS = {
     "dodge_right": dict(take="141_05", range=(0.45, 1.05), heading="face", length=0.45, damp=HANDS, ground="start",
                         mirror=True),
     "leap": dict(take="49_04", range=(1.2, 2.1), length=0.6, damp=HANDS, ground="end"),
+    # Ranger shots (WPN-002) from the same take: nock at the bow, draw to the jaw, release on the gameplay moment
+    # (EntityAnim.IMPACT_S: attack_bow 0.567 s, piercing_shot 0.4 s, arrow_rain 0.6 s), follow-through.
+    "attack_bow": dict(take="79_86", range=(2.35, 4.6), heading="aim", aim_t=3.6, root="ref", ref_t=3.6, ground="start",
+                       warp=[(2.35, 0.0), (3.4, 0.4), (3.77, 0.567), (4.6, 0.867)], window=(0.08, 0.36, 0.6, 0.82), pitch=12),
+    "piercing_shot": dict(take="79_86", range=(2.35, 4.6), heading="aim", aim_t=3.6, root="ref", ref_t=3.6,
+                          ground="start", warp=[(2.35, 0.0), (3.35, 0.3), (3.77, 0.4), (4.6, 0.8)],
+                          window=(0.06, 0.27, 0.43, 0.7), pitch=12),
+    "arrow_rain": dict(take="79_86", range=(2.35, 4.6), heading="aim", aim_t=3.6, root="ref", ref_t=3.6, ground="start",
+                       warp=[(2.35, 0.0), (3.4, 0.42), (3.77, 0.6), (4.6, 1.1)], window=(0.08, 0.38, 0.64, 0.95),
+                       pitch=55),
     # One take sliced into draw (raise + draw), hold (loop at full draw) and release (follow-through, lower).
     "bow": dict(take="79_86", range=(2.35, 4.9), heading="aim", aim_t=3.6, root="ref", ref_t=3.6, ground="start",
                 split={"bow_draw": (0.0, 1.1, False), "bow_hold": (1.1, 1.4, True), "bow_release": (1.4, 2.55, False)}),

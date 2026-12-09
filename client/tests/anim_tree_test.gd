@@ -131,6 +131,14 @@ func _run() -> void:
 			drift = maxf(drift, Vector2(v.x, v.z).length())
 	_check(hips >= 0 and drift < 0.15, "jump is in place (hips drift %.3f m)" % drift)
 	_check(jump.length > 0.8 and jump.length < 1.4, "jump length %.2f s" % jump.length)
+	for n in EntityAnim.BOW_CLIPS:
+		var ba := p._anim.get_animation(mo[n])
+		_check(str(mo[n]).begins_with("mocap/") and EntityAnim.impact_delay(n) < ba.length - 0.2, "mocap %s releases at %.3f of %.2f s" % [n, EntityAnim.impact_delay(n), ba.length])
+	# WPN-002 string and aim helpers
+	_check(EntityView.aim_basis(Vector3(0, 0, 1)).is_equal_approx(Basis.IDENTITY), "aim basis forward is identity")
+	_check(EntityView.aim_basis(Vector3(1, 0, 0)).y.is_equal_approx(Vector3.UP), "aim basis stays upright")
+	_check(BowString.clamp_draw(Vector3(0, 0, 0.3), Vector3.ZERO).z <= 0.0, "string never crosses the riser")
+	_check(BowString.clamp_draw(Vector3(0, 0, -3.0), Vector3.ZERO).length() <= BowString.MAX_DRAW + 0.001, "draw length clamped")
 	p.play_jump()
 	p.set_state("dodge")
 	p.set_state("idle")

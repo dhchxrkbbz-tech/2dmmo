@@ -168,7 +168,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-056 Település-kit: a 35ed532-ben változott részek bírálata a 12-07/08-i mércéhez; házak egyben, Blender-generátorban.
 - [ ] C-057 A sziget újratervezése (4. fázis): utak, kerítések, falvak, tanyák, romok, tornyok, hidak, barlangok, mini-dungeonok; bejárható közösségi épületek; régiónkénti fényhangulat.
 - [ ] C-058 Harc-mélység (5. fázis): mágus (cleric átnevezése; kétkezes bot vagy pálca + könyv), osztályonkénti képesség-animációk, visszafogott VFX és új lövedékmodellek.
-- [ ] C-059 Nyitott hibák: WPN-002 íjhúzás (a jobb kéz a test felőli oldalon húzza a húrt), ARM-001 `chest_lich_shroud` fit (21/22).
+- [ ] C-059 Nyitott hibák: WPN-002 íjhúzás KÉSZ (2026-12-09: mocap attack_bow/piercing_shot/arrow_rain íjász-vonal IK-val, `entities/bow_string.gd` húr követi a jobb kezet, íj/nyíl a húzásvonalra igazítva; képek: `docs/art_review/weapons/grip/after2_bow_*.jpg`; maradt: teljes húzásnál a kar takarhatja a nyilat, félúton a könyök megemelkedik), ARM-001 `chest_lich_shroud` fit (21/22).
 
 **Backlog (sorrend; forrás: playtest 1209 + `docs/art_review/audit_2026-12-09/README.md`):**
 1. Mocap-kör (CC0/CMU, licenc dokumentálva): hős walk/run, swim (#10), íj-lövés + tartás, roll/dodge_*/harcos leap (pounce helyett), jobb idle.

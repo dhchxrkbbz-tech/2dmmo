@@ -37,6 +37,7 @@ A projekt CC0-szabályához (`docs/HANDOFF_2026-12-09.md`) képest: a CMU-adat n
 | `dodge_right` | 141_05 | Jump Sideways (tükrözve) | 0,45–1,05 | 0,47 s |
 | `leap` | 49_04 | run, leap | 1,2–2,1 | 0,60 s |
 | `bow_draw`, `bow_hold`, `bow_release` | 79_86 | shooting bow and arrow | 2,35–4,9 (egy klip, három részre vágva) | 1,10 / 0,30 (loop) / 1,13 s |
+| `attack_bow`, `piercing_shot`, `arrow_rain` | 79_86 | shooting bow and arrow | 2,35–4,6, időtorzítással a kilövési pillanatra (0,567 / 0,4 / 0,6 s), íjász-vonal IK-val (WPN-002) | 0,87 / 0,80 / 1,10 s |
 
 Megnézett, de nem használt felvételek: 77_02 (lefelé néző fej), 127_03–08, 09_01–05, 16_35, 16_45, 16_48, 35_17, 141_01–03, 141_34, 02_03 (futás-jelöltek), 127_05, 104_06, 104_09, 127_04 (indulás/megállás), 143_06, 118_01, 141_04 (ugrás), 128_09–11 (gurulás), 127_13–14, 83_01, 83_19, 143_07 (oldallépés), 77_03, 141_20, 40_10 (idle).
 

@@ -43,6 +43,11 @@ const BOW_GRIP_MIX_RATE := 10.0
 const BOW_DRAW_TAIL := 0.2
 static var ARROW_BASIS := Basis(Vector3(-0.35, 0.36, 0.87), Vector3(0.70, 0.71, -0.01), Vector3(-0.62, 0.60, -0.50))
 const ARROW_OFFSET := Vector3(0, 0.06, 0)
+## WPN-002 draw: string between the fingers in the RightHand bone frame. While drawing the bow is aimed along the
+## line from the string fingers to the bow fist, the arrow lies on that line (nock on the string, tip past the
+## riser) and BowString pulls the bow's String bone to the fingers.
+const STRING_POINT := Vector3(0, 0.09, 0)
+const AIM_MIN_DRAW := 0.15  ## metres between fingers and fist below which the bow keeps facing forward
 const TRAIL_LEAD := 0.1
 const TRAIL_TIME := 0.25
 const ABILITY_DEDUP_MS := 250
@@ -115,6 +120,7 @@ var _bow_mix := 0.0  ## 0 carry, 1 draw
 var _fire_serial := 0
 var _ability_ms := -1000
 var _arrow: BoneAttachment3D
+var _bow_string: BowString
 var run_speed := EntityAnim.RUN_SPEED
 var swim_mult := 0.7  ## balance.terrain.swim_mult: the blend reaches full run at this fraction of the speed
 
@@ -454,7 +460,44 @@ func _update_bow_grip(dt: float) -> void:
 	_bow_mix = move_toward(_bow_mix, want, BOW_GRIP_MIX_RATE * dt)
 	var hand := _skeleton.get_bone_global_pose(bone).basis.orthonormalized()
 	var carry := Transform3D(hand.inverse() * Basis(Vector3(1, 0, 0), deg_to_rad(-BOW_CARRY_TILT)), BOW_CARRY_GRIP)
-	(node.get_child(0) as Node3D).transform = carry.interpolate_with(GRIP_FOR_TYPE.bow, _bow_mix)
+	if _bow_mix <= 0.0:
+		(node.get_child(0) as Node3D).transform = carry
+		return
+	var aim := _bow_aim()
+	var draw := Transform3D(hand.inverse() * aim_basis(aim.dir), BOW_CARRY_GRIP)
+	(node.get_child(0) as Node3D).transform = carry.interpolate_with(draw, _bow_mix)
+	if _arrow != null and _arrow.visible and _arrow.get_child_count() > 0:
+		var rh := _skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand"))
+		var on_string := Transform3D(aim_basis(-aim.dir), aim.string)
+		(_arrow.get_child(0) as Node3D).transform = rh.affine_inverse() * on_string
+
+
+## Skeleton-space string point, bow fist and the unit aim from the string to the fist (model forward while the
+## hands are still together).
+func _bow_aim() -> Dictionary:
+	var lh := _skeleton.get_bone_global_pose(_skeleton.find_bone("LeftHand"))
+	var rh := _skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand"))
+	var fist := lh * BOW_CARRY_GRIP
+	var string := rh * STRING_POINT
+	var d := fist - string
+	var k := clampf((d.length() - AIM_MIN_DRAW) / AIM_MIN_DRAW, 0.0, 1.0)
+	var dir := Vector3(0, 0, 1).lerp(d.normalized() if d.length() > 0.001 else Vector3(0, 0, 1), k).normalized()
+	return {"dir": dir, "string": string, "fist": fist}
+
+
+## Upright basis whose +Z is `fwd` (bow: string side -Z toward the archer; arrow: tip along -Z).
+static func aim_basis(fwd: Vector3) -> Basis:
+	var z := fwd.normalized()
+	var up := Vector3.UP if absf(z.y) < 0.98 else Vector3.BACK
+	var x := up.cross(z).normalized()
+	return Basis(x, z.cross(x), z)
+
+
+## World position of the string fingers (BowString target).
+func _string_point() -> Vector3:
+	if _skeleton == null:
+		return Vector3.ZERO
+	return _skeleton.global_transform * (_skeleton.get_bone_global_pose(_skeleton.find_bone("RightHand")) * STRING_POINT)
 
 
 func _bow_player() -> AnimationPlayer:
@@ -509,6 +552,11 @@ func _show_arrow(on: bool) -> void:
 			_arrow.add_child(inst)
 	if _arrow != null:
 		_arrow.visible = on
+	if _bow_string != null and is_instance_valid(_bow_string):
+		if on:
+			_bow_string.draw()
+		else:
+			_bow_string.release()
 
 
 func _on_anim_finished(n: StringName) -> void:
@@ -674,6 +722,12 @@ func _attach(slot: String, id: String) -> Node:
 	att.add_child(inst)
 	if inst is Node3D:
 		(inst as Node3D).transform = GRIP_FOR_TYPE.get(_type_of(id), Transform3D.IDENTITY)
+	if _type_of(id) == "bow":
+		var bsk := _find_skeleton(inst)
+		if bsk != null and bsk.find_bone("String") >= 0:
+			_bow_string = BowString.new()
+			_bow_string.hand = _string_point
+			bsk.add_child(_bow_string)
 	return att
 
 

@@ -336,6 +336,12 @@ def build_clip(src, spec):
     k = T_src / (n_out / FPS)
     src_t = np.arange(n_src + 1) / fps_src
     out_t = np.arange(n_out + 1) / FPS * k
+    if spec.get("warp"):
+        # Piecewise-linear time map (source second, clip second): hits gameplay moments such as the release.
+        ws, wo = np.array(spec["warp"], dtype=float).T
+        n_out = int(round(wo[-1] * FPS))
+        out_t = np.interp(np.arange(n_out + 1) / FPS, wo, ws) - spec["range"][0]
+        k = T_src / (n_out / FPS)
     Qo = {hb: resample(q, src_t, out_t, True) for hb, q in Q.items()}
     Ho = resample(hip, src_t, out_t)
     if spec.get("lead_in"):
@@ -387,6 +393,8 @@ def build_clip(src, spec):
     if spec.get("ik", True):
         lock = loop or spec.get("root") in ("center", "ref")
         Qo, Ho = foot_cleanup(Qo, Ho, v_out, loop, lock, free)
+    if spec.get("window"):
+        Qo = bow_ik(Qo, Ho, spec)
     if free is not None:  # keep the airborne soles above the take-off floor
         _, head, tail = fk(Qo, Ho)
         so = sole_heights(head, tail)
@@ -441,27 +449,141 @@ def foot_cleanup(Q, Ho, v, loop, lock, free=None):
     for s in ("Left", "Right"):
         ul, ll, ft = f"{s}UpperLeg", f"{s}LowerLeg", f"{s}Foot"
         T = targets[s][0]
-        hip, knee, ank = head[ul], head[ll], head[ft]
-        L1 = np.linalg.norm(TAIL[ul] - HEAD[ul])
-        L2 = np.linalg.norm(TAIL[ll] - HEAD[ll])
-        d_vec = T - hip
-        d = np.clip(np.linalg.norm(d_vec, axis=1), 0.05, L1 + L2 - 1e-4)
-        u = _norm(d_vec)
-        perp = _norm((knee - hip) - np.sum((knee - hip) * u, 1, keepdims=True) * u)
-        a = np.arccos(np.clip((L1 ** 2 + d ** 2 - L2 ** 2) / (2 * L1 * d), -1, 1))
-        knee_n = hip + L1 * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * perp)
-        T = hip + u * d[:, None]
-        R1 = _swing_batch(knee - hip, knee_n - hip)
-        W[ul] = R1 @ W[ul]
-        old_low = np.einsum("fij,fj->fi", R1, ank - knee)
-        R2 = _swing_batch(old_low, T - knee_n) @ R1
-        W[ll] = R2 @ W[ll]
+        two_bone(W, head, ul, ll, ft, T)
     Q2 = basis(W)
     for hb in Q2:
         Q2[hb] = qcontinuous(Q2[hb])
         if Q2[hb][0] @ Q[hb][0] < 0:
             Q2[hb] = -Q2[hb]
     return Q2, Ho
+
+
+def two_bone(W, head, ul, ll, end, T, pole=None):
+    """Two-bone IK in place on world rotations W: `end`'s head reaches T (clamped to the reach), the bend plane
+    is kept (or set towards `pole`, frames x 3) and `end`'s world rotation is untouched."""
+    hip, knee, ank = head[ul], head[ll], head[end]
+    L1 = np.linalg.norm(TAIL[ul] - HEAD[ul])
+    L2 = np.linalg.norm(TAIL[ll] - HEAD[ll])
+    d_vec = T - hip
+    d = np.clip(np.linalg.norm(d_vec, axis=1), 0.05, L1 + L2 - 1e-4)
+    u = _norm(d_vec)
+    bend = knee - hip if pole is None else pole
+    perp = _norm(bend - np.sum(bend * u, 1, keepdims=True) * u)
+    a = np.arccos(np.clip((L1 ** 2 + d ** 2 - L2 ** 2) / (2 * L1 * d), -1, 1))
+    knee_n = hip + L1 * (np.cos(a)[:, None] * u + np.sin(a)[:, None] * perp)
+    T = hip + u * d[:, None]
+    R1 = _swing_batch(knee - hip, knee_n - hip)
+    W[ul] = R1 @ W[ul]
+    old_low = np.einsum("fij,fj->fi", R1, ank - knee)
+    R2 = _swing_batch(old_low, T - knee_n) @ R1
+    W[ll] = R2 @ W[ll]
+
+
+# Bow shot points in the hand bone frames (Y along the hand): fist centre on the grip, string between the fingers.
+BOW_FIST = np.array([0, 0.09, 0])
+STRING_HOLD = np.array([0, 0.09, 0])
+
+
+def _axis_angle(axis, ang):
+    """Rotation matrices (frames, 3, 3) about unit axes (frames, 3) by angles (frames,)."""
+    x, y, z = axis[:, 0], axis[:, 1], axis[:, 2]
+    c, s, C = np.cos(ang), np.sin(ang), 1 - np.cos(ang)
+    return np.stack([np.stack([c + x * x * C, x * y * C - z * s, x * z * C + y * s], -1),
+                     np.stack([y * x * C + z * s, c + y * y * C, y * z * C - x * s], -1),
+                     np.stack([z * x * C - y * s, z * y * C + x * s, c + z * z * C], -1)], 1)
+
+
+def _scale_rot(R, w):
+    """R^w for rotation matrices (frames, 3, 3) and weights (frames,)."""
+    return quat2mat(qpow(mat2quat(R), w))
+
+
+def _straighten(W, w):
+    """Stands the upper chest upright (shoulders level, no lean), a third each from Spine, Chest and UpperChest,
+    by weight w (frames,); children follow."""
+    up = W["UpperChest"][:, :, 1]
+    axis = np.cross(up, [0, 0, 1.0])
+    s = np.linalg.norm(axis, axis=1)
+    axis = axis / np.maximum(s, 1e-9)[:, None]
+    _spine_rotate(W, axis, np.arctan2(s, up[:, 2]) * w)
+
+
+def _spine_rotate(W, axis, ang):
+    """World rotation about `axis` by `ang` (frames,) spread a third each over Spine, Chest, UpperChest."""
+    chain = ("Spine", "Chest", "UpperChest")
+    for hb in W:
+        n, b = 0, hb
+        while b is not None:
+            n += b in chain
+            b = REST[b]["parent"]
+        if n:
+            W[hb] = _axis_angle(axis, ang * n / 3) @ W[hb]
+
+
+def bow_ik(Q, Ho, spec):
+    """Archer's line: the bow fist goes straight out from the left shoulder at `pitch` degrees above the aim (-Y),
+    the string hand anchors under the jaw on the line back from the fist, and the head turns along the arrow.
+    Weight follows spec window (clip seconds: in0, in1, out0, out1)."""
+    i0, i1, o0, o1 = spec["window"]
+    n = len(Ho)
+    t = np.arange(n) / FPS
+    w = np.clip((t - i0) / (i1 - i0), 0, 1) * np.clip((o1 - t) / (o1 - o0), 0, 1)
+    w = (w * w * (3 - 2 * w))[:, None]
+    p = np.radians(spec.get("pitch", 0.0))
+    aim = np.array([0, -np.cos(p), np.sin(p)])
+    W, head, _ = fk(Q, Ho)
+    _straighten(W, w[:, 0])
+    # Turn the chest fully side-on: the shoulder line along the arrow (the drawing shoulder far back).
+    Q = basis(W)
+    W, head, _ = fk(Q, Ho)
+    line = head["LeftUpperArm"] - head["RightUpperArm"]
+    turn = np.arctan2(line[:, 1], line[:, 0]) - np.arctan2(-1.0, 0.0)
+    turn = (turn + np.pi) % (2 * np.pi) - np.pi
+    _spine_rotate(W, np.broadcast_to([0, 0, 1.0], (n, 3)), -turn * w[:, 0])
+    # Head: yaw toward the aim.
+    fwd = np.einsum("fij,j->fi", W["Head"], RM["Head"].T @ np.array([0, -1.0, 0]))
+    yaw = np.arctan2(-fwd[:, 0], -fwd[:, 1])  # 0 when looking along -Y
+    for hb, k in (("Neck", 0.4), ("Head", 0.6)):
+        a = yaw * w[:, 0] * k
+        c, s = np.cos(a), np.sin(a)
+        Rz = np.zeros((n, 3, 3))
+        Rz[:, 0, 0], Rz[:, 0, 1], Rz[:, 1, 0], Rz[:, 1, 1], Rz[:, 2, 2] = c, -s, s, c, 1
+        W[hb] = Rz @ W[hb]
+        if hb == "Neck":
+            W["Head"] = Rz @ W["Head"]
+    Q = basis(W)
+    W, head, _ = fk(Q, Ho)
+    # Both hands point along the arrow: bow fist straight from the forearm line, string fingers hooked forward.
+    for hb in ("LeftHand", "RightHand"):
+        yb = W[hb][:, :, 1]
+        R = _swing_batch(yb, np.broadcast_to(aim, yb.shape))
+        W[hb] = _scale_rot(R, w[:, 0]) @ W[hb]
+    sh = head["LeftUpperArm"]
+    reach = sum(np.linalg.norm(TAIL[b] - HEAD[b]) for b in ("LeftUpperArm", "LeftLowerArm"))
+    wrist_l = sh + aim * reach
+    two_bone(W, head, "LeftUpperArm", "LeftLowerArm", "LeftHand", head["LeftHand"] + w * (wrist_l - head["LeftHand"]))
+    Q = basis(W)
+    W, head, _ = fk(Q, Ho)
+    fist = head["LeftHand"] + np.einsum("fij,j->fi", W["LeftHand"], BOW_FIST)
+    flat = _norm(aim * np.array([1, 1, 0]))
+    jaw = head["Head"] + np.array([0, 0, spec.get("anchor_z", 0.03)]) + flat * spec.get("anchor_fwd", 0.05)
+    side = np.cross(aim, [0, 0, 1.0])  # the archer's right of the arrow
+    anchor = jaw + side * spec.get("anchor_side", 0.06)
+    hold = np.einsum("fij,j->fi", W["RightHand"], STRING_HOLD)
+    wrist_r = anchor - hold
+    # Draw elbow out behind the back at about shoulder height (side-on chest faces the archer's right of the
+    # arrow, so "back" is the arrow direction turned +90 degrees); blended with the mocap elbow.
+    cur = head["RightLowerArm"] - head["RightUpperArm"]
+    back = np.array([-flat[1], flat[0], 0])
+    want = np.broadcast_to(back - 0.4 * flat - np.array([0, 0, 0.2]), cur.shape)
+    pole = _norm(cur) * (1 - w) + _norm(want) * w
+    two_bone(W, head, "RightUpperArm", "RightLowerArm", "RightHand", head["RightHand"] + w * (wrist_r - head["RightHand"]),
+             pole)
+    Q2 = basis(W)
+    for hb in Q2:
+        if Q2[hb][0] @ Q[hb][0] < 0:
+            Q2[hb] = -Q2[hb]
+    return Q2
 
 
 def _foot_target(head, s, n, t, v, loop, lock, free=None):
