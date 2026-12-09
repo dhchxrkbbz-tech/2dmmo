@@ -2,19 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsule51loq37r"
-path="res://.godot/imported/prop_bush_green_prop_bush_green_albedo.webp-8b6f9dfa6cd2e28fe532e1a93fb9b797.ctex"
+uid="uid://qrm5a8hrm8ua"
+path.bptc="res://.godot/imported/prop_bush_green_prop_bush_green_albedo.webp-8b6f9dfa6cd2e28fe532e1a93fb9b797.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "2366ef4d42b52bae052734eff2c95e2e"
+"md5": "b070e5329ea01e5965e7b613c744f47b"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_green_prop_bush_green_albedo.webp"
-dest_files=["res://.godot/imported/prop_bush_green_prop_bush_green_albedo.webp-8b6f9dfa6cd2e28fe532e1a93fb9b797.ctex"]
+dest_files=["res://.godot/imported/prop_bush_green_prop_bush_green_albedo.webp-8b6f9dfa6cd2e28fe532e1a93fb9b797.bptc.ctex"]
 
 [params]
 

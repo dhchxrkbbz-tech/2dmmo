@@ -762,6 +762,8 @@ STYLE = {
     "willow": {"form": "strand", "L": 0.16, "W": 0.2, "count": 80, "leaf": ("#5F7C38", "#6E8B40", "#809A4A", "#55712F")},
     "willow_crown": {"form": "broad", "L": 0.14, "W": 0.2, "count": 18, "pow": 0.9,
                      "leaf": ("#5F7C38", "#6E8B40", "#809A4A", "#55712F")},
+    "oak": {"form": "broad", "L": 0.14, "W": 0.5, "count": 14, "leaf": ("#3F6A2E", "#4E7A34", "#5C8A3C", "#385E2A",
+                                                                     "#6A8E3E")},
     "green": {"form": "broad", "L": 0.12, "W": 0.5, "count": 15, "leaf": ("#456A32", "#527838", "#618642", "#3C5C2E",
                                                                          "#667F3C")},
     "berry": {"form": "broad", "L": 0.12, "W": 0.52, "count": 14, "leaf": ("#3E6230", "#4A7036", "#577C3C", "#36572C"),

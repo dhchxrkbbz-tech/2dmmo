@@ -2,19 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://f2ca75pew4j8"
-path="res://.godot/imported/prop_bush_green_prop_bush_green_orm.webp-2079dccdaa20b1c5593c283b59e95cde.ctex"
+uid="uid://dp0gj2d5cf553"
+path.bptc="res://.godot/imported/prop_bush_green_prop_bush_green_orm.webp-2079dccdaa20b1c5593c283b59e95cde.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "e0b43d5321ac9eb839d2269f3295b323"
+"md5": "a7dd7e73404d84561a313b42a73c2506"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_green_prop_bush_green_orm.webp"
-dest_files=["res://.godot/imported/prop_bush_green_prop_bush_green_orm.webp-2079dccdaa20b1c5593c283b59e95cde.ctex"]
+dest_files=["res://.godot/imported/prop_bush_green_prop_bush_green_orm.webp-2079dccdaa20b1c5593c283b59e95cde.bptc.ctex"]
 
 [params]
 

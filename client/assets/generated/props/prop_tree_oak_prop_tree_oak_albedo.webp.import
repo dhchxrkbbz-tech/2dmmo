@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d41i1l2sjklx"
+uid="uid://do7pl8mprn6xy"
 path.bptc="res://.godot/imported/prop_tree_oak_prop_tree_oak_albedo.webp-3b214a3b1bb7fb3f09e474cb4b1a8eab.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "b2fe8bbd8987bfdbc98bee7be948d258"
+"md5": "abb4edff06c17715d6968f551467a74a"
 }
 
 [deps]
