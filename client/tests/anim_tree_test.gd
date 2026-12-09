@@ -113,6 +113,8 @@ func _run() -> void:
 	p._pose.ground = func(_xz: Vector2) -> float: return 0.2
 	p._pose.ik_on = true
 	p._pose._process_modification_with_delta(0.016)
+	_check(p._pose.ik_weight > 0.0 and p._pose.ik_weight < 0.5, "ik fades in, not a toggle (%.2f)" % p._pose.ik_weight)
+	p._pose._process_modification_with_delta(0.2)
 	var on := (sk.global_transform * sk.get_bone_global_pose(foot).origin).y
 	_check(on - before > 0.08 and on - before < 0.3, "ik lifts the foot onto raised ground (%.3f)" % (on - before))
 	_check(not is_nan(on), "ik result finite")

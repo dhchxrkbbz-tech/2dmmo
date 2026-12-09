@@ -97,6 +97,8 @@ var _motion_acc := 0.0
 var _prev_pos := Vector3.ZERO
 var _prev_yaw := 0.0
 var _local_vel := Vector3.ZERO
+var _world_vel := Vector3.ZERO  ## smoothed world velocity; the local one follows a lagged yaw so an aim snap does not spike the blend
+var _blend_yaw := 0.0
 var _blend := Vector2.ZERO
 var _lean := Vector2.ZERO
 var _combo := 0
@@ -216,6 +218,7 @@ func _set_animating(on: bool) -> void:
 	_mixer().active = on
 	if _pose != null and not on:
 		_pose.ik_on = false
+		_pose.ik_weight = 0.0
 
 
 ## Far views advance their animation at FAR_STEP intervals instead of every frame.
@@ -261,7 +264,9 @@ func _update_motion(dt: float) -> void:
 		raw = Vector3.ZERO
 	var w := 1.0 - exp(-MOTION_RATE * dt)
 	var prev_local := _local_vel
-	_local_vel = _local_vel.lerp(Basis(Vector3.UP, rotation.y).inverse() * raw, w)
+	_world_vel = _world_vel.lerp(raw, w)
+	_blend_yaw = lerp_angle(_blend_yaw, rotation.y, w)
+	_local_vel = Basis(Vector3.UP, _blend_yaw).inverse() * _world_vel
 	if not _on_screen:
 		return
 	_blend = _blend.lerp(EntityAnim.blend_position(_local_vel, run_speed), 1.0 - exp(-EntityAnim.BLEND_RATE * dt))

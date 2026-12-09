@@ -15,10 +15,12 @@ const SPRING_DAMP := 7.0
 const SPRING_GAIN := 0.05
 const SPRING_MAX := 0.5
 const MIN_ERROR := 0.004
+const IK_FADE := 0.15
 const ENGAGE_ERROR := 0.025  ## ground must differ from the entity origin by this much before the leg IK runs
 
 var ground := Callable()  ## (Vector2 world xz) -> float world y; invalid = IK off
-var ik_on := false
+var ik_on := false  ## target; `ik_weight` follows it over IK_FADE seconds
+var ik_weight := 0.0
 var forward := Vector3(0, 0, 1)  ## world-space facing; the knee always bends toward it
 var base_y := 0.0  ## world y of the entity origin
 var local_velocity := Vector3.ZERO
@@ -57,7 +59,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_t += delta
 	_breathe(sk)
 	_secondary(sk, delta)
-	if ik_on and ground.is_valid() and _legs.size() == 2:
+	ik_weight = move_toward(ik_weight, 1.0 if ik_on and ground.is_valid() else 0.0, delta / IK_FADE)
+	if ik_weight > 0.0 and ground.is_valid() and _legs.size() == 2:
 		_feet(sk)
 
 
@@ -99,7 +102,7 @@ func _feet(sk: Skeleton3D) -> void:
 	var pole := (gt.basis.inverse() * forward).normalized()
 	var w0 := _plant(feet[0].h)
 	var w1 := _plant(feet[1].h)
-	var pelvis := clampf(minf(d0, d1), -PELVIS_LIMIT, PELVIS_LIMIT) * maxf(w0, w1)
+	var pelvis := clampf(minf(d0, d1), -PELVIS_LIMIT, PELVIS_LIMIT) * maxf(w0, w1) * ik_weight
 	if _hips >= 0 and absf(pelvis) > MIN_ERROR:
 		var hp := sk.get_bone_global_pose(_hips)
 		hp.origin += gt.basis.inverse() * Vector3(0, pelvis, 0)
@@ -108,7 +111,7 @@ func _feet(sk: Skeleton3D) -> void:
 		var ids: Array = _legs[i]
 		var fp := sk.get_bone_global_pose(ids[2])
 		var fw := gt * fp.origin
-		var want := lerpf(fw.y, float(feet[i].gy) + float(feet[i].h), _plant(feet[i].h))
+		var want := lerpf(fw.y, float(feet[i].gy) + float(feet[i].h), _plant(feet[i].h) * ik_weight)
 		var target := inv * Vector3(fw.x, want, fw.z)
 		_solve(sk, ids, target, pole)
 

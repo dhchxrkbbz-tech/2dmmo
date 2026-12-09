@@ -579,7 +579,7 @@ func _send_input() -> void:
 	var locked := _lock_inputs > 0 or _my_state in ["dead", "cast", "dodge"] or act == "dodge"
 	if _lock_inputs > 0:
 		_lock_inputs -= 1
-	var r := predictor.input(m.x, m.y, not locked, _facing.speed_mult(_my_state))
+	var r := predictor.input(m.x, m.y, not locked and not _facing.rooted(), _facing.speed_mult(_my_state))
 	_last_move = Vector2(r.mx, r.mz)
 	var target: Variant = null
 	if _aim_point != null:
