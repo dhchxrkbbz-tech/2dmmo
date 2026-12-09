@@ -1,6 +1,6 @@
 class_name SkyRig
 extends Node3D
-## Sun/moon, environment and post-processing driven by the world clock and the weather (V-004, D-45, D-46).
+## Physical sky shader (shaders/sky.gdshader), sun/moon, environment and post-processing driven by the world clock and the weather (V-004, D-45, D-46).
 ## Instances keep the fixed look (`fixed = true`). There is no scene fog: a sky-tinted depth fade (aerial perspective)
 ## between AERIAL_BEGIN and AERIAL_END metres blends far terrain and props into the sky colour (C-052).
 ## Quality presets gate SDFGI, SSAO, glow and
@@ -18,6 +18,11 @@ const AERIAL_BEGIN := 140.0
 const AERIAL_END := 520.0
 const AERIAL_CURVE := 1.7
 const AERIAL_MAX := 0.92
+const SKY_SHADER := preload("res://shaders/sky.gdshader")
+const CLEAR_COVER := 0.42
+const CLOUD_SPEED := 0.012  ## cloud plane units per second at wind strength 1
+const SUN_SWITCH := -0.2  ## sun elevation (sine) below which the moon takes over the directional light
+const MIN_LIGHT_ELEV := 4.0  ## degrees: the directional light never shines from below this
 
 var clock := DayCycle.new()
 var weather := WeatherState.new()
@@ -26,15 +31,25 @@ var phases: Dictionary = DayCycle.PHASES
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var look := {}
+var sky_mat := ShaderMaterial.new()
+var sky := Sky.new()
 var ring := OmniLight3D.new()  ## soft light ring around the own character at night (D-45)
 var quality: Dictionary = Quality.preset(Quality.DEFAULT)
+var _cloud_off := Vector2.ZERO
 var _acc := REFRESH_S
 var _light_acc := LIGHT_REFRESH_S
 
 
 func _ready() -> void:
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky_mat.shader = SKY_SHADER
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.6
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.adjustment_enabled = true
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -43,6 +58,7 @@ func _ready() -> void:
 	env.fog_depth_curve = AERIAL_CURVE
 	env.fog_density = AERIAL_MAX
 	env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -97,6 +113,8 @@ static func ring_energy(night: float, q: Dictionary) -> float:
 
 func _process(delta: float) -> void:
 	weather.step(delta)
+	_cloud_off += weather.wind() * (0.25 + weather.cur.wind_s) * CLOUD_SPEED * delta
+	sky_mat.set_shader_parameter("cloud_offset", _cloud_off)
 	_acc += delta
 	if _acc >= REFRESH_S or weather.flash > 0.0:
 		_acc = 0.0
@@ -125,7 +143,7 @@ static func compose(base: Dictionary, w: WeatherState, allow_weather: bool) -> D
 func refresh(now_ms: int) -> void:
 	var base: Dictionary = DayCycle.FIXED if fixed else DayCycle.sample(clock.now(now_ms), phases)
 	look = compose(base, weather, not fixed)
-	sun.rotation_degrees = Vector3(-float(look.pitch), DayCycle.SUN_YAW, 0.0)
+	_place_bodies(now_ms)
 	sun.light_color = look.sun_color
 	sun.light_energy = look.sun_energy
 	env.background_color = look.sky
@@ -138,6 +156,48 @@ func refresh(now_ms: int) -> void:
 	var e := ring_energy(float(look.get("night", 0.0)), quality)
 	ring.light_energy = e
 	ring.visible = e > 0.02
+
+
+## Sun and moon positions from the world time (fixed looks use the FIXED sun), the directional light follows the
+## visible body, and the sky shader gets the weather.
+func _place_bodies(now_ms: int) -> void:
+	var sun_d: Vector3
+	var moon_d: Vector3
+	if fixed:
+		var e := deg_to_rad(float(look.pitch))
+		sun_d = Vector3(cos(e) * cos(deg_to_rad(DayCycle.SUN_YAW)), sin(e), cos(e) * sin(deg_to_rad(DayCycle.SUN_YAW)))
+		moon_d = -sun_d
+	else:
+		var b := DayCycle.body_dirs(clock.now(now_ms), phases)
+		sun_d = b.sun
+		moon_d = b.moon
+	var to := sun_d if sun_d.y > SUN_SWITCH else moon_d
+	to = clamp_light(to)
+	sun.global_transform = Transform3D(Basis.looking_at(-to, Vector3.UP), Vector3.ZERO)
+	var w := weather.cur
+	var dim: float = w.dim
+	sky_mat.set_shader_parameter("sun_dir", sun_d)
+	sky_mat.set_shader_parameter("moon_dir", moon_d)
+	sky_mat.set_shader_parameter("night", clampf(float(look.get("night", 0.0)), 0.0, 1.0))
+	sky_mat.set_shader_parameter("cover", cloud_cover(w))
+	sky_mat.set_shader_parameter("storm", clampf((dim - 0.3) / 0.4, 0.0, 1.0) if not fixed else 0.0)
+	sky_mat.set_shader_parameter("flash", weather.flash)
+
+
+## Cloud coverage 0..1: a few clouds in clear weather, up to a closed deck in a storm.
+static func cloud_cover(w: Dictionary) -> float:
+	return clampf(CLEAR_COVER + float(w.dim) * 1.25, 0.0, 1.0)
+
+
+## Light direction lifted to MIN_LIGHT_ELEV so shadows stay sane at twilight.
+static func clamp_light(to: Vector3) -> Vector3:
+	var lo := sin(deg_to_rad(MIN_LIGHT_ELEV))
+	if to.y >= lo:
+		return to.normalized()
+	var h := Vector2(to.x, to.z)
+	h = Vector2(1, 0) if h.length() < 0.0001 else h.normalized()
+	var c := sqrt(1.0 - lo * lo)
+	return Vector3(h.x * c, lo, h.y * c)
 
 
 ## Night point lights (torches, windows): nearest `quality.lights` stay on, scaled by the night weight.

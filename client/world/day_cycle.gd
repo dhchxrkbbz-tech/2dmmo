@@ -29,6 +29,8 @@ const KEYS := [
 ]
 const KEY_END := 1.0
 const SUN_YAW := 30.0
+const SUN_MAX_ELEV := 62.0  ## noon elevation of the sun arc, degrees
+const MOON_MAX_ELEV := 52.0
 
 ## Instances and dungeons keep this fixed lighting regardless of the clock.
 const FIXED := {"pitch": 55.0, "sun_color": Color(1.0, 0.94, 0.82), "sun_energy": 1.0, "amb_color": Color(0.75, 0.72, 0.68), "amb_energy": 0.6,
@@ -36,6 +38,36 @@ const FIXED := {"pitch": 55.0, "sun_color": Color(1.0, 0.94, 0.82), "sun_energy"
 
 ## Look tuning table (client/demo/look.json via LookTuning); empty = the built-in KEYS unchanged.
 static var tuning := {}
+
+## Sunrise and sunset (world time) from the phase table: halfway through dawn / dusk.
+static func rise_set(phases: Dictionary = PHASES) -> Vector2:
+	var dawn := float(phases.get("dawn", PHASES.dawn))
+	var day := float(phases.get("day", PHASES.day))
+	var dusk := float(phases.get("dusk", PHASES.dusk))
+	var nt := float(phases.get("night", PHASES.night))
+	return Vector2((dawn + day) * 0.5, (dusk + nt) * 0.5)
+
+
+static func _arc(u: float, max_elev: float) -> Vector3:
+	var e := deg_to_rad(max_elev) * sin(PI * u)
+	var a := PI * u
+	return Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+
+
+## Unit vectors toward the sun and the moon at world time `t`: the sun rises in the east (+x), crosses the south (+z) and
+## sets in the west; the moon runs the same arc during the night (a full moon, opposite the sun).
+static func body_dirs(t: float, phases: Dictionary = PHASES) -> Dictionary:
+	t = fposmod(t, 1.0)
+	var rs := rise_set(phases)
+	var day_len := maxf(rs.y - rs.x, 0.0001)
+	var night_len := maxf(1.0 - day_len, 0.0001)
+	var u := (t - rs.x) / day_len
+	var tn := t if t >= rs.y else t + 1.0
+	var um := (tn - rs.y) / night_len
+	var sun := _arc(clampf(u, -0.35, 1.35), SUN_MAX_ELEV)
+	var moon := _arc(clampf(um, 0.0, 1.0) if t >= rs.y or t < rs.x else -0.3, MOON_MAX_ELEV)
+	return {"sun": sun, "moon": moon}
+
 
 var t0 := 0.5
 var day_s := 7200.0

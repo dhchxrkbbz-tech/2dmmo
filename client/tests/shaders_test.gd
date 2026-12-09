@@ -25,6 +25,8 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _run() -> void:
+	var sky_sh: Shader = load("res://shaders/sky.gdshader")
+	_check(sky_sh != null and sky_sh.get_mode() == Shader.MODE_SKY and sky_sh.get_shader_uniform_list().size() >= 8, "sky shader loads as a sky shader with its uniforms")
 	for n in SHADERS:
 		var sh: Shader = load("res://shaders/%s.gdshader" % n)
 		_check(sh != null and sh.get_mode() == Shader.MODE_SPATIAL, n + " loads as spatial")

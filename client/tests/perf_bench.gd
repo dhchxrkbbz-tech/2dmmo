@@ -85,6 +85,13 @@ func _start(n_players: int, n_mobs: int) -> void:
 		rig.env.glow_enabled = false
 	if ua.size() > 8 and ua[8].contains("noshadow"):
 		rig.sun.shadow_enabled = false
+	if ua.size() > 8 and ua[8].contains("flatsky"):
+		rig.env.background_mode = Environment.BG_COLOR
+		rig.env.background_color = Color(0.4, 0.6, 0.8)
+		rig.env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		rig.env.ambient_light_color = Color(0.75, 0.72, 0.68)
+		rig.env.fog_aerial_perspective = 0.0
+		rig.set_process(false)
 	if ua.size() > 8 and ua[8].contains("nosky"):
 		rig.set_process(false)
 	process_frame.connect(_tick)
