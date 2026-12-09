@@ -104,10 +104,10 @@ BIOMES_WORLD = {
     "mountain": {"grass": 0.35, "rules": [
         {"props": ["tree_pine_01", "tree_pine_02"], "density": 0.85, "scale": [0.9, 1.5], "fade_y": [60.0, 125.0],
          "space": 1.6},
-        {"props": ["tree_pine_snow_01", "tree_pine_snow_02"], "density": 0.7, "scale": [0.9, 1.4], "min_y": 100.0, "fade_y": [100.0, 175.0],
+        {"props": ["tree_pine_snow_01", "tree_pine_snow_02"], "density": 0.7, "scale": [0.9, 1.4], "snow_rel": True, "min_y": -2.0, "fade_y": [-2.0, 57.0],
          "space": 1.6},
-        {"props": ["rock_medium", "rock_large"], "density": 0.35, "scale": [0.8, 1.5], "max_y": 105.0},
-        {"props": ["rock_snow_small", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "min_y": 105.0},
+        {"props": ["rock_medium", "rock_large"], "density": 0.35, "scale": [0.8, 1.5], "snow_rel": True, "max_y": -2.0},
+        {"props": ["rock_snow_small", "rock_snow_large"], "density": 0.35, "scale": [0.8, 1.5], "snow_rel": True, "min_y": -2.0},
         {"props": ["rock_medium", "rock_large", "rock_small"], "density": 1.4, "scale": [0.8, 1.6],
          "slope_min": 28, "slope_max": 38},
         {"props": ["rock_spire"], "density": 0.5, "scale": [0.9, 1.6], "slope_min": 38, "slope_max": 90},
@@ -505,12 +505,13 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         nw = rule.get("near_water")
         if nw:
             ok &= (wde >= nw[0]) & (wde <= nw[1])
+        y_off = float(layout.get("snow_height", 118.0)) if rule.get("snow_rel") else 0.0
         if "min_y" in rule:
-            ok &= H[pi[1], pi[0]] >= rule["min_y"]
+            ok &= H[pi[1], pi[0]] >= rule["min_y"] + y_off
         if "max_y" in rule:
-            ok &= H[pi[1], pi[0]] <= rule["max_y"]
+            ok &= H[pi[1], pi[0]] <= rule["max_y"] + y_off
         if rule.get("fade_y"):
-            y0, y1 = rule["fade_y"]
+            y0, y1 = (v + y_off for v in rule["fade_y"])
             ok &= rng.uniform(size=n) < 1 - smoothstep((H[pi[1], pi[0]] - y0) / (y1 - y0))
         names = rng.choice(rule["props"], n)
         scales = rng.uniform(rule["scale"][0], rule["scale"][1], n)
