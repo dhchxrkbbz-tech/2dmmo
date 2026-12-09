@@ -40,8 +40,12 @@ for _side, _s, _p in (("L", 1, "L"), ("R", -1, "R")):
 BONES.append(("Socket_Head", "Head", (0, -.62, 1.02), (0, -.62, 1.12), False))
 
 
-def make_rig():
-    return c.make_armature("Armature", BONES)
+def make_rig(scale=(1, 1, 1)):
+    """Wolf-layout rig; scale=(x, y, z) resizes the bone layout for other species."""
+    sx, sy, sz = scale
+    bones = [(n, p, (h[0] * sx, h[1] * sy, h[2] * sz), (t[0] * sx, t[1] * sy, t[2] * sz), d)
+             for n, p, h, t, d in BONES]
+    return c.make_armature("Armature", bones)
 
 
 def pose(lean=0, head=0, jaw=0, tail=0, tailz=0, twist=0, fl=0, fr=0, hl=0, hr=0,

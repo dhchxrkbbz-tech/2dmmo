@@ -87,6 +87,17 @@ def shape_mesh(kind):
             for sy in (-1, 1):
                 mb.ellipsoid((sx * .3, sy * .16, 0), (.09, .06, .04), 8, 3, B, "#8A8F99")
         mb.ellipsoid((0, -.28, .01), (.1, .12, .05), 8, 4, B, "#6B6F78")
+    elif kind == "raw_hide":
+        mb.ellipsoid((0, 0, 0), (.34, .24, .05), 14, 5, B, "#8A5A3A")
+        mb.ellipsoid((0, -.02, .03), (.26, .17, .04), 12, 4, B, "#B07A52")
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                mb.ellipsoid((sx * .3, sy * .17, 0), (.09, .06, .04), 8, 3, B, "#8A5A3A")
+        mb.ellipsoid((0, -.28, .01), (.1, .1, .05), 8, 4, B, "#7B4C2E")
+    elif kind == "boar_tusk":
+        mb.tube((-.2, 0, -.3), (.1, 0, .3), [(0, .1, .08), (.5, .07, .06), (1, 0, 0)], 10, B, "#EFE6D0", 2)
+        mb.tube((.1, 0, .3), (.22, 0, .36), [(0, .04, .03), (1, 0, 0)], 8, B, "#F4EAD5")
+        mb.tube((-.2, 0, -.3), (-.2, 0, -.36), [(0, .13, .1), (1, .13, .1)], 10, B, "#8A7358")
     elif kind == "wolf_fang":
         mb.tube((-.12, 0, -.3), (.12, 0, .32), [(0, .11, .08), (.45, .075, .06), (1, 0, 0)], 10, B, "#EFE6D0", 2)
         mb.tube((-.12, 0, -.3), (-.12, 0, -.36), [(0, .12, .09), (1, .12, .09)], 10, B, "#C9BD9F")
@@ -141,6 +152,8 @@ def render(sc, path):
 
 def main():
     items = json.loads((REPO / "shared" / "data" / "items.json").read_text(encoding="utf8"))["bases"]
+    for extra in ("raw_hide", "boar_tusk"):
+        items.setdefault(extra, {"type": "material"})
     out = GEN / "icons"
     out.mkdir(parents=True, exist_ok=True)
     sc = scene_setup()

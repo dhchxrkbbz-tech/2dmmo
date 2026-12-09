@@ -85,6 +85,34 @@ def wolf_pelt(mb):
         mb.ellipsoid((.4, sy * .04, .07), (.02, .016, .012), 4, 3, B, "#1A1612")
 
 
+def raw_hide(mb):
+    mb.ellipsoid((0, 0, .03), (.3, .22, .03), 14, 4, B, "#8A5A3A")
+    mb.ellipsoid((.02, 0, .05), (.23, .16, .03), 12, 4, B, "#B07A52")
+    for sx, sy, rx, ry in ((1, 1, .1, .06), (1, -1, .1, .06), (-1, 1, .12, .07), (-1, -1, .12, .07)):
+        mb.ellipsoid((sx * .29, sy * .18, .028), (rx, ry, .025), 8, 3, B, "#8A5A3A")
+    mb.ellipsoid((.36, 0, .035), (.09, .08, .03), 8, 3, B, "#7B4C2E")
+    mb.tube((-.28, 0, .03), (-.46, .04, .028), [(0, .05, .03), (1, 0, 0)], 6, B, "#7B4C2E")
+    for k in range(6):
+        a = k * 1.047
+        mb.ellipsoid((.27 * math.cos(a), .19 * math.sin(a), .06), (.018, .012, .01), 4, 3, B, "#E3DAC3")
+    mb.tube((-.16, -.12, .065), (.12, .14, .065), [(0, .012, .012), (1, .012, .012)], 5, B, "#D9CDB0")
+
+
+def boar_tusk(mb):
+    for y, ln, col in ((.1, 1.0, "#EFE6D0"), (-.1, .82, "#E3DAC3")):
+        n = 7
+        prev = None
+        for i in range(n + 1):
+            a = i / n * 1.5
+            p = (-.2 * ln + .34 * ln * math.sin(a), y, .05 + .2 * ln * (1 - math.cos(a)))
+            if prev:
+                r0, r1 = .055 * (1 - (i - 1) / n) + .006, .055 * (1 - i / n) + .006
+                mb.tube(prev, p, [(0, r0, r0), (1, r1, r1)], 7, B, col)
+            prev = p
+        mb.ellipsoid((-.2 * ln, y, .05), (.06, .06, .06), 7, 3, B, "#8A7358")
+    mb.ellipsoid((-.2, 0, .04), (.05, .1, .035), 7, 3, B, "#7B6446")
+
+
 def bandit_cloth(mb):
     for i, col in enumerate(("#A6402F", "#7E2F23", "#C0583F")):
         mb.box((0, 0, .03 + i * .06), (.46 - i * .04, .36, .055), col, yaw=i * 14 - 10)
@@ -148,7 +176,8 @@ BUILDERS = {
     "prop_loot_bag": loot_bag, "prop_gold_pile": gold_pile,
     "material_enhance_shard": enhance_shard, "material_arcane_dust": arcane_dust,
     "material_bone_dust": bone_dust, "material_wolf_pelt": wolf_pelt,
-    "material_bandit_cloth": bandit_cloth, "quest_skeleton_charm": quest_skeleton_charm,
+    "material_bandit_cloth": bandit_cloth, "material_raw_hide": raw_hide,
+    "material_boar_tusk": boar_tusk, "quest_skeleton_charm": quest_skeleton_charm,
 }
 
 
