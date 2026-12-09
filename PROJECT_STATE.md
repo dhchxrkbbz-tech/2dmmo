@@ -6,7 +6,12 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** –
+**Folyamatban:** S-057 (megvalósítás alatt).
+
+**Interfész-bejelentés B-nek (S-057, törő változás; a pontos mezőalakok a commit után a `docs/PROTOCOL.md`-ben):**
+- Az osztályazonosító `cleric` → `mage` mindenhol (adat, DB-migráció, protokoll; a `char_create` a `cleric`-et elutasítja). Kliensoldalon érintett: `client/ui/char_select.gd`, `entity_anim.gd` `DODGE_BY_CLASS`, a kliens tesztjei, a `client/data` szinkron és a blender-eszközök osztálykulcsai. Az armor-azonosítók nem változnak.
+- Mágusfegyver a felszerelt tárgy szerint: `staff` (kétkezes, kiszorítja az off-handet és fordítva) vagy új `wand` (`wand_t1`/`wand_t2`) + `tome`; az alaptámadás fegyvertípusonként eltér; kezdő készlet pálca + könyv; a mágus buzogányai pálcára migrálódnak. Asset-igény: `weapon_wand_t1`/`t2` modell és ikon, pálca-animációk, bot/könyv tartópóz ellenőrzése.
+- Loadout: a `classes.json`-ban osztályonként `loadout {lmb, rmb, skills[4]}`; új `act` érték `attack2` (jobb klikk), az `ab5` megszűnik; az `enter` válasz `loadout`-ot is tartalmaz; osztályonként 3 új képesség.
 
 **Backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
 - [x] S-050 Ugrás és kitérés (6b616f5): `input.jump` nyomásszámláló (új érték = új ugrás; talajon, a földetérési cooldown után, nem úszva), `input.dodge_dir` (prioritás: `dodge_dir` > `move` > `yaw`); az ív csak látvány (EntState `jy` = talaj feletti magasság, a vízszintes mozgás továbbra is `Region.move`-on megy át); AOI esemény `jump {src,t}`; `balance.jump` (1,2 m, 0,6 s, cooldown 0,15 s, 6 stamina, sosem utasít el). `docs/PROTOCOL.md` frissítve; tesztek: `server/tests/test_jump.py` (26), teljes szerver-készlet 908 sikeres, 1 kihagyott.
@@ -168,7 +173,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - [ ] C-056 Település-kit: a 35ed532-ben változott részek bírálata a 12-07/08-i mércéhez; házak egyben, Blender-generátorban.
 - [ ] C-057 A sziget újratervezése (4. fázis): utak, kerítések, falvak, tanyák, romok, tornyok, hidak, barlangok, mini-dungeonok; bejárható közösségi épületek; régiónkénti fényhangulat.
 - [ ] C-058 Harc-mélység (5. fázis): mágus (cleric átnevezése; kétkezes bot vagy pálca + könyv), osztályonkénti képesség-animációk, visszafogott VFX és új lövedékmodellek.
-- [ ] C-060 Playtest 3 (2026-12-09, felhasználó): (1) a kamera nem követi az egeret, a célkereszt elválik a kurzortól → az egérbefogás induláskor/fókuszvesztéskor nem aktív: az első kattintás fogja be, fókusz-visszatéréskor újra, és jelezze a HUD, ha szabad a kurzor; (2) a járás keresztlépéses, befelé lép („mintha be akarna pisilni”) → a mocap-retargetben a lábak oldaltávolságának megtartása (csípőszélességű nyomvonal, láb-IK oldalirányú korlát) walk/run/sprint klipeknél, esetleg más CMU-take; (3) az ég megújítása (festett felhők, napszakos színek, napkelte/naplemente, csillagok, holdfény) – előtte kérdéskör a hangulatról; (4) talaj/fű/víz/régi fák: a C-055 szerint (a HANDOFF/PLAYTEST lista megvan).
+- [ ] C-060 Playtest 3 (2026-12-09, felhasználó): (1) a kamera nem követi az egeret, a célkereszt elválik a kurzortól → az egérbefogás induláskor/fókuszvesztéskor nem aktív: az első kattintás fogja be, fókusz-visszatéréskor újra, és jelezze a HUD, ha szabad a kurzor; (2) a járás keresztlépéses, befelé lép („mintha be akarna pisilni”) → a mocap-retargetben a lábak oldaltávolságának megtartása (csípőszélességű nyomvonal, láb-IK oldalirányú korlát) walk/run/sprint klipeknél, esetleg más CMU-take; (3) az ég megújítása – döntések (2026-12-10): realisztikus, fizikai alapú égbolt és szórás; teljes napszak-ciklus (hajnal, nappal, naplemente, éjszaka csillagokkal és holddal, fények/árnyékok követik); mozgó 2D festett felhőrétegek az ég-shaderben (laptop-barát); időjárás a meglévő `weather_state`-re kötve (borult ég, eső, villám, köd nélkül); (4) talaj/fű/víz/régi fák: a C-055 szerint (a HANDOFF/PLAYTEST lista megvan).
 - [ ] C-059 Nyitott hibák: WPN-002 íjhúzás KÉSZ (2026-12-09: mocap attack_bow/piercing_shot/arrow_rain íjász-vonal IK-val, `entities/bow_string.gd` húr követi a jobb kezet, íj/nyíl a húzásvonalra igazítva; képek: `docs/art_review/weapons/grip/after2_bow_*.jpg`; maradt: teljes húzásnál a kar takarhatja a nyilat, félúton a könyök megemelkedik), ARM-001 `chest_lich_shroud` fit (21/22).
 
 **Backlog (sorrend; forrás: playtest 1209 + `docs/art_review/audit_2026-12-09/README.md`):**
