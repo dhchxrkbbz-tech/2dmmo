@@ -31,7 +31,7 @@ const ARROW_MODEL := "res://assets/generated/projectiles/projectile_arrow.glb"
 ## bow stands upright in the fist with the string (-Z) toward the body; the origin (grip) sits 8 cm along the hand.
 static var GRIP_FOR_TYPE := {
 	"staff": Transform3D(Basis(Vector3(1, 0, 0), deg_to_rad(50.0)), Vector3.ZERO),
-	"shield": Transform3D(Basis.IDENTITY, Vector3(0.06, 0, 0)),
+	"shield": Transform3D(Basis.IDENTITY, Vector3(0, 0.12, 0)),
 	"bow": Transform3D(Basis(Vector3(0.64, 0.26, 0.72), Vector3(0.76, -0.11, -0.64), Vector3(-0.09, 0.96, -0.27)).orthonormalized(), Vector3(0, 0.08, 0)),
 }
 ## Arrow in RightHand: the hero's RightHand basis at full draw mapped so the -Z tip points forward and +Y up.

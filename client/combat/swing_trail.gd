@@ -2,7 +2,7 @@ class_name SwingTrail
 extends Node3D
 ## Ribbon behind a weapon tip in world space. Samples the tip every frame while `_left` > 0, then fades out and frees itself.
 
-const LIFE_S := 0.12
+const LIFE_S := 0.045
 const MAX_SAMPLES := 24
 
 var _weapon: Node3D
@@ -60,7 +60,7 @@ func _measure() -> void:
 			if p.length() > best:
 				best = p.length()
 				_tip_local = p
-	_base_local = _tip_local * 0.65
+	_base_local = _tip_local * 0.7
 
 
 func _process(delta: float) -> void:
