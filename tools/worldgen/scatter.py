@@ -475,7 +475,7 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     for i in rngc.permutation(len(xx))[:layout.get("cliff_cap", 6000)]:
         ix, iz = int(xx[i]), int(zz[i])
         x, z = (ix + 0.5) * res, (iz + 0.5) * res
-        if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or T["pad_dist"][iz, ix] < 4 or not free(x, z, 2.6):
+        if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or T["pad_dist"][iz, ix] < 4 or T["water_depth"][iz, ix] > 0 or not free(x, z, 2.6):
             continue
         if any((cx - x) ** 2 + (cz - z) ** 2 < (cr + 2.5) ** 2 for (cx, cz), cr in spawn_c if cr <= 6.5):
             continue
