@@ -538,6 +538,28 @@ def _in_zone(p, z):
 
 
 @haelion
+def test_haelion_island_walk_bounds(hfeats, hmeta, hgrid):
+    wb = hfeats["walk_bounds"]
+    assert 64 <= len(wb) <= 200
+    size = hmeta["size_m"]
+    assert all(0 <= x <= size[0] and 0 <= z <= size[1] for x, z in wb)
+
+    def inside(x, z):
+        c = False
+        for (ax, az), (bx, bz) in zip(wb, wb[1:] + wb[:1]):
+            if (az > z) != (bz > z) and x < ax + (z - az) * (bx - ax) / (bz - az):
+                c = not c
+        return c
+
+    for p in hfeats["pois"]:
+        if "pos" in p:
+            assert inside(*p["pos"]), p["id"]
+    for r in hfeats["roads"]:
+        assert all(inside(x, z) for x, z, _ in r["samples"][::8]), r["id"]
+    assert not inside(1.0, 1.0) or size[0] <= 2
+
+
+@haelion
 def test_haelion_zones_well_formed(hfeats):
     pois = {p["id"]: p for p in hfeats["pois"]}
     zones = hfeats["zones"]
