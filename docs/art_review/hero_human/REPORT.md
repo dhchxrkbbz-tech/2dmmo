@@ -6,7 +6,7 @@ A `humanoid_base.glb` egyetlen, közös emberi hőst ad a Warrior, a Ranger és 
 
 | Mérőszám | Régi (baseline) | Új |
 |---|---|---|
-| Háromszögek | 6 888 | 11 894 (Body 9 994 + Hair 1 900) |
+| Háromszögek | 6 888 | 11 985 (Body 10 085 + Hair 1 900) |
 | Mesh | Body | Body + Hair, közös csontvázon |
 | Csontok | 26 | 26, a nevek azonosak |
 | Socketek | 4 | 4, azonos pozícióval |
@@ -14,20 +14,20 @@ A `humanoid_base.glb` egyetlen, közös emberi hőst ad a Warrior, a Ranger és 
 | Csonthatás csúcspontonként | max. 2 | max. 4, normalizált súlyokkal |
 | Anyag és textúra | 1 anyag, 3 × 1024² | 1 anyag, 3 × 1024² |
 | Magasság | 1,858 m | 1,872 m (a talp alja z = 0) |
-| GLB mérete | 1,64 MB | 1,61 MB |
+| GLB mérete | 1,64 MB | 1,63 MB |
 
-A felhasználó a háromszögkeretet 10–12 ezerben engedélyezte, az új modell 11 894-gyel ezen belül marad. A részletes számok a [08_classes/validation.json](08_classes/validation.json) fájlban vannak.
+A felhasználó a háromszögkeretet 10–12 ezerben engedélyezte, az új modell 11 985-tel ezen belül marad. A [08_classes/validation.json](08_classes/validation.json) még az első, 11 894 háromszöges változat számait tartalmazza; az osztály-előnézetek is abból készültek.
 
 Háromszögek részenként:
 
 | Rész | Háromszög |
 |---|---|
-| Test | 3 386 |
-| Fej | 3 484 |
+| Test | 3 562 |
+| Fej | 3 419 |
 | Szemek | 456 |
 | Haj | 1 900 |
 | Kezek | 2 × 640 |
-| Csizmák | 652 + 620 |
+| Csizmák | 640 + 612 |
 | Csat | 116 |
 
 ## Technika
@@ -101,3 +101,23 @@ Az összesítő lapok: `before_after.webp`, `contact_sheet.webp`, `progression.w
 blender -b --factory-startup -P tools/blender/characters/humanoid_base.py -- --out <cél.glb>
 blender -b --factory-startup -P tools/blender/reference/hero_review.py -- --glb <cél.glb> --out <mappa> [--equip ...] [--pose clip:frame]
 ```
+
+## Eszközök
+
+Mind a `tools/blender/reference/` mappában van, a repó gyökeréből futtatandó. A scriptek csak olvasnak, a GLB-t és a modellt nem módosítják.
+
+Build (a `hae` csomag miatt kell a `sys.path`):
+
+```
+blender -b --factory-startup -noaudio --python-exit-code 1 --python-expr "import sys; sys.path.insert(0, r'<repó>/tools/blender')" -P tools/blender/characters/humanoid_base.py -- --out <cél.glb>
+```
+
+| Script | Használat |
+|---|---|
+| `hero_build.sh` | `tools/blender/reference/hero_build.sh <cél.glb> <render-mappa> [nézetek]` (build, majd review renderek; `BLENDER` környezeti változó a Blender útvonalához) |
+| `hero_validate.py` | `blender -b --factory-startup -P tools/blender/reference/hero_validate.py -- --glb <hős.glb> [--baseline <régi.glb>] [--out <jelentés.json>]` (csontok, socketek, klipek, influence, tris, bbox, anyag, textúra, mesh-épség; táblázat + JSON, hibakód 1 limitsértésnél) |
+| `hero_classes.py` | `python tools/blender/reference/hero_classes.py [--glb <hős.glb>] [--out <mappa>] [--blender <exe>] [--classes warrior,ranger,cleric]` (Warrior/Ranger/Cleric T1/T2 előnézetek; az itemek a `shared/data/sets.json` és `items.json` alapján; `-t 4`, alacsony prioritás, egyszerre egy Blender) |
+| `hero_sheets.py` | `python tools/blender/reference/hero_sheets.py [--base <hero_human mappa>] [--out <mappa>] [--final 07_materials]` (before/after, contact, progression, silhouette lapok; PNG és WebP bemenet, WebP kimenet) |
+| `hero_review.py` | lásd fent (nézetek, `--equip`, `--pose`) |
+
+A build determinisztikus: a Blender szálszámától (`-t`) függetlenül bájtra azonos GLB-t ad (`-t 1`, `-t 4` és alapértelmezett szálszámmal is azonos SHA-256, 11 985 tris). Két ok volt, mindkettő javítva: a Decimate modifier eredménye függ a szálszámtól (ezért a `hae/hero_decimate.py` egy `-t 1` gyerek Blenderben decimál), és a Blender párhuzamos élépítése szálszámfüggő élsorrendet ad (ezt a `hero_decimate.canonical()` bmesh-en át építi újra). A decimálás miatt a build minden decimált részhez (test, fej, haj, kezek, csizmák) egy rövid gyerek Blendert indít, ez ~1 perccel lassabb.
