@@ -90,7 +90,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 **Snapshot (`snap`):**
 - Csak akkor megy ki, ha változott valami, vagy ha változott az `ack` (az utolsó feldolgozott input `seq`), vagy a saját stamina. A játékos saját entitása is benne van.
 - Saját stamina: a `snap` felső szintjén `"stamina": int, "stamina_max": int` (egészre kerekítve), csak akkor, ha a kerekített `stamina` változott az előző snapshot óta (az első snapshotban mindig). Hiánya: nem változott. A kezdőérték a CharState-ben jön.
-- A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Új entitás első megjelenésekor teljes állapot megy, utána csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max`, `state`, `eq` közül. Az AOI-ból kilépő entitás a `gone` listába kerül.
+- A delta snapshotot az AOI-ra (~40 m-es sugár) küldi a szerver. Új entitás első megjelenésekor teljes állapot megy, utána csak a megváltozott mezők a `pos`, `yaw`, `hp`, `hp_max`, `state`, `eq`, `jy` közül. Az AOI-ból kilépő entitás a `gone` listába kerül.
 - A `pos` 0,01-re, a `yaw` 0,001-re kerekítve megy. Az EntState `yaw` mindenkinél (játékos, mob, NPC) a test iránya (testtartás), nem a célzás iránya (lásd 4. fejezet, Irány).
 - Ha a kliens nem győzi a fogadást, a szerver 1008-as kóddal bontja a kapcsolatot.
 
@@ -98,8 +98,9 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 ```
 {"id", "kind": "player"|"mob"|"npc"|"loot", "proto": str, "pos": [x, z], "yaw",
  "hp", "hp_max", "state": "idle"|"move"|"swim"|"attack"|"cast"|"dodge"|"dead", "eq": {slot: model_id},
- "name"?: str, "char_id"?: int, "boss"?: true, "elite"?: true, "night"?: true, "pvp"?: true, "team"?: int, "rarity"?: str}
+ "name"?: str, "char_id"?: int, "boss"?: true, "elite"?: true, "night"?: true, "pvp"?: true, "team"?: int, "rarity"?: str, "jy"?: float}
 ```
+- `jy` (ugrás, S-050): a játékos magassága méterben a talaj fölött (0,01-re kerekítve; offset, nem abszolút y: a talajmagasságot a kliens mintázza a terepből). A teljes (első) bejegyzésben csak akkor van meg, ha > 0 (hiánya: 0); változáskor delta-ként jön, a landoláskor `jy: 0`. Interpolálni kell, mint a `pos`-t (100 ms-os puffer). Csak játékosnál lehet nem nulla.
 - A `kind` és a `proto` csak az első megjelenéskor szerepel. A `name`, `boss`, `team` és `rarity` szintén csak az első megjelenéskor. A `pvp` a teljes (első) bejegyzésben csak `true` értékkel van meg (hiánya: `false`), és változáskor delta-ként jön (`pvp: true|false`), mert a zónahatár átlépésével változik.
 - `name` és `char_id`: játékosnál (`kind:"player"`) mindig benne van; a karakter neve (névcímkéhez) és id-je (`trade_request`, `party_kick` és hasonló hívásokhoz). A `char_id` nem azonos az entity id-vel.
 - Barát vagy ellenség: külön mező nincs. A kliens a `party` üzenet tagjaiból (`char_id`, `name`) és az aréna `team` mezőjéből számolja, hogy kit jelöl barátként.
@@ -118,7 +119,7 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 
 | Irány | t | d | Megkötés | Hibák |
 |---|---|---|---|---|
-| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null\|"attack"\|"dodge"\|"ab1".."ab5", "target": [x, z]\|null, "strafe"?: bool, "sprint"?: bool}` | lásd lent | `NOT_IN_WORLD`, `INVALID_INPUT` |
+| C→S | `input` | `{"seq": int, "move": [x, z], "yaw": float, "act": null\|"attack"\|"dodge"\|"ab1".."ab5", "target": [x, z]\|null, "strafe"?: bool, "sprint"?: bool, "jump"?: int, "dodge_dir"?: [x, z]\|null}` | lásd lent | `NOT_IN_WORLD`, `INVALID_INPUT` |
 
 **Ütemezés:**
 - Amíg a játékos a világban van, a kliens pontosan 50 ms-onként küld egy inputot (egy tickhez egyet), akkor is, ha `move` = [0, 0]. A szerver tickenként egy inputot dolgoz fel; ha egy tickre nem érkezik input, abban a tickben nincs mozgás, az inputot nem ismétli meg.
@@ -128,6 +129,8 @@ A `you` mező a világbeli entity id, a CharState `id` mezője a karakter id-je;
 - A `yaw` a célzás iránya (a kurzor), nem a test iránya. A `strafe` opcionális (alapértéke `false`): `true`, amíg a támadógomb nyomva van; nem bool érték `INVALID_INPUT`.
 - Az `act` értéke csak `null`, `attack`, `dodge` vagy `ab1`..`ab5` lehet, a `target` `null` vagy `[x, z]`; minden más `INVALID_INPUT`.
 - A `sprint` opcionális (alapértéke `false`): `true`, amíg a futás gombja (Shift) nyomva van; nem bool érték `INVALID_INPUT`.
+- A `jump` opcionális, nem negatív egész nyomásszámláló (S-050): a kliens billentyűnyomásonként eggyel növeli. A szerver csak akkor indít ugrást, ha az érték eltér az utoljára látottól (és a játékos a földön van, nincs `balance.jump.cooldown_s` hátra, nem úszik, nem kábult, nem castol és nem dodge-ol); ugyanaz az érték többször is küldhető (3 inputban ismételve a sor eldobása ellen), nem indít újabb ugrást. Az ugrás mindig elérhető, harcban is, és `balance.jump.stamina_cost` staminát fogyaszt, de stamina híján sem tagadja meg a szerver (0-ig fogy, a `sprint` tiltását nem váltja ki). Az ugrás csak a `jy` magasságot adja: falon, akadályon, meredek lejtőn és a világ peremén nem visz át, nincs benne i-frame, a sebzés és az akciók változatlanok; dodge és akció levegőben is használható, a dodge nem szakítja meg az ívet. Az ív a `balance.jump` szerint determinisztikus: `jy(n) = 4 * height_m * (n/N) * (1 - n/N)`, ahol `N = round(duration_s * 20)` és `n` az ugrás kezdete óta eltelt tickek száma (az indulás ticken `n = 1`). Nem szám, negatív vagy bool érték `INVALID_INPUT`.
+- A `dodge_dir` opcionális (alapértéke `null`): `[x, z]` irány, amelybe a `dodge` megy (a kliens duplaérintéssel indítja). Csak `act: "dodge"` mellett számít; a szerver normalizálja. Nulla vagy hiányzó érték esetén a `move`, annak híján a `yaw` (kurzor) szerinti irány marad. A `leap`/`roll`/`blink` stílus és a blink falvizsgálata változatlan. Hibás alak vagy nem véges szám `INVALID_INPUT`.
 
 **Futás és stamina (PT-A1):**
 - Alapból séta (`move_speed_mps`). Ha `sprint` igaz és a `move` nem nulla, a lépés sebessége × `balance.player.sprint_mult` (1,6), és a stamina `balance.stamina.sprint_drain_per_s` (20/s) ütemben fogy. Álló helyzetben a `sprint` nem fogyaszt.
@@ -177,6 +180,7 @@ Az `ev` listában az alábbi eseményfajták (`k`) szerepelnek. A "Címzett" osz
 | `respawn` | `id`, `pos` | AOI | |
 | `cd` | `ab`, `ready_tick`, `charges`? | saját | dodge-nál `ab`="dodge" és `charges`; a `ready_tick` a következő tick, amelyen használható (szabad töltésnél az aktuális tick) |
 | `dodge` | `src`, `style`: `leap`\|`roll`\|`blink`, `yaw`, `to`? [x, z] | AOI | a dodge indulásakor; `yaw` a dodge iránya; `to` csak `blink`-nél: a cél, ahol a játékos már ebben a tickben áll |
+| `jump` | `src`, `t` | AOI | az ugrás indulásakor; `t` a szerver tickje az indulásnál (fáziskorrekcióhoz); a landolást a `jy` → 0 jelzi |
 | `level` | `id`, `level` | AOI | szintlépés |
 | `xp` | `amt`, `xp`, `xp_next` | saját | |
 | `stats` | `attributes`, `derived`, `hp_max`, `free_points`, `sets` | saját | szintlépés, `alloc_points`, `respec` és felszerelésváltás után |
@@ -408,7 +412,7 @@ A kliens a `shared/data` fájljait a `sync_data.bat` segítségével `client/dat
 | Fájl | Tartalom |
 |---|---|
 | `abilities.json` | képességek (id, hatótáv, cooldown, hatás); az `ab1`..`ab5` a CharState `abilities` sorrendjét követi |
-| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Terep és irány: `combat.action_root_ms`, `player.sprint_mult`, `stamina.{max, regen_per_s, regen_delay_s, sprint_drain_per_s, sprint_resume}`, `dodge.{blink_distance_m, stamina_cost}`, `terrain.{max_slope_deg, edge_margin_m, shore_depth_m, wade_depth_m, swim_depth_m, wade_mult, swim_mult}`, `body.{player_radius_m, mob_radius_m}`; `world.{day_s, time_sync_s, phases}` |
+| `balance.json` | hangolható számok: XP, növekedés, enhance, chat, `net.rate_limits`, move_speed stb.; a kliens a predikcióhoz használja. Terep és irány: `combat.action_root_ms`, `player.sprint_mult`, `stamina.{max, regen_per_s, regen_delay_s, sprint_drain_per_s, sprint_resume}`, `dodge.{blink_distance_m, stamina_cost}`, `jump.{height_m, duration_s, cooldown_s, stamina_cost}`, `terrain.{max_slope_deg, edge_margin_m, shore_depth_m, wade_depth_m, swim_depth_m, wade_mult, swim_mult}`, `body.{player_radius_m, mob_radius_m}`; `world.{day_s, time_sync_s, phases}` |
 | `bosses.json` | boss-definíciók (fázisok, enrage, mechanikák) |
 | `classes.json` | osztályok: alapstatok, `move_speed`, képességlista, `dodge_style` (`leap`\|`roll`\|`blink`) |
 | `dungeons.json` | dungeonök és raidek: bejárat (`entrance`), `max_players`, szintkorlát |
@@ -555,3 +559,4 @@ A hiba mindig `error` keretben jön (lásd 1. fejezet). A táblázat pontosan az
 - v1 (2026-12-04): folyamatos világ (W-007c, D-35/D-36): a `haelion` az egyetlen játékvilág-régió (`greenvale`, `haelion_city`, `ember_wastes` megszűnt, nincsenek kijáratok és `region_change` a helyek között); S→C `zone` esemény; a `pvp_zone` zónaalapú (6.16); `weather.zone` időjárás-zóna id (6.17, `weather.json` `regions`); `explore`/`pvp_kill` quest-cél `zone` mezővel; régió-JSON `zone_names`, a `city`/`safe`/`city_zone`/`pvp`/`safe_zones` megszűnt; a dungeon-portálok a világban (a `proto` 1 marad; a kliensnek a régió-id-k és a quest-célmezők változását kell követnie)
 - v1 (2026-12-09): playtest-javítások (PT-A1..PT-A4): `input.sprint`, `snap.stamina`/`stamina_max`, CharState `stamina`/`stamina_max`, `balance.stamina`, `player.sprint_mult`, `dodge.{blink_distance_m, stamina_cost}`, `classes.json` `dodge_style`, AOI `dodge` esemény (`style`: `leap`|`roll`|`blink`); lejtő a lejtő-raszter szerint, világ pereme (`features.json` `walk_bounds`, `terrain.edge_margin_m`). Új hibakód nincs (nem törő változás, a `proto` 1 marad)
 - v1 (2026-12-09): élő világ, 1. fázis (LW-A1..A4): az EntState mob-entitásán `elite: true` + `name` (generált elit) és `night: true` (éjszakai réteg); a `death` esemény `night?` mezője; új mobok (goblin, farkas-, bandita-, élőhalott-szintek, vadállatok `deer`/`rabbit`/`wild_boar`/`tusker` `wildlife` mezővel), új anyagok (`raw_hide`, `boar_tusk`), `shared/data/camps.json` (nem törő változás, a `proto` 1 marad; a kliensnek az új `model`-azonosítók kellenek, hiányukban a tintázott humanoid tartalék jelenik meg)
+- v1 (2026-12-09): ugrás és irányított dodge (S-050): C→S `input.jump` (nyomásszámláló) és `input.dodge_dir`; EntState `jy` (a talaj fölötti magasság, a `pos`-szal együtt interpolálandó); AOI `jump` esemény (`t`: indulási tick); `balance.jump.{height_m, duration_s, cooldown_s, stamina_cost}` (nem törő változás, a `proto` 1 marad; a `jump`/`dodge_dir` nélküli régi kliens változatlanul működik)

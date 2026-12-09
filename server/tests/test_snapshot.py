@@ -24,7 +24,9 @@ def reference(player, grid, entities, aoi, tick):
         old = player.known.get(eid)
         val = lambda f, v: dict(v) if f == "eq" else v  # noqa: E731
         if old is None:
-            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS[:-1], e.sig)}})
+            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS[:-2], e.sig)}})
+            if e.sig[7]:
+                ents[-1]["jy"] = e.sig[7]
             if e.kind == "player":
                 ents[-1]["name"], ents[-1]["char_id"] = e.name, e.char_id
             if e.kind == "loot":

@@ -7,7 +7,7 @@ PLAYER_RADIUS = 0.4
 MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
-Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool]
+Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool, float]
 
 
 @dataclass
@@ -21,7 +21,7 @@ class Entity:
     hp: int
     hp_max: int
     state: str = "idle"
-    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False)
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False, 0.0)
     eq: tuple[tuple[str, str], ...] = ()
     level: int = 1
     atk: float = 0.0
@@ -29,6 +29,7 @@ class Entity:
     crit: float = 0.0
     stun_until: int = 0
     iframe_until: int = 0
+    jy: float = 0.0  # height above the terrain while jumping (players only)
     cast: Any = None
     dodge: Any = None
     spawn: Any = None
@@ -68,7 +69,8 @@ class Entity:
 
     def refresh_sig(self) -> None:
         """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""
-        sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq, self.pvp)
+        sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq, self.pvp,
+               round(self.jy, 2))
         if sig != self.sig:
             self.sig = sig
 
@@ -105,6 +107,9 @@ class Player(Entity):
     lockout_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
+    jump_n: int = 0  # ticks since the jump started; 0 = on the ground
+    jump_ready: int = 0  # first tick a new jump may start
+    jump_seen: int | None = None  # last `jump` press counter the client sent
     stamina: float = 100.0
     stamina_max: float = 100.0
     stamina_spent: int = -10 ** 9  # tick of the last sprint or dodge spending; regen waits `stamina.regen_delay_s` after it

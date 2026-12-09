@@ -317,10 +317,11 @@ class Combat:
         self._touch(dst)
 
     def _die(self, e: Entity, killer: Entity | None = None) -> None:
-        e.hp, e.state, e.cast, e.dodge = 0, "dead", None, None
+        e.hp, e.state, e.cast, e.dodge, e.jy = 0, "dead", None, None, 0.0
         self.dead[e.id] = self.w.tick_no
         if isinstance(e, Player):
             e.inputs.clear()
+            e.jump_n = 0
         self._emit(e.x, e.z, {"k": "death", "id": e.id, **({"night": True} if e.night else {})})
         if e.kind == "player" and killer is not None and killer.kind == "player":
             pvp.on_kill(self.w, killer, e)

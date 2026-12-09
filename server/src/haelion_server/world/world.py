@@ -47,6 +47,10 @@ class World:
         self.action_root = round(data.balance.get("combat", {}).get("action_root_ms", 200) / 1000 * tick_rate)
         self.tick_rate = tick_rate
         self.stamina_cfg = data.balance["stamina"]
+        jc = data.balance["jump"]
+        self.jump_ticks = max(2, round(jc["duration_s"] * tick_rate))
+        self.jump_ready_ticks = round(jc["cooldown_s"] * tick_rate)
+        self.jump_height, self.jump_cost = float(jc["height_m"]), float(jc["stamina_cost"])
         self.sprint_mult = float(data.balance["player"]["sprint_mult"])
         self.aoi = float(data.balance["aoi_radius_m"])
         self.grid = SpatialGrid(self.aoi)
@@ -214,6 +218,7 @@ class World:
         p.inputs.clear()
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
+        p.jump_n, p.jy, p.jump_ready, p.jump_seen = 0, 0.0, 0, None
         p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
         p.stamina_spent = -10 ** 9  # tick numbers are per region
         p.pvp, p.spot = self.arena is not None, None
@@ -224,6 +229,7 @@ class World:
         p.x, p.z = x, z
         p.inputs.clear()
         p.cast = p.dodge = None
+        p.jump_n, p.jy = 0, 0.0
         p.state = "idle"
         self.grid.update(p.id, x, z)
         p.refresh_sig()
@@ -262,7 +268,8 @@ class World:
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
                     act: str | None = None, target: tuple[float, float] | None = None, strafe: bool = False,
-                    sprint: bool = False) -> bool:
+                    sprint: bool = False, jump: int | None = None,
+                    dodge_dir: tuple[float, float] | None = None) -> bool:
         """Queue one input; False means the client is flooding and should be dropped."""
         now = time.monotonic()
         if now - p.window_start >= 1.0:
@@ -272,7 +279,7 @@ class World:
             return False
         if seq > p.last_queued_seq:
             p.last_queued_seq = seq
-            p.inputs.append((seq, move, yaw, act, target, strafe, sprint))
+            p.inputs.append((seq, move, yaw, act, target, strafe, sprint, jump, dodge_dir))
         return True
 
     def _step(self, p: Player) -> None:
@@ -281,7 +288,7 @@ class World:
         dt = 1.0 / self.tick_rate
         if not p.inputs:
             return
-        seq, (mx, mz), aim, act, target, strafe, sprint = p.inputs.popleft()
+        seq, (mx, mz), aim, act, target, strafe, sprint, jump, dodge_dir = p.inputs.popleft()
         p.ack = seq
         if self.combat.locked(p):
             return
@@ -289,8 +296,12 @@ class World:
         if length > 1.0:
             mx, mz = mx / length, mz / length
         aim = math.remainder(aim, math.tau)
+        if jump is not None and jump != p.jump_seen:
+            p.jump_seen = jump
+            self._jump(p)
         if act == "dodge":
-            self.combat.act(p, act, target, (mx, mz), aim)
+            dd = math.hypot(*dodge_dir) if dodge_dir is not None else 0.0
+            self.combat.act(p, act, target, (dodge_dir[0] / dd, dodge_dir[1] / dd) if dd > 1e-6 else (mx, mz), aim)
         if p.dodge is None:
             if self.tick_no >= p.root_until:
                 if length > 0:
@@ -307,6 +318,30 @@ class World:
                 p.state = "swim" if self.region.swim_at(p.x, p.z) else "move" if length > 0 else "idle"
             if act and act != "dodge":
                 self.combat.act(p, act, target, (mx, mz), aim)
+        p.refresh_sig()
+
+    def _jump(self, p: Player) -> None:
+        """Start a jump (always available, also in combat): grounded, past the landing cooldown, not swimming. It costs
+        a little stamina but is never refused for lack of it, and it never lifts the walking rules (`Region.move`)."""
+        if p.jump_n or self.tick_no < p.jump_ready or p.state == "swim":
+            return
+        p.stamina = max(0.0, p.stamina - self.jump_cost)
+        p.stamina_spent = self.tick_no
+        p.jump_n = 1
+        p.jy = self._jump_y(1)
+        self.combat._emit(p.x, p.z, {"k": "jump", "src": p.id, "t": self.tick_no})
+
+    def _jump_y(self, n: int) -> float:
+        u = n / self.jump_ticks
+        return 4 * self.jump_height * u * (1 - u)
+
+    def _air(self, p: Player) -> None:
+        """Advance the jump arc one tick (also while casting, dodging or stunned)."""
+        p.jump_n += 1
+        if p.jump_n >= self.jump_ticks:
+            p.jump_n, p.jy, p.jump_ready = 0, 0.0, self.tick_no + self.jump_ready_ticks
+        else:
+            p.jy = self._jump_y(p.jump_n)
         p.refresh_sig()
 
     def _sprint(self, p: Player, dt: float) -> bool:
@@ -362,6 +397,8 @@ class World:
     def tick(self, tick: int) -> None:
         self.tick_no = tick
         for p in self.players.values():
+            if p.jump_n:
+                self._air(p)
             self._step(p)
         for p in self.players.values():
             loot.expire(self, p)

@@ -82,7 +82,15 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
         sprint = env.d.get("sprint", False)
         if not isinstance(sprint, bool):
             raise ProtocolError("INVALID_INPUT", "sprint must be a boolean")
-        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target, strafe, sprint):
+        jump = env.d.get("jump")
+        if jump is not None and (isinstance(jump, bool) or not isinstance(jump, int) or jump < 0):
+            raise ProtocolError("INVALID_INPUT", "jump must be a non-negative integer")
+        dodge_dir = env.d.get("dodge_dir")
+        if dodge_dir is not None:
+            if not isinstance(dodge_dir, list) or len(dodge_dir) != 2:
+                raise ProtocolError("INVALID_INPUT", "dodge_dir must be [x, z]")
+            dodge_dir = (_number(dodge_dir[0]), _number(dodge_dir[1]))
+        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target, strafe, sprint, jump, dodge_dir):
             await session.ws.close(1008, "input flood")
 
     async def alloc_points(session: Session, env: Envelope) -> None:

@@ -147,6 +147,12 @@ def _check_balance(b: dict[str, Any]) -> None:
     c.num(st, "regen_delay_s", min_=0)
     if not 0 <= c.num(st, "sprint_resume", min_=0) <= st["max"] or d["stamina_cost"] > st["max"]:
         c.fail("stamina.sprint_resume and dodge.stamina_cost must be <= stamina.max")
+    jp = c.obj(b, "jump")
+    for k in ("height_m", "duration_s"):
+        c.num(jp, k, positive=True)
+    c.num(jp, "cooldown_s", min_=0)
+    if c.num(jp, "stamina_cost", min_=0) > st["max"]:
+        c.fail("jump.stamina_cost must be <= stamina.max")
     if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
         c.fail("combat.action_root_ms must be in 0..1000")
     tn = c.obj(b, "terrain")

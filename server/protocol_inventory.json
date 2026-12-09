@@ -190,6 +190,8 @@
       "dev_only": false,
       "fields": [
         "act",
+        "dodge_dir",
+        "jump",
         "move",
         "seq",
         "sprint",
@@ -432,6 +434,7 @@
     "gold",
     "heal",
     "inv",
+    "jump",
     "level",
     "lockout",
     "mark",

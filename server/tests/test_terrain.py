@@ -31,7 +31,7 @@ def go(world, p, target, ticks):
     for _ in range(ticks):
         dx, dz = target[0] - p.x, target[1] - p.z
         n = math.hypot(dx, dz)
-        p.inputs.append((world.tick_no + 1, (dx / n, dz / n) if n > 0.1 else (0.0, 0.0), 0.0, None, None, False, False))
+        p.inputs.append((world.tick_no + 1, (dx / n, dz / n) if n > 0.1 else (0.0, 0.0), 0.0, None, None, False, False, None, None))
         world.tick(world.tick_no + 1)
 
 
@@ -112,7 +112,7 @@ def test_deep_water_swims_and_blocks_actions(sample):
     go(sample, p, (60.0, 100.0), 1)
     assert p.state == "swim"
     for act in ("attack", "ab1", "dodge"):
-        p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, act, (65.0, 100.0), False, False))
+        p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, act, (65.0, 100.0), False, False, None, None))
         sample.tick(sample.tick_no + 1)
         assert p.state == "swim" and p.next_attack == 0 and p.dodge is None and not p.cd and p.root_until == 0
     x0 = p.x
@@ -120,7 +120,7 @@ def test_deep_water_swims_and_blocks_actions(sample):
     assert p.x - x0 == pytest.approx(STEP * 0.7, rel=0.05)
     go(sample, p, (64.0, 100.0), 40)
     assert p.state in ("move", "idle") and TERRAIN.depth(p.x, p.z) <= 1.2
-    p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, "attack", (66.0, 100.0), False, False))
+    p.inputs.append((sample.tick_no + 1, (0.0, 0.0), 0.0, "attack", (66.0, 100.0), False, False, None, None))
     sample.tick(sample.tick_no + 1)
     assert p.state == "attack"
 
@@ -215,7 +215,7 @@ def test_perf_fifty_players_on_the_sample(sample, capsys):
         for p in ps:
             if t % 20 == 0:
                 moves[p.id] = (rng.uniform(-1, 1), rng.uniform(-1, 1))
-            p.inputs.append((sample.tick_no + 1, moves[p.id], 0.0, None, None, False, False))
+            p.inputs.append((sample.tick_no + 1, moves[p.id], 0.0, None, None, False, False, None, None))
         sample.tick(sample.tick_no + 1)
     ms = (time.perf_counter() - t0) / 60 * 1000
     with capsys.disabled():
@@ -318,7 +318,7 @@ def test_perf_fifty_players_spread_over_haelion(capsys):
         for p in ps:
             if t % 20 == 0:
                 moves[p.id] = (rng.uniform(-1, 1), rng.uniform(-1, 1))
-            p.inputs.append((world.tick_no + 1, moves[p.id], 0.0, None, None, False, False))
+            p.inputs.append((world.tick_no + 1, moves[p.id], 0.0, None, None, False, False, None, None))
         world.tick(world.tick_no + 1)
     ms = (time.perf_counter() - t0) / 60 * 1000
     with capsys.disabled():
