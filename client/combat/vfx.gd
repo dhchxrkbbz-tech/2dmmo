@@ -47,16 +47,14 @@ static func level_up(parent: Node3D, at: Vector3) -> void:
 	floating_text(parent, at + Vector3(0, 2.6, 0), "LEVEL UP!", COLOR_CRIT, true)
 
 
+## Projectiles are not drawn here: the server `proj` / `proj_end` events drive them (see `projectile`, `projectile_end`).
 ## `spec` is the ability or basic_attack dict; `from`/`to` are world points; `ab` the ability key ("attack" for basics);
 ## `proto` the caster's class/mob id; `target` the node hit at `to` (arrows stick in it).
 static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, ab: String = "", proto: String = "", target: Node3D = null) -> void:
 	var mob := str(spec.get("owner", "")) == "mob"
 	match str(spec.get("shape", "melee_arc")):
 		"projectile":
-			var dur := maxf(from.distance_to(to) / maxf(float(spec.get("speed", 20.0)), 1.0), 0.08)
-			var kind := ProjectileFx.Kind.DARK if mob else (ProjectileFx.Kind.ARROW if proto == "ranger" else ProjectileFx.Kind.HOLY)
-			var strong := ab == "piercing_shot" or ab == "smite"
-			ProjectileFx.spawn(parent, kind, from + Vector3(0, 1.1, 0), to + Vector3(0, 1.1, 0), dur, strong, target)
+			return
 		"circle":
 			var r := float(spec.get("radius", 3.0))
 			if spec.has("heal_pct"):
@@ -70,6 +68,23 @@ static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, a
 			t.tween_property(o, "scale", Vector3.ONE * 1.8, 0.18)
 			t.tween_property(o.material_override, "albedo_color:a", 0.0, 0.18)
 			t.chain().tween_callback(o.queue_free)
+
+
+## Kind of a projectile from its caster: mobs throw dark orbs, rangers shoot arrows, everyone else holy bolts.
+static func projectile_kind(mob: bool, proto: String) -> ProjectileFx.Kind:
+	return ProjectileFx.Kind.DARK if mob else (ProjectileFx.Kind.ARROW if proto == "ranger" else ProjectileFx.Kind.HOLY)
+
+
+## `proj` event: straight flight from `from` (feet) along `dir` (x, z) at chest height.
+static func projectile(parent: Node3D, from: Vector3, dir: Vector2, speed: float, range_m: float, kind: ProjectileFx.Kind, strong: bool) -> ProjectileFx:
+	var d := Vector3(dir.x, 0.0, dir.y).normalized()
+	return ProjectileFx.launch(parent, kind, from + Vector3(0, 1.1, 0), d, maxf(speed, 1.0), range_m, strong)
+
+
+## `proj_end` event: `at` is the end point (feet height), `target` the node hit.
+static func projectile_end(fx: ProjectileFx, at: Vector3, why: String, target: Node3D) -> void:
+	if fx != null and is_instance_valid(fx):
+		fx.finish(at + Vector3(0, 1.1, 0), why, target)
 
 
 ## Brief tint overlay on every MeshInstance3D under `node`; materials are restored afterwards. Skips meshes that

@@ -7,8 +7,9 @@ const SHADER := preload("res://shaders/terrain.gdshader")
 ## Maps whose splat PNGs are imported VRAM-compressed (BC7, mipmaps) via the .import next to them; others decode at runtime.
 const IMPORTED_SPLAT_MAPS := ["haelion"]
 const REFOCUS_M := 3.0
+const NEAR_TERRAIN_M := 200.0  ## terrain beyond this streams after the near props and grass (500 m view, C-052)
 const PROPS_SIGNAL_MS := 500
-const SKIRT_M := 3000.0  ## sea radius around the map centre (the camera far plane is 200 m)
+const SKIRT_M := 3000.0  ## sea radius around the map centre (the camera far plane is 700 m)
 
 signal props_changed  ## streamed props were added / removed (rebind occluder fade and prop physics)
 
@@ -101,9 +102,12 @@ func update_focus(pos: Vector3) -> void:
 		return
 	_last_focus = f
 	budget.start()
+	chunks.ring.build_radius = NEAR_TERRAIN_M
 	_pending = chunks.update_focus(f, budget)
 	_pending = props.update_focus(f, budget) or _pending
 	_pending = grass.update_focus(f, budget) or _pending
+	chunks.ring.build_radius = TerrainChunks.BUILD_RADIUS
+	_pending = chunks.update_focus(f, budget) or _pending
 
 
 ## `props_changed` fires at most every PROPS_SIGNAL_MS: rebinding the tagged props walks the whole level tree.

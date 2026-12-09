@@ -6,9 +6,9 @@ extends Node3D
 
 const CHUNK_M := 32.0
 const LOD_STEP := [1.0, 2.0, 4.0]
-const LOD_DIST := [72.0, 130.0]  ## chunk-centre distance up to which LOD 0 / LOD 1 apply
-const BUILD_RADIUS := 200.0  ## the camera far plane is 200 m
-const FREE_RADIUS := 260.0
+const LOD_DIST := [80.0, 160.0]  ## chunk-centre distance up to which LOD 0 / LOD 1 apply
+const BUILD_RADIUS := 500.0  ## view distance (C-052); the camera far plane is 700 m
+const FREE_RADIUS := 560.0
 const SKIRT_PER_STEP := 1.5
 
 var data: TerrainData

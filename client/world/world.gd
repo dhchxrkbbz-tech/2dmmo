@@ -20,7 +20,16 @@ var predictor: Predictor
 var my_id := 0
 var views := {}  ## entity id -> EntityView
 var loots := {}  ## loot entity id -> LootView
-var camera: IsoCamera
+const S050_INPUT := true  ## server accepts `jump` / `dodge_dir` (S-050, 6b616f5): Space jumps; false = legacy Space dodge
+var camera: ThirdCamera
+var mouse_look := true  ## Tab: captured mouse orbits the camera; off = free cursor for menus
+var _dtap := DoubleTap.new()
+var _dodge_dir: Variant = null  ## Vector2 world direction of a double-tap dodge awaiting its input
+var _jump_count := 0  ## key presses of Space (S050_INPUT), a new value per press, repeated on every input
+var _projs := {}  ## proj id -> ProjectileFx
+var _proj_src := {}  ## proj id -> caster entity id
+var _last_ab := {}  ## caster id -> last cast ability key (projectile strength)
+var jump_arc := JumpArc.new()  ## predicted own jump height above the terrain
 var sky: SkyRig
 var occluders := OccluderFade.new()
 var prop_physics := PropPhysics.new()
@@ -136,10 +145,12 @@ func _ready() -> void:
 	_own_hp = int(me.get("hp", 0))
 	_own_hp_max = int(me.get("hp_max", 1))
 	stamina = Stamina.from_balance(GameData.balance())
+	jump_arc = JumpArc.from_balance(GameData.balance())
 	stamina.apply(me)
 	combat = CombatState.new(me.get("abilities", []), GameData.abilities(), GameData.balance())
 	_add_lighting()
-	camera = IsoCamera.new()
+	get_viewport().mesh_lod_threshold = LevelBuilder.MESH_LOD_THRESHOLD
+	camera = ThirdCamera.new()
 	add_child(camera)
 	camera.current = true
 	camera.ground_fn = func(p: Vector2) -> float: return float(EntityView.ground_fn.call(p)) if EntityView.ground_fn.is_valid() else 0.0
@@ -147,6 +158,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(combat)
+	hud.add_child(Crosshair.new())
 	char_panel = CharacterPanel.new()
 	hud.add_child(char_panel)
 	char_panel.setup(state, net)
@@ -285,7 +297,10 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseMotion:
+		if camera != null and not cam_free and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0):
+			camera.rotate_by(event.relative.x, event.relative.y)
+	elif event is InputEventMouseButton and event.pressed:
 		get_viewport().gui_release_focus()
 		player_menu.close()
 		party_frames.menu.close()
@@ -303,7 +318,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not click_player(event.position):
 					press_act("ab1")
 	elif event is InputEventKey and event.pressed and not event.echo:
+		_tap_dodge(event.physical_keycode)
 		match event.physical_keycode:
+			KEY_TAB:
+				mouse_look = not mouse_look
 			KEY_Q:
 				press_act("ab2")
 			KEY_E:
@@ -313,7 +331,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F:
 				press_act("ab5")
 			KEY_SPACE:
-				press_act("dodge")
+				if S050_INPUT:
+					_press_jump()
+				else:
+					press_act("dodge")
 			KEY_C:
 				char_panel.toggle()
 			KEY_I:
@@ -338,6 +359,36 @@ func _unhandled_input(event: InputEvent) -> void:
 				arena_panel.toggle()
 			KEY_ENTER, KEY_KP_ENTER:
 				chat_box.toggle()
+
+
+## Space: a new `jump` counter value per press; the arc is predicted when the server will not drop the press.
+func _press_jump() -> void:
+	_jump_count += 1
+	if _my_state in ["dead", "cast", "dodge", "stun"] or _dodge_lock > 0 or not jump_arc.ready(_clock) or not stamina.can_jump(jump_arc.stamina_cost):
+		return
+	jump_arc.begin(_clock)
+	stamina.spend_jump(jump_arc.stamina_cost)
+
+
+## Double-tapping W/A/S/D dodges toward that camera-relative direction.
+func _tap_dodge(key: int) -> void:
+	var local := Vector2.ZERO
+	match key:
+		KEY_W:
+			local = Vector2(1, 0)
+		KEY_S:
+			local = Vector2(-1, 0)
+		KEY_D:
+			local = Vector2(0, 1)
+		KEY_A:
+			local = Vector2(0, -1)
+		_:
+			_dtap.reset()
+			return
+	if _dtap.press(key, _clock) and move_override == Vector2.INF:
+		var axes := camera.axes()
+		_dodge_dir = (axes[0] * local.x + axes[1] * local.y).normalized()
+		press_act("dodge")
 
 
 ## Buffers an action for the next input unless it is certain to be ignored (dead, on cooldown).
@@ -495,6 +546,7 @@ func _process(delta: float) -> void:
 	if predictor == null or hud.is_loading():
 		return
 	_clock += delta
+	_update_mouse_mode()
 	_update_aim()
 	_acc += delta
 	var sent := 0
@@ -574,9 +626,11 @@ func _close_far_npc_panel() -> void:
 
 func _send_input() -> void:
 	var m := _read_move()
+	var dodge_dir: Variant = _dodge_dir
+	_dodge_dir = null
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_suppress_attack = false
-	var strafe := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _my_state != "dead"
+	var strafe := (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))) and _my_state != "dead"
 	var held := "attack" if strafe and not _suppress_attack and combat.act_ready("attack", 0.0) else ""
 	var act := actions.take(held)
 	if act != "" and (_my_state == "dead" or not combat.act_ready(act, now_tick())):
@@ -585,6 +639,8 @@ func _send_input() -> void:
 		act = "" if act != "dodge" else act
 	if act == "dodge" and not stamina.can_dodge():
 		act = ""
+	if act == "dodge" and dodge_dir != null:
+		m = dodge_dir
 	if FacingRule.blocked_in(_my_state, act):
 		act = ""
 	if _dodge_lock > 0:
@@ -616,7 +672,12 @@ func _send_input() -> void:
 			if td.length() > 0.05:
 				act_yaw = atan2(td.x, td.y)
 		_facing.step(Vector2(r.mx, r.mz), strafe, act != "", _yaw, act_yaw)
-	net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe, "sprint": _sprinting})
+	var msg := {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe, "sprint": _sprinting}
+	if S050_INPUT:
+		msg["jump"] = _jump_count
+		if act == "dodge" and dodge_dir != null:
+			msg["dodge_dir"] = [snappedf(dodge_dir.x, 0.001), snappedf(dodge_dir.y, 0.001)]
+	net.send("input", msg)
 
 
 func _own_dodge_style() -> String:
@@ -638,23 +699,45 @@ func _read_move() -> Vector2:
 		return Vector2.ZERO
 	var fwd := float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S))
 	var right := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
-	var axes := IsoCamera.ground_axes()
+	var axes := camera.axes() if camera != null else ThirdCamera.ground_axes()
 	var m: Vector2 = axes[0] * fwd + axes[1] * right
 	return m.normalized() if m.length() > 1.0 else m
 
 
+## Aim comes from the crosshair (S-051): `target` is the entity under it, else the ground hit, else null (sky / out
+## of range); `yaw` is the camera heading.
 func _update_aim() -> void:
-	var vp := get_viewport()
-	if camera == null or vp == null or DisplayServer.get_name() == "headless":
+	if camera == null or DisplayServer.get_name() == "headless":
 		return
-	var mouse := vp.get_mouse_position()
-	var origin := camera.project_ray_origin(mouse)
-	var ray := camera.project_ray_normal(mouse)
-	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(origin, ray)
-	if hit != null and _terrain != null:
-		hit = Plane(Vector3.UP, _terrain.ground(hit.x, hit.z)).intersects_ray(origin, ray)
-	if hit != null:
-		set_aim(Vector2(hit.x, hit.z))
+	var ray := camera.aim_ray()
+	var ents := {}
+	for id in views:
+		if id != my_id and not loots.has(id):
+			ents[id] = views[id].position
+	var ent: Variant = ThirdCamera.aim_entity(ray[0], ray[1], ents)
+	if ent != null:
+		_aim_point = ent[1]
+	else:
+		var hit: Variant = ThirdCamera.aim_hit(ray[0], ray[1], camera.ground_fn)
+		_aim_point = null if hit == null else Vector2(hit.x, hit.z)
+	_yaw = camera.yaw
+
+
+## Mouse capture follows the Tab preference and releases while any menu is open.
+func _update_mouse_mode() -> void:
+	if DisplayServer.get_name() == "headless" or cam_free:
+		return
+	var want := mouse_look and not _menu_open() and get_window().has_focus()
+	var mode := Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
+
+func _menu_open() -> bool:
+	for p in [char_panel, inventory_panel, quest_log, teleport_panel, friends_panel, help_panel, dungeon_panel, arena_panel, npc_panel, settings_menu, craft_panel, trade_window]:
+		if p != null and p.visible:
+			return true
+	return chat_box != null and chat_box.is_typing()
 
 
 func _set_region(region: Dictionary, start: Array) -> void:
@@ -667,6 +750,11 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	_terrain_world = _level.get_node_or_null("Terrain") as TerrainWorld
 	_terrain = _terrain_world.data if _terrain_world != null else null
 	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.ground(p.x, p.y)
+	camera.blocked_fn = Callable() if _terrain == null else func(p: Vector2) -> bool:
+		for sh in _terrain.colliders.near(p.x, p.y):
+			if TerrainColliders.push(sh, p.x, p.y, ThirdCamera.ARM_MARGIN)[2]:
+				return true
+		return false
 	occluders.bind(_level)
 	prop_physics.bind(_level)
 	if _terrain_world != null:
@@ -809,10 +897,14 @@ func _apply_ent(e: Dictionary) -> void:
 			_server_pos = pos
 		if e.has("state"):
 			_my_state = str(e.state)
+			if _my_state == "dead":
+				_drop_projs(id)
 		return
-	_interp[id].add(_clock, null if pos == null else Vector2(pos[0], pos[1]), yaw)
+	_interp[id].add(_clock, null if pos == null else Vector2(pos[0], pos[1]), yaw, float(e.jy) if e.has("jy") else null)
 	if e.has("state"):
 		views[id].set_state(str(e.state))
+		if str(e.state) == "dead":
+			_drop_projs(id)
 
 
 func _add_loot(id: int, e: Dictionary) -> void:
@@ -892,6 +984,15 @@ func _on_error(d: Dictionary) -> void:
 		hud.show_message(ErrorText.readable(str(d.get("code", "")), str(d.get("msg", ""))))
 
 
+## Jump start: own arc is phase-corrected by the start tick `t`; the view's take-off hook is optional.
+func _on_jump(ev: Dictionary) -> void:
+	var src := int(ev.get("src", -1))
+	if src == my_id:
+		jump_arc.confirm(_clock, maxf((now_tick() - float(ev.get("t", now_tick()))) / CombatState.TICK_RATE, 0.0))
+	if views.has(src) and views[src].has_method("play_jump"):
+		views[src].play_jump()
+
+
 func _on_ev(d: Dictionary) -> void:
 	for ev in d.get("list", []):
 		_audio_ev(ev)
@@ -903,6 +1004,12 @@ func _on_ev(d: Dictionary) -> void:
 			"heal":
 				if views.has(int(ev.dst)):
 					Vfx.floating_text(self, views[int(ev.dst)].position + Vector3(0, 2.2, 0), "+%d" % int(ev.amt), Vfx.COLOR_HEAL, false)
+			"jump":
+				_on_jump(ev)
+			"proj":
+				_on_proj(ev)
+			"proj_end":
+				_on_proj_end(ev)
 			"cast":
 				_on_cast(ev)
 			"telegraph":
@@ -1077,6 +1184,7 @@ func _on_cast(ev: Dictionary) -> void:
 		return
 	var v: EntityView = views[src]
 	var key := str(ev.ab)
+	_last_ab[src] = key
 	var spec: Dictionary
 	if key == "attack":
 		spec = GameData.classes().get(v.proto, {}).get("basic_attack", {})
@@ -1227,6 +1335,8 @@ func _dungeon_leave() -> void:
 
 
 func _remove(id: int) -> void:
+	_drop_projs(id)
+	_last_ab.erase(id)
 	if loots.has(id):
 		loots[id].queue_free()
 		loots.erase(id)
@@ -1242,6 +1352,42 @@ func _remove(id: int) -> void:
 		views[id].queue_free()
 		views.erase(id)
 	_interp.erase(id)
+
+
+## Despawns the projectiles of a caster that left or died (the server sends no `proj_end` then).
+func _drop_projs(src: int) -> void:
+	for pid in _proj_src.keys():
+		if _proj_src[pid] == src:
+			if is_instance_valid(_projs.get(pid)):
+				_projs[pid].queue_free()
+			_projs.erase(pid)
+			_proj_src.erase(pid)
+
+
+func _on_proj(ev: Dictionary) -> void:
+	var src := int(ev.get("src", -1))
+	if not views.has(src):
+		return
+	var v: EntityView = views[src]
+	var p: Array = ev.pos
+	var d: Array = ev.dir
+	var strong := int(ev.get("pierce", 1)) > 1 or str(_last_ab.get(src, "")) == "smite"
+	var pid := int(ev.id)
+	var fx := Vfx.projectile(self, Vector3(p[0], v.position.y, p[1]), Vector2(d[0], d[1]), float(ev.get("speed", 20.0)), float(ev.get("range", 20.0)), Vfx.projectile_kind(GameData.mobs().has(v.proto), v.proto), strong)
+	_projs[pid] = fx
+	_proj_src[pid] = src
+
+
+func _on_proj_end(ev: Dictionary) -> void:
+	var pid := int(ev.get("id", -1))
+	var fx: ProjectileFx = _projs.get(pid)
+	_projs.erase(pid)
+	_proj_src.erase(pid)
+	if fx == null or not is_instance_valid(fx):
+		return
+	var p: Array = ev.pos
+	var at := Vector3(p[0], fx.position.y - 1.1, p[1])
+	Vfx.projectile_end(fx, at, str(ev.get("why", "range")), _view_near(at, -1))
 
 
 func _update_loot_labels() -> void:
@@ -1275,7 +1421,7 @@ func _update_views(delta: float) -> void:
 		else:
 			_vis_pos = _vis_pos.lerp(target, 1.0 - exp(-SMOOTH_RATE * delta))
 		var v: EntityView = views[my_id]
-		v.position = Vector3(_vis_pos.x, _gy(_vis_pos.x, _vis_pos.y), _vis_pos.y)
+		v.position = Vector3(_vis_pos.x, _gy(_vis_pos.x, _vis_pos.y) + jump_arc.height(_clock), _vis_pos.y)
 		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
 		if _my_state == "dodge" and not _was_dodge:
@@ -1290,7 +1436,7 @@ func _update_views(delta: float) -> void:
 	for id in _interp:
 		var s: Array = _interp[id].sample(_clock)
 		var ev: EntityView = views[id]
-		ev.position = Vector3(s[0].x, _gy(s[0].x, s[0].y), s[0].y)
+		ev.position = Vector3(s[0].x, _gy(s[0].x, s[0].y) + float(s[2]), s[0].y)
 		ev.rotation.y = s[1]
 		movers[id] = s[0]
 		ev.set_far(ev.position.distance_squared_to(focus) > FAR_ANIM_DIST * FAR_ANIM_DIST)

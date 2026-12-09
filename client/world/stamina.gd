@@ -50,6 +50,15 @@ func spend_dodge() -> void:
 	_since_use = 0.0
 
 
+func can_jump(cost: float) -> bool:
+	return value >= cost
+
+
+func spend_jump(cost: float) -> void:
+	value = maxf(value - cost, 0.0)
+	_since_use = 0.0
+
+
 func tick(dt: float, sprinting: bool) -> void:
 	if sprinting:
 		value = maxf(value - _drain * dt, 0.0)

@@ -9,8 +9,8 @@ extends Node3D
 
 signal changed  ## a chunk was completed or freed (the world rebinds occluder fade / prop physics)
 
-const BUILD_RADIUS := 130.0
-const FREE_RADIUS := 170.0
+const BUILD_RADIUS := 500.0
+const FREE_RADIUS := 560.0
 const WIND_KINDS := ["tree", "bush"]
 
 var data: TerrainData

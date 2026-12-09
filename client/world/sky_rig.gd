@@ -1,7 +1,9 @@
 class_name SkyRig
 extends Node3D
 ## Sun/moon, environment and post-processing driven by the world clock and the weather (V-004, D-45, D-46).
-## Instances keep the fixed look (`fixed = true`). Quality presets gate SDFGI, volumetric fog, SSAO, glow and
+## Instances keep the fixed look (`fixed = true`). There is no scene fog: a sky-tinted depth fade (aerial perspective)
+## between AERIAL_BEGIN and AERIAL_END metres blends far terrain and props into the sky colour (C-052).
+## Quality presets gate SDFGI, SSAO, glow and
 ## the number of active night point lights (lights join the "night_light" group; base energy in meta "base_energy").
 
 const REFRESH_S := 0.1
@@ -12,6 +14,10 @@ const FLASH_AMB := 1.2
 const RING_ENERGY := 1.6
 const RING_RANGE := 7.0
 const RING_HEIGHT := 2.8
+const AERIAL_BEGIN := 140.0
+const AERIAL_END := 520.0
+const AERIAL_CURVE := 1.7
+const AERIAL_MAX := 0.92
 
 var clock := DayCycle.new()
 var weather := WeatherState.new()
@@ -31,8 +37,12 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.adjustment_enabled = true
 	env.fog_enabled = true
-	env.fog_sky_affect = 1.0
-	env.volumetric_fog_albedo = Color(0.9, 0.92, 1.0)
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = AERIAL_BEGIN
+	env.fog_depth_end = AERIAL_END
+	env.fog_depth_curve = AERIAL_CURVE
+	env.fog_density = AERIAL_MAX
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -72,7 +82,6 @@ func apply_quality(q: Dictionary) -> void:
 	env.glow_intensity = 0.6
 	env.sdfgi_enabled = bool(q.sdfgi)
 	env.sdfgi_use_occlusion = true
-	env.volumetric_fog_enabled = bool(q.volfog)
 	_light_acc = LIGHT_REFRESH_S
 
 
@@ -107,8 +116,6 @@ static func compose(base: Dictionary, w: WeatherState, allow_weather: bool) -> D
 	var lum := clampf((l.sky as Color).get_luminance() / 0.5, 0.15, 1.0)
 	var gray := Color(0.45, 0.52, 0.62) * (1.0 - 0.4 * dim) * lum
 	l.sky = (l.sky as Color).lerp(gray, clampf(dim * 1.3, 0.0, 1.0))
-	l.fog = (l.fog as Color).lerp(gray, clampf(dim * 1.2 + w.cur.fog * 0.6, 0.0, 1.0))
-	l.fog_density = float(l.fog_density) + w.cur.fog * 0.035
 	l.sun_energy = float(l.sun_energy) * (1.0 - 0.7 * dim) + w.flash * FLASH_SUN
 	l.amb_energy = float(l.amb_energy) * (1.0 - 0.25 * dim) + w.flash * FLASH_AMB
 	l.saturation = float(l.saturation) * (1.0 - 0.3 * dim - 0.1 * w.cur.snow)
@@ -124,13 +131,7 @@ func refresh(now_ms: int) -> void:
 	env.background_color = look.sky
 	env.ambient_light_color = look.amb_color
 	env.ambient_light_energy = look.amb_energy
-	var fd: float = look.fog_density
-	env.fog_enabled = fd > 0.0005
-	env.fog_light_color = look.fog
-	env.fog_density = fd
-	if env.volumetric_fog_enabled:
-		env.volumetric_fog_density = fd * 1.5
-		env.volumetric_fog_albedo = (look.fog as Color).lerp(Color.WHITE, 0.5)
+	env.fog_light_color = look.sky
 	env.adjustment_brightness = look.brightness
 	env.adjustment_contrast = look.contrast
 	env.adjustment_saturation = look.saturation

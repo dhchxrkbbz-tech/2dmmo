@@ -19,7 +19,7 @@ func _run() -> void:
 	root.add_child(world)
 	_check(VfxAssets.arrow_scene() != null, "arrow glb loads")
 	var arrow := VfxAssets.arrow_instance()
-	_check(arrow != null, "arrow instance")
+	_check(arrow != null, "shaft instance")
 	if arrow != null:
 		arrow.free()
 	for n in ["orb", "ground", "telegraph"]:
@@ -30,16 +30,26 @@ func _run() -> void:
 	target.add_child(mi)
 	world.add_child(target)
 	target.position = Vector3(10, 0, 0)
-	var bow := {"shape": "projectile", "speed": 22.0}
-	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), bow, "attack", "ranger", target)
-	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), {"shape": "projectile", "speed": 25.0}, "smite", "cleric", null)
-	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), {"shape": "projectile", "speed": 18.0, "owner": "mob"}, "acolyte_bolt", "cultist_acolyte", null)
+	var before := world.get_child_count()
+	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), {"shape": "projectile", "speed": 22.0}, "attack", "ranger", target)
+	_check(world.get_child_count() == before, "cast event no longer spawns projectiles")
+	_check(Vfx.projectile_kind(true, "x") == ProjectileFx.Kind.DARK and Vfx.projectile_kind(false, "ranger") == ProjectileFx.Kind.ARROW and Vfx.projectile_kind(false, "cleric") == ProjectileFx.Kind.HOLY, "projectile kind by caster")
+	var shaft := Vfx.projectile(world, Vector3.ZERO, Vector2(1, 0), 22.0, 30.0, ProjectileFx.Kind.ARROW, false)
+	var holy := Vfx.projectile(world, Vector3.ZERO, Vector2(0, 1), 25.0, 14.0, ProjectileFx.Kind.HOLY, true)
+	var dark := Vfx.projectile(world, Vector3.ZERO, Vector2(-1, 0), 18.0, 14.0, ProjectileFx.Kind.DARK, false)
+	await create_timer(0.5).timeout
+	_check(shaft.position.x > 8.0 and shaft.position.x < 14.0 and absf(shaft.position.y - 1.1) < 0.001, "shaft flies straight along dir at chest height (x=%.1f)" % shaft.position.x)
+	_check(holy.position.z > 10.0 and absf(holy.position.x) < 0.001, "holy bolt flies along its own dir, not to the cast target")
+	await create_timer(0.7).timeout
+	_check(shaft.position.x > 20.0 and shaft.position.x <= 30.001, "projectile passes the old target point")
+	Vfx.projectile_end(shaft, Vector3(10, 0, 0), "hit", target)
+	Vfx.projectile_end(holy, Vector3(0, 0, 8), "blocked", null)
+	Vfx.projectile_end(dark, Vector3(-5, 0, 0), "range", null)
+	await create_timer(0.8).timeout
+	_check(is_instance_valid(target) and target.get_child_count() >= 2, "shaft stuck in the hit target")
+	_check(not is_instance_valid(dark), "range end fades the projectile out")
 	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 4.0}, "arrow_rain", "ranger", null)
 	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 5.0, "heal_pct": 0.25}, "heal_circle", "cleric", null)
-	var kids := world.get_child_count()
-	_check(kids >= 6, "effects spawned (%d children)" % kids)
-	await create_timer(0.8).timeout
-	_check(is_instance_valid(target) and target.get_child_count() >= 2, "arrow stuck in target")
 	Vfx.hit_flash(target, true)
 	_check(mi.material_overlay != null, "hit flash sets overlay")
 	await create_timer(0.3).timeout

@@ -41,7 +41,7 @@ func _run() -> void:
 
 	for i in Quality.PRESETS.size():
 		var q := Quality.preset(i)
-		_check(q.has_all(["msaa", "shadows", "fx", "ssao", "glow", "volfog", "sdfgi", "lights", "light_shadows", "rain", "snow"]), "preset %s complete" % Quality.NAMES[i])
+		_check(q.has_all(["msaa", "shadows", "fx", "ssao", "glow", "sdfgi", "lights", "light_shadows", "rain", "snow"]), "preset %s complete" % Quality.NAMES[i])
 	_check(Quality.preset(3).rain > Quality.preset(0).rain and Quality.preset(0).lights == 0, "presets scale")
 	_check(Quality.preset(99) == Quality.preset(3), "preset index clamped")
 	_check(SettingsStore.sanitize({"graphics": {"quality": 9}}).graphics.quality == 3, "quality setting clamped")
@@ -70,7 +70,7 @@ func _run() -> void:
 	var wr := WeatherState.new()
 	wr.on_weather({"kind": "storm", "intensity": 1.0, "fade_s": 0.0})
 	var look := SkyRig.compose(base, wr, true)
-	_check(look.sun_energy < base.sun_energy and look.fog_density > base.fog_density, "storm dims and thickens fog")
+	_check(look.sun_energy < base.sun_energy and (look.sky as Color).get_luminance() < (base.sky as Color).get_luminance(), "storm dims sun and sky")
 	_check(SkyRig.compose(base, wr, false) == base, "fixed lighting ignores weather")
 
 	var rig := SkyRig.new()
@@ -83,9 +83,13 @@ func _run() -> void:
 	_check(rig.look.sky.is_equal_approx(DayCycle.FIXED.sky), "fixed mode uses FIXED look")
 	rig.set_fixed(false)
 	rig.apply_quality(Quality.preset(3))
-	_check(rig.env.sdfgi_enabled and rig.env.volumetric_fog_enabled, "ultra enables SDFGI and volumetric fog")
+	_check(rig.env.sdfgi_enabled and not rig.env.volumetric_fog_enabled, "ultra enables SDFGI, never volumetric fog")
 	rig.apply_quality(Quality.preset(0))
-	_check(not rig.env.sdfgi_enabled and not rig.env.volumetric_fog_enabled and not rig.env.ssao_enabled, "low disables them")
+	_check(not rig.env.sdfgi_enabled and not rig.env.ssao_enabled, "low disables them")
+	_check(rig.env.fog_mode == Environment.FOG_MODE_DEPTH and rig.env.fog_depth_begin >= 100.0 and rig.env.fog_depth_end >= 500.0, "no scene fog: depth fade starts far and ends at 500 m+")
+	_check(rig.env.fog_light_color.is_equal_approx(rig.look.sky), "depth fade is tinted with the sky colour")
+	w.on_weather({"kind": "fog", "fade_s": 0.0})
+	_check(not w.cur.has("fog"), "weather has no fog field")
 
 	rig.apply_quality(Quality.preset(1))
 	var near := OmniLight3D.new()

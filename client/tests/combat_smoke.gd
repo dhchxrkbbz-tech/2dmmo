@@ -70,7 +70,7 @@ func _hold(code: Key, down: bool) -> void:
 ## Holds WASD so the player walks toward `target` (stops within `reach` metres).
 func _steer(world: World, target: Vector2, reach: float) -> void:
 	var d := target - world.predictor.pos
-	var axes := IsoCamera.ground_axes()
+	var axes := ThirdCamera.ground_axes()
 	var go := d.length() > reach
 	var fwd: float = d.normalized().dot(axes[0])
 	var right: float = d.normalized().dot(axes[1])

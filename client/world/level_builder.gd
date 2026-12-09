@@ -16,10 +16,11 @@ const WALL_TILES := ["crypt_wall", "bastion_wall", "sanctum_wall", "arena_wall"]
 const WALL_TILE_LEN := 4.0
 const FALLBACK_HEIGHT := {"tree_oak": 3.5, "rock_large": 1.8, "ruin_wall": 2.4}
 
+const MESH_LOD_THRESHOLD := 4.0  ## screen-space error in px before an imported mesh drops a LOD level: far trees stay cheap at 500 m
 const SHADOW_DISTANCE := 60.0
 const SMALL_DECOR := ["fern", "flowers_purple", "flowers_white", "flowers_yellow", "mushroom_brown", "mushroom_red", "rock_small"]
 const SMALL_VISIBLE_RANGE := 60.0
-const TREE_VISIBLE_RANGE := 110.0  ## the iso camera never frames ground farther than this; the sun shadow ends at SHADOW_DISTANCE
+const TREE_VISIBLE_RANGE := 520.0  ## view distance (C-052); the sun shadow ends at SHADOW_DISTANCE
 
 ## Props that glow at night: id -> [light height m, energy, range m, colour]. Joined to SkyRig's "night_light" group.
 const NIGHT_LIGHTS := {

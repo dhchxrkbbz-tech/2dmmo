@@ -50,7 +50,7 @@ func _key(code: Key, down: bool) -> void:
 
 
 func _steer(dir: Vector2) -> void:
-	var axes := IsoCamera.ground_axes()
+	var axes := ThirdCamera.ground_axes()
 	var best := 0
 	var best_dot := -2.0
 	for mask in range(1, 16):

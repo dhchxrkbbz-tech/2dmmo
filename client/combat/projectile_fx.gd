@@ -1,7 +1,9 @@
 class_name ProjectileFx
 extends Node3D
-## One flying projectile: arrow model or magic orb, particle trail, impact effect. Arrival time is the caller's `dur`;
-## the arc is visual only. Arrows stay stuck in the target (or the ground) for a few seconds, then shrink away.
+## One flying projectile: arrow model or magic orb, particle trail, impact effect. `spawn` flies to a point in a fixed
+## time (the arc is visual only); `launch` (S-053) flies straight along a direction at a speed for `range` metres
+## until `finish` is called with the server's end point. Arrows stay stuck in the target (or the ground) for a few
+## seconds, then shrink away.
 
 enum Kind { ARROW, HOLY, DARK }
 
@@ -21,6 +23,11 @@ var _body: Node3D
 var _trail: GPUParticles3D
 var _target: Node3D
 var _last := Vector3.ZERO
+var _dir := Vector3.ZERO
+var _speed := 0.0
+var _range := 0.0
+var _flown := 0.0
+var _ended := false
 
 
 static func spawn(parent: Node3D, k: Kind, from: Vector3, to: Vector3, dur: float, is_strong: bool, target: Node3D) -> ProjectileFx:
@@ -38,6 +45,57 @@ static func spawn(parent: Node3D, k: Kind, from: Vector3, to: Vector3, dur: floa
 	t.tween_method(fx._step, 0.0, 1.0, dur)
 	t.tween_callback(fx._arrive)
 	return fx
+
+
+## Server projectile: straight flight from `from` along the horizontal `dir`; no homing, no stop at the cast target.
+static func launch(parent: Node3D, k: Kind, from: Vector3, dir: Vector3, speed: float, range_m: float, is_strong: bool) -> ProjectileFx:
+	var fx := ProjectileFx.new()
+	fx.kind = k
+	fx.strong = is_strong
+	fx._from = from
+	fx._to = from + dir * range_m
+	fx._dir = dir
+	fx._speed = speed
+	fx._range = range_m
+	parent.add_child(fx)
+	fx.position = from
+	fx._build()
+	if k == Kind.ARROW:
+		fx.global_transform.basis = Basis.looking_at(dir, Vector3.UP)
+	return fx
+
+
+func _process(delta: float) -> void:
+	if _speed <= 0.0 or _ended:
+		return
+	_flown = minf(_flown + _speed * delta, _range)
+	position = _from + _dir * _flown
+	if _flown >= _range and not has_meta("waiting"):
+		set_meta("waiting", true)
+		get_tree().create_timer(1.5).timeout.connect(_expire)
+
+
+func _expire() -> void:
+	if is_instance_valid(self) and not _ended:
+		finish(position, "range", null)
+
+
+## Ends a server projectile at `at` (`why`: hit / blocked / range); `target` is the node hit.
+func finish(at: Vector3, why: String, target: Node3D) -> void:
+	if _ended:
+		return
+	_ended = true
+	position = at
+	_to = at
+	if why == "range":
+		if _trail != null:
+			_trail.emitting = false
+		var t := create_tween()
+		t.tween_property(_body, "scale", Vector3.ONE * 0.001, 0.25)
+		t.tween_callback(queue_free)
+		return
+	_target = target if why == "hit" else null
+	_arrive()
 
 
 func _build() -> void:

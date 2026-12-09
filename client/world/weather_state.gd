@@ -3,17 +3,17 @@ extends RefCounted
 ## Cross-fading weather parameters from the server `weather` message (D-45). Pure logic: `on_weather` sets a
 ## target, `step(dt)` advances the fade and the storm lightning timer. Visual nodes only read the values.
 
-## Per kind, scaled by intensity: rain/snow = precipitation 0..1.5, fog = extra fog 0..1, dim = sky/sun darkening,
+## Per kind, scaled by intensity: rain/snow = precipitation 0..1.5, dim = sky/sun darkening,
 ## wet = ground wetness, storm = lightning weight.
 const KINDS := {
 	"clear": {},
-	"cloudy": {"dim": 0.3, "fog": 0.1},
-	"rain": {"rain": 1.0, "dim": 0.4, "fog": 0.25, "wet": 1.0},
-	"storm": {"rain": 1.5, "dim": 0.65, "fog": 0.35, "wet": 1.0, "storm": 1.0},
-	"fog": {"fog": 1.0, "dim": 0.15},
-	"snow": {"snow": 1.0, "dim": 0.25, "fog": 0.3},
+	"cloudy": {"dim": 0.3},
+	"rain": {"rain": 1.0, "dim": 0.4, "wet": 1.0},
+	"storm": {"rain": 1.5, "dim": 0.65, "wet": 1.0, "storm": 1.0},
+	"fog": {"dim": 0.3},
+	"snow": {"snow": 1.0, "dim": 0.25},
 }
-const FIELDS := ["rain", "snow", "fog", "dim", "wet", "storm", "wind_x", "wind_z", "wind_s"]
+const FIELDS := ["rain", "snow", "dim", "wet", "storm", "wind_x", "wind_z", "wind_s"]
 const FLASH_DECAY := 3.5
 
 var cur := {}
@@ -44,7 +44,7 @@ static func target_for(d: Dictionary) -> Dictionary:
 	var spec: Dictionary = KINDS.get(k, {})
 	var inten := clampf(float(d.get("intensity", 1.0)), 0.0, 1.0)
 	var out := {}
-	for f in ["rain", "snow", "fog", "dim", "wet", "storm"]:
+	for f in ["rain", "snow", "dim", "wet", "storm"]:
 		out[f] = float(spec.get(f, 0.0)) * inten
 	var w: Dictionary = d.get("wind", {})
 	var dir: Array = w.get("dir", [1.0, 0.0])
