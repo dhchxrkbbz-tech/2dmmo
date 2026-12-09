@@ -221,9 +221,8 @@ func _setup_tree(model: Node3D) -> void:
 		if _short(n) == "idle":
 			idle = n
 	EntityAnim.add_weapon_library(_anim, sk, idle)
-	var clips := {}
-	for n in _anim.get_animation_list():
-		clips[_short(n)] = n
+	EntityAnim.add_mocap_library(_anim, sk, idle)
+	var clips := EntityAnim.clip_map(_anim.get_animation_list())
 	var ea := EntityAnim.new()
 	if not ea.setup(model, _anim, sk, clips):
 		return
@@ -527,6 +526,13 @@ func set_pose(clip: String) -> void:
 func play_emote(clip: String) -> void:
 	if _ea != null and state != "dead":
 		_ea.fire("full", clip)
+
+
+## Server `jump` event: the in-place jump clip (takeoff, air, landing; EntState `jy` lifts the body).
+## Silently skipped when the clip set has no jump.
+func play_jump() -> void:
+	if _ea != null and state != "dead" and state != "swim":
+		_ea.fire("full", "jump")
 
 
 func _refresh_clip() -> void:

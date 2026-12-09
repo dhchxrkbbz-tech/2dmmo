@@ -13,6 +13,11 @@ const LOCO_2D := {
 	"strafe_left": Vector2(-0.6, 0), "strafe_right": Vector2(0.6, 0),
 }
 const LOCO_1D := {"idle": 0.0, "walk": 0.5, "run": 1.0}
+## Mocap sets (anims_mocap.glb) carry a true walk, run at move speed and sprint at sprint speed.
+const MOCAP_WALK_SPEED := 1.6  ## mirrors tools/blender/mocap/clips.py WALK_SPEED
+const LOCO_MOCAP := {
+	"idle": 0.0, "walk": 0.5 * MOCAP_WALK_SPEED / WALK_SPEED, "run": 0.5, "sprint": 1.0,
+}
 const REQUIRED := ["idle", "walk", "run"]
 const ATTACK_CHAIN := [["attack_1", "attack"], ["attack_2", "attack"], ["attack_3", "pounce", "attack"]]
 const WEAPON_CHAIN := {
@@ -21,6 +26,9 @@ const WEAPON_CHAIN := {
 }
 const WEAPON_LIB := "res://assets/generated/characters/anims_weapons.glb"
 const WEAPON_LIB_NAME := "weapons"
+const MOCAP_LIB := "res://assets/generated/characters/anims_mocap.glb"
+const MOCAP_LIB_NAME := "mocap"
+const MOCAP_LOOPED := ["idle", "walk", "run", "sprint", "bow_hold"]
 const WEAPON_ATTACK := {"sword": "attack_sword", "mace": "attack_mace", "bow": "attack_bow"}
 const WEAPON_CAST := {"staff": "cast_staff"}
 const ABILITY_CLIPS := ["shield_bash", "cleave", "piercing_shot", "arrow_rain", "smite", "heal_circle"]
@@ -108,7 +116,7 @@ static func next_combo(prev: int, last_ms: int, now_ms: int) -> int:
 
 
 ## Per-class dodge clip (warrior leap, ranger roll, cleric blink arrival); a class without an entry rolls.
-const DODGE_BY_CLASS := {"warrior": "pounce", "ranger": "roll", "cleric": "cast"}
+const DODGE_BY_CLASS := {"warrior": "leap", "ranger": "roll", "cleric": "cast"}
 
 
 static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: String = "") -> String:
@@ -119,7 +127,7 @@ static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: Stri
 		want = "dodge_left" if local_vel.x > 0 else "dodge_right"
 	elif local_vel.z < -DEADZONE:
 		want = "dodge_back"
-	return pick([want, "roll"], available)
+	return pick([want, "pounce", "roll"] if want == "leap" else [want, "roll"], available)
 
 
 static func variant(names: Array, available: Dictionary, seed_value: int) -> String:
@@ -161,12 +169,13 @@ static func _first_player(n: Node) -> AnimationPlayer:
 	return null
 
 
-## Weapon clips from anims_weapons.glb with their bone tracks re-rooted under `prefix` (the character's own
-## skeleton path), so any humanoid GLB with the shared bone names plays them. Null when the file is missing.
-static func _build_library(prefix: String) -> AnimationLibrary:
-	if not ResourceLoader.exists(WEAPON_LIB):
+## Clips of a bone-only library GLB (anims_weapons, anims_mocap) with their bone tracks re-rooted under
+## `prefix` (the character's own skeleton path), so any humanoid GLB with the shared bone names plays them.
+## `looped` clips get linear looping. Null when the file is missing.
+static func _build_library(path: String, prefix: String, looped: Array = []) -> AnimationLibrary:
+	if not ResourceLoader.exists(path):
 		return null
-	var scene := load(WEAPON_LIB) as PackedScene
+	var scene := load(path) as PackedScene
 	if scene == null:
 		return null
 	var root := scene.instantiate()
@@ -178,6 +187,8 @@ static func _build_library(prefix: String) -> AnimationLibrary:
 			if short == "RESET":
 				continue
 			var a := src.get_animation(n).duplicate() as Animation
+			if short in looped:
+				a.loop_mode = Animation.LOOP_LINEAR
 			for i in a.get_track_count():
 				var p := str(a.track_get_path(i))
 				if ":" in p:
@@ -189,20 +200,47 @@ static func _build_library(prefix: String) -> AnimationLibrary:
 
 ## Adds the weapon clip library to a humanoid player (needs the weapon socket bone). False when not applicable.
 static func add_weapon_library(player: AnimationPlayer, skeleton: Skeleton3D, idle: String) -> bool:
+	return _add_library(player, skeleton, idle, WEAPON_LIB, WEAPON_LIB_NAME, [])
+
+
+## Adds the mocap clip library (anims_mocap.glb) to a humanoid player; its clips override the procedural ones
+## of the same name through clip_map. False when not applicable or the file is missing (old clips stay).
+static func add_mocap_library(player: AnimationPlayer, skeleton: Skeleton3D, idle: String) -> bool:
+	return _add_library(player, skeleton, idle, MOCAP_LIB, MOCAP_LIB_NAME, MOCAP_LOOPED)
+
+
+static func _add_library(player: AnimationPlayer, skeleton: Skeleton3D, idle: String, path: String,
+		lib_name: String, looped: Array) -> bool:
 	if skeleton == null or skeleton.find_bone("Socket_WeaponR") < 0 or idle == "" or not player.has_animation(idle):
 		return false
-	if player.has_animation_library(WEAPON_LIB_NAME):
+	if player.has_animation_library(lib_name):
 		return true
 	var prefix := track_prefix(player.get_animation(idle))
 	if prefix == "":
 		return false
-	if not _lib_cache.has(prefix):
-		_lib_cache[prefix] = _build_library(prefix)
-	var lib: AnimationLibrary = _lib_cache[prefix]
+	var key := path + "|" + prefix
+	if not _lib_cache.has(key):
+		_lib_cache[key] = _build_library(path, prefix, looped)
+	var lib: AnimationLibrary = _lib_cache[key]
 	if lib == null:
 		return false
-	player.add_animation_library(WEAPON_LIB_NAME, lib)
+	player.add_animation_library(lib_name, lib)
 	return true
+
+
+## Lower-case clip name without library prefix or Blender action path ("mocap/Run" -> "run").
+static func short_name(n: String) -> String:
+	return n.get_slice("/", n.get_slice_count("/") - 1).get_slice("|", n.get_slice_count("|") - 1).to_lower()
+
+
+## Short clip name -> full animation name; a mocap clip wins over a same-named procedural one.
+static func clip_map(names: PackedStringArray) -> Dictionary:
+	var clips := {}
+	for n: String in names:
+		var s := short_name(n)
+		if not clips.has(s) or n.begins_with(MOCAP_LIB_NAME + "/"):
+			clips[s] = n
+	return clips
 
 
 static func can_build(clips: Dictionary) -> bool:
@@ -263,17 +301,25 @@ func _loco() -> AnimationRootNode:
 		var bs := AnimationNodeBlendSpace2D.new()
 		bs.min_space = Vector2(-1, -1)
 		bs.max_space = Vector2(1, 1)
-		for n: String in LOCO_2D:
+		var fwd := loco_points()
+		for n: String in LOCO_2D.keys() + ["sprint"]:
 			if avail.has(n):
-				bs.add_blend_point(_clip_node(n), LOCO_2D[n], -1, StringName(n))
+				var at: Vector2 = Vector2(0, fwd[n]) if fwd.has(n) else LOCO_2D[n]
+				bs.add_blend_point(_clip_node(n), at, -1, StringName(n))
 		return bs
 	var b1 := AnimationNodeBlendSpace1D.new()
 	b1.min_space = 0.0
 	b1.max_space = 1.0
-	for n: String in LOCO_1D:
+	var pts := loco_points()
+	for n: String in pts:
 		if avail.has(n):
-			b1.add_blend_point(_clip_node(n), LOCO_1D[n], -1, StringName(n))
+			b1.add_blend_point(_clip_node(n), pts[n], -1, StringName(n))
 	return b1
+
+
+## Forward-axis blend points: the mocap set (with sprint) or the old walk/run pair.
+func loco_points() -> Dictionary:
+	return LOCO_MOCAP if avail.has("sprint") else LOCO_1D
 
 
 func _clip_node(n: String) -> AnimationNodeAnimation:

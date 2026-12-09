@@ -50,6 +50,12 @@ func _run() -> void:
 	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all, "ranger") == "roll", "ranger rolls")
 	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), all, "cleric") == "cast", "cleric blink arrival")
 	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), {"roll": "roll"}, "warrior") == "roll", "leap falls back to roll")
+	_check(EntityAnim.dodge_clip(Vector3(0, 0, 5), {"roll": "r", "pounce": "p", "leap": "l"}, "warrior") == "leap", "warrior mocap leap")
+	# mocap merge: a mocap clip overrides the same-named procedural one, the rest fall back
+	var cm := EntityAnim.clip_map(PackedStringArray(["idle", "run", "mocap/idle", "mocap/sprint", "weapons/attack_sword"]))
+	_check(cm["idle"] == "mocap/idle" and cm["run"] == "run" and cm["sprint"] == "mocap/sprint" and cm["attack_sword"] == "weapons/attack_sword", "clip_map prefers mocap")
+	_check(EntityAnim.clip_map(PackedStringArray(["mocap/idle", "idle"]))["idle"] == "mocap/idle", "clip_map order independent")
+	_check(EntityAnim.short_name("mocap/Armature|Run") == "run", "short clip name")
 	_check(EntityAnim.shot_slot("attack", true) == "upper", "attack while moving is upper body")
 	_check(EntityAnim.shot_slot("attack", false) == "full", "attack standing is full body")
 	_check(EntityAnim.shot_slot("dodge", true) == "full", "dodge is full body")
@@ -106,6 +112,28 @@ func _run() -> void:
 	_check(EntityAnim.track_prefix(p._anim.get_animation(p._ea.avail["cleave"])) == EntityAnim.track_prefix(idle0), "weapon tracks share the skeleton path")
 	p.play_ability("cleave")
 	p.play_ability("nope")
+	# mocap library (anims_mocap.glb)
+	var mo := p._ea.avail
+	_check(p._anim.has_animation_library(EntityAnim.MOCAP_LIB_NAME), "mocap library merged")
+	for n in ["idle", "walk", "run", "sprint", "jump", "roll", "dodge_left", "dodge_right", "leap", "run_start", "run_stop", "bow_draw", "bow_hold", "bow_release"]:
+		_check(mo.has(n) and str(mo[n]).begins_with("mocap/"), "mocap overrides %s" % n)
+	for n in EntityAnim.MOCAP_LOOPED:
+		_check(p._anim.get_animation(mo[n]).loop_mode == Animation.LOOP_LINEAR, "mocap %s loops" % n)
+	_check(str(mo["attack_sword"]).begins_with("weapons/") and not str(mo["death"]).begins_with("mocap/"), "attacks and death stay from the old sets")
+	_check(EntityAnim.track_prefix(p._anim.get_animation(mo["run"])) == EntityAnim.track_prefix(idle0), "mocap tracks share the skeleton path")
+	_check(p._ea.loco_points()["sprint"] == 1.0 and p._ea.loco_points()["run"] == 0.5, "mocap blend points: run at move speed, sprint at 1")
+	var jump := p._anim.get_animation(mo["jump"])
+	var hips := jump.find_track(NodePath(EntityAnim.track_prefix(jump) + ":Hips"), Animation.TYPE_POSITION_3D)
+	var drift := 0.0
+	if hips >= 0:
+		for k in jump.track_get_key_count(hips):
+			var v: Vector3 = jump.track_get_key_value(hips, k)
+			drift = maxf(drift, Vector2(v.x, v.z).length())
+	_check(hips >= 0 and drift < 0.15, "jump is in place (hips drift %.3f m)" % drift)
+	_check(jump.length > 0.8 and jump.length < 1.4, "jump length %.2f s" % jump.length)
+	p.play_jump()
+	p.set_state("dodge")
+	p.set_state("idle")
 	_check(p._ea.has_2d and p._ea.upper_ok, "humanoid: 2D blend space and upper-body filter")
 	var sk: Skeleton3D = p._find_skeleton(p._model)
 	var foot := sk.find_bone("LeftFoot")
