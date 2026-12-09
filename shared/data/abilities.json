@@ -11,7 +11,7 @@
   },
   "piercing_shot": {
     "class": "ranger", "slot_hint": "ab1", "cooldown_s": 7.0, "cast_time_s": 0.4,
-    "range": 22, "shape": "projectile", "speed": 30, "skill_pct": 2.0,
+    "range": 22, "shape": "projectile", "speed": 30, "pierce": 3, "skill_pct": 2.0,
     "effects": []
   },
   "arrow_rain": {

@@ -239,6 +239,8 @@ def _check_attack_shape(c: _Checker, d: dict[str, Any]) -> None:
     elif shape == "projectile":
         c.num(d, "range", positive=True)
         c.num(d, "speed", positive=True)
+        if "pierce" in d and c.num(d, "pierce", positive=True) != int(d["pierce"]):
+            c.fail("'pierce' must be an integer")
     elif shape == "circle":
         c.num(d, "radius", positive=True)
 

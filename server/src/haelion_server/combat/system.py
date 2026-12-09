@@ -1,7 +1,7 @@
 import math
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from ..wire import Shared
@@ -26,6 +26,9 @@ class Projectile:
     dx: float
     dz: float
     left: float
+    pierce: int = 1  # hits left; the projectile ends with the last one
+    pid: int = 0
+    hit: set[int] = field(default_factory=set)  # entities already hit: never twice
 
 
 class Combat:
@@ -35,6 +38,7 @@ class Combat:
         self.w = world
         self.rng: Rng = rng or random.Random()
         self.projectiles: list[Projectile] = []
+        self._pid = 0
         self.dead: dict[int, int] = {}
         self._despawned: set[int] = set()
         self._events: list[tuple[float, float, dict[str, Any]]] = []
@@ -140,7 +144,7 @@ class Combat:
         self._touch(m)
         shape = spec["shape"]
         if shape == "projectile":
-            self.projectiles.append(Projectile(m, spec, m.x, m.z, dx, dz, float(spec["range"])))
+            self._launch(m, spec, dx, dz)
             return
         self._emit(m.x, m.z, {"k": "cast", "src": m.id, "ab": key, "target": [round(ox, 2), round(oz, 2)]})
         reach = spec["radius"] if shape == "circle" else spec["range"]
@@ -274,7 +278,7 @@ class Combat:
         shape, heal = spec["shape"], "heal_pct" in spec
         ax, az, dx, dz = aim
         if shape == "projectile":
-            self.projectiles.append(Projectile(p, spec, p.x, p.z, dx, dz, float(spec["range"])))
+            self._launch(p, spec, dx, dz)
             return
         hits: list[Entity] = []
         if shape == "self":
@@ -379,30 +383,51 @@ class Combat:
             e.refresh_sig()
         self._touched.clear()
 
+    def _launch(self, owner: Entity, spec: Any, dx: float, dz: float) -> None:
+        """A projectile flies straight along (dx, dz) for the full `range`, whatever the aim point was; it ends at the
+        last of `pierce` (default 1) hostile hits, at an obstacle or the world edge, or at its range."""
+        self._pid += 1
+        pr = Projectile(owner, spec, owner.x, owner.z, dx, dz, float(spec["range"]), int(spec.get("pierce", 1)), self._pid)
+        self.projectiles.append(pr)
+        self._emit(owner.x, owner.z, {"k": "proj", "id": pr.pid, "src": owner.id, "pos": [round(owner.x, 2), round(owner.z, 2)],
+                                      "dir": [round(dx, 3), round(dz, 3)], "speed": spec["speed"], "range": spec["range"],
+                                      "pierce": pr.pierce})
+
     def _projectiles(self) -> None:
         alive = []
         for pr in self.projectiles:
             heal = "heal_pct" in pr.spec
             length = min(pr.spec["speed"] / self.w.tick_rate, pr.left)
             n = max(1, math.ceil(length / STEP_M))
-            hit = False
+            why = ""
             for _ in range(n):
                 pr.x += pr.dx * length / n
                 pr.z += pr.dz * length / n
                 if self.w.region.blocked(pr.x, pr.z, 0.05):
-                    hit = True
+                    why = "blocked"
                     break
-                for eid in sorted(self.w.grid.candidates(pr.x, pr.z, 2.0)):
+                near = []
+                for eid in self.w.grid.candidates(pr.x, pr.z, 2.0):
                     e = self.w.entities[eid]
-                    if e is not pr.owner and self._valid(pr.owner, e, heal) \
-                            and math.hypot(e.x - pr.x, e.z - pr.z) <= PROJECTILE_RADIUS + e.radius:
-                        self._apply(pr.owner, e, pr.spec)
-                        hit = True
+                    d = math.hypot(e.x - pr.x, e.z - pr.z)
+                    if e is not pr.owner and eid not in pr.hit and d <= PROJECTILE_RADIUS + e.radius \
+                            and self._valid(pr.owner, e, heal):
+                        near.append((d, eid, e))
+                for _, eid, e in sorted(near, key=lambda t: t[:2]):
+                    self._apply(pr.owner, e, pr.spec)
+                    pr.hit.add(eid)
+                    pr.pierce -= 1
+                    if pr.pierce <= 0:
+                        why = "hit"
                         break
-                if hit:
+                if why:
                     break
             pr.left -= length
-            if not hit and pr.left > 1e-9:
+            if not why and pr.left <= 1e-9:
+                why = "range"
+            if why:
+                self._emit(pr.x, pr.z, {"k": "proj_end", "id": pr.pid, "pos": [round(pr.x, 2), round(pr.z, 2)], "why": why})
+            else:
                 alive.append(pr)
         self.projectiles = alive
 
