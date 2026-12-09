@@ -9,14 +9,19 @@ const STEP := 1.0
 const MIN_DEPTH := 0.02
 const FLOW_BUCKETS := 16
 const SNAP_M := 4.0  ## hash cell of the river samples
+const SEA_BUCKET := FLOW_BUCKETS + 1  ## quads at the sea level (water.json `sea`)
+const SEA_TOL := 0.04
 
 var _data: TerrainData
 var _samples := {}  ## Vector2i cell -> Array of [x, z, dx, dz, reach]
 var _materials := {}  ## bucket -> ShaderMaterial
+var _sea_level := NAN
 
 
 func _init(d: TerrainData) -> void:
 	_data = d
+	if d.water.has("sea"):
+		_sea_level = float(d.water.sea.level)
 	for r in d.water.get("rivers", []):
 		var pts: Array = r.points
 		for i in pts.size():
@@ -49,6 +54,9 @@ func bucket_at(x: float, z: float) -> int:
 
 func material_for(bucket: int) -> ShaderMaterial:
 	if not _materials.has(bucket):
+		if bucket == SEA_BUCKET:
+			_materials[bucket] = WaterMaterial.make_sea()
+			return _materials[bucket]
 		var dir := Vector2.ZERO
 		if bucket < FLOW_BUCKETS:
 			var a := float(bucket) / FLOW_BUCKETS * TAU
@@ -100,11 +108,13 @@ func build_chunk(cx: int, cz: int) -> ArrayMesh:
 			if not blocks.has(bkey):
 				blocks[bkey] = bucket_at(x0 + ((i >> 2) * 4 + 2) * STEP, z0 + ((j >> 2) * 4 + 2) * STEP)
 			var b: int = blocks[bkey]
-			if not per.has(b):
-				per[b] = PackedVector3Array()
 			for kk in [k, k + 1, k + nx + 1, k + nx + 2]:
 				if is_nan(hts[kk]):
 					hts[kk] = d.height(minf(x0 + (kk % (nx + 1)) * STEP, x1), minf(z0 + (kk / (nx + 1)) * STEP, z1))
+			if b == FLOW_BUCKETS and absf(hts[k] + da - _sea_level) < SEA_TOL:
+				b = SEA_BUCKET
+			if not per.has(b):
+				per[b] = PackedVector3Array()
 			var pa := Vector3(xa, hts[k] + da, za)
 			var pb := Vector3(xb, hts[k + 1] + db, za)
 			var pc := Vector3(xa, hts[k + nx + 1] + dc, zb)

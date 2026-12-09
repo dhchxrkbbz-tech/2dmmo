@@ -15,6 +15,20 @@ static func make(flow_dir: Vector2 = Vector2(1, 0)) -> ShaderMaterial:
 	return m
 
 
+## Open sea: slow depth tint over several metres, wider shore foam, longer swell.
+static func make_sea() -> ShaderMaterial:
+	var m := make(Vector2.ZERO)
+	m.set_shader_parameter("shallow_color", Color(0.14, 0.52, 0.52))
+	m.set_shader_parameter("deep_color", Color(0.015, 0.1, 0.24))
+	m.set_shader_parameter("depth_scale", 0.4)
+	m.set_shader_parameter("clarity", 0.8)
+	m.set_shader_parameter("foam_depth", 0.55)
+	m.set_shader_parameter("foam_scale", 0.22)
+	m.set_shader_parameter("normal_scale", 0.14)
+	m.set_shader_parameter("normal_strength", 1.0)
+	return m
+
+
 static func _noise(freq: float, rng_seed: int, as_normal: bool) -> NoiseTexture2D:
 	var n := FastNoiseLite.new()
 	n.frequency = freq
