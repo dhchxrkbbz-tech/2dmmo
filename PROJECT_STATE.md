@@ -9,7 +9,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Folyamatban:** –
 
 **Backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
-- [ ] S-050 Ugrás és kitérés: függőleges mozgás a szerveren (`input` ugrás-mező, ugrási magasság és időtartam a `balance.json`-ban; falon, sziklán és a peremen nem lehet átugrani). A kitérés iránya a kliens által küldött irány legyen (dupla koppintás), ne a kurzoré. Harcban is mindig elérhető. Protokoll: `docs/PROTOCOL.md`, B előre értesítve.
+- [x] S-050 Ugrás és kitérés (6b616f5): `input.jump` nyomásszámláló (új érték = új ugrás; talajon, a földetérési cooldown után, nem úszva), `input.dodge_dir` (prioritás: `dodge_dir` > `move` > `yaw`); az ív csak látvány (EntState `jy` = talaj feletti magasság, a vízszintes mozgás továbbra is `Region.move`-on megy át); AOI esemény `jump {src,t}`; `balance.jump` (1,2 m, 0,6 s, cooldown 0,15 s, 6 stamina, sosem utasít el). `docs/PROTOCOL.md` frissítve; tesztek: `server/tests/test_jump.py` (26), teljes szerver-készlet 908 sikeres, 1 kihagyott.
 - [ ] S-051 Kamerairányú célzás: a célzás iránya (yaw és pitch, illetve célpont) a kamerából jön; a szerver ellenőrzi a facinget és a hatótávot, a talajra célzott AoE pontját a hatótávra vágja.
 - [ ] S-052 Közelharci ív: a kamera irányába mért ív, több célpontot is eltalál; az ív szöge és sugara fegyverenként a `shared/data`-ban.
 - [ ] S-053 Lövedékek: fix hatótáv, az első találatnál megállnak, az átütő képességek kivételek; szerveroldali szimuláció.
