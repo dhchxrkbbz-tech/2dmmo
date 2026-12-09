@@ -755,3 +755,28 @@ def test_sample_spawn_spots_clear_of_solids():
 @haelion
 def test_haelion_spawn_spots_clear_of_solids(hobjs, hfeats):
     _clear_spots_ok(hobjs, hfeats["pois"])
+
+
+def _png_size(path):
+    head = path.read_bytes()[:24]
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR"
+    return struct.unpack(">II", head[16:24])
+
+
+def _webp_size(path):
+    head = path.read_bytes()[:30]
+    assert head[:4] == b"RIFF" and head[8:12] == b"WEBP" and head[12:16] == b"VP8 "
+    w, h = struct.unpack("<HH", head[26:30])
+    return w & 0x3FFF, h & 0x3FFF
+
+
+@haelion
+def test_haelion_map_images():
+    """W-008: top-down map images (tools/worldgen/map_render.py), square, within the repo size budget."""
+    assert _png_size(HAE / "map_2048.png") == (2048, 2048)
+    assert _webp_size(HAE / "map_4096.webp") == (4096, 4096)
+    assert (HAE / "map_2048.png").stat().st_size + (HAE / "map_4096.webp").stat().st_size <= 12_000_000
+
+
+def test_sample_map_image():
+    assert _png_size(MAP / "map_2048.png") == (2048, 2048)

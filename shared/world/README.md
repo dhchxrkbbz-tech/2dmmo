@@ -53,6 +53,12 @@ Model orientation notes: `city_wall`, `bridge_*` have their long axis on local X
 ## Use by the server (W-007c)
 `haelion` is the only world region (`shared/data/regions/haelion.json`, `terrain: "haelion"`): the server reads `zones` for the rules (`safe` = no combat, `pvp` = players may fight outside safe spots, `level` bands, named `area` zones for the `zone` event, `explore` / `pvp_kill` quests and the weather zones of `shared/data/weather.json`; the smallest area around a spot wins) and copies POIs into data: waypoints (`waypoint`), NPC positions (`npc`), dungeon portals (`dungeon_portal`), mob groups (`mob_spawn`; a few moved up to 10 m so that the whole spawn disc is walkable). `tests/test_zones.py` checks that the data and the map still agree.
 
+## Map images (W-008, D-51)
+`python tools/worldgen/map_render.py shared/world/<map> [--detail=4096]` (worldgen venv, numpy + Pillow, ~30 s) renders a stylised north-up top-down map of the whole map square: hillshade, ground colour from the splat weights (grass / dirt / rock / path / sand / snow), water (depth shaded, pale shore), roads (tan with a dark casing), bridge decks, building / wall / tower footprints (stone grey, roofs red-brown, small drop shadow), trees as soft canopies (forest = mass) plus dark centre dots, a faint red tint + border on `pvp` zones. Deterministic.
+- `map_2048.png`: lossless, 2048² (haelion 1.33 px/m, 5.7 MB; sample 10 px/m, 1.8 MB). World map and minimap fallback.
+- `map_4096.webp` (haelion only, `--detail=4096`): 4096² = 2.67 px/m, lossy quality 92, 2.2 MB. Minimap zoom detail. Total per map <= 12 MB (a lossless 4096² PNG would be 15.6 MB).
+- Mapping: the image covers `[0, size_m]²`; `u = x / size_m`, `v = z / size_m` (row = z, north up). The client uses `map_4096.webp` if it exists, else `map_2048.png`, else the old drawing (regions without a terrain map).
+
 ## Keep-outs honoured by procedural objects
 Roads (width/2 + margin), water, flattened pads, spawn / mob-spawn circles, slopes > 38 deg (except rocks placed deliberately on cliffs).
 
