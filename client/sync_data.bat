@@ -8,4 +8,8 @@ for %%m in (sample haelion) do (
   if not exist "%~dp0data\world\%%m" mkdir "%~dp0data\world\%%m"
   for %%f in (meta.json water.json splat.png splat2.png objects.json objects_chunks.json features.json height.r16 water.r16 slope.r8 grass.r8) do copy /y "%~dp0..\shared\world\%%m\%%f" "%~dp0data\world\%%m\%%f" >nul
 )
+rem Top-down map images (W-008): world map for both maps, minimap detail image for haelion; keep the .import settings (VRAM compressed, mipmaps).
+copy /y "%~dp0..\shared\world\sample\map_2048.png" "%~dp0data\world\sample\map_2048.png" >nul
+copy /y "%~dp0..\shared\world\haelion\map_2048.png" "%~dp0data\world\haelion\map_2048.png" >nul
+copy /y "%~dp0..\shared\world\haelion\map_4096.webp" "%~dp0data\world\haelion\map_4096.webp" >nul
 for %%f in (height.png slope.png water.png grass.png) do copy /y "%~dp0..\shared\world\sample\%%f" "%~dp0data\world\sample\%%f" >nul

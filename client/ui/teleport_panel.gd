@@ -33,11 +33,11 @@ func setup(state: PlayerState, net: Node) -> void:
 	close_btn.pressed.connect(close)
 	head.add_child(close_btn)
 	map = MapView.new()
-	map.setup(true, Vector2(360, 360))
+	map.setup(true, Vector2(460, 460))
 	map.waypoint_clicked.connect(travel)
 	box.add_child(map)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(340, 150)
+	scroll.custom_minimum_size = Vector2(340, 110)
 	box.add_child(scroll)
 	_rows = VBoxContainer.new()
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL

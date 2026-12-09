@@ -3,7 +3,7 @@ extends RefCounted
 ## Pure map helpers. Maps are north-up: north is -Z (screen up), east is +X (screen right).
 
 const TEX_PX := 512
-const ZOOMS := [18.0, 30.0, 50.0, 80.0]  ## minimap half-extent in metres (view radius)
+const ZOOMS := [18.0, 30.0, 50.0, 80.0, 140.0]  ## minimap half-extent in metres (view radius)
 const GROUND_COLORS := {
 	"grass": Color("#4d7a3c"), "cobble": Color("#7b7468"), "ember": Color("#6b3a2a"),
 	"sand": Color("#b59a62"), "sanctum": Color("#4a3f5c"), "crypt": Color("#3d4048"), "bastion": Color("#3f5560"),
@@ -16,6 +16,81 @@ const NPC_ICONS := {
 	"ready": {"glyph": "?", "color": Color("#ffd24a")},
 	"active": {"glyph": "?", "color": Color("#9a9a9a")},
 }
+
+
+## Terrain map images (shared/world/README.md, W-008): north-up, cover [origin_m, origin_m + size_m].
+const IMAGE_DETAIL := "map_4096.webp"
+const IMAGE_WORLD := "map_2048.png"
+const COMPASS := [{"letter": "N", "dir": Vector2(0, -1)}, {"letter": "E", "dir": Vector2(1, 0)},
+	{"letter": "S", "dir": Vector2(0, 1)}, {"letter": "W", "dir": Vector2(-1, 0)}]
+
+
+## Image paths to try, best first: the detail image for the minimap, the lighter one for the world map.
+static func image_candidates(terrain: String, full: bool) -> Array:
+	var dir := "res://data/world/%s/" % terrain
+	return [dir + IMAGE_WORLD, dir + IMAGE_DETAIL] if full else [dir + IMAGE_DETAIL, dir + IMAGE_WORLD]
+
+
+## World rect the image covers, from the map's meta.json; empty Rect2 when unreadable.
+static func image_rect(meta: Dictionary) -> Rect2:
+	if not meta.has("size_m"):
+		return Rect2()
+	var o: Array = meta.get("origin_m", [0.0, 0.0])
+	return Rect2(Vector2(float(o[0]), float(o[1])), Vector2(float(meta.size_m[0]), float(meta.size_m[1])))
+
+
+## Normalised image coordinate (0..1, row = z) of a world point.
+static func world_to_uv(w: Vector2, img_rect: Rect2) -> Vector2:
+	return (w - img_rect.position) / img_rect.size
+
+
+## Part of the image visible in a view: {src: Rect2 in texture pixels, dst: Rect2 in view space}; {} when nothing shows.
+static func image_crop(img_rect: Rect2, tex_size: Vector2, center: Vector2, ppm: float, size: Vector2) -> Dictionary:
+	var seen := Rect2(view_to_world(Vector2.ZERO, center, ppm, size), size / ppm).intersection(img_rect)
+	if seen.size.x <= 0.0 or seen.size.y <= 0.0:
+		return {}
+	return {"src": Rect2(world_to_uv(seen.position, img_rect) * tex_size, seen.size / img_rect.size * tex_size),
+		"dst": Rect2(world_to_view(seen.position, center, ppm, size), seen.size * ppm)}
+
+
+## Circle polygon (view space) and matching image UVs for the round minimap.
+static func circle_mesh(img_rect: Rect2, center: Vector2, ppm: float, size: Vector2, steps: int = 48) -> Dictionary:
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var r := minf(size.x, size.y) * 0.5
+	for i in steps:
+		var p := size * 0.5 + Vector2.from_angle(TAU * i / steps) * r
+		pts.append(p)
+		uvs.append(world_to_uv(view_to_world(p, center, ppm, size), img_rect))
+	return {"points": pts, "uvs": uvs}
+
+
+static func inside_circle(p: Vector2, size: Vector2, margin: float = 0.0) -> bool:
+	return p.distance_to(size * 0.5) <= minf(size.x, size.y) * 0.5 - margin
+
+
+static func centroid(zone: Dictionary) -> Vector2:
+	if zone.has("center"):
+		return Vector2(float(zone.center[0]), float(zone.center[1]))
+	var c := Vector2.ZERO
+	for p in zone.get("points", []):
+		c += Vector2(float(p[0]), float(p[1]))
+	return c / maxf(float(zone.get("points", []).size()), 1.0)
+
+
+## World-map labels from a map's features.json: {areas: [{name, pos}], pois: [{name, pos, type}]}.
+## Only `poi` and `dungeon_portal` points are listed (waypoints come from the region); area names come from `zone_names`.
+static func labels(features: Dictionary, zone_names: Dictionary) -> Dictionary:
+	var areas := []
+	for z in features.get("zones", []):
+		if str(z.get("type", "")) == "area" and z.has("id"):
+			areas.append({"name": str(zone_names.get(z.id, Travel.pretty(str(z.id)))), "pos": centroid(z)})
+	var pois := []
+	for p in features.get("pois", []):
+		var t := str(p.get("type", ""))
+		if t == "poi" or t == "dungeon_portal":
+			pois.append({"name": Travel.pretty(str(p.id)), "pos": Vector2(float(p.pos[0]), float(p.pos[1])), "type": t})
+	return {"areas": areas, "pois": pois}
 
 
 static func bounds_rect(region: Dictionary) -> Rect2:
