@@ -1,11 +1,11 @@
-"""Off-hands in the kingdom-smithing style of hae/weapon_models.py: shield t2, quiver t1/t2, tome t1/t2.
+"""Off-hands in the kingdom-smithing style of hae/weapon_models.py: shield t1/t2, quiver t1/t2, tome t1/t2.
 
 t1: worn iron, wood, brown leather. t2: steel, dark wood, brass/gold, blue enamel/leather, faint emissive runes
 (glow colour -> separate emissive map). Sets: shield_t2 Vanguard (gold cross + red gem like sword_t2), quiver_t2
 Windstalker (brass hexagon plates like bow_t2), tome_t2 Dawnwarden (gold sunburst like mace_t2).
 Built in metres, scaled by K. Interface (ART-004/005): origin = hold/attach point, shield disc in XY with its face on
 +Z (Godot +Y) and grip behind at -Z, quiver body leans along +Z with arrows on top, tome cover faces +Z with the spine
-toward -X. 1024 painted albedo + normal + ORM. The t1 shield is built in hae/weapons.py (not here).
+toward -X. 1024 painted albedo + normal + ORM. shield_t1: militia plank shield (worn iron, wood, rawhide, blue cord).
 """
 import math
 
@@ -13,7 +13,7 @@ from mathutils import Vector
 
 from hae import common as c
 from hae import weapon_models as wm
-from hae.weapon_models import (BLUE, BLUE_D, BRASS, GEM_BLUE, GEM_RED, GOLD, HORN, IRON, IRON_D, LEATHER, LEATHER_D,
+from hae.weapon_models import (BLUE, BLUE_D, BRASS, GEM_BLUE, GEM_RED, GOLD, HORN, IRON, IRON_D, IRON_E, LEATHER, LEATHER_D,
                                LINEN, STEEL, STEEL_D, STEEL_E, WOOD, WOOD_DARK, bar, ell, prism, ring_band, rune,
                                sweep, tube)
 
@@ -37,7 +37,73 @@ def _dome(r):
     return .07 + .06 * (1 - k * k) ** 1.1
 
 
+def shield_t1(mb):
+    """Militia round shield: seven planed boards (alternating tones, gently dished), rawhide-wrapped rim laced with
+    blue-dyed cord, worn iron rim band and two cross straps with rivets, iron boss on a blue-painted flange.
+    Same size and back (grip bar, arm strap) as the t2 shield."""
+    R = SH_R
+    n = 7
+    w = 2 * R / n
+    for i in range(n):
+        xa, xb = -R + i * w + .0015, -R + (i + 1) * w - .0015
+        xc = (xa + xb) / 2
+        pts = []
+        for k in range(7):
+            x = xa + (xb - xa) * k / 6
+            pts.append((x - xc, -math.sqrt(max(R * R - x * x, 1e-6)) * .985))
+        for k in range(7):
+            x = xb - (xb - xa) * k / 6
+            pts.append((x - xc, math.sqrt(max(R * R - x * x, 1e-6)) * .985))
+        z = .013 - .05 * (xc / R) ** 2
+        prism(mb, pts, (xc, 0, z), (1, 0, 0), (0, 1, 0), .026, (WOOD, WOOD_DARK, "#6B4A2E")[i % 3])
+    dz = lambda x: .013 - .05 * (x / R) ** 2
+    rim = [(R * math.cos(2 * math.pi * k / 24), R * math.sin(2 * math.pi * k / 24),
+            dz(R * math.cos(2 * math.pi * k / 24))) for k in range(25)]
+    sweep(mb, rim, [(.016, .024)] * 25, 8, LEATHER_D, side=(0, 0, 1))
+    for k in range(24):
+        a = 2 * math.pi * (k + .5) / 24
+        z = dz(R * math.cos(a))
+        p0 = (R * .975 * math.cos(a), R * .975 * math.sin(a), z + .02)
+        p1 = (R * 1.035 * math.cos(a), R * 1.035 * math.sin(a), z + .006)
+        bar(mb, p0, p1, .0042, BLUE_D)
+    band = [(R * .9 * math.cos(2 * math.pi * k / 24), R * .9 * math.sin(2 * math.pi * k / 24),
+             dz(R * .9 * math.cos(2 * math.pi * k / 24)) + .016) for k in range(25)]
+    sweep(mb, band, [(.0035, .013)] * 25, 6, IRON_D, side=(0, 0, 1))
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        ell(mb, (R * .9 * math.cos(a), R * .9 * math.sin(a), dz(R * .9 * math.cos(a)) + .021), (.0075, .0075, .005), 6, 3,
+            IRON)
+    for ang in (math.radians(35), math.radians(-35)):
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        path, radii = [], []
+        for k in range(9):
+            tt = -1 + 2 * k / 8
+            q = d * (tt * R * .86)
+            path.append((q.x, q.y, dz(q.x) + .016))
+            radii.append((.0035, .017))
+        sweep(mb, path, radii, 6, IRON_D, side=(0, 0, 1))
+        for tt in (-.78, -.5, .5, .78):
+            q = d * (tt * R * .86)
+            ell(mb, (q.x, q.y, dz(q.x) + .021), (.007, .007, .005), 6, 3, IRON)
+    tube(mb, (0, 0, .023), (0, 0, .031), [(0, .1, .1), (1, .1, .1)], 18, BLUE_D)
+    tube(mb, (0, 0, .027), (0, 0, .039), [(0, .094, .094), (1, .086, .086)], 18, IRON_D)
+    ell(mb, (0, 0, .041), (.066, .066, .05), 14, 6, IRON)
+    for k in range(6):
+        a = 2 * math.pi * (k + .5) / 6
+        ell(mb, (.08 * math.cos(a), .08 * math.sin(a), .04), (.0075, .0075, .005), 6, 3, IRON_E)
+    tube(mb, (0, -.18, -.045), (0, .18, -.045), [(0, .028, .02), (.5, .04, .026), (1, .028, .02)], 8, LEATHER_D, 1)
+    for y in (-1, 1):
+        mb.box((0, y * .17, -.02), (.06, .05, .03), IRON_D)
+    tube(mb, (-.17, 0, -.012), (.17, 0, -.012), [(0, .022, .008), (.5, .026, .01), (1, .022, .008)], 8,
+         [(1, LEATHER)], 2)
+    for x in (-1, 1):
+        mb.box((x * .17, 0, -.008), (.05, .06, .02), IRON_D)
+
+
 def shield(mb, t):
+    if t == 1:
+        shield_t1(mb)
+        return
     R = SH_R
     z1 = .14
     prof, cols = [], []

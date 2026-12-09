@@ -1,5 +1,4 @@
-﻿"""prop_field_wheat: 4 x 4 tile, wind-weighted; full footprint/pivot/collision/joins notes in the builder docstring (hae/capital.py)."""
-from hae.capital import *
+"""prop_field_wheat: 4 x 4 m tile, wind-weighted ripe wheat cards on tilled soil (hae/nature_ground.py field(); see its docstring)."""
+from hae import nature_ground as n
 
-field("wheat")
-
+n.field("wheat", 86, "prop_field_wheat")

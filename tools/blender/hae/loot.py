@@ -86,31 +86,50 @@ def wolf_pelt(mb):
 
 
 def raw_hide(mb):
-    mb.ellipsoid((0, 0, .03), (.3, .22, .03), 14, 4, B, "#8A5A3A")
-    mb.ellipsoid((.02, 0, .05), (.23, .16, .03), 12, 4, B, "#B07A52")
-    for sx, sy, rx, ry in ((1, 1, .1, .06), (1, -1, .1, .06), (-1, 1, .12, .07), (-1, -1, .12, .07)):
-        mb.ellipsoid((sx * .29, sy * .18, .028), (rx, ry, .025), 8, 3, B, "#8A5A3A")
-    mb.ellipsoid((.36, 0, .035), (.09, .08, .03), 8, 3, B, "#7B4C2E")
-    mb.tube((-.28, 0, .03), (-.46, .04, .028), [(0, .05, .03), (1, 0, 0)], 6, B, "#7B4C2E")
+    """Raw boar hide, flesh side down, half rolled at the rump and tied: bristly brown fur with a dark spine stripe,
+    four ragged leg flaps, pale flesh side showing on the roll and the curled edges."""
+    fur, fur_d, fur_l, flesh = "#6A4A30", "#4A3222", "#86603E", "#C9A07A"
+    body = [(-.3, 0, .02), (-.18, .01, .03), (-.04, 0, .036), (.1, -.01, .03), (.22, 0, .024), (.3, 0, .02)]
+    wid = [(.07, .012), (.18, .014), (.2, .016), (.2, .016), (.15, .013), (.06, .01)]
+    wm.sweep(mb, body, wid, 12, [fur, fur, fur_l, fur, fur, fur_d], side=(0, 1, 0))
+    wm.sweep(mb, [(-.26, 0, .036), (0, 0, .05), (.26, 0, .036)], [(.035, .006)] * 3, 6, fur_d, side=(0, 1, 0))
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        x0 = .14 * sx
+        pts = [(x0, sy * .15, .026), (x0 + .04 * sx, sy * .26, .02), (x0 + .07 * sx, sy * .33, .014)]
+        wm.sweep(mb, pts, [(.07, .01), (.045, .009), (.0, .0)], 6, [fur, fur, fur_d], side=(1, 0, 0))
+        mb.ellipsoid((x0 + .07 * sx, sy * .33, .018), (.02, .012, .008), 5, 3, B, flesh)
     for k in range(6):
-        a = k * 1.047
-        mb.ellipsoid((.27 * math.cos(a), .19 * math.sin(a), .06), (.018, .012, .01), 4, 3, B, "#E3DAC3")
-    mb.tube((-.16, -.12, .065), (.12, .14, .065), [(0, .012, .012), (1, .012, .012)], 5, B, "#D9CDB0")
+        a = k * 1.047 + .3
+        mb.ellipsoid((.3 * math.cos(a), .2 * math.sin(a), .024), (.03, .02, .008), 5, 3, B, flesh)
+    for k in range(9):
+        a = k * .7
+        x, y = -.3 + .06 * k, (.19 - .02 * abs(k - 4)) * (1 if k % 2 else -1)
+        mb.tube((x, y, .03), (x + .015, y * 1.12, .05), [(0, .012, .008), (1, 0, 0)], 4, B, fur_d)
+    for t in range(3):
+        mb.tube((-.33 + .03 * t, -.17, .065), (-.33 + .03 * t, .17, .065), [(0, .065 - .015 * t, .065 - .015 * t),
+                (1, .065 - .015 * t, .065 - .015 * t)], 12, B, flesh if t == 2 else fur)
+    for y in (-.1, .1):
+        mb.tube((-.31, y, .065), (-.31, y + .016, .065), [(0, .072, .072), (1, .072, .072)], 12, B, "#3A2A1C")
+    wm.sweep(mb, [(-.31, .108, .137), (-.2, .14, .05), (-.12, .17, .02)], [(.006, .006)] * 3, 5, "#3A2A1C")
 
 
 def boar_tusk(mb):
-    for y, ln, col in ((.1, 1.0, "#EFE6D0"), (-.1, .82, "#E3DAC3")):
-        n = 7
-        prev = None
+    """Pair of curved boar tusks (triangular-ish section, ivory fading to a dark root) bound with a leather thong."""
+    for y, ln, col, tip in ((.07, 1.0, "#E9DFC6", "#F6EFDD"), (-.07, .86, "#DDD1B4", "#EEE5CF")):
+        n = 9
+        pts, rad, cols = [], [], []
         for i in range(n + 1):
-            a = i / n * 1.5
-            p = (-.2 * ln + .34 * ln * math.sin(a), y, .05 + .2 * ln * (1 - math.cos(a)))
-            if prev:
-                r0, r1 = .055 * (1 - (i - 1) / n) + .006, .055 * (1 - i / n) + .006
-                mb.tube(prev, p, [(0, r0, r0), (1, r1, r1)], 7, B, col)
-            prev = p
-        mb.ellipsoid((-.2 * ln, y, .05), (.06, .06, .06), 7, 3, B, "#8A7358")
-    mb.ellipsoid((-.2, 0, .04), (.05, .1, .035), 7, 3, B, "#7B6446")
+            a = i / n * 1.75
+            pts.append((-.22 * ln + .3 * ln * math.sin(a), y + .02 * math.sin(a * 2), .045 + .22 * ln * (1 - math.cos(a))))
+            r = .05 * (1 - (i / n) ** 1.3) + .004
+            rad.append((r, r * .78))
+            cols.append("#7A6448" if i == 0 else "#B9A57E" if i == 1 else col if i < n - 2 else tip)
+        wm.sweep(mb, pts, rad, 7, cols)
+        mb.ellipsoid((-.22 * ln, y, .045), (.055, .05, .05), 8, 4, B, "#6E5A40")
+    for x in (-.2, -.17):
+        mb.tube((x, -.12, .06), (x, .12, .06), [(0, .008, .008), (1, .008, .008)], 6, B, "#4A2E1A")
+    wm.sweep(mb, [(-.19, .14, .07), (-.15, .2, .03), (-.08, .24, .01)], [(.006, .006)] * 3, 5, "#5A3C24")
+    mb.ellipsoid((-.08, .24, .015), (.018, .018, .018), 6, 4, B, "#2F5D8A")
 
 
 def bandit_cloth(mb):

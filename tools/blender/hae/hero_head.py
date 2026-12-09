@@ -390,7 +390,7 @@ def orient_outward(obj, F):
     bm.free()
 
 
-def build_head(rig, skin, hair, lip="#A35E50", target_tris=2600):
+def build_head(rig, skin, hair, lip="#A35E50", target_tris=2540):
     F = sculpt()
     obj = hb.field_to_mesh(F, "HeroHead", target_tris, mode="tri", detail=face_detail)
     refine_long_edges(obj, F)

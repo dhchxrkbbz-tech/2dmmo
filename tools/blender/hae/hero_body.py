@@ -15,6 +15,7 @@ import numpy as np
 import openvdb
 
 from hae import common as c
+from hae import hero_decimate as hdec
 from hae import humanoid as h
 
 VOX = 0.004
@@ -352,33 +353,24 @@ def field_to_mesh(F, name, target_faces, relax=3, mode="quad", symmetric=True, d
     bm.to_mesh(obj.data)
     bm.free()
     if mode == "tri":
-        dec = obj.modifiers.new("dec", "DECIMATE")
-        dec.ratio = min(1.0, target_faces / len(obj.data.polygons))
-        dec.use_symmetry, dec.symmetry_axis = symmetric, "X"
+        weights = None
         if detail is not None:
             # Collapse cost rises as the group weight falls (weight 0 = protected): keep density where
             # detail(points) -> 0..1 asks for it.
             co = np.empty(len(obj.data.vertices) * 3)
             obj.data.vertices.foreach_get("co", co)
-            want = detail(co.reshape(-1, 3))
-            vg = obj.vertex_groups.new(name="decimate")
-            for i, w in enumerate(1.0 - want):
-                vg.add([i], float(w), "REPLACE")
-            dec.vertex_group, dec.vertex_group_factor = vg.name, 12.0
-        bpy.ops.object.modifier_apply(modifier=dec.name)
-        if detail is not None:
-            obj.vertex_groups.remove(obj.vertex_groups["decimate"])
+            weights = 1.0 - detail(co.reshape(-1, 3))
+        hdec.run(obj, min(1.0, target_faces / len(obj.data.polygons)), symmetric, weights, 12.0)
         return obj
     dense = bpy.data.objects.new(name + "_dense", obj.data.copy())
     bpy.context.scene.collection.objects.link(dense)
     # Dense Volume to Mesh output can fail QuadriFlow's consistency check (sliver faces); collapse passes fix it.
     for faces in (80000, 50000, 30000):
-        dec = obj.modifiers.new("dec", "DECIMATE")
-        dec.ratio = min(1.0, faces / len(obj.data.polygons))
-        bpy.ops.object.modifier_apply(modifier=dec.name)
+        hdec.run(obj, min(1.0, faces / len(obj.data.polygons)))
         r = bpy.ops.object.quadriflow_remesh(target_faces=target_faces, use_mesh_symmetry=False, use_preserve_sharp=False,
                                              use_preserve_boundary=False, seed=7)
         if r == {"FINISHED"}:
+            hdec.canonical(obj)
             break
     else:
         raise RuntimeError("quadriflow failed")

@@ -454,8 +454,9 @@ class Canvas:
         cc = np.asarray(col, np.float32) * shade * (1.0 - 0.25 * across)[..., None]
         self._put(sl, alpha, cc, nrm, 0.9)
 
-    def leaf(self, x, y, ang, L, W, col, shade=1.0, rng=None, pow_=0.75, tipcurl=0.0, vein=0.12, serr=0.0):
-        """Ovate leaf from base (x, y) along ang: lit/shadow halves along the midrib, rim darkening, side veins."""
+    def leaf(self, x, y, ang, L, W, col, shade=1.0, rng=None, pow_=0.75, tipcurl=0.0, vein=0.12, serr=0.0, lobes=0):
+        """Ovate leaf from base (x, y) along ang: lit/shadow halves along the midrib, rim darkening, side veins;
+        lobes > 0 cuts rounded oak-like lobes into the margin."""
         w = self._win(x + math.cos(ang) * L / 2, y + math.sin(ang) * L / 2, L / 2 + W + 2)
         if w is None:
             return
@@ -470,6 +471,8 @@ class Canvas:
         prof = np.where((u > 0) & (u < 1), np.sin(np.pi * uc ** pow_), 0.0)
         if serr:
             prof = prof * (1 - serr * (0.5 + 0.5 * np.sin(uc * 40)))
+        if lobes:
+            prof = prof * (0.58 + 0.42 * np.abs(np.cos((uc * 0.92 + 0.04) * lobes * np.pi)) ** 0.6)
         alpha = np.clip((prof - np.abs(v)) * W / 1.1, 0, 1)
         if not alpha.any():
             return
@@ -556,6 +559,12 @@ def _spray(cv, rng, ox, oy, S, st, pal, shaded):
     if form == "flowers":
         _flower_stalks(cv, rng, ox, oy, S, st, pal, shaded)
         return
+    if form == "grain":
+        _grain_stalks(cv, rng, ox, oy, S, st, pal, shaded)
+        return
+    if form == "crop_leaf":
+        _crop_leaf(cv, rng, ox, oy, S, st, pal, shaded)
+        return
     if form == "strand":
         x = ox + S * 0.5
         segs = [(x + rng.uniform(-6, 6), oy + S * k / 6) for k in range(7)]
@@ -617,7 +626,7 @@ def _spray(cv, rng, ox, oy, S, st, pal, shaded):
             ex, ey = x + math.cos(ang) * L, y + math.sin(ang) * L
         sh = (0.7 + 0.35 * depth) * (0.85 if shaded else 1.0)
         cv.leaf(x, y, ang, L, L * st["W"], rng.choice(pal), sh, pow_=st.get("pow", 0.75), tipcurl=rng.uniform(-.08, .08),
-                serr=st.get("serr", 0.0))
+                serr=st.get("serr", 0.0), lobes=st.get("lobes", 0))
     for kind in ("fruit", "bloom"):
         if kind not in st:
             continue
@@ -687,6 +696,63 @@ def _flower_stalks(cv, rng, ox, oy, S, st, pal, shaded):
         else:
             cv.petal_flower(tx, ty, spec["r"] * S * rng.uniform(.85, 1.15), rng.choice(bloom) * sh,
                             srgb(spec.get("centre", "#E0B030")), spec.get("petals", 5), rng)
+
+
+def _grain_stalks(cv, rng, ox, oy, S, st, pal, shaded):
+    """Ripe cereal clump: straw stalks fanning slightly from the bottom, two thin blades each, plump grain ears of
+    paired kernels with awns at the top (wheat / barley)."""
+    sh = 0.72 if shaded else 1.0
+    straw = srgb(st.get("straw", "#B89A52")) * sh
+    blade = srgb(st.get("blade", "#9A9248")) * sh
+    stalks = []
+    for k in range(st["count"]):
+        x0 = ox + S * (0.5 + rng.uniform(-0.12, 0.12))
+        tx = ox + S * (0.12 + 0.76 * (k + rng.uniform(0.2, 0.8)) / st["count"])
+        ty = oy + S * rng.uniform(0.74, 0.86)
+        stalks.append((rng.random(), x0, tx, ty))
+    stalks.sort()
+    for depth, x0, tx, ty in stalks:
+        d = 0.8 + 0.3 * depth
+        mid = ((x0 + tx) / 2 + rng.uniform(-4, 4), oy + (ty - oy) * 0.5)
+        cv.stroke((x0, oy + 2), mid, 2.4, 2.0, straw * d)
+        cv.stroke(mid, (tx, ty), 2.0, 1.5, straw * d)
+        for _ in range(2):
+            u = rng.uniform(0.12, 0.45)
+            lx, ly = x0 + (mid[0] - x0) * u * 2, oy + 2 + (mid[1] - oy) * u * 2
+            cv.leaf(lx, ly, math.pi / 2 + rng.choice((-1, 1)) * rng.uniform(0.25, 0.6), S * 0.2, S * 0.018, blade * d,
+                    rng.uniform(.8, 1.0), pow_=0.9, vein=0.05, tipcurl=rng.uniform(-.15, .15))
+        ang = math.atan2(ty - mid[1], tx - mid[0])
+        ca, sa = math.cos(ang), math.sin(ang)
+        n = st.get("kernels", 9)
+        Lk = S * st["L"]
+        for j in range(n):
+            t = j / (n - 1)
+            px, py = tx + ca * Lk * 0.55 * t, ty + sa * Lk * 0.55 * t
+            sc = 1.0 - 0.45 * t * t
+            for side in (-1, 1):
+                a = ang + side * 0.42
+                col = rng.choice(pal) * d
+                cv.leaf(px, py, a, Lk * 0.24 * sc, Lk * 0.1 * sc, col, 1.0, pow_=0.6, vein=0.04)
+                if st.get("awns"):
+                    ex, ey = px + math.cos(a) * Lk * 0.2, py + math.sin(a) * Lk * 0.2
+                    cv.stroke((ex, ey), (ex + math.cos(ang + side * 0.12) * Lk * 0.45,
+                                         ey + math.sin(ang + side * 0.12) * Lk * 0.45), 0.7, 0.35, col * 0.95)
+
+
+def _crop_leaf(cv, rng, ox, oy, S, st, pal, shaded):
+    """One broad, rounded, heavily veined vegetable leaf filling the cell (cabbage / kale), base at v = 0."""
+    sh = 0.7 if shaded else 1.0
+    col = rng.choice(pal) * sh
+    L = S * rng.uniform(0.86, 0.94)
+    cv.leaf(ox + S * 0.5, oy + 3, math.pi / 2, L, L * st["W"], col, 1.0, pow_=0.55, vein=0.32, serr=st.get("serr", 0.0))
+    rib = srgb(st.get("rib", "#C8D8A8")) * sh
+    cv.stroke((ox + S * 0.5, oy + 3), (ox + S * 0.5 + rng.uniform(-4, 4), oy + 3 + L * 0.8), 5.0, 1.2, rib)
+    for k in range(5):
+        t = 0.15 + 0.14 * k
+        y = oy + 3 + L * t
+        for side in (-1, 1):
+            ln = L * st["W"] * 0.62 * math.sin(math.pi * t ** 0.55)
+            cv.stroke((ox + S * 0.5, y), (ox + S * 0.5 + side * ln, y + L * 0.12), 1.8, 0.6, rib * 0.95)
 
 
 def _needle_spray(cv, rng, ox, oy, S, st, pal, bark, shaded):
@@ -762,8 +828,11 @@ STYLE = {
     "willow": {"form": "strand", "L": 0.16, "W": 0.2, "count": 80, "leaf": ("#5F7C38", "#6E8B40", "#809A4A", "#55712F")},
     "willow_crown": {"form": "broad", "L": 0.14, "W": 0.2, "count": 18, "pow": 0.9,
                      "leaf": ("#5F7C38", "#6E8B40", "#809A4A", "#55712F")},
-    "oak": {"form": "broad", "L": 0.14, "W": 0.5, "count": 14, "leaf": ("#3F6A2E", "#4E7A34", "#5C8A3C", "#385E2A",
-                                                                     "#6A8E3E")},
+    "oak": {"form": "broad", "L": 0.16, "W": 0.46, "count": 13, "pow": 0.85, "lobes": 3.5, "forks": 7,
+            "leaf": ("#527430", "#618236", "#70903C", "#486A2C", "#809C44", "#66802F"), "twig": "#4A3828",
+            "shade_tint": (0.6, 0.64, 0.6)},
+    "bush_green": {"form": "broad", "L": 0.105, "W": 0.56, "count": 17, "serr": 0.1, "forks": 7,
+                   "leaf": ("#4B6E2E", "#5A7D34", "#6A8C3C", "#41622A", "#789844"), "shade_tint": (0.6, 0.64, 0.6)},
     "green": {"form": "broad", "L": 0.12, "W": 0.5, "count": 15, "leaf": ("#456A32", "#527838", "#618642", "#3C5C2E",
                                                                          "#667F3C")},
     "berry": {"form": "broad", "L": 0.12, "W": 0.52, "count": 14, "leaf": ("#3E6230", "#4A7036", "#577C3C", "#36572C"),
@@ -771,6 +840,10 @@ STYLE = {
     "flowering": {"form": "broad", "L": 0.12, "W": 0.5, "count": 13, "leaf": ("#456A32", "#527838", "#618642"),
                   "bloom": {"count": 18, "r": 0.045, "cols": ("#E3C04A", "#F0D46A", "#E8E0CC", "#D98AA8"),
                             "centre": "#C8862A"}},
+    "wheat": {"form": "grain", "L": 0.2, "count": 15, "kernels": 9, "awns": True, "straw": "#BFA05A", "blade": "#A49A52",
+              "leaf": ("#D2AE58", "#DDB964", "#C9A04C", "#E3C472", "#BF9746"), "shade_tint": (0.66, 0.64, 0.62)},
+    "cabbage": {"form": "crop_leaf", "W": 0.5, "serr": 0.06, "rib": "#BFD1A2",
+                "leaf": ("#5E8C52", "#6A9858", "#557F4E", "#7AA562"), "shade_tint": (0.62, 0.68, 0.66)},
     "pine": {"form": "needles", "L": 0.095, "forks": 8, "leaf": ("#2F5230", "#3A6236", "#466E3A", "#284A2A", "#557A3E"),
              "twig": "#3E2E22", "shade_tint": (0.62, 0.68, 0.64)},
     "pine_snow": {"form": "needles", "L": 0.095, "forks": 8, "snow": True,
@@ -984,6 +1057,53 @@ def broadleaf(style, seed, name, h=2.8, r0=0.6, crown=(1.75, 1.7, 1.3), limbs=5,
     for i, (lc, lr) in enumerate(lobes):
         scatter_lobe(cards, rng, lc, lr, cards_per if i else cards_per + 10, card, nf, rng.random(), zt, zb)
     _finish_tree(mb, cards, name, style, seed)
+
+
+def oak(seed, name, h=2.3, r0=0.62):
+    """English oak: short gnarled trunk r0 (root flare to ~1.4 r0), 5-6 heavy limbs spreading near-horizontally from
+    ~1.8 m, secondary branches into clumped crown lobes of lobed-leaf cards; ~4.8 m wide, ~5.8 m high.
+    Collision: trunk circle r 0.35 at the origin (scatter.py)."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    lean = Vector((rng.uniform(-.2, .2), rng.uniform(-.2, .2), 0))
+    tpts = curve((0, 0, -0.1), Vector((0, 0, h)) + lean, Vector((rng.uniform(-.2, .2), rng.uniform(-.2, .2), 0)), 7, rng,
+                 0.05)
+    g = gnarl(0.07, 3, rng.uniform(0, 6))
+    fl = flare(0.55, 0.24, 5, rng.uniform(0, 6))
+    sweep(mb, tpts, taper(r0, r0 * 0.62, 7, 0.6), 14, _bark_cols(8), lambda t, th: fl(t, th) * g(t, th), cap=False)
+    top = tpts[-1]
+    n = 6 if seed % 2 == 0 else 5
+    lobes = []
+    a0 = rng.uniform(0, 6.28)
+    for i in range(n):
+        ang = a0 + 6.2832 * i / n + rng.uniform(-.25, .25)
+        dirv = Vector((math.cos(ang), math.sin(ang), 0))
+        start = tpts[0].lerp(top, rng.uniform(0.72, 0.95))
+        dist = rng.uniform(0.95, 1.2)
+        end = Vector((start.x, start.y, 0)) + dirv * dist + Vector((0, 0, rng.uniform(3.2, 3.7)))
+        pts = curve(start, end, Vector((0, 0, rng.uniform(-.25, .05))) + dirv * 0.3, 5, rng, 0.1)
+        sweep(mb, pts, taper(r0 * 0.46, r0 * 0.12, 5, 0.8), 8, _bark_cols(6, "#3A2B20", "#54402E", "#6A543F"),
+              gnarl(0.06, 2, rng.uniform(0, 6)))
+        r = rng.uniform(0.9, 1.1)
+        lobes.append(((end.x, end.y, end.z + 0.2), (0.85 * r, 0.85 * r, 0.66 * r)))
+        for k in range(2):
+            t = rng.uniform(0.45, 0.75)
+            p = pts[0].lerp(pts[-1], t)
+            side = ang + (1 if k else -1) * rng.uniform(0.6, 1.1)
+            q = p + Vector((math.cos(side) * 0.6, math.sin(side) * 0.6, rng.uniform(.4, .7)))
+            sweep(mb, curve(p, q, Vector((0, 0, .12)), 3, rng, 0.05), taper(r0 * .16, r0 * .05, 3), 5, "#54402E")
+            lobes.append(((q.x, q.y, q.z + 0.1), (0.55, 0.55, 0.45)))
+    cz = top.z + 1.6
+    lobes.append(((top.x, top.y, cz + 0.5), (0.95, 0.95, 0.72)))
+    lobes.append(((top.x, top.y, cz - 0.2), (1.1, 1.1, 0.6)))
+    cards = Cards()
+    nf = ellipsoid_normal((top.x, top.y, cz), (2.2, 2.2, 1.5))
+    zt, zb = cz + 1.5, cz - 1.4
+    for i, (lc, lr) in enumerate(lobes):
+        cnt = 28 if lr[0] > 0.8 else 12
+        scatter_lobe(cards, rng, lc, lr, cnt, 1.15, nf, rng.random(), zt, zb, droop=0.12)
+    _finish_tree(mb, cards, name, "oak", seed, wear=("wild", {"dirt": .15, "moss": .35, "nometal": 1}))
 
 
 def birch(seed, name, h=5.0, r0=0.3):

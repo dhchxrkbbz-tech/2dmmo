@@ -7,6 +7,7 @@ from mathutils import Vector
 
 from hae import common as c
 from hae import nature_v2 as v2
+from hae import weapon_models as wm
 
 B = [(0, "x")]
 
@@ -32,6 +33,124 @@ def bush(kind, seed, name):
         v2.scatter_lobe(cards, rng, lc, lr, 24, 0.66, nf, rng.random(), 1.25, 0.0, shaded_bias=-0.22, droop=0.08)
     v2._finish_tree(mb, cards, name, kind, seed, bark_size=256, pbr="lite", wind=(1.2, 0.0), leaf_size=1024,
                     wear=("wild", {"dirt": .1, "moss": .05, "nometal": 1}))
+
+
+def bush_green(seed, name):
+    """Dense leafy shrub ~1.9 x 1.9 m, ~1.2 m high (worldgen: non-solid, slow r 0.8): woody stems fanning from a
+    tight root crown into 5-6 irregular leaf masses plus a low skirt of shaded cards hiding the base.
+    Wind: (1.2, 0.0), B = 1 on the leaf cards."""
+    c.reset_scene()
+    rng = random.Random(seed + 40)
+    mb = c.MeshBuilder()
+    n = 5 + seed % 2
+    lobes = [((rng.uniform(-.08, .08), rng.uniform(-.08, .08), .78), (.55, .55, .42))]
+    a0 = rng.uniform(0, 6.28)
+    for i in range(n):
+        ang = a0 + 6.2832 * i / n + rng.uniform(-.35, .35)
+        d = rng.uniform(.38, .52)
+        r = rng.uniform(.32, .42)
+        lobes.append(((math.cos(ang) * d, math.sin(ang) * d, r * rng.uniform(.95, 1.35)), (r, r, r * .78)))
+    for (cx, cy, cz), _ in lobes:
+        v2.sweep(mb, v2.curve((cx * .1, cy * .1, -.05), (cx * .85, cy * .85, cz * .8), (0, 0, .08), 3, rng, .03),
+                 [.045, .035, .025, .012], 5, ["#3A2C20", "#4A3A2A", "#5A4834", "#5A4834"])
+    cards = v2.Cards()
+    nf = v2.ellipsoid_normal((0, 0, .42), (1.0, 1.0, .72))
+    for i, (lc, lr) in enumerate(lobes):
+        v2.scatter_lobe(cards, rng, lc, lr, 22 if i else 26, 0.6, nf, rng.random(), 1.22, 0.0, shaded_bias=-0.18,
+                        droop=0.1)
+    for k in range(14):
+        ang = 6.2832 * k / 14 + rng.uniform(-.2, .2)
+        out = Vector((math.cos(ang), math.sin(ang), 0))
+        base = out * rng.uniform(.32, .46) + Vector((0, 0, rng.uniform(.12, .22)))
+        d = (out + Vector((0, 0, rng.uniform(-.25, .1)))).normalized()
+        cards.card(base, d, out.cross(Vector((0, 0, 1))), 0.42, 0.42, rng.choice((2, 3)), rng.random(), 0.12, nf)
+    v2._finish_tree(mb, cards, name, "bush_green", seed, bark_size=256, pbr="lite", wind=(1.2, 0.0), leaf_size=1024,
+                    wear=("wild", {"dirt": .1, "moss": .08, "nometal": 1}))
+
+
+SOIL = ("#5A3E28", "#6B4A30", "#7A5638", "#4E3624")
+
+
+def _field_soil(mb, rng, rows, ridge_w):
+    """4 x 4 m tilled soil tile (x, y +-2, top ~0.08): low slab with soft edges, one raised ridge per row along X with
+    darker furrows between, scattered clods. Returns the row centre y values."""
+    mb.box((0, 0, 0.025), (4.0, 4.0, 0.05), SOIL[3], taper=0.02)
+    step = 4.0 / rows
+    ys = []
+    for r in range(rows):
+        y = -2.0 + step * (r + 0.5)
+        ys.append(y)
+        pts = [(-1.98 + 3.96 * k / 8, y + rng.uniform(-.02, .02), 0.05) for k in range(9)]
+        wm.sweep(mb, pts, [(ridge_w / 2, 0.045)] * 9, 8, [rng.choice(SOIL[:3]) for _ in pts], side=(0, 1, 0))
+    for _ in range(60):
+        x, y = rng.uniform(-1.9, 1.9), rng.uniform(-1.9, 1.9)
+        r = rng.uniform(.03, .06)
+        mb.ellipsoid((x, y, .06), (r, r * rng.uniform(.7, 1), r * .6), 5, 3, B, [(1.0, rng.choice(SOIL))])
+    return ys
+
+
+def field(kind, seed, name):
+    """prop_field_wheat / prop_field_cabbage: 4 x 4 m tile (x, y +-2), pivot centre at ground, rows along X on a ~0.08 m
+    tilled soil slab. Wheat: 8 rows of ripe ~0.95 m wheat as crossed alpha cards (grain atlas), COLOR_0 wind weights
+    (R sway from z 0.12, G phase per clump, B leaf mask). Cabbage: 5 rows of heads (wrapped core + cupped veined leaf
+    cards), static. Collision: none (walkable decor)."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    cards = v2.Cards()
+    up = lambda p: Vector((0.0, 0.0, 1.0))
+    if kind == "wheat":
+        ys = _field_soil(mb, rng, 8, 0.34)
+        for y in ys:
+            for k in range(14):
+                x = -1.86 + 3.72 * (k + rng.uniform(0.25, 0.75)) / 14
+                yy = y + rng.uniform(-0.05, 0.05)
+                ph = rng.random()
+                h = rng.uniform(0.9, 1.02)
+                a0 = rng.uniform(0, math.pi)
+                lean = Vector((rng.uniform(-.08, .08), rng.uniform(-.08, .08), 1.0))
+                for j in range(2):
+                    a = a0 + j * math.pi / 2
+                    cell = rng.choice((0, 1)) if rng.random() < 0.7 else rng.choice((2, 3))
+                    cards.card((x, yy, 0.07), lean, (math.cos(a), math.sin(a), 0), h, 0.62, cell, ph, 0.0, up)
+        for _ in range(26):
+            x, y = rng.uniform(-1.9, 1.9), rng.choice(ys) + rng.uniform(-.25, .25)
+            a = rng.uniform(0, math.pi)
+            cards.card((x, y, 0.07), (rng.uniform(-.1, .1), 0, 1), (math.cos(a), math.sin(a), 0), 0.55, 0.4,
+                       rng.choice((2, 3)), rng.random(), 0.0, up)
+        v2._finish_tree(mb, cards, name, "wheat", seed, bark="soil", bark_size=1024,
+                        wear=("wild", {"dirt": .1, "moss": 0, "nometal": 1}), wind=(1.0, 0.12), leaf_size=1024)
+        return
+    ys = _field_soil(mb, rng, 5, 0.5)
+    for y in ys:
+        for k in range(5):
+            x = -1.6 + 3.2 * (k + rng.uniform(0.35, 0.65)) / 5
+            yy = y + rng.uniform(-0.06, 0.06)
+            s = rng.uniform(0.85, 1.12)
+            core = rng.choice(("#9DBE7C", "#A8C688", "#93B474"))
+            mb.ellipsoid((x, yy, 0.1 + 0.12 * s), (0.15 * s, 0.15 * s, 0.13 * s), 9, 5, B,
+                         [(0.5, "#7FA462"), (1.0, core)])
+            nl = 7
+            a0 = rng.uniform(0, 6.28)
+            for j in range(nl):
+                a = a0 + 6.2832 * j / nl + rng.uniform(-.2, .2)
+                out = Vector((math.cos(a), math.sin(a), 0))
+                tilt = rng.uniform(0.45, 0.9)
+                d = (out + Vector((0, 0, tilt))).normalized()
+                L = rng.uniform(0.3, 0.38) * s
+                cell = rng.choice((0, 1)) if j % 3 else rng.choice((2, 3))
+                cards.card(Vector((x, yy, 0.08)) + out * 0.05 * s, d, out.cross(Vector((0, 0, 1))), L, L * 0.95, cell,
+                           0.0, 0.1, lambda p, o=out: (o * 0.4 + Vector((0, 0, 1))).normalized(), rows=3, cup=0.45)
+            for j in range(3):
+                a = a0 + 2.1 * j + 0.5
+                out = Vector((math.cos(a), math.sin(a), 0))
+                d = (out * 0.35 + Vector((0, 0, 1))).normalized()
+                L = 0.2 * s
+                cards.card(Vector((x, yy, 0.12)) + out * 0.08 * s, d, out.cross(Vector((0, 0, 1))), L, L * 0.95,
+                           rng.choice((0, 1)), 0.0, 0.04, lambda p, o=out: (o * 0.5 + Vector((0, 0, 1))).normalized(),
+                           rows=3, cup=0.6)
+    v2._finish_tree(mb, cards, name, "cabbage", seed, bark="soil", bark_size=1024,
+                    wear=("wild", {"dirt": .12, "moss": 0, "nometal": 1}), wind=None, leaf_size=1024)
 
 
 def fern(seed, name):

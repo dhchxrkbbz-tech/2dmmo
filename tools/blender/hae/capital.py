@@ -1,4 +1,4 @@
-"""Capital kit builders (hill houses, stairs, ramp, retaining walls, gates, quay, bollard, mill, fields, fence, haystack).
+"""Capital kit builders (hill houses, stairs, ramp, retaining walls, gates, quay, bollard, mill, fence, haystack; fields: nature_ground.field).
 Blender axes: X along the piece, front/outside = -Y (glTF +Z), Z up. Pivot = base centre unless a docstring says otherwise."""
 import math
 import random
@@ -7,6 +7,7 @@ from mathutils import Vector
 
 from hae import architecture as a
 from hae import common as c
+from hae import weapon_models as wm
 from hae import settlement_defence as D
 from hae import settlement_kit as K
 
@@ -59,9 +60,33 @@ def steps(mb, rng, x0, x1, y0, y1, n, rise, base=0.0, colors=ST):
         a.block(mb, ((xa + x1) / 2, (y0 + y1) / 2, top / 2), (x1 - xa - 0.01, y1 - y0 - 0.02, top), rng.choice(colors), taper=0.015)
 
 
-def cheek(mb, x0, x1, y, t, z_at_x0, z_at_x1, z_bottom, color=DARK):
-    """Sloped side wall of thickness t centred at y."""
-    wedge(mb, x0, x1, y - t / 2, y + t / 2, z_bottom, z_at_x0, z_at_x1, color)
+def cheek_stone(mb, rng, x0, x1, y, t, z_at_x0, z_at_x1, z_bottom, row_h=0.42, colors=ST):
+    """Sloped side wall of thickness t centred at y, faced with coursed ashlar on both sides: a recessed mortar core
+    plus staggered blocks (top clipped to the slope, jittered depth and colour)."""
+    wedge(mb, x0, x1, y - t / 2 + 0.03, y + t / 2 - 0.03, z_bottom, z_at_x0 - 0.02, z_at_x1 - 0.02, DARK)
+    slope = lambda x: z_at_x0 + (z_at_x1 - z_at_x0) * (x - x0) / (x1 - x0)
+    rows = max(1, math.ceil((max(z_at_x0, z_at_x1) - z_bottom) / row_h))
+    for r in range(rows):
+        za, zb = z_bottom + r * row_h, z_bottom + (r + 1) * row_h
+        x = x0 - (rng.uniform(0.15, 0.4) if r % 2 else 0.0)
+        while x < x1 - 0.02:
+            w = rng.uniform(0.45, 0.85)
+            xa, xb = max(x, x0), min(x + w, x1)
+            if x1 - xb < 0.2:
+                xb = x1
+            x = xb
+            for xs, xe in ((xa, xb),) if (slope(xa) - zb) * (slope(xb) - zb) >= 0 else                     ((xa, x0 + (zb - z_at_x0) * (x1 - x0) / (z_at_x1 - z_at_x0)), (x0 + (zb - z_at_x0) * (x1 - x0) / (z_at_x1 - z_at_x0), xb)):
+                ta, tb = min(zb, slope(xs)) - 0.012, min(zb, slope(xe)) - 0.012
+                if max(ta, tb) <= za + 0.05 or xe - xs < 0.05:
+                    continue
+                ta, tb = max(ta, za + 0.02), max(tb, za + 0.02)
+                d = t / 2 + rng.uniform(-0.012, 0.012)
+                wedge(mb, xs + 0.012, xe - 0.012, y - d, y + d, za + 0.012, ta, tb, rng.choice(colors))
+    n = max(2, round((x1 - x0) / 0.8))
+    for k in range(n):
+        xa, xb = x0 + (x1 - x0) * k / n, x0 + (x1 - x0) * (k + 1) / n
+        a.obox(mb, (xa + 0.01, y, slope(xa) + 0.03), (xb - 0.01, y, slope(xb) + 0.03), t + 0.07, 0.15,
+               ST[k % 2], side=(0, 1, 0), taper=0.02)
 
 
 def stairs(name, width, seed):
@@ -74,11 +99,9 @@ def stairs(name, width, seed):
     for i in range(10):
         a.block(mb, (-2.0 + dx * i - 0.015, 0, (i + 1) * dz + 0.01), (0.07, width - 0.5, 0.05), ST[2], taper=0.01)
     for sy in (-1, 1):
-        cheek(mb, -2.0, 2.0, sy * (hw - 0.15), 0.3, 0.45, 2.45, 0.0)
-        a.block(mb, (2.0 - 0.1, sy * (hw - 0.15), 2.5), (0.3, 0.34, 0.12), ST[0], taper=0.02)
-        a.block(mb, (-1.9, sy * (hw - 0.15), 0.55), (0.34, 0.34, 0.12), ST[0], taper=0.02)
-        for q in range(4):
-            a.block(mb, (-1.5 + q * 1.0, sy * (hw - 0.15), 0.5 + q * 0.5 + 0.12), (0.5, 0.34, 0.12), ST[(q + 1) % 4], taper=0.02)
+        cheek_stone(mb, rng, -2.0, 2.0, sy * (hw - 0.15), 0.3, 0.45, 2.45, 0.0)
+        a.block(mb, (2.0 - 0.14, sy * (hw - 0.15), 2.55), (0.3, 0.4, 0.14), ST[0], taper=0.03)
+        a.block(mb, (-1.86, sy * (hw - 0.15), 0.6), (0.3, 0.4, 0.14), ST[0], taper=0.03)
         K.moss_tufts(mb, rng, -2.0, -0.6, sy * (hw - 0.15), 0.0, 2, scale=0.8)
     c.finish_static(mb, name, 1024, 10.0, wear=("city", {"moss": 0.25}), pbr="full")
 
@@ -97,8 +120,7 @@ def ramp():
             a.obox(mb, (x0 + 0.02, y, za + 0.03), (x1 - 0.02, y, zb + 0.03), 0.68 + rng.uniform(-0.04, 0.04), 0.12,
                    rng.choice(ST), side=(0, 1, 0))
     for sy in (-1, 1):
-        cheek(mb, -4.0, 4.0, sy * 1.85, 0.3, 0.35, 2.4, 0.0)
-        a.obox(mb, (-4.0, sy * 1.85, 0.4), (4.0, sy * 1.85, 2.45), 0.38, 0.12, ST[0], side=(0, 1, 0))
+        cheek_stone(mb, rng, -4.0, 4.0, sy * 1.85, 0.3, 0.35, 2.4, 0.0)
     K.moss_tufts(mb, rng, -4.0, -2.5, 1.9, 0.0, 3)
     c.finish_static(mb, "prop_ramp_stone", 1024, 10.0, wear=("city", {"moss": 0.2}), pbr="full")
 
@@ -140,8 +162,8 @@ def retaining_stairs():
     a.courses(mb, rng, -2.0, 2.0, 0.0, 2.85, 0.96, 0.45, 0.6, 1.1, y=1.0)
     a.block(mb, (0, 1.0, 2.95), (4.0, 1.0, 0.2), "#7E7566", taper=0.03)
     steps(mb, rng, -2.0, 2.0, -1.4, 0.5, 15, 3.0)
-    cheek(mb, -2.0, 2.0, -1.45, 0.2, 0.3, 3.3, 0.0)
-    a.block(mb, (1.9, -1.45, 3.35), (0.24, 0.24, 0.1), ST[0], taper=0.02)
+    cheek_stone(mb, rng, -2.0, 2.0, -1.45, 0.2, 0.3, 3.3, 0.0)
+    a.block(mb, (1.88, -1.45, 3.42), (0.26, 0.3, 0.12), ST[0], taper=0.02)
     c.finish_static(mb, "prop_retaining_wall_stairs", 1024, 10.0, wear=("ruin", {"moss": 0.3}), pbr="full")
 
 
@@ -209,12 +231,28 @@ def quay_stairs():
 
 
 def bollard():
-    """prop_bollard: small mooring bollard 0.4 m dia x 0.8 m tall, pivot base centre. Collision: none/tiny cylinder r 0.2."""
+    """prop_bollard: cast-iron mooring bollard 0.4 m dia x 0.8 m tall on a granite plinth, a hemp rope coiled round the
+    waist; pivot base centre. Collision: none/tiny cylinder r 0.2."""
     mb, rng = a.new(68)
-    a.tube(mb, (0, 0, 0), (0, 0, 0.74), [(0, .22, .22), (.1, .19, .19), (.65, .17, .17), (.9, .24, .24), (1, .2, .2)], 12, "#4B4F5C")
-    a.tube(mb, (0, 0, 0.7), (0, 0, 0.8), [(0, .24, .24), (1, .15, .15)], 12, "#5F6270")
-    a.tube(mb, (0, 0, 0.3), (0, 0, 0.5), [(0, .2, .2), (.5, .2, .2), (1, .2, .2)], 10, "#B79A62")
-    c.finish_static(mb, "prop_bollard", 256, 10.0, wear="t2", pbr="lite")
+    a.block(mb, (0, 0, 0.06), (0.44, 0.44, 0.12), ST[3], taper=0.05)
+    a.block(mb, (0, 0, 0.125), (0.36, 0.36, 0.03), ST[1], taper=0.03)
+    a.tube(mb, (0, 0, 0.13), (0, 0, 0.66), [(0, .165, .165), (.08, .15, .15), (.2, .13, .13), (.6, .118, .118),
+                                           (.88, .135, .135), (1, .18, .18)], 16, "#353A42")
+    a.tube(mb, (0, 0, 0.655), (0, 0, 0.8), [(0, .2, .2), (.3, .2, .2), (.55, .185, .185), (1, .1, .1)], 16, "#40464F")
+    for z, r in ((0.17, 0.158), (0.6, 0.142)):
+        a.tube(mb, (0, 0, z), (0, 0, z + 0.03), [(0, r, r), (1, r, r)], 16, "#2B2F35")
+    for k in range(8):
+        ang = k * math.pi / 4
+        mb.ellipsoid((0.2 * math.cos(ang), 0.2 * math.sin(ang), 0.7), (0.014, 0.014, 0.012), 5, 3, a.B, [(1.0, "#5A606A")])
+    pts = []
+    for i in range(41):
+        t = i / 40
+        ang = t * 4.4 * math.pi
+        pts.append((0.145 * math.cos(ang), 0.145 * math.sin(ang), 0.36 + 0.09 * t + 0.008 * math.sin(i * 1.7)))
+    end = Vector(pts[-1])
+    pts += [(end.x + 0.06, end.y + 0.02, end.z - 0.12), (end.x + 0.14, end.y + 0.03, 0.2), (end.x + 0.2, end.y + 0.02, 0.135)]
+    wm.sweep(mb, pts, [(0.019, 0.019)] * (len(pts) - 1) + [(0.013, 0.013)], 6, "#8A7450")
+    c.finish_static(mb, "prop_bollard", 512, 10.0, wear=("city", {"moss": 0.1}), pbr="full")
 
 
 def gate(name, seed, w, d, h, pw, ph, join, lower):
@@ -382,47 +420,6 @@ def mill():
         obj.data.color_attributes.remove(obj.data.color_attributes["Col"])
 
     c.finish_static(mb, "prop_mill", 2048, 10.0, wear="city", pbr="full", extra=sails)
-
-
-def field(kind):
-    """prop_field_wheat / prop_field_cabbage: 4 x 4 m tile (x, y +-2), pivot centre at ground, rows along X, ~0.08 soil slab.
-    Wheat is 0.95 m tall with COLOR_0 wind weights (R sway from z 0.12, G phase per clump, B leaf mask); cabbage is static.
-    Collision: none (walkable decor)."""
-    mb, rng = a.new(86 if kind == "wheat" else 87)
-    soil = ["#6B4A2E", "#5E4028", "#745234"]
-    a.block(mb, (0, 0, 0.04), (4.0, 4.0, 0.08), soil[0], taper=0.02)
-    rows = 8 if kind == "wheat" else 5
-    step = 4.0 / rows
-    for r in range(rows):
-        y = -2.0 + step * (r + 0.5)
-        a.block(mb, (0, y + step * 0.32, 0.1), (3.9, step * 0.22, 0.06), soil[1], taper=0.04)
-        n = 11 if kind == "wheat" else 5
-        for k in range(n):
-            x = -1.9 + 3.8 * (k + rng.uniform(0.2, 0.8)) / n
-            yy = y + rng.uniform(-0.06, 0.06)
-            if kind == "wheat":
-                mb.tag = (1.0, rng.random())
-                for s in range(2):
-                    h = rng.uniform(0.82, 1.0)
-                    bx, by = x + rng.uniform(-0.1, 0.1), yy + rng.uniform(-0.08, 0.08)
-                    lean = rng.uniform(-0.12, 0.12)
-                    mb.tube((bx, by, 0.05), (bx + lean, by, h), [(0, .028, .028), (.85, .016, .016), (1, .012, .012)], 4, a.B,
-                            [(0.7, "#C9A850"), (1.0, "#D8B65A")], 1)
-                    mb.tube((bx + lean, by, h - 0.05), (bx + lean * 1.2, by, h + 0.2), [(0, .03, .03), (.5, .045, .045), (1, 0, 0)], 4, a.B,
-                            "#E6C468", 1)
-                    a.obox(mb, (bx, by, 0.3), (bx + lean * 0.4 + 0.1, by, 0.72), 0.04, 0.012, "#B9964A", side=(0, 1, 0))
-                if rng.random() < 0.08:
-                    mb.ellipsoid((x + 0.05, yy, 0.8), (0.035, 0.035, 0.025), 5, 3, a.B, [(1.0, "#B8402E")])
-            else:
-                mb.tag = (0.0, 0.0)
-                s = rng.uniform(0.9, 1.1)
-                mb.ellipsoid((x, yy, 0.2 * s), (0.27 * s, 0.27 * s, 0.22 * s), 9, 5, a.B, [(1.0, rng.choice(["#6F9A3A", "#7DA33B", "#8AAE48"]))])
-                mb.ellipsoid((x, yy, 0.28 * s), (0.33 * s, 0.33 * s, 0.1 * s), 9, 3, a.B, [(1.0, "#4E7A3A")])
-
-    if kind == "wheat":
-        c.finish_static(mb, "prop_field_wheat", 1024, 6.0, wear=("wild", {"dirt": .12, "moss": 0, "nometal": 1}), pbr="lite", wind=(1.0, 0.12))
-    else:
-        c.finish_static(mb, "prop_field_cabbage", 1024, 6.0, wear=("wild", {"dirt": .12, "moss": 0, "nometal": 1}), pbr="lite")
 
 
 def fence_field():

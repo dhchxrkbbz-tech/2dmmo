@@ -8,6 +8,7 @@ from mathutils import Vector
 from hae import architecture as a
 from hae import capital as k
 from hae import common as c
+from hae import weapon_models as wm
 from hae import settlement_kit as K
 
 ST = K.STONE
@@ -198,36 +199,92 @@ def boat_rowing():
 
 
 def statue_fountain():
-    """prop_statue_fountain: plaza fountain, basin r 2.5 (wall to z 0.85, water disc at z 0.65), centre column and plinth, a
-    4 m tall hero statue (sword raised). Pivot base centre. Collision: circle r 2.6. Water spray is client FX."""
+    """prop_statue_fountain: plaza fountain, basin r 2.5 (ashlar wall + moulded coping to z ~0.95, water disc at z 0.65),
+    a fluted column carrying a spouting bowl, a moulded plinth and a ~1.5 m weathered-bronze knight statue (sword raised,
+    shield, cloak; top ~4.4 m). Pivot base centre. Collision: circle r 2.6. Water spray is client FX."""
     mb, rng = a.new(104)
-    a.tube(mb, (0, 0, 0), (0, 0, 0.85), [(0, 2.5, 2.5), (.1, 2.5, 2.5), (.85, 2.35, 2.35), (1, 2.5, 2.5)], 24,
-           [(0.3, "#8A8070"), (1.0, "#9C9182")], 2)
-    a.tube(mb, (0, 0, 0.8), (0, 0, 0.98), [(0, 2.62, 2.62), (1, 2.62, 2.62)], 24, "#A89E8E")
-    a.tube(mb, (0, 0, 0.98), (0, 0, 0.99), [(0, 2.62, 2.62), (1, 2.3, 2.3)], 24, "#A89E8E", 1)
-    a.tube(mb, (0, 0, 0.6), (0, 0, 0.64), [(0, 2.3, 2.3), (1, 2.3, 2.3)], 24, "#4F7C86")
-    for i in range(10):
-        ang = 6.2832 * i / 10
-        a.block(mb, (2.5 * math.cos(ang), 2.5 * math.sin(ang), 0.45), (0.5, 0.3, 0.1), ST[i % 4], taper=0.02, yaw=math.degrees(ang) + 90)
-    a.tube(mb, (0, 0, 0.1), (0, 0, 2.0), [(0, .7, .7), (.2, .55, .55), (.8, .45, .45), (1, .65, .65)], 14, "#A89E8E", 2)
-    a.tube(mb, (0, 0, 1.8), (0, 0, 2.1), [(0, 1.1, 1.1), (.4, 1.05, 1.05), (1, 0.7, 0.7)], 16, "#9C9182")
-    a.block(mb, (0, 0, 2.25), (0.95, 0.95, 0.35), "#8A8070", taper=0.06)
-    a.block(mb, (0, 0, 2.55), (0.75, 0.75, 0.3), "#9C9182", taper=0.04)
-    sc = "#B0A898"
-    a.block(mb, (0, 0, 2.78), (0.66, 0.44, 0.16), sc, taper=0.03)
-    a.tube(mb, (0, 0, 2.9), (0, 0, 3.55), [(0, .26, .17), (.5, .26, .18), (.85, .28, .18), (1, .12, .1)], 12, sc, 2)
-    mb.ellipsoid((0, 0, 3.85), (0.17, 0.18, 0.2), 10, 6, a.B, [(1.0, sc)])
-    for sx in (-1, 1):
-        a.tube(mb, (sx * 0.3, 0, 3.45), (sx * 0.34, 0, 2.95), [(0, .1, .1), (1, .08, .08)], 8, sc)
-    a.tube(mb, (0.32, 0, 3.42), (0.55, -0.1, 3.95), [(0, .09, .09), (1, .08, .08)], 8, sc)
-    a.obox(mb, (0.58, -0.1, 3.85), (0.68, -0.15, 4.0), 0.06, 0.03, "#C8C8C8", side=(0, 1, 0))
-    a.obox(mb, (-0.18, 0.2, 3.5), (-0.1, 0.3, 2.85), 0.45, 0.06, "#9C9182", side=(1, 0, 0))
+    n = 18
+    for i in range(n):
+        a0, a1 = 6.2832 * i / n, 6.2832 * (i + 1) / n
+        for r, z0, z1 in ((2.58, 0.0, 0.1), (2.42, 0.1, 0.48), (2.42, 0.48, 0.84)):
+            off = 0.5 * (z0 > 0.4)
+            p0 = Vector((r * math.cos(a0 + off * (a1 - a0)), r * math.sin(a0 + off * (a1 - a0)), 0))
+            p1 = Vector((r * math.cos(a1 + off * (a1 - a0)), r * math.sin(a1 + off * (a1 - a0)), 0))
+            a.obox(mb, p0 + Vector((0, 0, (z0 + z1) / 2)), p1 + Vector((0, 0, (z0 + z1) / 2)), z1 - z0 - 0.02,
+                   0.22 if z0 else 0.3, rng.choice(ST), side=(0, 0, 1))
+        p0 = Vector((2.45 * math.cos(a0), 2.45 * math.sin(a0), 0.9))
+        p1 = Vector((2.45 * math.cos(a1), 2.45 * math.sin(a1), 0.9))
+        a.obox(mb, p0, p1, 0.12, 0.42, "#A89E8E" if i % 2 else "#B0A696", side=(0, 0, 1), taper=0.02)
+    a.tube(mb, (0, 0, 0.05), (0, 0, 0.6), [(0, 2.35, 2.35), (1, 2.33, 2.33)], 24, "#6A6458")
+    a.tube(mb, (0, 0, 0.6), (0, 0, 0.65), [(0, 2.34, 2.34), (1, 2.33, 2.33)], 28, [(0.5, "#3E6670"), (1.0, "#5A8C94")])
+    a.tube(mb, (0, 0, 0.64), (0, 0, 0.66), [(0, 2.33, 2.33), (1, 0.6, 0.6)], 28, [(0.6, "#4F7C86"), (1.0, "#6E9EA4")], 1)
+    # column with flutes and the spouting bowl
+    a.tube(mb, (0, 0, 0.6), (0, 0, 0.85), [(0, .62, .62), (.5, .55, .55), (1, .5, .5)], 16, "#9C9182")
+    for k in range(12):
+        ang = 6.2832 * k / 12
+        a.obox(mb, (0.36 * math.cos(ang), 0.36 * math.sin(ang), 0.85), (0.33 * math.cos(ang), 0.33 * math.sin(ang), 1.55),
+               0.13, 0.12, "#A89E8E", side=(-math.sin(ang), math.cos(ang), 0))
+    a.tube(mb, (0, 0, 0.85), (0, 0, 1.6), [(0, .36, .36), (1, .33, .33)], 16, "#958A7A")
+    a.tube(mb, (0, 0, 1.55), (0, 0, 1.92), [(0, .3, .3), (.25, .55, .55), (.7, 1.0, 1.0), (1, 1.12, 1.12)], 20,
+           [(0.6, "#9C9182"), (1.0, "#B0A696")])
+    a.tube(mb, (0, 0, 1.92), (0, 0, 1.97), [(0, 1.12, 1.12), (1, 1.05, 1.05)], 20, "#A89E8E")
+    a.tube(mb, (0, 0, 1.86), (0, 0, 1.9), [(0, 1.04, 1.04), (1, 1.0, 1.0)], 20, "#5A8C94")
     for q in range(4):
         ang = math.radians(45 + 90 * q)
-        a.block(mb, (2.5 * math.cos(ang), 2.5 * math.sin(ang), 0.5), (0.2, 0.2, 0.2), ST[0], taper=0.1)
-        a.tube(mb, (1.2 * math.cos(ang), 1.2 * math.sin(ang), 0.7), (1.8 * math.cos(ang), 1.8 * math.sin(ang), 0.7), [(0, .05, .05), (1, .04, .04)], 6, "#4F7C86")
-    K.moss_tufts(mb, rng, -2.3, 2.3, -2.55, 0.1, 6)
-    c.finish_static(mb, "prop_statue_fountain", 1024, 8.0, wear=("ruin", {"moss": 0.3}), pbr="full")
+        ca, sa = math.cos(ang), math.sin(ang)
+        mb.ellipsoid((1.1 * ca, 1.1 * sa, 1.86), (0.09, 0.09, 0.08), 8, 4, a.B, [(1.0, "#7A6A44")])
+        pts = [(1.12 * ca, 1.12 * sa, 1.86), (1.38 * ca, 1.38 * sa, 1.78), (1.58 * ca, 1.58 * sa, 1.35),
+               (1.68 * ca, 1.68 * sa, 0.66)]
+        wm.sweep(mb, pts, [(.035, .035), (.04, .04), (.05, .05), (.08, .02)], 6, "#9ECFD6")
+    # plinth
+    a.block(mb, (0, 0, 2.06), (0.9, 0.9, 0.2), "#8A8070", taper=0.05)
+    a.block(mb, (0, 0, 2.28), (0.7, 0.7, 0.26), "#9C9182", taper=0.02)
+    a.block(mb, (0, 0, 2.46), (0.82, 0.82, 0.1), "#A89E8E", taper=0.04)
+    for sx, sy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+        a.block(mb, (sx * 0.355, sy * 0.355, 2.28), (0.42 if sy else 0.02, 0.02 if sy else 0.42, 0.16), "#A88A4A")
+    # bronze knight (front -Y): verdigris armour, gilded trims, dark-bronze cloak
+    ar, tr, cl, dk = "#5C8574", "#B0904E", "#4A6E62", "#3E5248"
+    z = 2.51
+    for sx in (-1, 1):
+        a.tube(mb, (sx * 0.1, 0.02 if sx > 0 else -0.06, z), (sx * 0.09, 0, z + 0.7),
+               [(0, .07, .09), (.12, .055, .06), (.45, .065, .065), (.7, .075, .075), (1, .08, .08)], 10, ar)
+        mb.ellipsoid((sx * 0.1, -0.04 if sx > 0 else -0.12, z + 0.04), (0.06, 0.1, 0.05), 8, 4, a.B, [(1.0, dk)])
+        mb.ellipsoid((sx * 0.095, -0.04, z + 0.42), (0.06, 0.05, 0.05), 8, 4, a.B, [(1.0, tr)])
+    a.tube(mb, (0, 0, z + 0.55), (0, 0, z + 0.85), [(0, .24, .18), (.6, .2, .15), (1, .17, .13)], 14, ar, 2)
+    a.tube(mb, (0, 0, z + 0.83), (0, 0, z + 0.9), [(0, .18, .14), (1, .18, .14)], 14, tr)
+    a.tube(mb, (0, 0, z + 0.88), (0, 0, z + 1.2), [(0, .17, .13), (.55, .21, .15), (1, .17, .12)], 14, ar, 2)
+    a.obox(mb, (0, -0.15, z + 0.9), (0, -0.16, z + 1.17), 0.04, 0.02, tr, side=(1, 0, 0))
+    for sx in (-1, 1):
+        mb.ellipsoid((sx * 0.22, 0, z + 1.15), (0.11, 0.11, 0.08), 10, 5, a.B, [(0.8, ar), (1.0, tr)])
+    a.tube(mb, (0, 0, z + 1.18), (0, 0, z + 1.27), [(0, .07, .07), (1, .06, .06)], 8, ar)
+    mb.ellipsoid((0, -0.01, z + 1.35), (0.1, 0.11, 0.12), 12, 7, a.B, [(1.0, ar)])
+    a.obox(mb, (-0.07, -0.105, z + 1.36), (0.07, -0.105, z + 1.36), 0.015, 0.01, dk, side=(0, 0, 1))
+    wm.sweep(mb, [(0, 0.0, z + 1.47), (0, 0.08, z + 1.5), (0, 0.17, z + 1.42), (0, 0.22, z + 1.28)],
+             [(.025, .05), (.03, .05), (.025, .04), (0, 0)], 6, tr)
+    # sword arm raised forward
+    sh, el, fi = Vector((0.24, 0, z + 1.12)), Vector((0.33, -0.1, z + 1.25)), Vector((0.31, -0.24, z + 1.42))
+    a.tube(mb, sh, el, [(0, .07, .07), (1, .06, .06)], 8, ar)
+    a.tube(mb, el, fi, [(0, .06, .06), (1, .055, .055)], 8, ar)
+    mb.ellipsoid(tuple(fi), (0.055, 0.055, 0.055), 8, 4, a.B, [(1.0, ar)])
+    blade_d = Vector((0, -0.45, 1.0)).normalized()
+    a.obox(mb, fi - blade_d * 0.1, fi + blade_d * 0.06, 0.03, 0.03, dk, side=(1, 0, 0))
+    a.obox(mb, fi + blade_d * 0.06 + Vector((-0.12, 0, 0)), fi + blade_d * 0.06 + Vector((0.12, 0, 0)), 0.04, 0.03, tr,
+           side=(0, 0, 1))
+    a.obox(mb, fi + blade_d * 0.08, fi + blade_d * 0.85, 0.07, 0.02, "#6E9888", side=(1, 0, 0), taper=0.03)
+    mb.ellipsoid(tuple(fi - blade_d * 0.12), (0.03, 0.03, 0.03), 6, 3, a.B, [(1.0, tr)])
+    # shield arm
+    el2, fi2 = Vector((-0.31, -0.03, z + 0.86)), Vector((-0.3, -0.18, z + 0.92))
+    a.tube(mb, Vector((-0.24, 0, z + 1.12)), el2, [(0, .07, .07), (1, .06, .06)], 8, ar)
+    a.tube(mb, el2, fi2, [(0, .06, .06), (1, .055, .055)], 8, ar)
+    sc_ = Vector((-0.38, -0.2, z + 0.92))
+    a.tube(mb, sc_ + Vector((0.03, 0, 0)), sc_ - Vector((0.03, 0, 0)), [(0, .3, .3), (.5, .3, .3), (1, .27, .27)], 18,
+           [(0.5, tr), (1.0, ar)])
+    a.tube(mb, sc_ - Vector((0.03, 0, 0)), sc_ - Vector((0.09, 0, 0)), [(0, .09, .09), (1, 0.0, 0.0)], 10, tr)
+    # cloak behind
+    wm.sweep(mb, [(0, 0.12, z + 1.17), (0, 0.18, z + 0.9), (0, 0.24, z + 0.5), (0, 0.28, z + 0.1), (0, 0.3, z - 0.02)],
+             [(.22, .03), (.26, .035), (.3, .035), (.33, .03), (.33, .02)], 8, cl, side=(1, 0, 0))
+    K.moss_tufts(mb, rng, -2.3, 2.3, -2.6, 0.1, 6)
+    c.finish_static(mb, "prop_statue_fountain", 1024, 8.0, wear=("ruin", {"moss": 0.25}), pbr="full")
 
 
 def signpost():

@@ -144,6 +144,25 @@ def rock_prop(kind, seed, name):
         _finish(mb, name, 1024, WILD, 1000)
 
 
+def rock_mossy(seed, name):
+    """Mossy boulder cluster (Greenvale forest floor): ~3.4 x 3.2 m, ~1.4 m high, five weathered rounded stones with
+    moss caps on the up-facing sides, small stones and grass tufts. Collision circle r 1.4 (scatter.py)."""
+    c.reset_scene()
+    rng = random.Random(seed)
+    mb = c.MeshBuilder()
+    for x, y, r, h, m in ((0, 0, 1.0, .82, .85), (1.0, .5, .7, .6, .7), (-.8, .8, .62, .5, .75), (.2, -1.0, .72, .55, .6),
+                          (-1.0, -.6, .46, .38, .8)):
+        rock(mb, rng, (x, y, -.06), (r, r * rng.uniform(.85, .98), h), WARM, sub=3 if r > .65 else 2, p=2.4, cuts=5,
+             depth=(.68, .9), amp=.08, taper=.2, moss=m)
+    for _ in range(7):
+        ang, d = rng.uniform(0, 6.28), rng.uniform(1.15, 1.6)
+        r = rng.uniform(.1, .2)
+        rock(mb, rng, (math.cos(ang) * d, math.sin(ang) * d, -.03), (r, r * .9, r * .6), WARM, sub=1, cuts=2, amp=.05,
+             moss=.3)
+    tufts(mb, rng, [(1.45, -.2, 0), (-1.4, .1, 0), (.6, 1.1, 0), (-.3, -1.5, 0), (1.0, -1.0, 0), (-.2, 1.3, 0)])
+    _finish(mb, name, 1024, ("wild", {"dirt": .15, "moss": .35, "stain": .15, "nometal": 1}), 1400)
+
+
 def boulder(kind, seed, name):
     """River boulders (wet, dark, water-rounded, collision r 0.7) and ford stepping stones (4.53 m along X, tops
     <= 0.45 m; worldgen scales X by span / 4.53)."""
