@@ -179,7 +179,9 @@ def test_road_grade(feats, maps, meta):
         for sp in road["spans"]:
             exempt.update(range(sp["i0"] - 3, sp["i1"] + 4))
         k = max(2, int(round(2.0 / step)))
-        assert max(abs(s[i + 1][2] - s[i][2]) for i in range(len(s) - 1)) / step <= road["max_grade"] + 1e-6
+        for i in range(len(s) - 1):   # kit bridge ramps are model geometry (rise over ramp_m), spans are exempt
+            if i not in exempt:
+                assert abs(s[i + 1][2] - s[i][2]) / step <= road["max_grade"] + 1e-6, (road["id"], i)
         for i in range(0, len(s) - k, 1):
             if i in exempt or i + k in exempt:
                 continue
@@ -681,6 +683,7 @@ def _walls_ok(d):
     towers = [o["pos"] for o in objs if o["id"] == "tower_round" and o["src"] == "layout"]
     pieces = [o for o in objs if o["id"] == "city_wall"]
     assert pieces and towers
+    radii = {st.get("tower_r", 1.8) for st in layout["structures"] if st["type"] == "wall"}
     ends = []
     for o in pieces:
         half = 2.0 * o["scale"][0]
@@ -688,7 +691,7 @@ def _walls_ok(d):
         ends.append([(o["pos"][0] - ux * half, o["pos"][1] - uz * half), (o["pos"][0] + ux * half, o["pos"][1] + uz * half)])
     for i, pair in enumerate(ends):
         for e in pair:
-            at_tower = any(abs(math.hypot(e[0] - t[0], e[1] - t[1]) - 2.6) <= 0.1 for t in towers)
+            at_tower = any(abs(math.hypot(e[0] - t[0], e[1] - t[1]) - r) <= 0.1 for t in towers for r in radii)
             at_piece = any(math.hypot(e[0] - f[0], e[1] - f[1]) <= 0.1 for j, other in enumerate(ends) if j != i
                            for f in other)
             assert at_tower or at_piece, ("wall end hangs free", e)
@@ -707,7 +710,7 @@ def _walls_ok(d):
                    / math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05 and min(a[0], b[0]) - 3 <= o["pos"][0] <= max(a[0], b[0]) + 3
                    and min(a[1], b[1]) - 3 <= o["pos"][1] <= max(a[1], b[1]) + 3]
             total = sum(math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) for p in run)
-            assert abs(total - (math.hypot(b[0] - a[0], b[1] - a[1]) - 5.2)) <= 0.1, (a, b, total)
+            assert abs(total - (math.hypot(b[0] - a[0], b[1] - a[1]) - 2 * st.get("tower_r", 1.8))) <= 0.1, (a, b, total)
 
 
 def test_sample_bridge_rests_on_banks():
