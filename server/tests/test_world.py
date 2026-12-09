@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from conftest import poi
+from conftest import flat, poi
 from haelion_server.world.entities import PLAYER_RADIUS
 from haelion_server.world.region import Region
 
@@ -129,6 +129,7 @@ def test_cannot_tunnel_through_wall_at_full_speed(walled):
 
 
 def test_aoi_full_then_delta_then_gone(world):
+    flat(world)  # the haelion map is an island: (95, 95) and (-50, -45) are in the sea
     sa, a, _ = join(world, 1, pos=(95, 95))
     sb, b, _ = join(world, 2, pos=(-50, -45))
     world.tick(1)

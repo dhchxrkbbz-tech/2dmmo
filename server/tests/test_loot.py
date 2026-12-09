@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, WILD, near, as_city, join as ws_join, move_to, recv_until
+from conftest import DATA, WILD, flat, near, as_city, join as ws_join, move_to, recv_until
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import repository as repo
 from haelion_server.items import Item
@@ -45,6 +45,7 @@ def with_item(w, p):
 
 
 def test_each_player_rolls_independently_and_sees_only_own_loot(lw):
+    flat(lw)  # the haelion map is an island: the origin is in the sea and a tick would move the players
     s1, p1 = setup(lw, cid=1)
     s2, p2 = setup(lw, cid=2)
     m = mob(lw, 1.0, 0.0)

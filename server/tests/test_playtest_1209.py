@@ -305,10 +305,12 @@ def test_walk_bounds_must_be_well_formed():
 def test_without_walk_bounds_the_region_rect_is_inset_by_the_margin():
     reg = ramp_region(margin=5.0)
     assert reg.resolve(1.0, 39.0, 0.4) == pytest.approx((5.4, 34.6))
-    for rid in ("haelion", "sample"):
+    w = World(DATA, "sample")
+    m = DATA.balance["terrain"]["edge_margin_m"]
+    assert w.region.terrain.walk_bounds is None
+    assert w.region.resolve(1.0, 1.0, 0.4) == pytest.approx((w.region.min_x + m + 0.4, w.region.min_z + m + 0.4))
+    for rid in ("haelion", "sample"):  # the spawn, respawn and waypoints of every map are inside its walkable area
         w = World(DATA, rid)
-        m = DATA.balance["terrain"]["edge_margin_m"]
-        assert w.region.resolve(1.0, 1.0, 0.4) == pytest.approx((w.region.min_x + m + 0.4, w.region.min_z + m + 0.4))
         for x, z in (w.region.spawn, w.region.respawn, *((wp.x, wp.z) for wp in w.region.waypoints)):
             assert w.region.walk.contains(x, z), (rid, x, z)
 
