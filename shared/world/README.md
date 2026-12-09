@@ -23,7 +23,7 @@ One folder per map: `sample/` (200 x 200 m test area) and `haelion/` (the 1536 x
 | `grass.png` | 8-bit gray | instanced-grass density 0..255 (already zero on water, steep slopes, roads, paved pads; thinner in forest) |
 | `biome.png` | 8-bit gray | index into `meta.biomes` (meadow, forest, hills, city) |
 | `objects.json` | json | placed props, see below |
-| `features.json` | json | `zones` (safe/pvp/level), `pois` (spawn, mob_spawn, dungeon_portal, poi), `pads` (flattened building pads with final height), `roads` (centreline samples `[x, z, y]` at `step_m`, width, max_grade, `spans` = bridge/ford sample ranges) |
+| `features.json` | json | `zones` (safe/pvp/level), `pois` (spawn, mob_spawn, dungeon_portal, poi), `pads` (flattened building pads with final height), `walk_bounds` (haelion: closed polygon `[[x, z], ...]`, ~120 vertices, the coast + 25 m, movement outside is forbidden; see `tools/worldgen/island.py`), `roads` (centreline samples `[x, z, y]` at `step_m`, width, max_grade, `spans` = bridge/ford sample ranges) |
 | `layout.json` | json | the input; the only hand-edited file |
 | `preview.png` | png | shaded-relief preview (not used by the game) |
 

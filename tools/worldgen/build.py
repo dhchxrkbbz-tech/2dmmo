@@ -93,6 +93,7 @@ def generate(layout, out):
     _save(out / "biome.png", bidx.astype(np.uint8))
 
     _dump(out / "objects.json", {"version": 1, "count": len(objs), "objects": objs})
+    isl = layout.get("island")
     rivers = []
     for r in T["rivers"]:
         pts = [[round(float(p[0]), 2), round(float(p[1]), 2), round(float(s), 3), round(float(w), 2)]
@@ -106,14 +107,16 @@ def generate(layout, out):
                 **{k: info[o["bridge"]][k] for k in ("base_y", "flat_m", "ramp_m") if k in info[o["bridge"]]}}
                for o in objs if o.get("bridge")]
     _dump(out / "water.json", {"version": 1, "flow": "river points run downstream (first = upstream)",
-                               "rivers": rivers, "lakes": T["lakes"], "fords": T["fords"], "bridges": bridges})
+                               "rivers": rivers, "lakes": T["lakes"], "fords": T["fords"], "bridges": bridges,
+                               **({"sea": {"level": isl["level"], "coast": isl["coast"][::4]}} if isl else {})})
     roads = [{"id": r["id"], "type": r["type"], "width": r["width"], "max_grade": r["max_grade"],
               "step_m": round(r["step"], 3),
               "samples": [[round(float(p[0]), 2), round(float(p[1]), 2), round(float(y), 3)]
                           for p, y in zip(r["pts"], r["y"])],
               "spans": r["spans"]} for r in T["roads"]]
     _dump(out / "features.json", {"version": 1, "zones": layout.get("zones", []), "pois": layout.get("pois", []),
-                                  "pads": T["pads"], "roads": roads})
+                                  "pads": T["pads"], "roads": roads,
+                                  **({"walk_bounds": isl["walk_bounds"]} if isl and isl.get("walk_bounds") else {})})
 
     needs = layout.get("needs_assets")
     if needs is not None:
@@ -137,7 +140,8 @@ def generate(layout, out):
               "objects.json", "objects_chunks.json", "water.json", "features.json"] + (
             ["needs_assets.json"] if layout.get("needs_assets") is not None else []):
         files[f] = hashlib.sha256((out / f).read_bytes()).hexdigest()
-    levels = sorted({round(float(r["S"].max()), 2) for r in T["rivers"]} | {round(l["level"], 2) for l in T["lakes"]})
+    levels = sorted({round(float(r["S"].max()), 2) for r in T["rivers"]} | {round(l["level"], 2) for l in T["lakes"]} | (
+        {round(layout["island"]["level"], 2)} if layout.get("island") else set()))
     meta = {"format_version": 1, "generator_version": VERSION, "map": layout["name"], "seed": seed,
             "size_m": layout["size_m"], "resolution_m": res, "width_px": T["nx"], "height_px": T["nz"],
             "origin_m": [0.0, 0.0], "splat_scale": ss, "splat_width_px": int(splat[0].shape[1]),

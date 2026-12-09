@@ -1,6 +1,7 @@
 """Terrain synthesis: noise, hills/ridges, erosion, rivers, lakes, fords, pads, roads."""
 import math
 import numpy as np
+from island import apply_island
 from util import (BRIDGE_ARCH, blur, smoothstep, fbm, ridged, bilinear, catmull_rom, resample, smooth1d,
                   dist_to_polyline, poly_sdf, rect_sdf, stamp_nearest, stamp_blend)
 
@@ -400,12 +401,26 @@ def build_terrain(layout, res):
         if pd.get("late"):
             H = apply_pad(pd, H)
 
+    # ---- island: coast, beach, sea floor
+    sea_t = None
+    if layout.get("island"):
+        H, sea_t, sea_edge, sea_level = apply_island(layout, X, Z, H, res, river_edge, seed)
+        T["sea_edge"] = sea_edge
+
     # ---- water
     depth_r = np.where(river_edge <= 0.3, np.maximum(river_S - H, 0), 0.0)
     depth_l = np.where(lake_sdf <= 0.3, np.maximum(lake_level - H, 0), 0.0)
-    wd = np.maximum(depth_r, depth_l)
+    surface = np.where(depth_r >= depth_l, river_S, lake_level)
+    if sea_t is not None:
+        depth_r = np.where(sea_t > 0, 0.0, depth_r)
+        depth_l = np.where(sea_t > 0, 0.0, depth_l)
+        depth_s = np.where(sea_t > 0, np.maximum(sea_level - H, 0), 0.0)
+        surface = np.where(depth_s > 0, sea_level, surface)
+    else:
+        depth_s = 0.0
+    wd = np.maximum(np.maximum(depth_r, depth_l), depth_s)
     wd[wd < 0.02] = 0.0
-    T.update(H=H, water_depth=wd, water_surface=np.where(depth_r >= depth_l, river_S, lake_level),
+    T.update(H=H, water_depth=wd, water_surface=surface,
              water_edge=np.minimum(river_edge, lake_sdf), road_edge=road_edge, pad_dist=pad_dist, pad_path=pad_path,
              rivers=rivers, lakes=lakes, fords=fords, pads=pads, roads=roads, bridges=bridges)
     return T

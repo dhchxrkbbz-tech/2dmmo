@@ -190,6 +190,8 @@ def _splat(layout, T, slope, biome_idx, biome_names, seed, scale, rows):
     if scale == 1:
         X, Z, H = T["X"], T["Z"], T["H"]
         wd, wdepth, re, pp = T["water_edge"], T["water_depth"], T["road_edge"], T["pad_path"]
+        if "sea_edge" in T:
+            wd = np.minimum(wd, T["sea_edge"] / 4.0)
         rock_in = slope
         bidx = biome_idx
         jit = 0.0
@@ -199,7 +201,10 @@ def _splat(layout, T, slope, biome_idx, biome_names, seed, scale, rows):
         r2 = res / scale
         X, Z = np.meshgrid((np.arange(nx * scale) + 0.5) * r2, (np.arange(*rows) + 0.5) * r2)
         H = _up(T["H"], res, X, Z)
-        wd = _up(np.minimum(T["water_edge"], 1e3), res, X, Z)
+        wd = np.minimum(T["water_edge"], 1e3)
+        if "sea_edge" in T:
+            wd = np.minimum(wd, T["sea_edge"] / 4.0)
+        wd = _up(wd, res, X, Z)
         wdepth = _up(T["water_depth"], res, X, Z)
         re = _up(np.minimum(T["road_edge"], 1e3), res, X, Z)
         pp = _up(np.minimum(T["pad_path"], 1e3), res, X, Z)
@@ -423,6 +428,9 @@ def _blockers(o):
     return (o["pos"][0], o["pos"][1], min(r, 8.0))
 
 
+CLIFF_BOX = [7.0, 3.0]   # longer than the 5.2 m minimum spacing of the walls (free radius 2.6), so rows overlap
+
+
 def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
     res, H = T["res"], T["H"]
     nz, nx = H.shape
@@ -469,11 +477,13 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
         x, z = (ix + 0.5) * res, (iz + 0.5) * res
         if T["road_edge"][iz, ix] < 3 or T["water_edge"][iz, ix] < 3 or T["pad_dist"][iz, ix] < 4 or not free(x, z, 2.6):
             continue
+        if any((cx - x) ** 2 + (cz - z) ** 2 < (cr + 2.5) ** 2 for (cx, cz), cr in spawn_c if cr <= 6.5):
+            continue
         add(x, z, 2.6)
         objs.append({"id": "cliff_wall" if rngc.uniform() < 0.5 else "cliff_wall_b", "kind": "rock",
                      "pos": [round(x, 2), round(z, 2)], "y": round(float(H[iz, ix]) - 0.4, 3),
                      "yaw": round(math.atan2(-gx[iz, ix], -gz[iz, ix]), 4), "scale": 1.0,
-                     "collision": _box(None, [4.0, 1.0]), "src": "cliff"})
+                     "collision": _box(None, CLIFF_BOX), "src": "cliff"})
     area = W * D
     spawn_arr = np.array([c for c, _ in spawn_c]) if spawn_c else np.zeros((0, 2))
     for k, (bn, rule) in enumerate(rules):
@@ -524,6 +534,8 @@ def scatter(layout, T, slope, biome_idx, edge, biome_names, biomes, seed):
             x, z = float(xs[i]), float(zs[i])
             ix, iz = pi[0][i], pi[1][i]
             margin = r + (0.8 if kind == "tree" else 0.4)
+            if "sea_edge" in T and T["sea_edge"][iz, ix] < 8.0:
+                continue
             if T["road_edge"][iz, ix] < margin or T["water_edge"][iz, ix] < margin or T["water_depth"][iz, ix] > 0:
                 continue
             if T["pad_dist"][iz, ix] < margin + 1.0:

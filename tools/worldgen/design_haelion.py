@@ -695,7 +695,45 @@ KIT = ["rock_snow_small", "rock_snow_large", "tree_pine_snow_01", "tree_pine_sno
 FALLS = []   # filled by hand after looking at the river profile (see main)
 
 
+def make_island():
+    """Island coastline (island.py) around every non-field structure, road, pad and POI; fields and decor that would end up
+    in the sea or on the beach are dropped."""
+    import island
+    items = [[p["pos"]] for p in POIS if "pos" in p]
+    for r in ROADS:
+        pts = [q[:2] for q in r["points"] if not isinstance(q, dict)]
+        if len(pts) > 1:
+            items.append(pts)
+    for pd in PADS:
+        if "points" in pd:
+            items.append(pd["points"])
+        elif "c" in pd:
+            items.append([pd["c"]])
+    for st in S:
+        if st["type"] == "fill":
+            continue
+        for key in ("pos", "from", "to"):
+            if key in st:
+                items.append([st[key]])
+        for key in ("nodes", "polygon"):
+            if key in st:
+                items.append(st[key])
+    poly, r, c = island.make_coast((W, D), island.content_points(items), L["seed"] + 77)
+    L["island"] = {"level": 7.0, "beach_m": 14.0, "cliff_m": 9.0, "coast": [[round(float(x), 1), round(float(z), 1)] for x, z in poly],
+                   "walk_bounds": island.offset_polygon(r, c, 25.0, (W, D))}
+    from util import poly_sdf
+    keep = []
+    for st in S:
+        if st["type"] == "fill" or (st["type"] == "prop" and st.get("id") == "ash_pile"):
+            pts = np.array(st["polygon"] if st["type"] == "fill" else [st["pos"]], float)
+            if (poly_sdf(pts[:, 0], pts[:, 1], poly) > -20.0).any():
+                continue
+        keep.append(st)
+    S[:] = keep
+
+
 def main():
+    make_island()
     L["structures"] = S
     L["pads"] = PADS
     L["roads"] = ROADS
