@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hq7qg18oo25d"
-path="res://.godot/imported/prop_tower_round_prop_tower_round_albedo.png-204d88d5f2808690bc91277e8e17c7d4.ctex"
+path.bptc="res://.godot/imported/prop_tower_round_prop_tower_round_albedo.png-204d88d5f2808690bc91277e8e17c7d4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d7560431a465be799d63e1ba1d392b39"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tower_round_prop_tower_round_albedo.png"
-dest_files=["res://.godot/imported/prop_tower_round_prop_tower_round_albedo.png-204d88d5f2808690bc91277e8e17c7d4.ctex"]
+dest_files=["res://.godot/imported/prop_tower_round_prop_tower_round_albedo.png-204d88d5f2808690bc91277e8e17c7d4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

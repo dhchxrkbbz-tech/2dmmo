@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxfgf15vu7uu8"
-path="res://.godot/imported/prop_rock_volcanic_spire_prop_rock_volcanic_spire_normal.webp-5946cacffdc68bddd18f0c963415e470.ctex"
+path.bptc="res://.godot/imported/prop_rock_volcanic_spire_prop_rock_volcanic_spire_normal.webp-5946cacffdc68bddd18f0c963415e470.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2f9a7b130f2e44fb6f1faf8292e560e5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_volcanic_spire_prop_rock_volcanic_spire_normal.webp"
-dest_files=["res://.godot/imported/prop_rock_volcanic_spire_prop_rock_volcanic_spire_normal.webp-5946cacffdc68bddd18f0c963415e470.ctex"]
+dest_files=["res://.godot/imported/prop_rock_volcanic_spire_prop_rock_volcanic_spire_normal.webp-5946cacffdc68bddd18f0c963415e470.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

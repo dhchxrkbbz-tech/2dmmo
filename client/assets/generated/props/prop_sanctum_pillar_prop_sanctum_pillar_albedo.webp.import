@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7s3ghyfe3vo"
-path="res://.godot/imported/prop_sanctum_pillar_prop_sanctum_pillar_albedo.webp-547c302cb247b6a34b6239a12d9765f7.ctex"
+path.bptc="res://.godot/imported/prop_sanctum_pillar_prop_sanctum_pillar_albedo.webp-547c302cb247b6a34b6239a12d9765f7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "266687f48e9aee2b5331385b17174d10"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_sanctum_pillar_prop_sanctum_pillar_albedo.webp"
-dest_files=["res://.godot/imported/prop_sanctum_pillar_prop_sanctum_pillar_albedo.webp-547c302cb247b6a34b6239a12d9765f7.ctex"]
+dest_files=["res://.godot/imported/prop_sanctum_pillar_prop_sanctum_pillar_albedo.webp-547c302cb247b6a34b6239a12d9765f7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

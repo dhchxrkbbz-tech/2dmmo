@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://j1a32dr6i1m2"
-path="res://.godot/imported/prop_market_stall_prop_market_stall_albedo.png-728f47ee6bd2a2f9053020594347fec2.ctex"
+path.bptc="res://.godot/imported/prop_market_stall_prop_market_stall_albedo.png-728f47ee6bd2a2f9053020594347fec2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c73f299b5380db91e5551eaeea986e86"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_market_stall_prop_market_stall_albedo.png"
-dest_files=["res://.godot/imported/prop_market_stall_prop_market_stall_albedo.png-728f47ee6bd2a2f9053020594347fec2.ctex"]
+dest_files=["res://.godot/imported/prop_market_stall_prop_market_stall_albedo.png-728f47ee6bd2a2f9053020594347fec2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

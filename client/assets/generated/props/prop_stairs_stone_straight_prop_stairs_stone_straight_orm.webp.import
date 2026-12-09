@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5new583b35wt"
-path="res://.godot/imported/prop_stairs_stone_straight_prop_stairs_stone_straight_orm.webp-3bdf2a16ed75610b8f13452138539a9c.ctex"
+path.bptc="res://.godot/imported/prop_stairs_stone_straight_prop_stairs_stone_straight_orm.webp-3bdf2a16ed75610b8f13452138539a9c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9a20ca84a8cb505f373396a1f2e9c6fc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_stairs_stone_straight_prop_stairs_stone_straight_orm.webp"
-dest_files=["res://.godot/imported/prop_stairs_stone_straight_prop_stairs_stone_straight_orm.webp-3bdf2a16ed75610b8f13452138539a9c.ctex"]
+dest_files=["res://.godot/imported/prop_stairs_stone_straight_prop_stairs_stone_straight_orm.webp-3bdf2a16ed75610b8f13452138539a9c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

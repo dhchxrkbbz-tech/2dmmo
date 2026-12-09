@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdg8dcq6ajdmd"
-path="res://.godot/imported/prop_tree_blossom_01_mat_prop_tree_blossom_01_leaves_albedo.webp-74e5b7e52da9e81c623524d6f56af960.ctex"
+path.bptc="res://.godot/imported/prop_tree_blossom_01_mat_prop_tree_blossom_01_leaves_albedo.webp-74e5b7e52da9e81c623524d6f56af960.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3f8d84f4f50e9d9092d920bf9bdf2c79"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_blossom_01_mat_prop_tree_blossom_01_leaves_albedo.webp"
-dest_files=["res://.godot/imported/prop_tree_blossom_01_mat_prop_tree_blossom_01_leaves_albedo.webp-74e5b7e52da9e81c623524d6f56af960.ctex"]
+dest_files=["res://.godot/imported/prop_tree_blossom_01_mat_prop_tree_blossom_01_leaves_albedo.webp-74e5b7e52da9e81c623524d6f56af960.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4i2cjcjtkfvs"
-path="res://.godot/imported/prop_rock_volcanic_large_prop_rock_volcanic_large_normal.webp-4e0f138d8679d3ccfa51b6a54d879fe8.ctex"
+path.bptc="res://.godot/imported/prop_rock_volcanic_large_prop_rock_volcanic_large_normal.webp-4e0f138d8679d3ccfa51b6a54d879fe8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4ace2f53304aad9f4e784330d1de4620"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_volcanic_large_prop_rock_volcanic_large_normal.webp"
-dest_files=["res://.godot/imported/prop_rock_volcanic_large_prop_rock_volcanic_large_normal.webp-4e0f138d8679d3ccfa51b6a54d879fe8.ctex"]
+dest_files=["res://.godot/imported/prop_rock_volcanic_large_prop_rock_volcanic_large_normal.webp-4e0f138d8679d3ccfa51b6a54d879fe8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcej0ult48gfy"
-path="res://.godot/imported/prop_mill_prop_mill_normal.webp-7a988a9e3dcd700f3830382662b17b18.ctex"
+path.bptc="res://.godot/imported/prop_mill_prop_mill_normal.webp-7a988a9e3dcd700f3830382662b17b18.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5b77bedfb98bb9a92e39f3d0e360fd67"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_mill_prop_mill_normal.webp"
-dest_files=["res://.godot/imported/prop_mill_prop_mill_normal.webp-7a988a9e3dcd700f3830382662b17b18.ctex"]
+dest_files=["res://.godot/imported/prop_mill_prop_mill_normal.webp-7a988a9e3dcd700f3830382662b17b18.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

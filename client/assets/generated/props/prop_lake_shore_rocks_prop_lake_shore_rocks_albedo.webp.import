@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://chy53on03xddo"
-path="res://.godot/imported/prop_lake_shore_rocks_prop_lake_shore_rocks_albedo.webp-3f7b060e1f4dfe53c0a996280091abe4.ctex"
+path.bptc="res://.godot/imported/prop_lake_shore_rocks_prop_lake_shore_rocks_albedo.webp-3f7b060e1f4dfe53c0a996280091abe4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b5ead214eb3100a5311e3bd1140c3875"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_lake_shore_rocks_prop_lake_shore_rocks_albedo.webp"
-dest_files=["res://.godot/imported/prop_lake_shore_rocks_prop_lake_shore_rocks_albedo.webp-3f7b060e1f4dfe53c0a996280091abe4.ctex"]
+dest_files=["res://.godot/imported/prop_lake_shore_rocks_prop_lake_shore_rocks_albedo.webp-3f7b060e1f4dfe53c0a996280091abe4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

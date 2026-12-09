@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fqs61l8hy7pa"
-path="res://.godot/imported/prop_wall_door_prop_wall_door_normal.webp-f3668dcdbd11d262eebdfc2d513eb2cb.ctex"
+path.bptc="res://.godot/imported/prop_wall_door_prop_wall_door_normal.webp-f3668dcdbd11d262eebdfc2d513eb2cb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "510aeda9ac53e0322613648349f7a177"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_wall_door_prop_wall_door_normal.webp"
-dest_files=["res://.godot/imported/prop_wall_door_prop_wall_door_normal.webp-f3668dcdbd11d262eebdfc2d513eb2cb.ctex"]
+dest_files=["res://.godot/imported/prop_wall_door_prop_wall_door_normal.webp-f3668dcdbd11d262eebdfc2d513eb2cb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

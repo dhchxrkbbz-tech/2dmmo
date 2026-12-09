@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cogt74m4membc"
-path="res://.godot/imported/npc_guard_Body_orm.webp-a3a3e09033fb52bd1bea3b9a9bd30a39.ctex"
+path.bptc="res://.godot/imported/npc_guard_Body_orm.webp-a3a3e09033fb52bd1bea3b9a9bd30a39.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a667a02f0465354f893bae089aa83a7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_guard_Body_orm.webp"
-dest_files=["res://.godot/imported/npc_guard_Body_orm.webp-a3a3e09033fb52bd1bea3b9a9bd30a39.ctex"]
+dest_files=["res://.godot/imported/npc_guard_Body_orm.webp-a3a3e09033fb52bd1bea3b9a9bd30a39.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

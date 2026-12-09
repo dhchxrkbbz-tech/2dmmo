@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpeis6m7ei22f"
-path="res://.godot/imported/prop_farm_house_prop_farm_house_normal.webp-e8c120a3a9a34ee4498445092a17b3d5.ctex"
+path.bptc="res://.godot/imported/prop_farm_house_prop_farm_house_normal.webp-e8c120a3a9a34ee4498445092a17b3d5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "669540060b41e27cf6d3fd004357cbf8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_farm_house_prop_farm_house_normal.webp"
-dest_files=["res://.godot/imported/prop_farm_house_prop_farm_house_normal.webp-e8c120a3a9a34ee4498445092a17b3d5.ctex"]
+dest_files=["res://.godot/imported/prop_farm_house_prop_farm_house_normal.webp-e8c120a3a9a34ee4498445092a17b3d5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

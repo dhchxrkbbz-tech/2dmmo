@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxp0jlinrrqbd"
-path="res://.godot/imported/prop_retaining_wall_stairs_prop_retaining_wall_stairs_albedo.webp-72fdc9b4db02a07abfa24df3bbfcbf47.ctex"
+path.bptc="res://.godot/imported/prop_retaining_wall_stairs_prop_retaining_wall_stairs_albedo.webp-72fdc9b4db02a07abfa24df3bbfcbf47.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0cc50e18866372dad88b71086a714d9d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_retaining_wall_stairs_prop_retaining_wall_stairs_albedo.webp"
-dest_files=["res://.godot/imported/prop_retaining_wall_stairs_prop_retaining_wall_stairs_albedo.webp-72fdc9b4db02a07abfa24df3bbfcbf47.ctex"]
+dest_files=["res://.godot/imported/prop_retaining_wall_stairs_prop_retaining_wall_stairs_albedo.webp-72fdc9b4db02a07abfa24df3bbfcbf47.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj6qtw7ch4tdh"
-path="res://.godot/imported/offhand_quiver_t2_offhand_quiver_t2_orm.webp-2ce1e050fe685e2c9adf536c7acd9068.ctex"
+path.bptc="res://.godot/imported/offhand_quiver_t2_offhand_quiver_t2_orm.webp-2ce1e050fe685e2c9adf536c7acd9068.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95de005e32ce2c5c6f875ad859fd81c6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/offhand_quiver_t2_offhand_quiver_t2_orm.webp"
-dest_files=["res://.godot/imported/offhand_quiver_t2_offhand_quiver_t2_orm.webp-2ce1e050fe685e2c9adf536c7acd9068.ctex"]
+dest_files=["res://.godot/imported/offhand_quiver_t2_offhand_quiver_t2_orm.webp-2ce1e050fe685e2c9adf536c7acd9068.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

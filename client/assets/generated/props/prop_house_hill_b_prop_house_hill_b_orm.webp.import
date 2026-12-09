@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt04crjutt5fg"
-path="res://.godot/imported/prop_house_hill_b_prop_house_hill_b_orm.webp-362af6b104fa9bedc1b481c031cbe1fa.ctex"
+path.bptc="res://.godot/imported/prop_house_hill_b_prop_house_hill_b_orm.webp-362af6b104fa9bedc1b481c031cbe1fa.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8e3eac76f46b3b4d50e7fe734f0b908"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_house_hill_b_prop_house_hill_b_orm.webp"
-dest_files=["res://.godot/imported/prop_house_hill_b_prop_house_hill_b_orm.webp-362af6b104fa9bedc1b481c031cbe1fa.ctex"]
+dest_files=["res://.godot/imported/prop_house_hill_b_prop_house_hill_b_orm.webp-362af6b104fa9bedc1b481c031cbe1fa.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

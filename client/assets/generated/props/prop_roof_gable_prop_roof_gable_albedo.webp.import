@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnm1cn3x6gduu"
-path="res://.godot/imported/prop_roof_gable_prop_roof_gable_albedo.webp-e79e8e5de564168a2b3831efe640b00e.ctex"
+path.bptc="res://.godot/imported/prop_roof_gable_prop_roof_gable_albedo.webp-e79e8e5de564168a2b3831efe640b00e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c07ae869ffb6721a4dea0e4e62f6d395"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_roof_gable_prop_roof_gable_albedo.webp"
-dest_files=["res://.godot/imported/prop_roof_gable_prop_roof_gable_albedo.webp-e79e8e5de564168a2b3831efe640b00e.ctex"]
+dest_files=["res://.godot/imported/prop_roof_gable_prop_roof_gable_albedo.webp-e79e8e5de564168a2b3831efe640b00e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

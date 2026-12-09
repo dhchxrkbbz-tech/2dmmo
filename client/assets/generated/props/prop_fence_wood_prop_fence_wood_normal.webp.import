@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tjikne1dot3p"
-path="res://.godot/imported/prop_fence_wood_prop_fence_wood_normal.webp-81f827a1c95b1d525e8af356ffb7fa6f.ctex"
+path.bptc="res://.godot/imported/prop_fence_wood_prop_fence_wood_normal.webp-81f827a1c95b1d525e8af356ffb7fa6f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f85a3e6e5dcec75b2ad44cba58f860d0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_fence_wood_prop_fence_wood_normal.webp"
-dest_files=["res://.godot/imported/prop_fence_wood_prop_fence_wood_normal.webp-81f827a1c95b1d525e8af356ffb7fa6f.ctex"]
+dest_files=["res://.godot/imported/prop_fence_wood_prop_fence_wood_normal.webp-81f827a1c95b1d525e8af356ffb7fa6f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

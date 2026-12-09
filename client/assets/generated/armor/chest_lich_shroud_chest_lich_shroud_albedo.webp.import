@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://i5wco32bsns8"
-path="res://.godot/imported/chest_lich_shroud_chest_lich_shroud_albedo.webp-ac8a08b76a09af7c272bd0d0104173cc.ctex"
+path.bptc="res://.godot/imported/chest_lich_shroud_chest_lich_shroud_albedo.webp-ac8a08b76a09af7c272bd0d0104173cc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ea63a2cc25041a27a73e393b175ac0bf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/chest_lich_shroud_chest_lich_shroud_albedo.webp"
-dest_files=["res://.godot/imported/chest_lich_shroud_chest_lich_shroud_albedo.webp-ac8a08b76a09af7c272bd0d0104173cc.ctex"]
+dest_files=["res://.godot/imported/chest_lich_shroud_chest_lich_shroud_albedo.webp-ac8a08b76a09af7c272bd0d0104173cc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

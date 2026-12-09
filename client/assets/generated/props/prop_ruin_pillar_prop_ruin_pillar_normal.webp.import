@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5o4tnl7aqbdw"
-path="res://.godot/imported/prop_ruin_pillar_prop_ruin_pillar_normal.webp-63c42ed6666c86a387ce916ee40bda62.ctex"
+path.bptc="res://.godot/imported/prop_ruin_pillar_prop_ruin_pillar_normal.webp-63c42ed6666c86a387ce916ee40bda62.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "32b2867573b4fcf72d076850d278c9a3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ruin_pillar_prop_ruin_pillar_normal.webp"
-dest_files=["res://.godot/imported/prop_ruin_pillar_prop_ruin_pillar_normal.webp-63c42ed6666c86a387ce916ee40bda62.ctex"]
+dest_files=["res://.godot/imported/prop_ruin_pillar_prop_ruin_pillar_normal.webp-63c42ed6666c86a387ce916ee40bda62.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

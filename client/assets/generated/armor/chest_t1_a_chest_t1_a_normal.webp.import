@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbs60ix88bk03"
-path="res://.godot/imported/chest_t1_a_chest_t1_a_normal.webp-2f45c77e0827c57e09f84c9b0ec63682.ctex"
+path.bptc="res://.godot/imported/chest_t1_a_chest_t1_a_normal.webp-2f45c77e0827c57e09f84c9b0ec63682.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4c4ee8581046170a18f95fc799adbafa"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/chest_t1_a_chest_t1_a_normal.webp"
-dest_files=["res://.godot/imported/chest_t1_a_chest_t1_a_normal.webp-2f45c77e0827c57e09f84c9b0ec63682.ctex"]
+dest_files=["res://.godot/imported/chest_t1_a_chest_t1_a_normal.webp-2f45c77e0827c57e09f84c9b0ec63682.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

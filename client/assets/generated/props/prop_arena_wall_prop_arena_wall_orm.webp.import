@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca63q8iy4fji8"
-path="res://.godot/imported/prop_arena_wall_prop_arena_wall_orm.webp-9f98df4b8c01372c09b00fb26c08077a.ctex"
+path.bptc="res://.godot/imported/prop_arena_wall_prop_arena_wall_orm.webp-9f98df4b8c01372c09b00fb26c08077a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "79f9481bf16beed03ec9c818ab118238"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_arena_wall_prop_arena_wall_orm.webp"
-dest_files=["res://.godot/imported/prop_arena_wall_prop_arena_wall_orm.webp-9f98df4b8c01372c09b00fb26c08077a.ctex"]
+dest_files=["res://.godot/imported/prop_arena_wall_prop_arena_wall_orm.webp-9f98df4b8c01372c09b00fb26c08077a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

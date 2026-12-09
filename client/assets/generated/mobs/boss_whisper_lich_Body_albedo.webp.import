@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0ffh2v2jk7kc"
-path="res://.godot/imported/boss_whisper_lich_Body_albedo.webp-815ab2e1d748b539695bbf7dcf9bf6ad.ctex"
+path.bptc="res://.godot/imported/boss_whisper_lich_Body_albedo.webp-815ab2e1d748b539695bbf7dcf9bf6ad.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4cf443e27bfe76ceebf8528f908c94e3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/boss_whisper_lich_Body_albedo.webp"
-dest_files=["res://.godot/imported/boss_whisper_lich_Body_albedo.webp-815ab2e1d748b539695bbf7dcf9bf6ad.ctex"]
+dest_files=["res://.godot/imported/boss_whisper_lich_Body_albedo.webp-815ab2e1d748b539695bbf7dcf9bf6ad.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

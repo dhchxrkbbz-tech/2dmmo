@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://24passs67w8d"
-path="res://.godot/imported/prop_boat_rowing_prop_boat_rowing_orm.webp-3617b7e210b3153480eb417f53598043.ctex"
+path.bptc="res://.godot/imported/prop_boat_rowing_prop_boat_rowing_orm.webp-3617b7e210b3153480eb417f53598043.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e7712479f0cd9e3b331f241df36f9e36"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_boat_rowing_prop_boat_rowing_orm.webp"
-dest_files=["res://.godot/imported/prop_boat_rowing_prop_boat_rowing_orm.webp-3617b7e210b3153480eb417f53598043.ctex"]
+dest_files=["res://.godot/imported/prop_boat_rowing_prop_boat_rowing_orm.webp-3617b7e210b3153480eb417f53598043.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

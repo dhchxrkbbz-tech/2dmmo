@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu3hc3l26en7f"
-path="res://.godot/imported/prop_ember_gate_prop_ember_gate_orm.webp-2fa6129819ce7708b2c6580971b99886.ctex"
+path.bptc="res://.godot/imported/prop_ember_gate_prop_ember_gate_orm.webp-2fa6129819ce7708b2c6580971b99886.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4066d4ac145a7e0f293fd76af3563b3a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ember_gate_prop_ember_gate_orm.webp"
-dest_files=["res://.godot/imported/prop_ember_gate_prop_ember_gate_orm.webp-2fa6129819ce7708b2c6580971b99886.ctex"]
+dest_files=["res://.godot/imported/prop_ember_gate_prop_ember_gate_orm.webp-2fa6129819ce7708b2c6580971b99886.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

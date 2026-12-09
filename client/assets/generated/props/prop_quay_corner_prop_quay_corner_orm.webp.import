@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbt04nimmt087"
-path="res://.godot/imported/prop_quay_corner_prop_quay_corner_orm.webp-d8ff8084960fee91821f538a9bd2f201.ctex"
+path.bptc="res://.godot/imported/prop_quay_corner_prop_quay_corner_orm.webp-d8ff8084960fee91821f538a9bd2f201.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "40a70a8dca4f51db72fb85ec41a21caa"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_quay_corner_prop_quay_corner_orm.webp"
-dest_files=["res://.godot/imported/prop_quay_corner_prop_quay_corner_orm.webp-d8ff8084960fee91821f538a9bd2f201.ctex"]
+dest_files=["res://.godot/imported/prop_quay_corner_prop_quay_corner_orm.webp-d8ff8084960fee91821f538a9bd2f201.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bde3vnu6w70oq"
-path="res://.godot/imported/prop_rock_snow_large_prop_rock_snow_large_normal.webp-5b3a1737d47a92c65628d702db338b26.ctex"
+path.bptc="res://.godot/imported/prop_rock_snow_large_prop_rock_snow_large_normal.webp-5b3a1737d47a92c65628d702db338b26.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "961a43cbd8faf3f93451b53213743631"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_snow_large_prop_rock_snow_large_normal.webp"
-dest_files=["res://.godot/imported/prop_rock_snow_large_prop_rock_snow_large_normal.webp-5b3a1737d47a92c65628d702db338b26.ctex"]
+dest_files=["res://.godot/imported/prop_rock_snow_large_prop_rock_snow_large_normal.webp-5b3a1737d47a92c65628d702db338b26.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtgkfkba2p55w"
-path="res://.godot/imported/offhand_shield_t2_offhand_shield_t2_emissive.webp-3012e78691e5ed6fbda647e6a8c41079.ctex"
+path.bptc="res://.godot/imported/offhand_shield_t2_offhand_shield_t2_emissive.webp-3012e78691e5ed6fbda647e6a8c41079.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "54ca33684ef343d8a29bcbf682808872"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/offhand_shield_t2_offhand_shield_t2_emissive.webp"
-dest_files=["res://.godot/imported/offhand_shield_t2_offhand_shield_t2_emissive.webp-3012e78691e5ed6fbda647e6a8c41079.ctex"]
+dest_files=["res://.godot/imported/offhand_shield_t2_offhand_shield_t2_emissive.webp-3012e78691e5ed6fbda647e6a8c41079.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

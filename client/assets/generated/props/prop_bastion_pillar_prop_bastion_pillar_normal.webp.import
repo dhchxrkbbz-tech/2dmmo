@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dj2jfu0gbrxjk"
-path="res://.godot/imported/prop_bastion_pillar_prop_bastion_pillar_normal.webp-8cb9f9a6bf558d66f2a15b19a06b6c99.ctex"
+path.bptc="res://.godot/imported/prop_bastion_pillar_prop_bastion_pillar_normal.webp-8cb9f9a6bf558d66f2a15b19a06b6c99.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b13d1e80dca1f92f0ebd971a3df25b59"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bastion_pillar_prop_bastion_pillar_normal.webp"
-dest_files=["res://.godot/imported/prop_bastion_pillar_prop_bastion_pillar_normal.webp-8cb9f9a6bf558d66f2a15b19a06b6c99.ctex"]
+dest_files=["res://.godot/imported/prop_bastion_pillar_prop_bastion_pillar_normal.webp-8cb9f9a6bf558d66f2a15b19a06b6c99.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c40lw0urq88e"
-path="res://.godot/imported/prop_flowers_purple_prop_flowers_purple_albedo.webp-88e055e5fb01dc993847d86b7681dd7a.ctex"
+path.bptc="res://.godot/imported/prop_flowers_purple_prop_flowers_purple_albedo.webp-88e055e5fb01dc993847d86b7681dd7a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f9e9f6d5937f1b8a28ab7111c50147ad"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_flowers_purple_prop_flowers_purple_albedo.webp"
-dest_files=["res://.godot/imported/prop_flowers_purple_prop_flowers_purple_albedo.webp-88e055e5fb01dc993847d86b7681dd7a.ctex"]
+dest_files=["res://.godot/imported/prop_flowers_purple_prop_flowers_purple_albedo.webp-88e055e5fb01dc993847d86b7681dd7a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

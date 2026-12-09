@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4hyg6k8wcwg"
-path="res://.godot/imported/prop_ember_obelisk_prop_ember_obelisk_albedo.webp-fbe4d9b86ee838b0b3e3a7c2d1d9d46d.ctex"
+path.bptc="res://.godot/imported/prop_ember_obelisk_prop_ember_obelisk_albedo.webp-fbe4d9b86ee838b0b3e3a7c2d1d9d46d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9287c4cb446db64fe46ddeb23990c32d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ember_obelisk_prop_ember_obelisk_albedo.webp"
-dest_files=["res://.godot/imported/prop_ember_obelisk_prop_ember_obelisk_albedo.webp-fbe4d9b86ee838b0b3e3a7c2d1d9d46d.ctex"]
+dest_files=["res://.godot/imported/prop_ember_obelisk_prop_ember_obelisk_albedo.webp-fbe4d9b86ee838b0b3e3a7c2d1d9d46d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

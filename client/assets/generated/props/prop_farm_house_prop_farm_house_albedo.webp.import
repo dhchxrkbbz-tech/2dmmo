@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jk8sw8hr371m"
-path="res://.godot/imported/prop_farm_house_prop_farm_house_albedo.webp-88e98e332b4fdcfffffdba3014ffe2b4.ctex"
+path.bptc="res://.godot/imported/prop_farm_house_prop_farm_house_albedo.webp-88e98e332b4fdcfffffdba3014ffe2b4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ebd3d7ea5b6b19f04611888ef5470b42"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_farm_house_prop_farm_house_albedo.webp"
-dest_files=["res://.godot/imported/prop_farm_house_prop_farm_house_albedo.webp-88e98e332b4fdcfffffdba3014ffe2b4.ctex"]
+dest_files=["res://.godot/imported/prop_farm_house_prop_farm_house_albedo.webp-88e98e332b4fdcfffffdba3014ffe2b4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

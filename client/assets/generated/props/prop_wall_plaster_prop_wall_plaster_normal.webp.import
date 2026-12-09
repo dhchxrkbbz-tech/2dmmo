@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqpvpxquy5bcm"
-path="res://.godot/imported/prop_wall_plaster_prop_wall_plaster_normal.webp-843e2c667ef7bba5b34f1c8de84a1c25.ctex"
+path.bptc="res://.godot/imported/prop_wall_plaster_prop_wall_plaster_normal.webp-843e2c667ef7bba5b34f1c8de84a1c25.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c6370a40cfb5ede9739493d330b08904"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_wall_plaster_prop_wall_plaster_normal.webp"
-dest_files=["res://.godot/imported/prop_wall_plaster_prop_wall_plaster_normal.webp-843e2c667ef7bba5b34f1c8de84a1c25.ctex"]
+dest_files=["res://.godot/imported/prop_wall_plaster_prop_wall_plaster_normal.webp-843e2c667ef7bba5b34f1c8de84a1c25.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

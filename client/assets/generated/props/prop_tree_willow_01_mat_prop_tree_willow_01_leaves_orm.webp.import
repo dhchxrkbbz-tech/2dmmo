@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4805fahsxjc1"
-path="res://.godot/imported/prop_tree_willow_01_mat_prop_tree_willow_01_leaves_orm.webp-5697344e049f954ee6f6a10cfa61c1a4.ctex"
+path.bptc="res://.godot/imported/prop_tree_willow_01_mat_prop_tree_willow_01_leaves_orm.webp-5697344e049f954ee6f6a10cfa61c1a4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "14e2e14b17478ab22f41c8bb373102e8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_willow_01_mat_prop_tree_willow_01_leaves_orm.webp"
-dest_files=["res://.godot/imported/prop_tree_willow_01_mat_prop_tree_willow_01_leaves_orm.webp-5697344e049f954ee6f6a10cfa61c1a4.ctex"]
+dest_files=["res://.godot/imported/prop_tree_willow_01_mat_prop_tree_willow_01_leaves_orm.webp-5697344e049f954ee6f6a10cfa61c1a4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

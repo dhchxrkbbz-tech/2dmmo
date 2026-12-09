@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsa7d2kokt3u5"
-path="res://.godot/imported/prop_ford_stones_prop_ford_stones_orm.webp-1c3dbf540fd4650c3c2168dd2a90e816.ctex"
+path.bptc="res://.godot/imported/prop_ford_stones_prop_ford_stones_orm.webp-1c3dbf540fd4650c3c2168dd2a90e816.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b2fcaeae5647acb848a75e7a6e9ea7b4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ford_stones_prop_ford_stones_orm.webp"
-dest_files=["res://.godot/imported/prop_ford_stones_prop_ford_stones_orm.webp-1c3dbf540fd4650c3c2168dd2a90e816.ctex"]
+dest_files=["res://.godot/imported/prop_ford_stones_prop_ford_stones_orm.webp-1c3dbf540fd4650c3c2168dd2a90e816.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

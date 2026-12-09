@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsvs1i4kqsyne"
-path="res://.godot/imported/weapon_sword_t2_weapon_sword_t2_albedo.webp-eb05c58b85206928eb84be7af748d6fa.ctex"
+path.bptc="res://.godot/imported/weapon_sword_t2_weapon_sword_t2_albedo.webp-eb05c58b85206928eb84be7af748d6fa.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f7ae7b1a6582072ba0ca3ae802899569"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_sword_t2_weapon_sword_t2_albedo.webp"
-dest_files=["res://.godot/imported/weapon_sword_t2_weapon_sword_t2_albedo.webp-eb05c58b85206928eb84be7af748d6fa.ctex"]
+dest_files=["res://.godot/imported/weapon_sword_t2_weapon_sword_t2_albedo.webp-eb05c58b85206928eb84be7af748d6fa.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

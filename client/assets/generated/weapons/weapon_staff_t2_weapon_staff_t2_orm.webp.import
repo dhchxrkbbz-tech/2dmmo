@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dk4hj0fj5gp64"
-path="res://.godot/imported/weapon_staff_t2_weapon_staff_t2_orm.webp-8a9c2fa78f6a0a16de55498ee0d7c4d9.ctex"
+path.bptc="res://.godot/imported/weapon_staff_t2_weapon_staff_t2_orm.webp-8a9c2fa78f6a0a16de55498ee0d7c4d9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "06d3124b15da50a3ba86d325e9bb3985"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_staff_t2_weapon_staff_t2_orm.webp"
-dest_files=["res://.godot/imported/weapon_staff_t2_weapon_staff_t2_orm.webp-8a9c2fa78f6a0a16de55498ee0d7c4d9.ctex"]
+dest_files=["res://.godot/imported/weapon_staff_t2_weapon_staff_t2_orm.webp-8a9c2fa78f6a0a16de55498ee0d7c4d9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

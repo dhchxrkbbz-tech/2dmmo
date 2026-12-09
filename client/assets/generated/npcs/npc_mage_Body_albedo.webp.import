@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsi031qhvvf6t"
-path="res://.godot/imported/npc_mage_Body_albedo.webp-f1ba01548555e36595e3cb97159b6f44.ctex"
+path.bptc="res://.godot/imported/npc_mage_Body_albedo.webp-f1ba01548555e36595e3cb97159b6f44.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "812fb4394144ce7441461b0cf4204ce5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_mage_Body_albedo.webp"
-dest_files=["res://.godot/imported/npc_mage_Body_albedo.webp-f1ba01548555e36595e3cb97159b6f44.ctex"]
+dest_files=["res://.godot/imported/npc_mage_Body_albedo.webp-f1ba01548555e36595e3cb97159b6f44.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://daamuyjbe516b"
-path="res://.godot/imported/material_enhance_shard_material_enhance_shard_albedo.png-2be10784219d8655947e8a5c74c651ce.ctex"
+path.bptc="res://.godot/imported/material_enhance_shard_material_enhance_shard_albedo.png-2be10784219d8655947e8a5c74c651ce.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "62cb591227fd525c7b2c0dcfd6e22d5c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/material_enhance_shard_material_enhance_shard_albedo.png"
-dest_files=["res://.godot/imported/material_enhance_shard_material_enhance_shard_albedo.png-2be10784219d8655947e8a5c74c651ce.ctex"]
+dest_files=["res://.godot/imported/material_enhance_shard_material_enhance_shard_albedo.png-2be10784219d8655947e8a5c74c651ce.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

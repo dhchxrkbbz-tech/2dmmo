@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqxb8kmwp54dk"
-path="res://.godot/imported/helmet_colossus_visage_helmet_colossus_visage_emissive.webp-0b667f73531cc7b03d8bde54dde17f1b.ctex"
+path.bptc="res://.godot/imported/helmet_colossus_visage_helmet_colossus_visage_emissive.webp-0b667f73531cc7b03d8bde54dde17f1b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f57104346c5ce14a66220f9832a98a9a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/helmet_colossus_visage_helmet_colossus_visage_emissive.webp"
-dest_files=["res://.godot/imported/helmet_colossus_visage_helmet_colossus_visage_emissive.webp-0b667f73531cc7b03d8bde54dde17f1b.ctex"]
+dest_files=["res://.godot/imported/helmet_colossus_visage_helmet_colossus_visage_emissive.webp-0b667f73531cc7b03d8bde54dde17f1b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

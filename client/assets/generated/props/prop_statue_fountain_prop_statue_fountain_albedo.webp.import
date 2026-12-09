@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5es3eaxgade1"
-path="res://.godot/imported/prop_statue_fountain_prop_statue_fountain_albedo.webp-023a0fee9577b5fa2429bf0c6a202807.ctex"
+path.bptc="res://.godot/imported/prop_statue_fountain_prop_statue_fountain_albedo.webp-023a0fee9577b5fa2429bf0c6a202807.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "49e19fb95134617f22f07c4289d844ec"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_statue_fountain_prop_statue_fountain_albedo.webp"
-dest_files=["res://.godot/imported/prop_statue_fountain_prop_statue_fountain_albedo.webp-023a0fee9577b5fa2429bf0c6a202807.ctex"]
+dest_files=["res://.godot/imported/prop_statue_fountain_prop_statue_fountain_albedo.webp-023a0fee9577b5fa2429bf0c6a202807.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

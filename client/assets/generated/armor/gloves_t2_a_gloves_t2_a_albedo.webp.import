@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvklenopbfmpe"
-path="res://.godot/imported/gloves_t2_a_gloves_t2_a_albedo.webp-d6def664943f6a7caecc6accca282e09.ctex"
+path.bptc="res://.godot/imported/gloves_t2_a_gloves_t2_a_albedo.webp-d6def664943f6a7caecc6accca282e09.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df7dbfb45ff5e30afdeeda2110e26f0f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/gloves_t2_a_gloves_t2_a_albedo.webp"
-dest_files=["res://.godot/imported/gloves_t2_a_gloves_t2_a_albedo.webp-d6def664943f6a7caecc6accca282e09.ctex"]
+dest_files=["res://.godot/imported/gloves_t2_a_gloves_t2_a_albedo.webp-d6def664943f6a7caecc6accca282e09.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

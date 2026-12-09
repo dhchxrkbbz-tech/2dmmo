@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://db0o0wrb10ceg"
-path="res://.godot/imported/prop_rock_spire_prop_rock_spire_orm.webp-f0ccfe3f01d0843b0ac3e0aa9311992a.ctex"
+path.bptc="res://.godot/imported/prop_rock_spire_prop_rock_spire_orm.webp-f0ccfe3f01d0843b0ac3e0aa9311992a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b00740bb02ad3c67062da8bc4e1984f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_spire_prop_rock_spire_orm.webp"
-dest_files=["res://.godot/imported/prop_rock_spire_prop_rock_spire_orm.webp-f0ccfe3f01d0843b0ac3e0aa9311992a.ctex"]
+dest_files=["res://.godot/imported/prop_rock_spire_prop_rock_spire_orm.webp-f0ccfe3f01d0843b0ac3e0aa9311992a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

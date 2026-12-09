@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c407jm3luuool"
-path="res://.godot/imported/boss_ashen_colossus_Body_normal.webp-e7af2ee05dd3612d343c906f6bef980a.ctex"
+path.bptc="res://.godot/imported/boss_ashen_colossus_Body_normal.webp-e7af2ee05dd3612d343c906f6bef980a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81b337ae6d4fb23efb940b7cacec5efa"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/boss_ashen_colossus_Body_normal.webp"
-dest_files=["res://.godot/imported/boss_ashen_colossus_Body_normal.webp-e7af2ee05dd3612d343c906f6bef980a.ctex"]
+dest_files=["res://.godot/imported/boss_ashen_colossus_Body_normal.webp-e7af2ee05dd3612d343c906f6bef980a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

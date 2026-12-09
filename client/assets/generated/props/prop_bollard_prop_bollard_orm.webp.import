@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://oxp466dtibxv"
-path="res://.godot/imported/prop_bollard_prop_bollard_orm.webp-420377528a5704d0f199d1cc58e658f9.ctex"
+path.bptc="res://.godot/imported/prop_bollard_prop_bollard_orm.webp-420377528a5704d0f199d1cc58e658f9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "636e58e9d69d2650fadc92ee79087542"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bollard_prop_bollard_orm.webp"
-dest_files=["res://.godot/imported/prop_bollard_prop_bollard_orm.webp-420377528a5704d0f199d1cc58e658f9.ctex"]
+dest_files=["res://.godot/imported/prop_bollard_prop_bollard_orm.webp-420377528a5704d0f199d1cc58e658f9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu30dvof1p4rd"
-path="res://.godot/imported/prop_flowers_yellow_mat_prop_flowers_yellow_leaves_normal.webp-d53ec4d7c36d31871b1e9b1166305c9c.ctex"
+path.bptc="res://.godot/imported/prop_flowers_yellow_mat_prop_flowers_yellow_leaves_normal.webp-d53ec4d7c36d31871b1e9b1166305c9c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f7a3d83060e90d6f5ccd0b9ddab9858c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_flowers_yellow_mat_prop_flowers_yellow_leaves_normal.webp"
-dest_files=["res://.godot/imported/prop_flowers_yellow_mat_prop_flowers_yellow_leaves_normal.webp-d53ec4d7c36d31871b1e9b1166305c9c.ctex"]
+dest_files=["res://.godot/imported/prop_flowers_yellow_mat_prop_flowers_yellow_leaves_normal.webp-d53ec4d7c36d31871b1e9b1166305c9c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

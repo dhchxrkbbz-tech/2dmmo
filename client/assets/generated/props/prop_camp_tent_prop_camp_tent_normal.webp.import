@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csjts23luykgc"
-path="res://.godot/imported/prop_camp_tent_prop_camp_tent_normal.webp-2c92d50746f61fb97036b4325d19a709.ctex"
+path.bptc="res://.godot/imported/prop_camp_tent_prop_camp_tent_normal.webp-2c92d50746f61fb97036b4325d19a709.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4089f354433c4776c63ae9ed6746f7d4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_camp_tent_prop_camp_tent_normal.webp"
-dest_files=["res://.godot/imported/prop_camp_tent_prop_camp_tent_normal.webp-2c92d50746f61fb97036b4325d19a709.ctex"]
+dest_files=["res://.godot/imported/prop_camp_tent_prop_camp_tent_normal.webp-2c92d50746f61fb97036b4325d19a709.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

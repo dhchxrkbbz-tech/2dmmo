@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvs3nvu1a3top"
-path="res://.godot/imported/material_wolf_pelt_material_wolf_pelt_albedo.webp-295b49ba1625acb189096f68f80cbfa8.ctex"
+path.bptc="res://.godot/imported/material_wolf_pelt_material_wolf_pelt_albedo.webp-295b49ba1625acb189096f68f80cbfa8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "857636751644fc88ff6a487e36bcdfe3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/material_wolf_pelt_material_wolf_pelt_albedo.webp"
-dest_files=["res://.godot/imported/material_wolf_pelt_material_wolf_pelt_albedo.webp-295b49ba1625acb189096f68f80cbfa8.ctex"]
+dest_files=["res://.godot/imported/material_wolf_pelt_material_wolf_pelt_albedo.webp-295b49ba1625acb189096f68f80cbfa8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

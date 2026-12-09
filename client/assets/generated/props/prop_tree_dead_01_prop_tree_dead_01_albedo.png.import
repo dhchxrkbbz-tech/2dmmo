@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcw2gvcw6qrly"
-path="res://.godot/imported/prop_tree_dead_01_prop_tree_dead_01_albedo.png-85493ebf40156b0aaff36d02ec8a4dd1.ctex"
+path.bptc="res://.godot/imported/prop_tree_dead_01_prop_tree_dead_01_albedo.png-85493ebf40156b0aaff36d02ec8a4dd1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a1f86cbaed7a18e584f9aa47f20dc1fd"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_dead_01_prop_tree_dead_01_albedo.png"
-dest_files=["res://.godot/imported/prop_tree_dead_01_prop_tree_dead_01_albedo.png-85493ebf40156b0aaff36d02ec8a4dd1.ctex"]
+dest_files=["res://.godot/imported/prop_tree_dead_01_prop_tree_dead_01_albedo.png-85493ebf40156b0aaff36d02ec8a4dd1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

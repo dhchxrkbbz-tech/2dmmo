@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ek2lejph82mx"
-path="res://.godot/imported/mob_forest_wolf_Body_orm.webp-6ab76d497cdcdc298bd6163ef3d83955.ctex"
+path.bptc="res://.godot/imported/mob_forest_wolf_Body_orm.webp-6ab76d497cdcdc298bd6163ef3d83955.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "395c2e9152e422de16d6c97e5f21ca2e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_forest_wolf_Body_orm.webp"
-dest_files=["res://.godot/imported/mob_forest_wolf_Body_orm.webp-6ab76d497cdcdc298bd6163ef3d83955.ctex"]
+dest_files=["res://.godot/imported/mob_forest_wolf_Body_orm.webp-6ab76d497cdcdc298bd6163ef3d83955.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

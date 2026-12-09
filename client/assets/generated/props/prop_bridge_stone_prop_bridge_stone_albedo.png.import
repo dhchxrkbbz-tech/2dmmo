@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl87gd4xxpvlq"
-path="res://.godot/imported/prop_bridge_stone_prop_bridge_stone_albedo.png-5fed9c1bb21c9b94237377c438a12363.ctex"
+path.bptc="res://.godot/imported/prop_bridge_stone_prop_bridge_stone_albedo.png-5fed9c1bb21c9b94237377c438a12363.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9840441e02966cdf9771b405d4615cb1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bridge_stone_prop_bridge_stone_albedo.png"
-dest_files=["res://.godot/imported/prop_bridge_stone_prop_bridge_stone_albedo.png-5fed9c1bb21c9b94237377c438a12363.ctex"]
+dest_files=["res://.godot/imported/prop_bridge_stone_prop_bridge_stone_albedo.png-5fed9c1bb21c9b94237377c438a12363.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

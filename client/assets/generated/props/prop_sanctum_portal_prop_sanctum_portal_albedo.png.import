@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqsudqm840e6t"
-path="res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_albedo.png-4e5a400f7ab63e2ec0717535fd735565.ctex"
+path.bptc="res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_albedo.png-4e5a400f7ab63e2ec0717535fd735565.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d6ad1b1383446048e22f2f73d7cf5009"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_sanctum_portal_prop_sanctum_portal_albedo.png"
-dest_files=["res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_albedo.png-4e5a400f7ab63e2ec0717535fd735565.ctex"]
+dest_files=["res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_albedo.png-4e5a400f7ab63e2ec0717535fd735565.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

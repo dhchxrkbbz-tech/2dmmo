@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://by1ojp26l38fj"
-path="res://.godot/imported/gloves_warlord_gauntlets_gloves_warlord_gauntlets_albedo.webp-9145646ea02b06ffd9fb08fc8936f775.ctex"
+path.bptc="res://.godot/imported/gloves_warlord_gauntlets_gloves_warlord_gauntlets_albedo.webp-9145646ea02b06ffd9fb08fc8936f775.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff49761c26bf81c1055f44af076cac90"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/gloves_warlord_gauntlets_gloves_warlord_gauntlets_albedo.webp"
-dest_files=["res://.godot/imported/gloves_warlord_gauntlets_gloves_warlord_gauntlets_albedo.webp-9145646ea02b06ffd9fb08fc8936f775.ctex"]
+dest_files=["res://.godot/imported/gloves_warlord_gauntlets_gloves_warlord_gauntlets_albedo.webp-9145646ea02b06ffd9fb08fc8936f775.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

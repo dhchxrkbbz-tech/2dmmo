@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0hm1i0xi38hh"
-path="res://.godot/imported/prop_ramp_stone_prop_ramp_stone_normal.webp-8f8fc9fd4e7a8baa0bc6ef9a8c218767.ctex"
+path.bptc="res://.godot/imported/prop_ramp_stone_prop_ramp_stone_normal.webp-8f8fc9fd4e7a8baa0bc6ef9a8c218767.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "38e13258b3809ae4ff029ffe3b638762"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ramp_stone_prop_ramp_stone_normal.webp"
-dest_files=["res://.godot/imported/prop_ramp_stone_prop_ramp_stone_normal.webp-8f8fc9fd4e7a8baa0bc6ef9a8c218767.ctex"]
+dest_files=["res://.godot/imported/prop_ramp_stone_prop_ramp_stone_normal.webp-8f8fc9fd4e7a8baa0bc6ef9a8c218767.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

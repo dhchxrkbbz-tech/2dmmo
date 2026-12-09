@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btg0w18p4ey4v"
-path="res://.godot/imported/prop_quay_straight_prop_quay_straight_normal.webp-5ef1df5880b8130df4cf9c681e1dcc35.ctex"
+path.bptc="res://.godot/imported/prop_quay_straight_prop_quay_straight_normal.webp-5ef1df5880b8130df4cf9c681e1dcc35.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "372096116889c0d516a26fdaa98f8f43"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_quay_straight_prop_quay_straight_normal.webp"
-dest_files=["res://.godot/imported/prop_quay_straight_prop_quay_straight_normal.webp-5ef1df5880b8130df4cf9c681e1dcc35.ctex"]
+dest_files=["res://.godot/imported/prop_quay_straight_prop_quay_straight_normal.webp-5ef1df5880b8130df4cf9c681e1dcc35.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bogmikfyi40ia"
-path="res://.godot/imported/prop_retaining_wall_straight_prop_retaining_wall_straight_orm.webp-fa018aa899165ad8a1a0a01efd385346.ctex"
+path.bptc="res://.godot/imported/prop_retaining_wall_straight_prop_retaining_wall_straight_orm.webp-fa018aa899165ad8a1a0a01efd385346.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c9d8db55217e9955d2ef8a0fcb3a8d48"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_retaining_wall_straight_prop_retaining_wall_straight_orm.webp"
-dest_files=["res://.godot/imported/prop_retaining_wall_straight_prop_retaining_wall_straight_orm.webp-fa018aa899165ad8a1a0a01efd385346.ctex"]
+dest_files=["res://.godot/imported/prop_retaining_wall_straight_prop_retaining_wall_straight_orm.webp-fa018aa899165ad8a1a0a01efd385346.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

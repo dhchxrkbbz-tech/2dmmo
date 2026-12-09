@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw8j6huc1ld2n"
-path="res://.godot/imported/npc_merchant_Body_normal.webp-8d82e1c488acbb48b33156e9e6c25560.ctex"
+path.bptc="res://.godot/imported/npc_merchant_Body_normal.webp-8d82e1c488acbb48b33156e9e6c25560.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "99eb2b757dbc12efbeee35f5afe59324"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_merchant_Body_normal.webp"
-dest_files=["res://.godot/imported/npc_merchant_Body_normal.webp-8d82e1c488acbb48b33156e9e6c25560.ctex"]
+dest_files=["res://.godot/imported/npc_merchant_Body_normal.webp-8d82e1c488acbb48b33156e9e6c25560.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

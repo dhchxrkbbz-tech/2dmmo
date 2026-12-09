@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4jsf6l4d888d"
-path="res://.godot/imported/prop_barrel_prop_barrel_albedo.webp-fec8def2ea80ad73ba45b868c9285e9a.ctex"
+path.bptc="res://.godot/imported/prop_barrel_prop_barrel_albedo.webp-fec8def2ea80ad73ba45b868c9285e9a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0bb4b53c32c49a44ddc17f0cc0dc8c97"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_barrel_prop_barrel_albedo.webp"
-dest_files=["res://.godot/imported/prop_barrel_prop_barrel_albedo.webp-fec8def2ea80ad73ba45b868c9285e9a.ctex"]
+dest_files=["res://.godot/imported/prop_barrel_prop_barrel_albedo.webp-fec8def2ea80ad73ba45b868c9285e9a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

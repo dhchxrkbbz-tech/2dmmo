@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s7341wyi67r3"
-path="res://.godot/imported/prop_city_gate_prop_city_gate_albedo.png-81dc2f593707beed0c3f509400d11bae.ctex"
+path.bptc="res://.godot/imported/prop_city_gate_prop_city_gate_albedo.png-81dc2f593707beed0c3f509400d11bae.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2a7b4505dadc34ab19adc2dd118b276f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_city_gate_prop_city_gate_albedo.png"
-dest_files=["res://.godot/imported/prop_city_gate_prop_city_gate_albedo.png-81dc2f593707beed0c3f509400d11bae.ctex"]
+dest_files=["res://.godot/imported/prop_city_gate_prop_city_gate_albedo.png-81dc2f593707beed0c3f509400d11bae.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

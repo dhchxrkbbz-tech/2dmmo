@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://u1rlp23cmc4p"
-path="res://.godot/imported/prop_bastion_gate_prop_bastion_gate_normal.webp-2689aa21741db1191e2ba9615ae84e44.ctex"
+path.bptc="res://.godot/imported/prop_bastion_gate_prop_bastion_gate_normal.webp-2689aa21741db1191e2ba9615ae84e44.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2050771803049e60952f17080914f673"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bastion_gate_prop_bastion_gate_normal.webp"
-dest_files=["res://.godot/imported/prop_bastion_gate_prop_bastion_gate_normal.webp-2689aa21741db1191e2ba9615ae84e44.ctex"]
+dest_files=["res://.godot/imported/prop_bastion_gate_prop_bastion_gate_normal.webp-2689aa21741db1191e2ba9615ae84e44.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

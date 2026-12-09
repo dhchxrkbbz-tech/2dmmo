@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2trqfjoq8iwh"
-path="res://.godot/imported/prop_haystack_prop_haystack_albedo.webp-872d366cca6caa14103a1435de127098.ctex"
+path.bptc="res://.godot/imported/prop_haystack_prop_haystack_albedo.webp-872d366cca6caa14103a1435de127098.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a1a8c46389418c358d75e3bbf1204e95"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_haystack_prop_haystack_albedo.webp"
-dest_files=["res://.godot/imported/prop_haystack_prop_haystack_albedo.webp-872d366cca6caa14103a1435de127098.ctex"]
+dest_files=["res://.godot/imported/prop_haystack_prop_haystack_albedo.webp-872d366cca6caa14103a1435de127098.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwy8oimtdpqny"
-path="res://.godot/imported/prop_mushroom_brown_prop_mushroom_brown_albedo.webp-049c244742723df44268d39159f5d985.ctex"
+path.bptc="res://.godot/imported/prop_mushroom_brown_prop_mushroom_brown_albedo.webp-049c244742723df44268d39159f5d985.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "028d3eeb308c7b2bbe0df9475f58a40d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_mushroom_brown_prop_mushroom_brown_albedo.webp"
-dest_files=["res://.godot/imported/prop_mushroom_brown_prop_mushroom_brown_albedo.webp-049c244742723df44268d39159f5d985.ctex"]
+dest_files=["res://.godot/imported/prop_mushroom_brown_prop_mushroom_brown_albedo.webp-049c244742723df44268d39159f5d985.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

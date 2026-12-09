@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w8vlw367n6py"
-path="res://.godot/imported/prop_barrel_prop_barrel_orm.webp-cb4dcd654a602e008c166796e8b6c99a.ctex"
+path.bptc="res://.godot/imported/prop_barrel_prop_barrel_orm.webp-cb4dcd654a602e008c166796e8b6c99a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c04f42620a778bdac816c50f330e2973"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_barrel_prop_barrel_orm.webp"
-dest_files=["res://.godot/imported/prop_barrel_prop_barrel_orm.webp-cb4dcd654a602e008c166796e8b6c99a.ctex"]
+dest_files=["res://.godot/imported/prop_barrel_prop_barrel_orm.webp-cb4dcd654a602e008c166796e8b6c99a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

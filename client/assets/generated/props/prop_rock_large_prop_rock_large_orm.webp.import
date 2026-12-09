@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5e6q3iebng8f"
-path="res://.godot/imported/prop_rock_large_prop_rock_large_orm.webp-1dd357ca42684ec020c8327b1e1e769b.ctex"
+path.bptc="res://.godot/imported/prop_rock_large_prop_rock_large_orm.webp-1dd357ca42684ec020c8327b1e1e769b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "92dd7dce640dbcbeba2b3cdf894335da"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_large_prop_rock_large_orm.webp"
-dest_files=["res://.godot/imported/prop_rock_large_prop_rock_large_orm.webp-1dd357ca42684ec020c8327b1e1e769b.ctex"]
+dest_files=["res://.godot/imported/prop_rock_large_prop_rock_large_orm.webp-1dd357ca42684ec020c8327b1e1e769b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

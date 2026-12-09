@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjlki3g8r0op8"
-path="res://.godot/imported/mob_bandit_cutthroat_Body_orm.webp-97e987bfa8357a28dccfe234bf3e7cf0.ctex"
+path.bptc="res://.godot/imported/mob_bandit_cutthroat_Body_orm.webp-97e987bfa8357a28dccfe234bf3e7cf0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0967a3ff5231eb15193e3d8315dde4a2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_bandit_cutthroat_Body_orm.webp"
-dest_files=["res://.godot/imported/mob_bandit_cutthroat_Body_orm.webp-97e987bfa8357a28dccfe234bf3e7cf0.ctex"]
+dest_files=["res://.godot/imported/mob_bandit_cutthroat_Body_orm.webp-97e987bfa8357a28dccfe234bf3e7cf0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

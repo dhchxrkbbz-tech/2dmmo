@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxgweavkdjf0k"
-path="res://.godot/imported/mob_bandit_chieftain_Body_albedo.png-a3cf4678819b75953463f4c96828dfae.ctex"
+path.bptc="res://.godot/imported/mob_bandit_chieftain_Body_albedo.png-a3cf4678819b75953463f4c96828dfae.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "30481e6c784f912217002b86863a256d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_bandit_chieftain_Body_albedo.png"
-dest_files=["res://.godot/imported/mob_bandit_chieftain_Body_albedo.png-a3cf4678819b75953463f4c96828dfae.ctex"]
+dest_files=["res://.godot/imported/mob_bandit_chieftain_Body_albedo.png-a3cf4678819b75953463f4c96828dfae.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

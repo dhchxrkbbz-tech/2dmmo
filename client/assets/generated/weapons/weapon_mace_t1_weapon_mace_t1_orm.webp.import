@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cectw4g4d4o4"
-path="res://.godot/imported/weapon_mace_t1_weapon_mace_t1_orm.webp-4c9879ef9067922b4f856999cde4db41.ctex"
+path.bptc="res://.godot/imported/weapon_mace_t1_weapon_mace_t1_orm.webp-4c9879ef9067922b4f856999cde4db41.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "97bdfbb2a946c6f0bd8bfebcf59498cd"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_mace_t1_weapon_mace_t1_orm.webp"
-dest_files=["res://.godot/imported/weapon_mace_t1_weapon_mace_t1_orm.webp-4c9879ef9067922b4f856999cde4db41.ctex"]
+dest_files=["res://.godot/imported/weapon_mace_t1_weapon_mace_t1_orm.webp-4c9879ef9067922b4f856999cde4db41.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

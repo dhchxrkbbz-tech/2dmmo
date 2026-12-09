@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c75gvw8in5hwy"
-path="res://.godot/imported/prop_flowers_yellow_prop_flowers_yellow_albedo.png-199fecddc6fa78c85304c6210e865e62.ctex"
+path.bptc="res://.godot/imported/prop_flowers_yellow_prop_flowers_yellow_albedo.png-199fecddc6fa78c85304c6210e865e62.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "91b3519a94a461a36685b4702e12d29f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_flowers_yellow_prop_flowers_yellow_albedo.png"
-dest_files=["res://.godot/imported/prop_flowers_yellow_prop_flowers_yellow_albedo.png-199fecddc6fa78c85304c6210e865e62.ctex"]
+dest_files=["res://.godot/imported/prop_flowers_yellow_prop_flowers_yellow_albedo.png-199fecddc6fa78c85304c6210e865e62.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbpdm3veehi5i"
-path="res://.godot/imported/helmet_t2_b_helmet_t2_b_albedo.png-8312d1943f3b754e07b40ad5d53cf005.ctex"
+path.bptc="res://.godot/imported/helmet_t2_b_helmet_t2_b_albedo.png-8312d1943f3b754e07b40ad5d53cf005.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "87a2d767787252176006a4bf5fbcfece"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/helmet_t2_b_helmet_t2_b_albedo.png"
-dest_files=["res://.godot/imported/helmet_t2_b_helmet_t2_b_albedo.png-8312d1943f3b754e07b40ad5d53cf005.ctex"]
+dest_files=["res://.godot/imported/helmet_t2_b_helmet_t2_b_albedo.png-8312d1943f3b754e07b40ad5d53cf005.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

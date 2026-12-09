@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc7sqcm0dct52"
-path="res://.godot/imported/prop_boulder_river_prop_boulder_river_albedo.webp-0127c54b0b90a5251e7f6b0b0a119a93.ctex"
+path.bptc="res://.godot/imported/prop_boulder_river_prop_boulder_river_albedo.webp-0127c54b0b90a5251e7f6b0b0a119a93.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff4d197ecc0d38e9b3a7f66363fdb605"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_boulder_river_prop_boulder_river_albedo.webp"
-dest_files=["res://.godot/imported/prop_boulder_river_prop_boulder_river_albedo.webp-0127c54b0b90a5251e7f6b0b0a119a93.ctex"]
+dest_files=["res://.godot/imported/prop_boulder_river_prop_boulder_river_albedo.webp-0127c54b0b90a5251e7f6b0b0a119a93.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmtmjyfu8iopp"
-path="res://.godot/imported/weapon_bow_t1_weapon_bow_t1_orm.webp-c7336828044ed7504a0c074a0312f972.ctex"
+path.bptc="res://.godot/imported/weapon_bow_t1_weapon_bow_t1_orm.webp-c7336828044ed7504a0c074a0312f972.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e6d29c0bf0f4caf4896151e92a2bdc20"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_bow_t1_weapon_bow_t1_orm.webp"
-dest_files=["res://.godot/imported/weapon_bow_t1_weapon_bow_t1_orm.webp-c7336828044ed7504a0c074a0312f972.ctex"]
+dest_files=["res://.godot/imported/weapon_bow_t1_weapon_bow_t1_orm.webp-c7336828044ed7504a0c074a0312f972.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

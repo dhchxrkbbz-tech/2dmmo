@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byfcjoe6ky2v8"
-path="res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_orm.webp-9c883c5091ee2336c594298b537c0508.ctex"
+path.bptc="res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_orm.webp-9c883c5091ee2336c594298b537c0508.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ebeaf3768a835f1d7c10f3e6631a26e5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_sanctum_portal_prop_sanctum_portal_orm.webp"
-dest_files=["res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_orm.webp-9c883c5091ee2336c594298b537c0508.ctex"]
+dest_files=["res://.godot/imported/prop_sanctum_portal_prop_sanctum_portal_orm.webp-9c883c5091ee2336c594298b537c0508.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

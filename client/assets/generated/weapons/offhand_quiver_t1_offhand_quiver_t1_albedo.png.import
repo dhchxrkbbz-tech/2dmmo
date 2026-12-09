@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bac20t2r15hdp"
-path="res://.godot/imported/offhand_quiver_t1_offhand_quiver_t1_albedo.png-89bf96cb19fd76976e02d31c4775e9a8.ctex"
+path.bptc="res://.godot/imported/offhand_quiver_t1_offhand_quiver_t1_albedo.png-89bf96cb19fd76976e02d31c4775e9a8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e9be1522ffca56dca8b075568673ddef"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/offhand_quiver_t1_offhand_quiver_t1_albedo.png"
-dest_files=["res://.godot/imported/offhand_quiver_t1_offhand_quiver_t1_albedo.png-89bf96cb19fd76976e02d31c4775e9a8.ctex"]
+dest_files=["res://.godot/imported/offhand_quiver_t1_offhand_quiver_t1_albedo.png-89bf96cb19fd76976e02d31c4775e9a8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

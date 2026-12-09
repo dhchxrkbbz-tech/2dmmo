@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pf5ra1362uo7"
-path="res://.godot/imported/prop_tree_pine_02_mat_prop_tree_pine_02_leaves_orm.webp-9a62ba96c4d50740ff1c6d85599e0396.ctex"
+path.bptc="res://.godot/imported/prop_tree_pine_02_mat_prop_tree_pine_02_leaves_orm.webp-9a62ba96c4d50740ff1c6d85599e0396.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b0dea42b17e5bfd71d195247b8ecbece"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_pine_02_mat_prop_tree_pine_02_leaves_orm.webp"
-dest_files=["res://.godot/imported/prop_tree_pine_02_mat_prop_tree_pine_02_leaves_orm.webp-9a62ba96c4d50740ff1c6d85599e0396.ctex"]
+dest_files=["res://.godot/imported/prop_tree_pine_02_mat_prop_tree_pine_02_leaves_orm.webp-9a62ba96c4d50740ff1c6d85599e0396.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

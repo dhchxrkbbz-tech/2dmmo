@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6rvoeu7v7gjx"
-path="res://.godot/imported/prop_bastion_portal_prop_bastion_portal_albedo.png-5b2decc20266ff39b7f8e29d3fe0a743.ctex"
+path.bptc="res://.godot/imported/prop_bastion_portal_prop_bastion_portal_albedo.png-5b2decc20266ff39b7f8e29d3fe0a743.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "45c33fcb266ba1787c0ad118b3866b22"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bastion_portal_prop_bastion_portal_albedo.png"
-dest_files=["res://.godot/imported/prop_bastion_portal_prop_bastion_portal_albedo.png-5b2decc20266ff39b7f8e29d3fe0a743.ctex"]
+dest_files=["res://.godot/imported/prop_bastion_portal_prop_bastion_portal_albedo.png-5b2decc20266ff39b7f8e29d3fe0a743.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

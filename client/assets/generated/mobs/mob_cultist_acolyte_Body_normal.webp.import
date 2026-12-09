@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjnuk2gifhu1e"
-path="res://.godot/imported/mob_cultist_acolyte_Body_normal.webp-049b04418a104f282c71ff14ff4b1a37.ctex"
+path.bptc="res://.godot/imported/mob_cultist_acolyte_Body_normal.webp-049b04418a104f282c71ff14ff4b1a37.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1ff996e7ca956645e0f2f685b79b236f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_cultist_acolyte_Body_normal.webp"
-dest_files=["res://.godot/imported/mob_cultist_acolyte_Body_normal.webp-049b04418a104f282c71ff14ff4b1a37.ctex"]
+dest_files=["res://.godot/imported/mob_cultist_acolyte_Body_normal.webp-049b04418a104f282c71ff14ff4b1a37.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

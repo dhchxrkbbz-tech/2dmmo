@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drxxmc8t1rkab"
-path="res://.godot/imported/prop_boulder_river_prop_boulder_river_orm.webp-4a4fb789076d44928eeb746cf0780f78.ctex"
+path.bptc="res://.godot/imported/prop_boulder_river_prop_boulder_river_orm.webp-4a4fb789076d44928eeb746cf0780f78.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6744517f06b4112b564aa2ef84cd9234"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_boulder_river_prop_boulder_river_orm.webp"
-dest_files=["res://.godot/imported/prop_boulder_river_prop_boulder_river_orm.webp-4a4fb789076d44928eeb746cf0780f78.ctex"]
+dest_files=["res://.godot/imported/prop_boulder_river_prop_boulder_river_orm.webp-4a4fb789076d44928eeb746cf0780f78.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

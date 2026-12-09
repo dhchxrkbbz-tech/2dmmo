@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy1vbe4xnaeg8"
-path="res://.godot/imported/prop_wall_window_prop_wall_window_normal.webp-df9fb25a9af6002a2dd75d3f9c8006f8.ctex"
+path.bptc="res://.godot/imported/prop_wall_window_prop_wall_window_normal.webp-df9fb25a9af6002a2dd75d3f9c8006f8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0f48d3aff61f9f00a276c90963f058fd"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_wall_window_prop_wall_window_normal.webp"
-dest_files=["res://.godot/imported/prop_wall_window_prop_wall_window_normal.webp-df9fb25a9af6002a2dd75d3f9c8006f8.ctex"]
+dest_files=["res://.godot/imported/prop_wall_window_prop_wall_window_normal.webp-df9fb25a9af6002a2dd75d3f9c8006f8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

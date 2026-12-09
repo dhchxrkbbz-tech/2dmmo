@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g4m7f6311e55"
-path="res://.godot/imported/humanoid_base_Body_orm.webp-201213063b77e89cdae37c62fec88184.ctex"
+path.bptc="res://.godot/imported/humanoid_base_Body_orm.webp-201213063b77e89cdae37c62fec88184.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "331581b6c00aa4e6e732977d9c2dcb2e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/characters/humanoid_base_Body_orm.webp"
-dest_files=["res://.godot/imported/humanoid_base_Body_orm.webp-201213063b77e89cdae37c62fec88184.ctex"]
+dest_files=["res://.godot/imported/humanoid_base_Body_orm.webp-201213063b77e89cdae37c62fec88184.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

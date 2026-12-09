@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://br1irdvispegl"
-path="res://.godot/imported/boots_t1_b_boots_t1_b_orm.webp-b626c39a37551c8037270b6f36a85213.ctex"
+path.bptc="res://.godot/imported/boots_t1_b_boots_t1_b_orm.webp-b626c39a37551c8037270b6f36a85213.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "394f0049e3ef36dd9466d97361505bd1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/boots_t1_b_boots_t1_b_orm.webp"
-dest_files=["res://.godot/imported/boots_t1_b_boots_t1_b_orm.webp-b626c39a37551c8037270b6f36a85213.ctex"]
+dest_files=["res://.godot/imported/boots_t1_b_boots_t1_b_orm.webp-b626c39a37551c8037270b6f36a85213.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

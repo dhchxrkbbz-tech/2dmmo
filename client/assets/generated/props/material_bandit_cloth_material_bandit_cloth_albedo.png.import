@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhlspjm243sk"
-path="res://.godot/imported/material_bandit_cloth_material_bandit_cloth_albedo.png-1b5ce0af80182ad2820f718efc629de9.ctex"
+path.bptc="res://.godot/imported/material_bandit_cloth_material_bandit_cloth_albedo.png-1b5ce0af80182ad2820f718efc629de9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7d45a4cd11419ccf25b8cf53a1bb6063"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/material_bandit_cloth_material_bandit_cloth_albedo.png"
-dest_files=["res://.godot/imported/material_bandit_cloth_material_bandit_cloth_albedo.png-1b5ce0af80182ad2820f718efc629de9.ctex"]
+dest_files=["res://.godot/imported/material_bandit_cloth_material_bandit_cloth_albedo.png-1b5ce0af80182ad2820f718efc629de9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

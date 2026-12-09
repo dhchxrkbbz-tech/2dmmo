@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqj6r7mjctnuq"
-path="res://.godot/imported/prop_tree_pine_snow_02_mat_prop_tree_pine_snow_02_leaves_albedo.webp-00a966b86e920ae88a9dbe2bc21ce60e.ctex"
+path.bptc="res://.godot/imported/prop_tree_pine_snow_02_mat_prop_tree_pine_snow_02_leaves_albedo.webp-00a966b86e920ae88a9dbe2bc21ce60e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6df9462cf34851689a217ee39358bc84"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_pine_snow_02_mat_prop_tree_pine_snow_02_leaves_albedo.webp"
-dest_files=["res://.godot/imported/prop_tree_pine_snow_02_mat_prop_tree_pine_snow_02_leaves_albedo.webp-00a966b86e920ae88a9dbe2bc21ce60e.ctex"]
+dest_files=["res://.godot/imported/prop_tree_pine_snow_02_mat_prop_tree_pine_snow_02_leaves_albedo.webp-00a966b86e920ae88a9dbe2bc21ce60e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

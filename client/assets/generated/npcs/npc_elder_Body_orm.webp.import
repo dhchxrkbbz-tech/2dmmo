@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhs0t8g12ix6e"
-path="res://.godot/imported/npc_elder_Body_orm.webp-e44102bdd1984f92dc3b12556b749ec6.ctex"
+path.bptc="res://.godot/imported/npc_elder_Body_orm.webp-e44102bdd1984f92dc3b12556b749ec6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "399ba2de123713a7afdbf9a98cc562fd"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_elder_Body_orm.webp"
-dest_files=["res://.godot/imported/npc_elder_Body_orm.webp-e44102bdd1984f92dc3b12556b749ec6.ctex"]
+dest_files=["res://.godot/imported/npc_elder_Body_orm.webp-e44102bdd1984f92dc3b12556b749ec6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

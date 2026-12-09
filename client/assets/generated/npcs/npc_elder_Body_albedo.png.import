@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbx0i58n4bice"
-path="res://.godot/imported/npc_elder_Body_albedo.png-370d5627a27d6c20061d0889bf8553f2.ctex"
+path.bptc="res://.godot/imported/npc_elder_Body_albedo.png-370d5627a27d6c20061d0889bf8553f2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "99c7f41a064974c1cadc1aaffa5a8efa"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_elder_Body_albedo.png"
-dest_files=["res://.godot/imported/npc_elder_Body_albedo.png-370d5627a27d6c20061d0889bf8553f2.ctex"]
+dest_files=["res://.godot/imported/npc_elder_Body_albedo.png-370d5627a27d6c20061d0889bf8553f2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

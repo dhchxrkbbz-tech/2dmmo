@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckrmk8rxhhws5"
-path="res://.godot/imported/prop_retaining_wall_corner_prop_retaining_wall_corner_albedo.webp-8bdbf04860369fab3444f1b49feadcd9.ctex"
+path.bptc="res://.godot/imported/prop_retaining_wall_corner_prop_retaining_wall_corner_albedo.webp-8bdbf04860369fab3444f1b49feadcd9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8f3d1441cd7e3a47a4a975c0ecbf613f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_retaining_wall_corner_prop_retaining_wall_corner_albedo.webp"
-dest_files=["res://.godot/imported/prop_retaining_wall_corner_prop_retaining_wall_corner_albedo.webp-8bdbf04860369fab3444f1b49feadcd9.ctex"]
+dest_files=["res://.godot/imported/prop_retaining_wall_corner_prop_retaining_wall_corner_albedo.webp-8bdbf04860369fab3444f1b49feadcd9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

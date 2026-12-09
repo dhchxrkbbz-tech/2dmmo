@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brfpmrt8688eo"
-path="res://.godot/imported/prop_gate_upper_prop_gate_upper_orm.webp-da9f0bd8bc3ef5daee623a99a12f6a17.ctex"
+path.bptc="res://.godot/imported/prop_gate_upper_prop_gate_upper_orm.webp-da9f0bd8bc3ef5daee623a99a12f6a17.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b15b6e4273ec7bc19f79a71bf95929d6"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_gate_upper_prop_gate_upper_orm.webp"
-dest_files=["res://.godot/imported/prop_gate_upper_prop_gate_upper_orm.webp-da9f0bd8bc3ef5daee623a99a12f6a17.ctex"]
+dest_files=["res://.godot/imported/prop_gate_upper_prop_gate_upper_orm.webp-da9f0bd8bc3ef5daee623a99a12f6a17.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

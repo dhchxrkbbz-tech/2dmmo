@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj04tdldxxqft"
-path="res://.godot/imported/prop_tree_autumn_01_mat_prop_tree_autumn_01_leaves_normal.webp-d77df8d94decadb75cd59994f5801317.ctex"
+path.bptc="res://.godot/imported/prop_tree_autumn_01_mat_prop_tree_autumn_01_leaves_normal.webp-d77df8d94decadb75cd59994f5801317.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e0593ced906241645c6dc3ec4410c1f1"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_autumn_01_mat_prop_tree_autumn_01_leaves_normal.webp"
-dest_files=["res://.godot/imported/prop_tree_autumn_01_mat_prop_tree_autumn_01_leaves_normal.webp-d77df8d94decadb75cd59994f5801317.ctex"]
+dest_files=["res://.godot/imported/prop_tree_autumn_01_mat_prop_tree_autumn_01_leaves_normal.webp-d77df8d94decadb75cd59994f5801317.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

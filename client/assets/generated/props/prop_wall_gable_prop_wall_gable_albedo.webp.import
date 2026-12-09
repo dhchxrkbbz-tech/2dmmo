@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cum34q03s238"
-path="res://.godot/imported/prop_wall_gable_prop_wall_gable_albedo.webp-f4525bd0e68a8af28014a858628c526b.ctex"
+path.bptc="res://.godot/imported/prop_wall_gable_prop_wall_gable_albedo.webp-f4525bd0e68a8af28014a858628c526b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e957e6b081c28407e2087b3cf30d5fd9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_wall_gable_prop_wall_gable_albedo.webp"
-dest_files=["res://.godot/imported/prop_wall_gable_prop_wall_gable_albedo.webp-f4525bd0e68a8af28014a858628c526b.ctex"]
+dest_files=["res://.godot/imported/prop_wall_gable_prop_wall_gable_albedo.webp-f4525bd0e68a8af28014a858628c526b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

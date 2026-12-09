@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmpdo5ssfply5"
-path="res://.godot/imported/material_bone_dust_material_bone_dust_orm.webp-d180cf736d10ad0769bef15bf513a784.ctex"
+path.bptc="res://.godot/imported/material_bone_dust_material_bone_dust_orm.webp-d180cf736d10ad0769bef15bf513a784.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "624a03e5a58641550ffaf5404ebdca69"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/material_bone_dust_material_bone_dust_orm.webp"
-dest_files=["res://.godot/imported/material_bone_dust_material_bone_dust_orm.webp-d180cf736d10ad0769bef15bf513a784.ctex"]
+dest_files=["res://.godot/imported/material_bone_dust_material_bone_dust_orm.webp-d180cf736d10ad0769bef15bf513a784.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

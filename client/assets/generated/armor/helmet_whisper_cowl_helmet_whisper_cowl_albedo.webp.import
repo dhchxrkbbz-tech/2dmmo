@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4pu37cclekou"
-path="res://.godot/imported/helmet_whisper_cowl_helmet_whisper_cowl_albedo.webp-721cb24367eed0ff62a8491e7a858af4.ctex"
+path.bptc="res://.godot/imported/helmet_whisper_cowl_helmet_whisper_cowl_albedo.webp-721cb24367eed0ff62a8491e7a858af4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f92eb654b5d42557fc05b91c1daa39aa"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/helmet_whisper_cowl_helmet_whisper_cowl_albedo.webp"
-dest_files=["res://.godot/imported/helmet_whisper_cowl_helmet_whisper_cowl_albedo.webp-721cb24367eed0ff62a8491e7a858af4.ctex"]
+dest_files=["res://.godot/imported/helmet_whisper_cowl_helmet_whisper_cowl_albedo.webp-721cb24367eed0ff62a8491e7a858af4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du7fiyn730igj"
-path="res://.godot/imported/prop_waterfall_pool_prop_waterfall_pool_normal.webp-b9b0deace7e491973ff4d4f476f944ff.ctex"
+path.bptc="res://.godot/imported/prop_waterfall_pool_prop_waterfall_pool_normal.webp-b9b0deace7e491973ff4d4f476f944ff.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "84c1840c69500acf968b0f25af19596d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_waterfall_pool_prop_waterfall_pool_normal.webp"
-dest_files=["res://.godot/imported/prop_waterfall_pool_prop_waterfall_pool_normal.webp-b9b0deace7e491973ff4d4f476f944ff.ctex"]
+dest_files=["res://.godot/imported/prop_waterfall_pool_prop_waterfall_pool_normal.webp-b9b0deace7e491973ff4d4f476f944ff.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

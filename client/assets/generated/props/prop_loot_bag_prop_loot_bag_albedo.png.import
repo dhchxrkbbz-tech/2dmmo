@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://svsqhfy5b8bu"
-path="res://.godot/imported/prop_loot_bag_prop_loot_bag_albedo.png-acd2a6015685fac405466a5ad4b1de94.ctex"
+path.bptc="res://.godot/imported/prop_loot_bag_prop_loot_bag_albedo.png-acd2a6015685fac405466a5ad4b1de94.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2fbe5dc5887150af1dbfe43dffabaecf"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_loot_bag_prop_loot_bag_albedo.png"
-dest_files=["res://.godot/imported/prop_loot_bag_prop_loot_bag_albedo.png-acd2a6015685fac405466a5ad4b1de94.ctex"]
+dest_files=["res://.godot/imported/prop_loot_bag_prop_loot_bag_albedo.png-acd2a6015685fac405466a5ad4b1de94.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

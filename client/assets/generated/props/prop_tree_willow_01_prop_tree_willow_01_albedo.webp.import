@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv3f3j8mnxoya"
-path="res://.godot/imported/prop_tree_willow_01_prop_tree_willow_01_albedo.webp-c9281301e389cf39089c2bc776664ce6.ctex"
+path.bptc="res://.godot/imported/prop_tree_willow_01_prop_tree_willow_01_albedo.webp-c9281301e389cf39089c2bc776664ce6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "249898b28b22c0ee9d8da4faff8f193f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_willow_01_prop_tree_willow_01_albedo.webp"
-dest_files=["res://.godot/imported/prop_tree_willow_01_prop_tree_willow_01_albedo.webp-c9281301e389cf39089c2bc776664ce6.ctex"]
+dest_files=["res://.godot/imported/prop_tree_willow_01_prop_tree_willow_01_albedo.webp-c9281301e389cf39089c2bc776664ce6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

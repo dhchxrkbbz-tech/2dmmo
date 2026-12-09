@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b02ldqei4ikif"
-path="res://.godot/imported/gloves_t1_b_gloves_t1_b_normal.webp-ae884a6cb43cccac446ed110b31714e3.ctex"
+path.bptc="res://.godot/imported/gloves_t1_b_gloves_t1_b_normal.webp-ae884a6cb43cccac446ed110b31714e3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c1e1bae013fde4274d5575a661a631db"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/gloves_t1_b_gloves_t1_b_normal.webp"
-dest_files=["res://.godot/imported/gloves_t1_b_gloves_t1_b_normal.webp-ae884a6cb43cccac446ed110b31714e3.ctex"]
+dest_files=["res://.godot/imported/gloves_t1_b_gloves_t1_b_normal.webp-ae884a6cb43cccac446ed110b31714e3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

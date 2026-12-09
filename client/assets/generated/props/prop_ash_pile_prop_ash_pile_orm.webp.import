@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw4pfgemx6x3i"
-path="res://.godot/imported/prop_ash_pile_prop_ash_pile_orm.webp-7f332d79b633b85f3a995df98d754c20.ctex"
+path.bptc="res://.godot/imported/prop_ash_pile_prop_ash_pile_orm.webp-7f332d79b633b85f3a995df98d754c20.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "976bfa7b374a2ba1885f3524b21715f3"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ash_pile_prop_ash_pile_orm.webp"
-dest_files=["res://.godot/imported/prop_ash_pile_prop_ash_pile_orm.webp-7f332d79b633b85f3a995df98d754c20.ctex"]
+dest_files=["res://.godot/imported/prop_ash_pile_prop_ash_pile_orm.webp-7f332d79b633b85f3a995df98d754c20.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

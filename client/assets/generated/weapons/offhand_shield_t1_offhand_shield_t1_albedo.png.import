@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck2r83vv2aeh7"
-path="res://.godot/imported/offhand_shield_t1_offhand_shield_t1_albedo.png-7e9cbd8495ff9b4ee4d41e8bc7e8ec37.ctex"
+path.bptc="res://.godot/imported/offhand_shield_t1_offhand_shield_t1_albedo.png-7e9cbd8495ff9b4ee4d41e8bc7e8ec37.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d9eaf6781497fccbfadfbff0749ac205"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/offhand_shield_t1_offhand_shield_t1_albedo.png"
-dest_files=["res://.godot/imported/offhand_shield_t1_offhand_shield_t1_albedo.png-7e9cbd8495ff9b4ee4d41e8bc7e8ec37.ctex"]
+dest_files=["res://.godot/imported/offhand_shield_t1_offhand_shield_t1_albedo.png-7e9cbd8495ff9b4ee4d41e8bc7e8ec37.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

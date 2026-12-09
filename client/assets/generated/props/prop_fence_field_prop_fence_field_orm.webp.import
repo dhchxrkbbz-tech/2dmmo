@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdccdu4cog7mi"
-path="res://.godot/imported/prop_fence_field_prop_fence_field_orm.webp-62db78bbf00be1dbc5bcae3e203d1fd8.ctex"
+path.bptc="res://.godot/imported/prop_fence_field_prop_fence_field_orm.webp-62db78bbf00be1dbc5bcae3e203d1fd8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "12b039baed92834b3eb1b95dc9f65940"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_fence_field_prop_fence_field_orm.webp"
-dest_files=["res://.godot/imported/prop_fence_field_prop_fence_field_orm.webp-62db78bbf00be1dbc5bcae3e203d1fd8.ctex"]
+dest_files=["res://.godot/imported/prop_fence_field_prop_fence_field_orm.webp-62db78bbf00be1dbc5bcae3e203d1fd8.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

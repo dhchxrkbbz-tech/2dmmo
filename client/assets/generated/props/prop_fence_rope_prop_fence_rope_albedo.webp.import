@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mt8qfl0whxxb"
-path="res://.godot/imported/prop_fence_rope_prop_fence_rope_albedo.webp-cc419f713611f7425a62a537c255aede.ctex"
+path.bptc="res://.godot/imported/prop_fence_rope_prop_fence_rope_albedo.webp-cc419f713611f7425a62a537c255aede.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "10ef171560a1f56fe517e19ff0ac175b"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_fence_rope_prop_fence_rope_albedo.webp"
-dest_files=["res://.godot/imported/prop_fence_rope_prop_fence_rope_albedo.webp-cc419f713611f7425a62a537c255aede.ctex"]
+dest_files=["res://.godot/imported/prop_fence_rope_prop_fence_rope_albedo.webp-cc419f713611f7425a62a537c255aede.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

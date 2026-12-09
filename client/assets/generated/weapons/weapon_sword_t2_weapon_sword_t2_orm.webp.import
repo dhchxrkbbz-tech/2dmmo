@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m2l3b0ehq14k"
-path="res://.godot/imported/weapon_sword_t2_weapon_sword_t2_orm.webp-8f7316cc184074c14c5ebb735107d607.ctex"
+path.bptc="res://.godot/imported/weapon_sword_t2_weapon_sword_t2_orm.webp-8f7316cc184074c14c5ebb735107d607.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e1be230698c5f3d6d3d5a76a5dfade90"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_sword_t2_weapon_sword_t2_orm.webp"
-dest_files=["res://.godot/imported/weapon_sword_t2_weapon_sword_t2_orm.webp-8f7316cc184074c14c5ebb735107d607.ctex"]
+dest_files=["res://.godot/imported/weapon_sword_t2_weapon_sword_t2_orm.webp-8f7316cc184074c14c5ebb735107d607.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

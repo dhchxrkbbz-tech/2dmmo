@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://db0t2l63arp61"
-path="res://.godot/imported/material_arcane_dust_material_arcane_dust_albedo.webp-2675a2954f94176caf89f134444cca55.ctex"
+path.bptc="res://.godot/imported/material_arcane_dust_material_arcane_dust_albedo.webp-2675a2954f94176caf89f134444cca55.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d13ce0d602397d7ea9a4e05d185fe626"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/material_arcane_dust_material_arcane_dust_albedo.webp"
-dest_files=["res://.godot/imported/material_arcane_dust_material_arcane_dust_albedo.webp-2675a2954f94176caf89f134444cca55.ctex"]
+dest_files=["res://.godot/imported/material_arcane_dust_material_arcane_dust_albedo.webp-2675a2954f94176caf89f134444cca55.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3gkh7rhttuj2"
-path="res://.godot/imported/prop_bastion_water_prop_bastion_water_orm.webp-b4f77ac41da0fc72fd0e6f081db145f2.ctex"
+path.bptc="res://.godot/imported/prop_bastion_water_prop_bastion_water_orm.webp-b4f77ac41da0fc72fd0e6f081db145f2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "14b5933836a418a546f170b0ce80284a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bastion_water_prop_bastion_water_orm.webp"
-dest_files=["res://.godot/imported/prop_bastion_water_prop_bastion_water_orm.webp-b4f77ac41da0fc72fd0e6f081db145f2.ctex"]
+dest_files=["res://.godot/imported/prop_bastion_water_prop_bastion_water_orm.webp-b4f77ac41da0fc72fd0e6f081db145f2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

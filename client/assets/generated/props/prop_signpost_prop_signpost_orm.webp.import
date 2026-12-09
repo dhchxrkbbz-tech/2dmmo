@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clm4fpfvrfu2y"
-path="res://.godot/imported/prop_signpost_prop_signpost_orm.webp-57095ab2c3f7cb06982cb10eab8c3769.ctex"
+path.bptc="res://.godot/imported/prop_signpost_prop_signpost_orm.webp-57095ab2c3f7cb06982cb10eab8c3769.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e2edba998fe816c1ab74f9a8666932d7"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_signpost_prop_signpost_orm.webp"
-dest_files=["res://.godot/imported/prop_signpost_prop_signpost_orm.webp-57095ab2c3f7cb06982cb10eab8c3769.ctex"]
+dest_files=["res://.godot/imported/prop_signpost_prop_signpost_orm.webp-57095ab2c3f7cb06982cb10eab8c3769.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qvds1bk82xql"
-path="res://.godot/imported/prop_quay_stairs_prop_quay_stairs_orm.webp-8c2419564242ab220639b35907d3e60d.ctex"
+path.bptc="res://.godot/imported/prop_quay_stairs_prop_quay_stairs_orm.webp-8c2419564242ab220639b35907d3e60d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad75adad2326203e146ea50acb88e288"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_quay_stairs_prop_quay_stairs_orm.webp"
-dest_files=["res://.godot/imported/prop_quay_stairs_prop_quay_stairs_orm.webp-8c2419564242ab220639b35907d3e60d.ctex"]
+dest_files=["res://.godot/imported/prop_quay_stairs_prop_quay_stairs_orm.webp-8c2419564242ab220639b35907d3e60d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

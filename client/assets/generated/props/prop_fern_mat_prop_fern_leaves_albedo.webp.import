@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbwghn52ubvw7"
-path="res://.godot/imported/prop_fern_mat_prop_fern_leaves_albedo.webp-e1e7837c2dbda2c9e02fdc0e08837469.ctex"
+path.bptc="res://.godot/imported/prop_fern_mat_prop_fern_leaves_albedo.webp-e1e7837c2dbda2c9e02fdc0e08837469.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d0dc894358609a51863d2a27678e7dca"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_fern_mat_prop_fern_leaves_albedo.webp"
-dest_files=["res://.godot/imported/prop_fern_mat_prop_fern_leaves_albedo.webp-e1e7837c2dbda2c9e02fdc0e08837469.ctex"]
+dest_files=["res://.godot/imported/prop_fern_mat_prop_fern_leaves_albedo.webp-e1e7837c2dbda2c9e02fdc0e08837469.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnd3k5048hxco"
-path="res://.godot/imported/prop_tree_autumn_02_prop_tree_autumn_02_albedo.webp-a9a4d1c2a3836b9611564ad7cd8302de.ctex"
+path.bptc="res://.godot/imported/prop_tree_autumn_02_prop_tree_autumn_02_albedo.webp-a9a4d1c2a3836b9611564ad7cd8302de.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ffb6f13fa5d3fc071b5d5553ad45dc39"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_autumn_02_prop_tree_autumn_02_albedo.webp"
-dest_files=["res://.godot/imported/prop_tree_autumn_02_prop_tree_autumn_02_albedo.webp-a9a4d1c2a3836b9611564ad7cd8302de.ctex"]
+dest_files=["res://.godot/imported/prop_tree_autumn_02_prop_tree_autumn_02_albedo.webp-a9a4d1c2a3836b9611564ad7cd8302de.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

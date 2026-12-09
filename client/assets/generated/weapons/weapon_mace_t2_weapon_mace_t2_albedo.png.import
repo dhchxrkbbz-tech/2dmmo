@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvpfxco7yj463"
-path="res://.godot/imported/weapon_mace_t2_weapon_mace_t2_albedo.png-63ba67503c4eec873a0e494205e0b74d.ctex"
+path.bptc="res://.godot/imported/weapon_mace_t2_weapon_mace_t2_albedo.png-63ba67503c4eec873a0e494205e0b74d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ba04e3ee002af5247c2c1fca80c3a52e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/weapons/weapon_mace_t2_weapon_mace_t2_albedo.png"
-dest_files=["res://.godot/imported/weapon_mace_t2_weapon_mace_t2_albedo.png-63ba67503c4eec873a0e494205e0b74d.ctex"]
+dest_files=["res://.godot/imported/weapon_mace_t2_weapon_mace_t2_albedo.png-63ba67503c4eec873a0e494205e0b74d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

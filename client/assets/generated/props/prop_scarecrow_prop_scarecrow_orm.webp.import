@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6e2kojdbqgo2"
-path="res://.godot/imported/prop_scarecrow_prop_scarecrow_orm.webp-382b3c379f71791e9a2bc793e6b83417.ctex"
+path.bptc="res://.godot/imported/prop_scarecrow_prop_scarecrow_orm.webp-382b3c379f71791e9a2bc793e6b83417.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec6ef8643390dbfb074b7fb048139813"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_scarecrow_prop_scarecrow_orm.webp"
-dest_files=["res://.godot/imported/prop_scarecrow_prop_scarecrow_orm.webp-382b3c379f71791e9a2bc793e6b83417.ctex"]
+dest_files=["res://.godot/imported/prop_scarecrow_prop_scarecrow_orm.webp-382b3c379f71791e9a2bc793e6b83417.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

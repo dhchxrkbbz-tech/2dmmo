@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b66qppd7qmnqo"
-path="res://.godot/imported/prop_tree_burnt_01_prop_tree_burnt_01_normal.webp-b63bfbd7aa380c4d123ae3fc5e029d0e.ctex"
+path.bptc="res://.godot/imported/prop_tree_burnt_01_prop_tree_burnt_01_normal.webp-b63bfbd7aa380c4d123ae3fc5e029d0e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "035038c7d974b3742f24d32bf8aa2cb9"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_burnt_01_prop_tree_burnt_01_normal.webp"
-dest_files=["res://.godot/imported/prop_tree_burnt_01_prop_tree_burnt_01_normal.webp-b63bfbd7aa380c4d123ae3fc5e029d0e.ctex"]
+dest_files=["res://.godot/imported/prop_tree_burnt_01_prop_tree_burnt_01_normal.webp-b63bfbd7aa380c4d123ae3fc5e029d0e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

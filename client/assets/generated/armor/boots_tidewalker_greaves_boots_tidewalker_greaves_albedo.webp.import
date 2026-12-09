@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyamk0wyn4oq8"
-path="res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_albedo.webp-193528a36f114277a8b9589c77cabe64.ctex"
+path.bptc="res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_albedo.webp-193528a36f114277a8b9589c77cabe64.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b68acf796d24eafca6b64e94b810241"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/armor/boots_tidewalker_greaves_boots_tidewalker_greaves_albedo.webp"
-dest_files=["res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_albedo.webp-193528a36f114277a8b9589c77cabe64.ctex"]
+dest_files=["res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_albedo.webp-193528a36f114277a8b9589c77cabe64.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

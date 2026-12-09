@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvtkx4740yg0w"
-path="res://.godot/imported/prop_rock_small_prop_rock_small_albedo.webp-5a8e0b73f3ce8270a00a158ea76f2c24.ctex"
+path.bptc="res://.godot/imported/prop_rock_small_prop_rock_small_albedo.webp-5a8e0b73f3ce8270a00a158ea76f2c24.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a72fcbc598eccc83cf7453fe41d29d36"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_small_prop_rock_small_albedo.webp"
-dest_files=["res://.godot/imported/prop_rock_small_prop_rock_small_albedo.webp-5a8e0b73f3ce8270a00a158ea76f2c24.ctex"]
+dest_files=["res://.godot/imported/prop_rock_small_prop_rock_small_albedo.webp-5a8e0b73f3ce8270a00a158ea76f2c24.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

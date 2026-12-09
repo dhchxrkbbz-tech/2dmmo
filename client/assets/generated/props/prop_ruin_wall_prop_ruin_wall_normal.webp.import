@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw0tyxa1ihs2u"
-path="res://.godot/imported/prop_ruin_wall_prop_ruin_wall_normal.webp-7701fbad2b95287f8ae0602875a8023a.ctex"
+path.bptc="res://.godot/imported/prop_ruin_wall_prop_ruin_wall_normal.webp-7701fbad2b95287f8ae0602875a8023a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1900f30630ef5a78ad521c146a6d4a49"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_ruin_wall_prop_ruin_wall_normal.webp"
-dest_files=["res://.godot/imported/prop_ruin_wall_prop_ruin_wall_normal.webp-7701fbad2b95287f8ae0602875a8023a.ctex"]
+dest_files=["res://.godot/imported/prop_ruin_wall_prop_ruin_wall_normal.webp-7701fbad2b95287f8ae0602875a8023a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci2m4h2lwk134"
-path="res://.godot/imported/prop_tree_birch_01_mat_prop_tree_birch_01_leaves_normal.webp-212fce672373bcffd7a51d1a1be42d73.ctex"
+path.bptc="res://.godot/imported/prop_tree_birch_01_mat_prop_tree_birch_01_leaves_normal.webp-212fce672373bcffd7a51d1a1be42d73.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "548b1a560d710d63df16ef1bf91e3636"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_tree_birch_01_mat_prop_tree_birch_01_leaves_normal.webp"
-dest_files=["res://.godot/imported/prop_tree_birch_01_mat_prop_tree_birch_01_leaves_normal.webp-212fce672373bcffd7a51d1a1be42d73.ctex"]
+dest_files=["res://.godot/imported/prop_tree_birch_01_mat_prop_tree_birch_01_leaves_normal.webp-212fce672373bcffd7a51d1a1be42d73.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

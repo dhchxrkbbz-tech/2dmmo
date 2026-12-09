@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qknpc8pyac3d"
-path="res://.godot/imported/prop_rock_snow_small_prop_rock_snow_small_orm.webp-a5312d8eed65981cddaa4b0afd9b053c.ctex"
+path.bptc="res://.godot/imported/prop_rock_snow_small_prop_rock_snow_small_orm.webp-a5312d8eed65981cddaa4b0afd9b053c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9dd5e434c953c68d720ffc754f986931"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_rock_snow_small_prop_rock_snow_small_orm.webp"
-dest_files=["res://.godot/imported/prop_rock_snow_small_prop_rock_snow_small_orm.webp-a5312d8eed65981cddaa4b0afd9b053c.ctex"]
+dest_files=["res://.godot/imported/prop_rock_snow_small_prop_rock_snow_small_orm.webp-a5312d8eed65981cddaa4b0afd9b053c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1ovbv44dhj3q"
-path="res://.godot/imported/prop_lava_crack_02_prop_lava_crack_02_normal.webp-9b5db0057a38bc232dc477da7cb7b761.ctex"
+path.bptc="res://.godot/imported/prop_lava_crack_02_prop_lava_crack_02_normal.webp-9b5db0057a38bc232dc477da7cb7b761.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3eff1e0f5c2ffeb4c404ba92d1c8cb66"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_lava_crack_02_prop_lava_crack_02_normal.webp"
-dest_files=["res://.godot/imported/prop_lava_crack_02_prop_lava_crack_02_normal.webp-9b5db0057a38bc232dc477da7cb7b761.ctex"]
+dest_files=["res://.godot/imported/prop_lava_crack_02_prop_lava_crack_02_normal.webp-9b5db0057a38bc232dc477da7cb7b761.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

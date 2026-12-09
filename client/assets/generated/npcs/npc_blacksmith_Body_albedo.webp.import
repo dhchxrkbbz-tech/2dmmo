@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7cu0b7025ukc"
-path="res://.godot/imported/npc_blacksmith_Body_albedo.webp-77e7f38a7cdb70293728c1f83792a541.ctex"
+path.bptc="res://.godot/imported/npc_blacksmith_Body_albedo.webp-77e7f38a7cdb70293728c1f83792a541.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "85043594494957e59fd45debc3b77a6c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/npcs/npc_blacksmith_Body_albedo.webp"
-dest_files=["res://.godot/imported/npc_blacksmith_Body_albedo.webp-77e7f38a7cdb70293728c1f83792a541.ctex"]
+dest_files=["res://.godot/imported/npc_blacksmith_Body_albedo.webp-77e7f38a7cdb70293728c1f83792a541.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
