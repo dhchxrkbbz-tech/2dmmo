@@ -131,18 +131,46 @@ def test_respawn_refills_stamina(cw):
     assert p.state == "idle" and p.stamina == p.stamina_max and not p.exhausted
 
 
-# --- uniform action root --------------------------------------------------------------------------------------------
+# --- uniform action slow (S-054, replaces the PT-A2 root) -----------------------------------------------------------
 
 @pytest.mark.parametrize("cls,act", [("warrior", "attack"), ("ranger", "attack"), ("cleric", "attack"),
                                      ("ranger", "ab1"), ("cleric", "ab1")])
-def test_every_class_and_action_roots_briefly(cw, cls, act):
+def test_every_class_and_action_slows_movement_briefly(cw, cls, act):
     _, p = setup(cw, cls)
     do(cw, p, act, (5.0, 0.0))
     assert cw.action_root == round(DATA.balance["combat"]["action_root_ms"] / 50) > 0
-    assert p.root_until == cw.tick_no + cw.action_root + 1
-    x0, z0 = p.x, p.z
+    assert p.slow_until == cw.tick_no + cw.action_root + 1 and p.root_until == 0
+    if p.cast is not None:
+        return  # a cast-time ability still stops the player for the cast (`locked`)
+    z0 = p.z
     walk(cw, p, (0, 1), 1)
-    assert (p.x, p.z) == (x0, z0)
+    assert p.z - z0 == pytest.approx(STEP * DATA.balance["combat"]["attack_move_mult"])
+
+
+def test_no_sprint_and_no_sprint_drain_while_attacking(cw):
+    _, p = setup(cw)
+    do(cw, p, "attack", (5.0, 0.0))
+    z0, st = p.z, p.stamina
+    walk(cw, p, (0, 1), 1, sprint=True)
+    assert p.z - z0 == pytest.approx(STEP * DATA.balance["combat"]["attack_move_mult"]) and p.stamina == st
+
+
+def test_full_speed_returns_after_the_window(cw):
+    _, p = setup(cw)
+    do(cw, p, "attack", (5.0, 0.0))
+    tick(cw, cw.action_root + 1)
+    z0 = p.z
+    walk(cw, p, (0, 1), 1)
+    assert p.z - z0 == pytest.approx(STEP)
+
+
+def test_ability_move_mult_overrides_the_default(cw):
+    _, p = setup(cw)
+    spec = dict(DATA.classes["warrior"]["basic_attack"], move_mult=0.2)
+    cw.combat._start(p, "attack", spec, (0.0, 5.0))
+    z0 = p.z
+    walk(cw, p, (0, 1), 1)
+    assert p.z - z0 == pytest.approx(STEP * 0.2)
 
 
 # --- per-class dodge --------------------------------------------------------------------------------------------

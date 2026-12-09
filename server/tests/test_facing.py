@@ -43,14 +43,15 @@ def test_strafe_keeps_the_aim_while_moving(world):
     assert p.yaw == pytest.approx(1.0) and p.x > x0
 
 
-def test_action_snaps_to_target_and_roots_then_movement_resumes(world):
+def test_action_snaps_to_target_and_slows_then_movement_resumes(world):
     s, p, _ = join(world, pos=SPOT)
     feed(world, p, 1, (0.0, 0.0), act="attack", target=(SPOT[0] + 3, SPOT[1]))
     assert p.yaw == pytest.approx(math.pi / 2) and p.state == "attack"
     z0 = p.z
     for i in range(ROOT_TICKS):
         feed(world, p, 2 + i, (0.0, 1.0))
-        assert p.z == z0 and p.ack == 2 + i and p.yaw == pytest.approx(math.pi / 2) and p.state == "attack"
+        assert p.z > z0 and p.ack == 2 + i and p.yaw == pytest.approx(math.pi / 2) and p.state == "attack"
+        z0 = p.z
     feed(world, p, 2 + ROOT_TICKS, (0.0, 1.0))
     assert p.z > z0 and p.yaw == pytest.approx(0.0) and p.state == "move"
 
@@ -61,12 +62,12 @@ def test_action_without_target_goes_along_the_aim(world):
     assert p.yaw == pytest.approx(-math.pi / 2)
 
 
-def test_cooldown_attack_does_not_snap_or_root(world):
+def test_cooldown_attack_does_not_snap_or_slow(world):
     _, p, _ = join(world, pos=SPOT)
     feed(world, p, 1, (0.0, 0.0), act="attack", target=(SPOT[0] + 3, SPOT[1]))
-    p.root_until = 0
+    p.slow_until = 0
     feed(world, p, 2, (1.0, 0.0), yaw=0.0, act="attack", target=(SPOT[0], SPOT[1] + 3))
-    assert p.yaw == pytest.approx(math.pi / 2) and p.root_until == 0
+    assert p.yaw == pytest.approx(math.pi / 2) and p.slow_until == 0
 
 
 def test_mob_faces_its_walk_and_roots_on_attack(world):

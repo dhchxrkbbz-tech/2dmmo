@@ -158,6 +158,8 @@ def _check_balance(b: dict[str, Any]) -> None:
     if "aim_min_dist_m" in b.get("combat", {}) and not 0 <= c.num(b["combat"], "aim_min_dist_m", min_=0) <= 5:
         c.fail("combat.aim_min_dist_m must be in 0..5")
     cb = c.obj(b, "combat")
+    if not 0 < c.num(cb, "attack_move_mult", positive=True) <= 1:
+        c.fail("combat.attack_move_mult must be in (0, 1]")
     if c.num(cb, "melee_max_targets", positive=True) != int(cb["melee_max_targets"]):
         c.fail("combat.melee_max_targets must be an integer")
     if not 0 < c.num(cb, "melee_extra_target_mult", positive=True) <= 1:
@@ -230,6 +232,8 @@ def _check_attack_shape(c: _Checker, d: dict[str, Any]) -> None:
     if shape not in SHAPES:
         c.fail(f"unknown shape '{shape}'")
     c.num(d, "range", min_=0)
+    if "move_mult" in d and not 0 < c.num(d, "move_mult", positive=True) <= 1:
+        c.fail("'move_mult' must be in (0, 1]")
     if shape == "melee_arc":
         c.num(d, "range", positive=True)
         if not 0 < c.num(d, "angle_deg", positive=True) <= 360:

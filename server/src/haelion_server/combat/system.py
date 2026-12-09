@@ -71,7 +71,7 @@ class Combat:
         self._own.clear()
 
     def root(self, e: Entity) -> None:
-        """The brief stop when an action starts (D-32); a longer cast root is not shortened."""
+        """The brief stop when a mob action starts (D-32); players are only slowed (`_start`, S-054)."""
         e.root_until = max(e.root_until, self.w.tick_no + self.w.action_root + 1)
 
     def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float],
@@ -179,7 +179,8 @@ class Combat:
             aim_d = self._clear_aim(p, dx, dz, aim_d)
         aim = (p.x + dx * aim_d, p.z + dz * aim_d, dx, dz)
         p.yaw = math.atan2(dx, dz)
-        self.root(p)
+        p.slow_until = max(p.slow_until, self.w.tick_no + self.w.action_root + 1)
+        p.slow_mult = spec.get("move_mult", self.w.data.balance["combat"]["attack_move_mult"])
         self._emit(p.x, p.z, {"k": "cast", "src": p.id, "ab": key, "target": [round(aim[0], 2), round(aim[1], 2)]})
         n = self.ticks(spec.get("cast_time_s", 0))
         if n > 0:

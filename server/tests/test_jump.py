@@ -74,11 +74,11 @@ def test_landing_cooldown(cw):
     assert p.jump_n
 
 
-def test_jump_works_in_combat_and_during_the_action_root(cw):
+def test_jump_works_in_combat_and_during_the_attack_slow(cw):
     s, p = setup(cw)
     m = mob(cw, 2, 0)
     feed(cw, p, act="attack", target=(2.0, 0.0))
-    assert cw.tick_no < p.root_until
+    assert cw.tick_no < p.slow_until
     feed(cw, p, jump=1)
     assert p.jump_n and m.hp > 0
     assert evs(s, "jump")[0] == {"k": "jump", "src": p.id, "t": cw.tick_no}

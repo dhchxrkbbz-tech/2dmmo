@@ -54,6 +54,7 @@
   },
   "combat": {
     "action_root_ms": 200,
+    "attack_move_mult": 0.5,
     "aim_min_dist_m": 0.75,
     "melee_max_targets": 5,
     "melee_extra_target_mult": 0.75

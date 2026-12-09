@@ -218,7 +218,7 @@ class World:
         p.inputs.clear()
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
-        p.jump_n, p.jy, p.jump_ready, p.jump_seen = 0, 0.0, 0, None
+        p.jump_n, p.jy, p.jump_ready, p.jump_seen, p.slow_until = 0, 0.0, 0, None, 0
         p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
         p.stamina_spent = -10 ** 9  # tick numbers are per region
         p.pvp, p.spot = self.arena is not None, None
@@ -303,19 +303,23 @@ class World:
             dd = math.hypot(*dodge_dir) if dodge_dir is not None else 0.0
             self.combat.act(p, act, target, (dodge_dir[0] / dd, dodge_dir[1] / dd) if dd > 1e-6 else (mx, mz), aim)
         if p.dodge is None:
-            if self.tick_no >= p.root_until:
-                if length > 0:
-                    k = self.region.speed_mult(p.x, p.z)
-                    if sprint and self._sprint(p, dt):
-                        k *= self.sprint_mult
-                    p.x, p.z = self.region.move(p.x, p.z, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt,
-                                                PLAYER_RADIUS)
-                    self.grid.update(p.id, p.x, p.z)
-                if strafe:
-                    p.yaw = aim
-                elif length > 0:
-                    p.yaw = math.atan2(mx, mz)
-                p.state = "swim" if self.region.swim_at(p.x, p.z) else "move" if length > 0 else "idle"
+            slowed = self.tick_no < p.slow_until
+            if length > 0:
+                k = self.region.speed_mult(p.x, p.z)
+                if slowed:
+                    k *= p.slow_mult
+                elif sprint and self._sprint(p, dt):
+                    k *= self.sprint_mult
+                p.x, p.z = self.region.move(p.x, p.z, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt,
+                                            PLAYER_RADIUS)
+                self.grid.update(p.id, p.x, p.z)
+            if strafe:
+                p.yaw = aim
+            elif length > 0 and not slowed:
+                p.yaw = math.atan2(mx, mz)
+            swim = self.region.swim_at(p.x, p.z)
+            if swim or not slowed:  # the `attack` state holds through the slowed window
+                p.state = "swim" if swim else "move" if length > 0 else "idle"
             if act and act != "dodge":
                 self.combat.act(p, act, target, (mx, mz), aim)
         p.refresh_sig()

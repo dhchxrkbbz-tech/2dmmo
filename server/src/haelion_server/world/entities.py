@@ -107,6 +107,8 @@ class Player(Entity):
     lockout_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
     dodge_used: list[int] = field(default_factory=list)
+    slow_until: int = 0  # attacking: movement is slowed (no sprint, facing held) until this tick
+    slow_mult: float = 1.0  # the movement factor of that window
     jump_n: int = 0  # ticks since the jump started; 0 = on the ground
     jump_ready: int = 0  # first tick a new jump may start
     jump_seen: int | None = None  # last `jump` press counter the client sent
