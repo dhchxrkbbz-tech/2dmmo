@@ -72,6 +72,15 @@
     "player_radius_m": 0.4,
     "mob_radius_m": 0.5
   },
+  "ai": {
+    "chase_speed_mult": 0.9,
+    "attack_interval_mult": 1.25,
+    "attack_windup_s": 0.4,
+    "leash_min_m": 40,
+    "give_up_m": 40,
+    "noise_radius_m": 25,
+    "noise_delay_s": 1.5
+  },
   "world": {
     "day_s": 7200,
     "time_sync_s": 60,
