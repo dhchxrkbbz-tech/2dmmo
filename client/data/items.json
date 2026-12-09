@@ -675,6 +675,18 @@
       "model": "material_wolf_pelt", "name": "Wolf Pelt",
       "sell_value": 2
     },
+    "raw_hide": {
+      "kind": "material",
+      "stack": 99,
+      "model": "material_raw_hide", "name": "Raw Hide",
+      "sell_value": 1
+    },
+    "boar_tusk": {
+      "kind": "material",
+      "stack": 99,
+      "model": "material_boar_tusk", "name": "Boar Tusk",
+      "sell_value": 2
+    },
     "bandit_cloth": {
       "kind": "material",
       "stack": 99,

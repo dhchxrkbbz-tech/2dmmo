@@ -152,8 +152,6 @@ def render(sc, path):
 
 def main():
     items = json.loads((REPO / "shared" / "data" / "items.json").read_text(encoding="utf8"))["bases"]
-    for extra in ("raw_hide", "boar_tusk"):
-        items.setdefault(extra, {"type": "material"})
     out = GEN / "icons"
     out.mkdir(parents=True, exist_ok=True)
     sc = scene_setup()

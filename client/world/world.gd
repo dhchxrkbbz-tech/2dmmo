@@ -797,6 +797,8 @@ func _apply_ent(e: Dictionary) -> void:
 		yaw = float(e.yaw)
 	if e.has("eq") and e.eq is Dictionary:
 		views[id].set_equipment(e.eq)
+	if e.has("elite") or e.has("night"):
+		views[id].set_mob_flags(e)
 	if e.has("hp"):
 		views[id].set_hp(int(e.hp), int(e.get("hp_max", views[id].hp_max)))
 		if id == my_id:

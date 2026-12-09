@@ -54,6 +54,7 @@ const BAR_W := 1.0
 const BAR_H := 0.12
 const ELITE_BAR_SCALE := 1.4
 const ELITE_COLOR := Color(1.0, 0.78, 0.2)
+const NIGHT_COLOR := Color(0.6, 0.7, 1.0)
 const WINDUP_COLOR := Color(1.0, 0.45, 0.1, 0.0)
 const BAR_Y := 2.25
 const FAR_STEP := 1.0 / 15.0
@@ -65,6 +66,9 @@ var hp_max := 0
 var state := "idle"
 var show_bar := true
 var rank := ""
+var _flagged_elite := false
+var _flagged_night := false
+var _flag_label: Label3D
 
 var _anim: AnimationPlayer
 var _talking := false
@@ -139,7 +143,10 @@ func setup(kind: String, proto_id: String = "") -> void:
 	elif kind == "mob":
 		var spec: Dictionary = GameData.mobs().get(proto_id, {})
 		rank = str(spec.get("rank", "normal"))
-		var path := MOB_MODEL % str(spec.get("model", "mob_%s" % proto_id))
+		var model_name := str(spec.get("model", "mob_%s" % proto_id))
+		var path := MOB_MODEL % model_name
+		if not ResourceLoader.exists(path):
+			path = MOB_MODEL % ("mob_" + model_name)
 		scale_factor = float(spec.get("scale", 1.0))
 		scene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		if scene == null:
@@ -184,6 +191,27 @@ func setup(kind: String, proto_id: String = "") -> void:
 		if rank == "elite":
 			_build_name(Travel.pretty(proto_id), ELITE_COLOR, BAR_Y + 0.28)
 	set_state("idle")
+
+
+## Snapshot flags of generated mobs: `elite` + `name` (gold frame and name), `night` (moon-marked blue name).
+func set_mob_flags(e: Dictionary) -> void:
+	if proto == "" or rank == "boss":
+		return
+	if e.get("elite", false) == true and not _flagged_elite:
+		_flagged_elite = true
+		rank = "elite"
+		if _bar != null:
+			_bar.queue_free()
+			_bar = null
+		_build_bar()
+		_flag_label = _build_name(str(e.get("name", Travel.pretty(proto))), ELITE_COLOR, BAR_Y + 0.28)
+	if e.get("night", false) == true and not _flagged_night:
+		_flagged_night = true
+		if _flag_label != null:
+			_flag_label.text = "☾ " + _flag_label.text
+		else:
+			_flag_label = _build_name("☾ " + Travel.pretty(proto), NIGHT_COLOR, BAR_Y + 0.28)
+			_flag_label.modulate = NIGHT_COLOR
 
 
 func _setup_tree(model: Node3D) -> void:
