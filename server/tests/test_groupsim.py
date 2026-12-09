@@ -48,9 +48,9 @@ def test_solo_crypt_boss_stays_well_below_the_enrage_for_every_class():
 
 
 @pytest.mark.parametrize("dungeon,n,level,lo,hi", [
-    *[("sunken_bastion", 3, lv, 8, 40) for lv in LEVELS],
-    ("ashen_sanctum", 10, 20, 8, 40),
-    ("ashen_sanctum", 5, 20, 8, 60),
+    *[("sunken_bastion", 3, lv, 6, 40) for lv in LEVELS],
+    ("ashen_sanctum", 10, 20, 6, 40),
+    ("ashen_sanctum", 5, 20, 6, 60),
 ])
 def test_trash_pulls_take_twenty_to_forty_seconds(dungeon, n, level, lo, hi):
     pulls = groupsim.trash_pulls(DATA, dungeon)
@@ -68,7 +68,7 @@ def test_every_template_mob_is_part_of_exactly_one_pull():
 
 
 def test_expected_gear_wears_the_class_set():
-    for cls, base in (("warrior", "sword_t2"), ("ranger", "bow_t2"), ("cleric", "mace_t2")):
+    for cls, base in (("warrior", "sword_t2"), ("ranger", "bow_t2"), ("mage", "wand_t2")):
         gear = groupsim.expected_gear(DATA, cls, 18)
         assert gear["weapon"].base == base
         assert sum(it.base in next(s for s in DATA.sets.values() if base in s["pieces"])["pieces"]

@@ -53,7 +53,7 @@ def test_shared_cache_snapshots_equal_the_reference_over_a_busy_scene():
     w.item_rng = random.Random(9)
     players = []
     for i in range(8):
-        p, _ = w.enter(FakeSession(), char(i + 1, ("warrior", "ranger", "cleric")[i % 3]))
+        p, _ = w.enter(FakeSession(), char(i + 1, ("warrior", "ranger", "mage")[i % 3]))
         p.x, p.z = rng.uniform(-30, 30), rng.uniform(30, 60)
         w.grid.update(p.id, p.x, p.z)
         p.refresh_sig()

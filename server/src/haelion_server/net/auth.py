@@ -21,7 +21,7 @@ from .session import Session
 
 log = logging.getLogger(__name__)
 
-CLASSES = ("warrior", "ranger", "cleric")
+CLASSES = ("warrior", "ranger", "mage")
 MAX_CHARS_PER_ACCOUNT = 4
 MAX_FAILED_LOGINS = 5
 LOGIN_WINDOW_S = 60.0

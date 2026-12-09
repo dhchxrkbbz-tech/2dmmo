@@ -17,7 +17,7 @@ async def test_migrations_applied_once(tmp_path):
     d = Database(path)
     rows = await d.run(lambda c: c.execute("SELECT version FROM schema_version").fetchall())
     d.close()
-    assert [r["version"] for r in rows] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert [r["version"] for r in rows] == list(range(1, 15))
 
 
 async def test_account_username_case_insensitive(db):
@@ -34,7 +34,7 @@ async def test_characters_create_list_limit_and_name_unique(db):
     c = await db.run(repo.create_character, a, "Hero", "warrior", 2)
     assert (c["level"], c["xp"], c["class"]) == (1, 0, "warrior")
     with pytest.raises(repo.NameTaken):
-        await db.run(repo.create_character, b, "hero", "cleric", 2)
+        await db.run(repo.create_character, b, "hero", "mage", 2)
     await db.run(repo.create_character, a, "Two", "ranger", 2)
     with pytest.raises(repo.CharLimit):
         await db.run(repo.create_character, a, "Three", "ranger", 2)

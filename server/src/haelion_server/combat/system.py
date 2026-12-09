@@ -14,7 +14,7 @@ PROJECTILE_RADIUS = 0.3
 DESPAWN_S = 2.0
 PLAYER_RESPAWN_S = 5.0
 MOB_HIT = {"skill_pct": 1.0, "effects": ()}
-ACT_ABILITY = re.compile(r"ab([1-5])")
+ACT_ABILITY = re.compile(r"ab([1-4])")
 
 
 @dataclass
@@ -84,19 +84,26 @@ class Combat:
         if act == "dodge":
             self._dodge(p, move, aim)
         elif act == "attack":
-            spec = self.w.data.classes[p.proto]["basic_attack"]
+            spec = self.basic_spec(p)
             if tick >= p.next_attack:
                 p.next_attack = tick + max(1, round(self.ticks(spec["interval_s"]) / p.atk_speed))
                 self._start(p, "attack", spec, target, aim)
-        elif (m := ACT_ABILITY.fullmatch(act)):
-            ids = self.w.data.classes[p.proto]["abilities"]
-            idx = int(m[1]) - 1
-            if idx < len(ids) and tick >= p.cd.get(ids[idx], 0):
-                spec = self.w.data.abilities[ids[idx]]
+        elif act == "attack2" or ACT_ABILITY.fullmatch(act):
+            cls = self.w.data.classes[p.proto]
+            aid = cls["rmb"] if act == "attack2" else cls["abilities"][int(act[2]) - 1]
+            if tick >= p.cd.get(aid, 0):
+                spec = self.w.data.abilities[aid]
                 ready = tick + self.ticks(spec["cooldown_s"])
-                p.cd[ids[idx]] = ready
-                self._emit_own(p, {"k": "cd", "ab": ids[idx], "ready_tick": ready})
-                self._start(p, ids[idx], spec, target, aim)
+                p.cd[aid] = ready
+                self._emit_own(p, {"k": "cd", "ab": aid, "ready_tick": ready})
+                self._start(p, aid, spec, target, aim)
+
+    def basic_spec(self, p: Player) -> Any:
+        """The left-click attack: the class basic attack, or the equipped weapon type's own (`weapon_basic`)."""
+        cls = self.w.data.classes[p.proto]
+        w = p.equip.get("weapon")
+        wb = cls.get("weapon_basic")
+        return wb.get(self.w.data.items["bases"][w.base]["type"], cls["basic_attack"]) if wb and w else cls["basic_attack"]
 
     def attack(self, src: Entity, dst: Entity, spec: Any = MOB_HIT) -> None:
         """Instant melee hit used by mob AI; goes through the same damage path as player attacks."""

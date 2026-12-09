@@ -48,7 +48,8 @@ async def test_input_requires_world_and_validates(ws):
                 {"seq": 1, "move": [0, 0], "jump": -1}, {"seq": 1, "move": [0, 0], "jump": 1.5},
                 {"seq": 1, "move": [0, 0], "dodge_dir": [1]}, {"seq": 1, "move": [0, 0], "dodge_dir": [0, "x"]},
                 {"seq": 1, "move": [0, 0], "dodge_dir": "up"}, {"seq": 1, "move": [0, 0], "target": [1e7, 0]},
-                {"seq": 1, "move": [0, 0], "target": [0, -1e300]}, {"seq": 1, "move": [0, 0], "target": [1]}):
+                {"seq": 1, "move": [0, 0], "target": [0, -1e300]}, {"seq": 1, "move": [0, 0], "target": [1]}, {"seq": 1, "move": [0, 0], "act": "ab5"},
+                {"seq": 1, "move": [0, 0], "act": "attack3"}):
         await ws.send(json.dumps({"t": "input", "d": bad}))
         err = await recv_until(ws, lambda m: m["t"] == "error")
         assert err["d"]["code"] == "INVALID_INPUT"
@@ -57,7 +58,7 @@ async def test_input_requires_world_and_validates(ws):
 async def test_two_clients_see_each_other_move_and_leave(url):
     async with connect(url) as a, connect(url) as b:
         ea = (await join(a, "alice", "Alice"))["d"]["you"]
-        await join(b, "bobby", "Bobby", "cleric")
+        await join(b, "bobby", "Bobby", "mage")
         first = await recv_until(b, lambda m: m["t"] == "snap" and any(e["id"] == ea for e in m["d"]["ents"]))
         ent = next(e for e in first["d"]["ents"] if e["id"] == ea)
         assert ent["kind"] == "player" and ent["proto"] == "warrior"

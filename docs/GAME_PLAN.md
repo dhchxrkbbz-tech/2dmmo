@@ -27,7 +27,7 @@ Izometrikus, high fantasy, szerver-hitelesített MMORPG. A v0.1 alapterv (felhas
 ### Karakter és harc
 | ID | Döntés |
 |---|---|
-| D-08 | 3 osztály, csak emberi faj: **Warrior** (tank, kard+pajzs), **Ranger** (DPS, íj), **Cleric** (healer, buzogány/bot). |
+| D-08 | 3 osztály, csak emberi faj: **Warrior** (tank, kard+pajzs), **Ranger** (DPS, íj), **Mage** (mágus, varázspálca+könyv vagy kétkezes bot; korábban Cleric). |
 | D-09 | Osztályonként 2 specializáció, 10-es szinten kell választani; áganként ~8 passzív vagy módosító pont. |
 | D-10 | Maximális szint: 60. |
 | D-11 | Alapattribútumok: STR, DEX, INT, VIT. Szintenként automatikusan nőnek, emellett kiosztható pontok is járnak. Származtatott értékek: Attack, Defense, Crit, AtkSpeed, HP, Resist. A build újraosztása csak a fővárosban lehetséges. |

@@ -14,7 +14,7 @@ def test_real_items_cover_slots_tiers_and_classes():
     bases = [b for b in DATA.items["bases"].values() if "kind" not in b]
     assert {b["slot"] for b in bases} == {"weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring"}
     assert {b["tier"] for b in bases} == {1, 2}
-    for cls, weapon, offhand in (("warrior", "sword", "shield"), ("ranger", "bow", "quiver"), ("cleric", "mace", "tome")):
+    for cls, weapon, offhand in (("warrior", "sword", "shield"), ("ranger", "bow", "quiver"), ("mage", "wand", "tome")):
         assert DATA.items["types"][weapon]["class"] == cls and DATA.items["types"][offhand]["class"] == cls
     assert "class" not in DATA.items["types"]["helmet"]
 

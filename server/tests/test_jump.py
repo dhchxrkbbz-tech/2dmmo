@@ -203,7 +203,7 @@ def test_full_entry_of_a_jumping_player_has_jy(cw):
 
 # --- dodge direction ------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("cls", ["warrior", "ranger", "cleric"])
+@pytest.mark.parametrize("cls", ["warrior", "ranger", "mage"])
 def test_dodge_dir_overrides_move_and_aim(cw, cls):
     s, p = setup(cw, cls)
     feed(cw, p, move=(1, 0), act="dodge", dodge_dir=(0.0, 1.0))
@@ -232,7 +232,7 @@ def test_zero_or_missing_dodge_dir_falls_back_to_move_then_aim(cw):
 
 
 def test_blink_with_dodge_dir_still_stops_at_a_wall(cw):
-    _, p = setup(cw, "cleric")
+    _, p = setup(cw, "mage")
     cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((-5.0, 2.9, 5.0, 3.1),))
     feed(cw, p, act="dodge", dodge_dir=(0.0, 1.0))
     assert 0 < p.z <= 2.9 - p.radius + 1e-6 and math.isclose(p.x, 0.0, abs_tol=1e-6)

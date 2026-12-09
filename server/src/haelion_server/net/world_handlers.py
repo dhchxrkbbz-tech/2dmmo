@@ -19,7 +19,7 @@ from .session import Session
 log = logging.getLogger(__name__)
 
 MAX_COORD = 1e6  # an aim point farther than this from the origin is nonsense (and overflows distance maths)
-ACTS = ("attack", "dodge", "ab1", "ab2", "ab3", "ab4", "ab5")
+ACTS = ("attack", "attack2", "dodge", "ab1", "ab2", "ab3", "ab4")
 
 
 def _number(v: Any) -> float:

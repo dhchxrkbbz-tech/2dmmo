@@ -26,7 +26,7 @@ from haelion_server.world import social
 from haelion_server.world.realm import Realm
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "shared" / "data"
-CLASSES = ("warrior", "ranger", "cleric")
+CLASSES = ("warrior", "ranger", "mage")
 PACK = ("forest_wolf", "cultist_acolyte", "bandit_cutthroat", "dire_wolf")
 SPOT = (700.0, 900.0)  # Greenvale crossroads
 WARMUP_TICKS = 40

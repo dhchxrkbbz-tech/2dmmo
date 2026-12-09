@@ -6,11 +6,11 @@ Assumptions (all tunable below), on top of the solo model in pacing.py:
 - Gear: per slot the best tier-2 base with req_level <= level, except that the class's 4-piece set is worn (its
   bonuses apply). Items are 60% rare / 40% epic; every affix stat is equally likely, so each stat gets the expected
   value of the real roll (ilvl = player level); all gear is enhanced +3.
-- Free points: warrior 50% str / 50% vit, ranger all dex, cleric all int.
+- Free points: warrior 50% str / 50% vit, ranger all dex, mage all int.
 - A healer contributes HEALER_DPS_SHARE of its damage (it spends its time on heal_circle and positioning), a tank
   TANK_DPS_SHARE; everyone is under the per-rank uptime of pacing.UPTIME.
 - Adds are killed one after the other by the whole group (no cleave), the boss takes no damage meanwhile.
-- Telegraphed boss/mob abilities are dodged with probability DODGE; basic attacks always land on the tank; a cleric's
+- Telegraphed boss/mob abilities are dodged with probability DODGE; basic attacks always land on the tank; a mage's
   heal_circle heals heal_pct of the tank's max HP once per cooldown and is never wasted.
 """
 import math
@@ -28,14 +28,14 @@ HEALER_DPS_SHARE = 0.5
 TANK_DPS_SHARE = 0.9
 DODGE = 0.8
 PULL_LINK_M = 5.0
-OFFHAND = {"sword": "shield", "bow": "quiver", "mace": "tome"}
-ALLOC = {"warrior": {"str": 0.5, "vit": 0.5}, "ranger": {"dex": 1.0}, "cleric": {"int": 1.0}}
+OFFHAND = {"sword": "shield", "bow": "quiver", "wand": "tome"}
+ALLOC = {"warrior": {"str": 0.5, "vit": 0.5}, "ranger": {"dex": 1.0}, "mage": {"int": 1.0}}
 PARTIES = {
-    3: ("warrior", "ranger", "cleric"),
-    5: ("warrior", "ranger", "ranger", "ranger", "cleric"),
-    10: ("warrior", "warrior", "ranger", "ranger", "ranger", "ranger", "ranger", "cleric", "cleric", "cleric"),
+    3: ("warrior", "ranger", "mage"),
+    5: ("warrior", "ranger", "ranger", "ranger", "mage"),
+    10: ("warrior", "warrior", "ranger", "ranger", "ranger", "ranger", "ranger", "mage", "mage", "mage"),
 }
-SHARE = {"warrior": TANK_DPS_SHARE, "ranger": 1.0, "cleric": HEALER_DPS_SHARE}
+SHARE = {"warrior": TANK_DPS_SHARE, "ranger": 1.0, "mage": HEALER_DPS_SHARE}
 
 
 def expected_gear(data: GameData, class_id: str, level: int) -> dict[str, SimpleNamespace]:
@@ -108,7 +108,7 @@ def boss_fight(data: GameData, boss_id: str, party: tuple[str, ...], level: int)
             add_s += ph["adds"]["count"] * pacing.mob_hp(data, ph["adds"]["mob"]) / party_dps(
                 data, party, level, a["defense"], pacing.UPTIME["normal"])
     tank = geared_stats(data, "warrior", level)
-    n_heal = party.count("cleric")
+    n_heal = party.count("mage")
     heal_pct = data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"]
     worst_in = max_hit = 0.0
     for ph in spec["phases"]:
@@ -134,10 +134,10 @@ def trash_pulls(data: GameData, dungeon_id: str) -> list[list[str]]:
 
 def pull(data: GameData, dungeon_id: str, mobs: list[str], party: tuple[str, ...], level: int) -> dict[str, float]:
     """Kill time of a pull (mobs die one after the other, with the dungeon's trash HP multipliers) and the tank's net
-    HP loss: all mobs hit the tank while they live, the clerics' heal_circle counters it."""
+    HP loss: all mobs hit the tank while they live, the mages' heal_circle counters it."""
     tank = geared_stats(data, "warrior", level)
     mult = data.dungeons[dungeon_id].get("trash_hp_mult", {})
-    heal = party.count("cleric") * data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"]
+    heal = party.count("mage") * data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"]
     t, lost = 0.0, 0.0
     for m in mobs:
         md = data.mobs[m]

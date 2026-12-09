@@ -97,7 +97,7 @@ def test_move_and_drop(world):
 
 def test_starter_kit_per_class():
     for cls, weapon, offhand in (("warrior", "sword_t1", "shield_t1"), ("ranger", "bow_t1", "quiver_t1"),
-                                 ("cleric", "mace_t1", "tome_t1")):
+                                 ("mage", "wand_t1", "tome_t1")):
         kit = inv.starter_kit(DATA, cls)
         assert [(it.base, it.rarity, slot) for it, _, slot in kit] == [(weapon, "common", "weapon"), (offhand, "common", "offhand")]
 

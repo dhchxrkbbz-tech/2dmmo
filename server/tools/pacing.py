@@ -27,7 +27,7 @@ QUEST_OVERHEAD_S = 90.0
 DUNGEON_OVERHEAD_S = 150.0
 DAILY_PERIOD_S = 3 * 3600
 STEP_S = 30.0
-OFFHAND = {"sword": "shield", "bow": "quiver", "mace": "tome"}
+OFFHAND = {"sword": "shield", "bow": "quiver", "wand": "tome"}
 
 
 def _gear(data: GameData, class_id: str, level: int) -> dict[str, SimpleNamespace]:
@@ -54,6 +54,12 @@ def player_stats(data: GameData, class_id: str, level: int) -> dict[str, float]:
     return stats_for(data, class_id, level, alloc, _gear(data, class_id, level))[1]
 
 
+def loadout(cls: dict) -> tuple[dict, list[str]]:
+    """The class's left-click attack for the modelled starting weapon type and its right-click plus four skill abilities."""
+    basic = (cls.get("weapon_basic") or {}).get(cls["weapon"].split("_")[0], cls["basic_attack"])
+    return basic, [cls["rmb"], *cls["abilities"]]
+
+
 def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime: float,
               st: dict[str, float] | None = None) -> float:
     """Single-target damage per second of the basic attack plus the damaging abilities in a greedy rotation."""
@@ -65,9 +71,9 @@ def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime:
     def hit(pct: float) -> float:
         return st["attack"] * pct * mit * crit
 
-    basic = cls["basic_attack"]
+    basic, ids = loadout(cls)
     busy, dps = 0.0, 0.0
-    for aid in cls["abilities"]:
+    for aid in ids:
         ab = data.abilities[aid]
         if "skill_pct" not in ab:
             continue
@@ -81,10 +87,10 @@ def avg_hit(data: GameData, class_id: str, level: int, defense: float, st: dict[
     """Average damage of one landed hit in the class's rotation (basic attacks and damaging abilities, crit averaged).
     Single target: a melee arc's falloff (`combat.melee_extra_target_mult`) only reduces the 2nd and later targets."""
     cls = data.classes[class_id]
-    abilities = [data.abilities[a] for a in cls["abilities"] if "skill_pct" in data.abilities[a]]
+    basic, ids = loadout(cls)
+    abilities = [data.abilities[a] for a in ids if "skill_pct" in data.abilities[a]]
     rate = sum(1 / ab["cooldown_s"] for ab in abilities)
     busy = sum(ab["cast_time_s"] / ab["cooldown_s"] for ab in abilities)
-    basic = cls["basic_attack"]
     st = st or player_stats(data, class_id, level)
     rate += st["atk_speed"] / basic["interval_s"] * max(0.0, 1 - busy)
     return class_dps(data, class_id, level, defense, 1.0, st) / rate

@@ -15,6 +15,7 @@ MOB_SHAPES = ("circle", "cone", "line", "projectile")
 EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
 DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
 DODGE_STYLES = ("leap", "roll", "blink")
+SKILL_SLOTS = 4  # ab1..ab4; the right mouse button (`rmb`) is a fifth, separate ability
 SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring")
 RARITIES = ("common", "rare", "epic", "legendary")
 ITEM_STATS = DERIVED + ATTRS
@@ -273,10 +274,18 @@ def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
         _check_attack_shape(c, ba)
         c.num(ba, "interval_s", positive=True)
         c.num(ba, "skill_pct", positive=True)
+        for wtype, wb in (cls.get("weapon_basic") or {}).items():
+            wc = _Checker("classes.json", f"{cid}.weapon_basic.{wtype}")
+            _check_attack_shape(wc, wb)
+            wc.num(wb, "interval_s", positive=True)
+            wc.num(wb, "skill_pct", positive=True)
         ids = cls.get("abilities")
-        if not isinstance(ids, list) or not ids:
-            c.fail("'abilities' must be a non-empty list")
-        for aid in ids:
+        if not isinstance(ids, list) or len(ids) != SKILL_SLOTS:
+            c.fail(f"'abilities' must list exactly {SKILL_SLOTS} ability ids (ab1..ab{SKILL_SLOTS})")
+        slots = [*ids, cls.get("rmb")]
+        if len(set(slots)) != len(slots):
+            c.fail("'rmb' and 'abilities' must be distinct ability ids")
+        for aid in slots:
             if aid not in abilities:
                 c.fail(f"unknown ability '{aid}'")
             if abilities[aid].get("class") != cid:
@@ -407,6 +416,8 @@ def _check_items(items: dict[str, Any], classes: dict[str, Any]) -> None:
             tc.fail(f"unknown slot '{t['slot']}'")
         if "class" in t and t["class"] not in classes:
             tc.fail(f"unknown class '{t['class']}'")
+        if "two_handed" in t and (t["two_handed"] is not True or t["slot"] != "weapon"):
+            tc.fail("'two_handed' must be true and only on a weapon type")
     rarities = c.obj(items, "rarities")
     if list(rarities) != list(RARITIES):
         c.fail(f"'rarities' must be exactly {list(RARITIES)} in that order")

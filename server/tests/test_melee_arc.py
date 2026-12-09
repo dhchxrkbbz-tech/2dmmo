@@ -116,6 +116,6 @@ def test_players_outside_pvp_are_not_hit(cw):
     assert [d for d, _ in hits(s)] == [m.id] and other.hp == other.hp_max
 
 
-def test_ranger_and_cleric_basics_are_not_arcs():
+def test_ranger_and_mage_basics_are_not_arcs():
     assert DATA.classes["ranger"]["basic_attack"]["shape"] == "projectile"
-    assert DATA.classes["cleric"]["basic_attack"]["shape"] == "projectile"
+    assert DATA.classes["mage"]["basic_attack"]["shape"] == "projectile"

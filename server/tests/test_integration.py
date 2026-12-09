@@ -6,7 +6,7 @@ from websockets.asyncio.client import connect
 
 from conftest import join
 
-CLASSES = ("warrior", "ranger", "cleric")
+CLASSES = ("warrior", "ranger", "mage")
 
 
 class Client:

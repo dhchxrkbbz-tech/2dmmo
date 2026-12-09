@@ -133,8 +133,8 @@ def test_respawn_refills_stamina(cw):
 
 # --- uniform action slow (S-054, replaces the PT-A2 root) -----------------------------------------------------------
 
-@pytest.mark.parametrize("cls,act", [("warrior", "attack"), ("ranger", "attack"), ("cleric", "attack"),
-                                     ("ranger", "ab1"), ("cleric", "ab1")])
+@pytest.mark.parametrize("cls,act", [("warrior", "attack"), ("ranger", "attack"), ("mage", "attack"),
+                                     ("ranger", "ab1"), ("mage", "ab1")])
 def test_every_class_and_action_slows_movement_briefly(cw, cls, act):
     _, p = setup(cw, cls)
     do(cw, p, act, (5.0, 0.0))
@@ -175,7 +175,7 @@ def test_ability_move_mult_overrides_the_default(cw):
 
 # --- per-class dodge --------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("cls,style", [("warrior", "leap"), ("ranger", "roll"), ("cleric", "blink")])
+@pytest.mark.parametrize("cls,style", [("warrior", "leap"), ("ranger", "roll"), ("mage", "blink")])
 def test_dodge_style_per_class_is_broadcast(cw, cls, style):
     s, p = setup(cw, cls)
     do(cw, p, "dodge", None, (1, 0))
@@ -192,7 +192,7 @@ def test_leap_and_roll_travel_the_dodge_distance(cw):
 
 
 def test_blink_is_instant_and_longer(cw):
-    s, p = setup(cw, "cleric")
+    s, p = setup(cw, "mage")
     do(cw, p, "dodge", None, (1, 0))
     assert p.x == pytest.approx(DODGE["blink_distance_m"]) and p.state == "dodge"
     assert evs(s, "dodge")[0]["to"] == [round(p.x, 2), 0.0]
@@ -201,14 +201,14 @@ def test_blink_is_instant_and_longer(cw):
 
 
 def test_blink_never_passes_a_wall(cw):
-    _, p = setup(cw, "cleric")
+    _, p = setup(cw, "mage")
     cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((2.9, -5.0, 3.1, 5.0),))  # 0.2 m thin wall
     do(cw, p, "dodge", None, (1, 0))
     assert 0 < p.x <= 2.9 - p.radius + 1e-6
 
 
 def test_blink_stops_at_the_world_edge(cw):
-    _, p = setup(cw, "cleric")
+    _, p = setup(cw, "mage")
     place(cw, p, 197.0, 0.0)
     do(cw, p, "dodge", None, (1, 0))
     assert p.x <= cw.region.max_x - p.radius
@@ -221,7 +221,7 @@ def test_blink_stops_before_steep_ground():
     w = World(DATA, rng=FixedRng())
     w.region = reg
     w.ai.tick = lambda tk: None
-    _, p = setup(w, "cleric")
+    _, p = setup(w, "mage")
     place(w, p, 12.0, 20.0)
     do(w, p, "dodge", None, (1, 0))
     assert 12.0 < p.x < 15.0 and t.slope_deg(p.x, p.z) <= 40

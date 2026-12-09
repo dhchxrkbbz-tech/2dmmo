@@ -49,10 +49,12 @@ def full_view(p: Any) -> dict[str, Any]:
 
 def starter_kit(data: GameData, class_id: str) -> list[tuple[Item, int | None, str]]:
     kit = []
+    weapon_type = data.classes[class_id]["weapon"].split("_")[0]  # starting weapon type (a mage can also wield a staff)
     for slot in ("weapon", "offhand"):
         for bid, b in sorted(data.items["bases"].items()):
             if b.get("slot") == slot and b["tier"] == 1 and b["req_level"] == 1 \
-                    and data.items["types"][b["type"]].get("class") == class_id:
+                    and data.items["types"][b["type"]].get("class") == class_id \
+                    and (slot != "weapon" or b["type"] == weapon_type):
                 kit.append((Item(0, bid, "common", 1), None, slot))
                 break
     return kit
@@ -171,10 +173,30 @@ def equip(world: Any, p: Any, uid: Any) -> list[Op]:
     if p.level < base["req_level"]:
         raise InvError("LEVEL_TOO_LOW", f"requires level {base['req_level']}")
     slot = base["slot"]
-    old = p.equip.get(slot)
+    types, bases = world.data.items["types"], world.data.items["bases"]
+    other_slot = None  # a two-handed weapon and an off-hand exclude each other: the other item goes to the bag
+    if types[base["type"]].get("two_handed"):
+        other_slot = "offhand"
+    elif slot == "offhand" and (w := p.equip.get("weapon")) is not None and types[bases[w.base]["type"]].get("two_handed"):
+        other_slot = "weapon"
+    old, other = p.equip.get(slot), p.equip.get(other_slot)
     p.equip[slot], p.bag[idx] = it, old
+    bag, slots = {idx}, {slot}
     ops: list[Op] = [(it.uid, None, slot)] + ([(old.uid, idx, None)] if old else [])
-    _done(world, p, {idx}, {slot})
+    if other is not None:
+        try:
+            j = _free(p)
+        except InvError:
+            p.equip[slot], p.bag[idx] = old, it
+            if old is None:
+                del p.equip[slot]
+            raise
+        del p.equip[other_slot]
+        p.bag[j] = other
+        ops.append((other.uid, j, None))
+        bag.add(j)
+        slots.add(other_slot)
+    _done(world, p, bag, slots)
     return ops
 
 

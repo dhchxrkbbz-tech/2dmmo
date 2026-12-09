@@ -27,8 +27,8 @@ def edit(data_dir, name, fn):
 
 def test_real_data_validates_and_is_immutable():
     gd = load_game_data(REAL)
-    assert set(gd.classes) == {"warrior", "ranger", "cleric"}
-    assert all(len(c["abilities"]) == 2 for c in gd.classes.values())
+    assert set(gd.classes) == {"warrior", "ranger", "mage"}
+    assert all(len(c["abilities"]) == 4 and c["rmb"] for c in gd.classes.values())
     assert "skeleton_warrior" in gd.mobs
     with pytest.raises(TypeError):
         gd.balance["damage"]["k"] = 1
@@ -44,10 +44,13 @@ def test_xp_curve_monotonic_and_plausible_length():
 
 @pytest.mark.parametrize("name,fn,expect", [
     ("mobs", lambda o: o["skeleton_warrior"].pop("hp"), "mobs.json: skeleton_warrior: missing field 'hp'"),
-    ("classes", lambda o: o["warrior"]["abilities"].append("nope"), "classes.json: warrior: unknown ability 'nope'"),
-    ("classes", lambda o: o["warrior"]["abilities"].__setitem__(0, "smite"), "classes.json: warrior: ability 'smite' belongs to class 'cleric'"),
+    ("classes", lambda o: o["warrior"]["abilities"].__setitem__(0, "nope"), "classes.json: warrior: unknown ability 'nope'"),
+    ("classes", lambda o: o["warrior"]["abilities"].append("nope"), "classes.json: warrior: 'abilities' must list exactly 4"),
+    ("classes", lambda o: o["warrior"].__setitem__("rmb", "cleave"), "classes.json: warrior: 'rmb' and 'abilities' must be distinct"),
+    ("items", lambda o: o["types"]["shield"].__setitem__("two_handed", True), "items.json: types.shield: 'two_handed' must be true and only on a weapon type"),
+    ("classes", lambda o: o["warrior"]["abilities"].__setitem__(0, "smite"), "classes.json: warrior: ability 'smite' belongs to class 'mage'"),
     ("abilities", lambda o: o["cleave"].__setitem__("cooldown_s", -1), "abilities.json: cleave: 'cooldown_s' must be > 0"),
-    ("abilities", lambda o: o["cleave"].__setitem__("class", "mage"), "abilities.json: cleave: unknown class 'mage'"),
+    ("abilities", lambda o: o["cleave"].__setitem__("class", "priest"), "abilities.json: cleave: unknown class 'priest'"),
     ("abilities", lambda o: o["smite"].__setitem__("heal_pct", 0.1), "exactly one of"),
     ("abilities", lambda o: o["smite"].__setitem__("shape", "cone"), "unknown shape 'cone'"),
     ("balance", lambda o: o["xp"].__setitem__("g", 1), "balance.json: xp.g must be > 1"),

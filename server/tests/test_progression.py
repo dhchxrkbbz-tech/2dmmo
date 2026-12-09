@@ -95,7 +95,7 @@ def test_level_cap_discards_excess(cw):
     assert events(s, "xp")[-1]["xp_next"] == 0
 
 
-@pytest.mark.parametrize("cls", ["warrior", "ranger", "cleric"])
+@pytest.mark.parametrize("cls", ["warrior", "ranger", "mage"])
 def test_growth_deterministic_sums_exact_and_monotonic(cls):
     prev = attributes(DATA, cls, 1)
     base = sum(prev.values())

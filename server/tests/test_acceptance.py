@@ -279,12 +279,12 @@ async def test_account_and_three_characters(cheat_url):
         await c.call("register", {"user": "acctuser", "pass": PW}, err="NAME_TAKEN")
         await c.call("login", {"user": "acctuser", "pass": "wrong-password"}, err="BAD_CREDENTIALS")
         ids = {}
-        for name, cls in (("AccWar", "warrior"), ("AccRan", "ranger"), ("AccClr", "cleric")):
+        for name, cls in (("AccWar", "warrior"), ("AccRan", "ranger"), ("AccClr", "mage")):
             ids[cls] = (await c.call("char_create", {"name": name, "class": cls}))["d"]["char"]["id"]
         await c.call("char_create", {"name": "AccWar", "class": "ranger"}, err="NAME_TAKEN")
         chars = (await c.call("char_list"))["d"]["chars"]
-        assert {x["class"] for x in chars} == {"warrior", "ranger", "cleric"}
-        for cls, base in (("ranger", "bow_t1"), ("cleric", "mace_t1")):
+        assert {x["class"] for x in chars} == {"warrior", "ranger", "mage"}
+        for cls, base in (("ranger", "bow_t1"), ("mage", "wand_t1")):
             entered = await c.enter(ids[cls])
             assert entered["d"]["region"] == "haelion" and entered["d"]["self"]["class"] == cls
             await c.wait(lambda m: m["t"] == "quest_log")
@@ -381,7 +381,7 @@ async def test_social_chat_friends_trade(cheat_url):
     async with Clients(cheat_url) as g:
         a = await player(g, "SocAnn", "warrior", 10)
         b = await player(g, "SocBob", "ranger", 10)
-        z = await player(g, "SocZed", "cleric", 10)
+        z = await player(g, "SocZed", "mage", 10)
         await z.goto("haelion", *WILD)
 
         since = b.mark()
@@ -421,7 +421,7 @@ async def test_social_chat_friends_trade(cheat_url):
 
 async def test_party_group_dungeon_and_raid(cheat_url):
     async with Clients(cheat_url) as g:
-        cl = [await player(g, f"Grp{n}", cls) for n, cls in zip("ABCDE", ("warrior", "ranger", "cleric", "warrior", "ranger"))]
+        cl = [await player(g, f"Grp{n}", cls) for n, cls in zip("ABCDE", ("warrior", "ranger", "mage", "warrior", "ranger"))]
         a, b, c, d, e = cl
 
         await a.send("party_invite", {"name": "GrpB"})
@@ -492,7 +492,7 @@ async def test_arena_1v1_match_to_the_end(cheat_url):
 async def test_ember_wastes_pvp_kill(cheat_url):
     async with Clients(cheat_url) as g:
         killer = await player(g, "PvpKiller", "warrior", 20)
-        victim = await player(g, "PvpVictim", "cleric", 17)
+        victim = await player(g, "PvpVictim", "mage", 17)
         since = killer.mark()
         for m in (killer, victim):
             await m.goto("haelion", PVP_AT[0], PVP_AT[1] + (0 if m is killer else 1))

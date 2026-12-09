@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from conftest import flat, poi
+from conftest import DATA, flat, poi
 from haelion_server.world.entities import PLAYER_RADIUS
 from haelion_server.world.region import Region
 
@@ -45,7 +45,7 @@ def run(world, p, move, n, seq0=1):
 def test_enter_leave(world):
     s, p, state = join(world)
     assert p.id in world.players and world.has_char(1)
-    assert state["id"] == 1 and state["abilities"] == ["shield_bash", "cleave"]
+    assert state["id"] == 1 and state["abilities"] == list(DATA.classes["warrior"]["abilities"])
     assert set(state["attributes"]) == {"str", "dex", "int", "vit"} and "attack" in state["derived"]
     assert state["hp"] == state["hp_max"] > 0 and state["pos"] == list(world.region.spawn)
     world.leave(s)

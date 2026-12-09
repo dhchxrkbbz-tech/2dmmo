@@ -18,7 +18,7 @@
   },
   "dawnwarden_t2": {
     "name": "Dawnwarden",
-    "pieces": ["mace_t2", "tome_t2", "helmet_t2_b", "chest_t2_b"],
+    "pieces": ["wand_t2", "tome_t2", "helmet_t2_b", "chest_t2_b"],
     "bonuses": {
       "2": { "resist": 6, "hp": 25 },
       "4": { "attack": 10, "int": 5 }

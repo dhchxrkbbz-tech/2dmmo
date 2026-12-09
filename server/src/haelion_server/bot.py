@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from websockets.asyncio.client import connect
 
 INPUT_DT = 0.05
-CLASSES = ("warrior", "ranger", "cleric")
+CLASSES = ("warrior", "ranger", "mage")
 CITY = "haelion"
 HUNT_SPOT, HUNT_RADIUS = (700.0, 1030.0), 30.0  # the Greenvale mob camps north of the city
 DUNGEON = "sunken_bastion"
@@ -304,7 +304,7 @@ class Bot:
                 move = (dx / d, dz / d) if d > 2.0 else (0.0, 0.0)
                 if seq >= next_act:
                     next_act = seq + self.rng.randint(10, 30)
-                    act = self.rng.choice(("attack", "attack", "attack", "ab1", "ab2", "dodge"))
+                    act = self.rng.choice(("attack", "attack", "attack", "attack2", "ab1", "ab2", "ab3", "ab4", "dodge"))
                     target = list(foe)
             elif self.mode == "brawl":
                 dx, dz = BRAWL_SPOT[0] - self.pos[0], BRAWL_SPOT[1] - self.pos[1]

@@ -173,7 +173,7 @@ def test_melee_arc_angle(cw):
 
 
 def test_heal_circle_heals_players_only(cw):
-    s, p = setup(cw, "cleric")
+    s, p = setup(cw, "mage")
     p.hp = 10
     m = mob(cw, 1.0, 0)
     do(cw, p, "ab2", [0.5, 0])

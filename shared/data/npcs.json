@@ -11,7 +11,7 @@
     "stock": [
       {"base": "sword_t1", "rarity": "common", "price": 40},
       {"base": "bow_t1", "rarity": "common", "price": 40},
-      {"base": "mace_t1", "rarity": "common", "price": 40},
+      {"base": "wand_t1", "rarity": "common", "price": 40},
       {"base": "staff_t1", "rarity": "common", "price": 40},
       {"base": "shield_t1", "rarity": "common", "price": 30},
       {"base": "helmet_t1_a", "rarity": "common", "price": 20},

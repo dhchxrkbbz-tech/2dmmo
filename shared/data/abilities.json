@@ -20,14 +20,59 @@
     "effects": [{ "type": "knockback", "distance_m": 1.5 }]
   },
   "smite": {
-    "class": "cleric", "slot_hint": "ab1", "cooldown_s": 5.0, "cast_time_s": 0.4,
+    "class": "mage", "slot_hint": "ab1", "cooldown_s": 5.0, "cast_time_s": 0.4,
     "range": 14, "shape": "projectile", "speed": 25, "skill_pct": 1.5,
     "effects": []
   },
   "heal_circle": {
-    "class": "cleric", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
+    "class": "mage", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
     "range": 10, "shape": "circle", "radius": 5.0, "heal_pct": 0.25,
     "effects": []
+  },
+  "heavy_strike": {
+    "class": "warrior", "slot_hint": "rmb", "cooldown_s": 6.0, "cast_time_s": 0.5,
+    "range": 2.8, "shape": "melee_arc", "angle_deg": 70, "max_targets": 1, "skill_pct": 1.4,
+    "effects": [{ "type": "knockback", "distance_m": 1.5 }]
+  },
+  "whirlwind": {
+    "class": "warrior", "slot_hint": "ab3", "cooldown_s": 10.0, "cast_time_s": 0.4,
+    "range": 0, "shape": "circle", "radius": 3.5, "skill_pct": 0.8,
+    "effects": []
+  },
+  "earthshatter": {
+    "class": "warrior", "slot_hint": "ab4", "cooldown_s": 14.0, "cast_time_s": 0.6,
+    "range": 4, "shape": "circle", "radius": 3.0, "skill_pct": 0.65,
+    "effects": [{ "type": "stun", "duration_s": 1.2 }]
+  },
+  "quick_shot": {
+    "class": "ranger", "slot_hint": "rmb", "cooldown_s": 4.0, "cast_time_s": 0.15,
+    "range": 18, "shape": "projectile", "speed": 34, "skill_pct": 1.0,
+    "effects": []
+  },
+  "concussive_shot": {
+    "class": "ranger", "slot_hint": "ab3", "cooldown_s": 12.0, "cast_time_s": 0.3,
+    "range": 20, "shape": "projectile", "speed": 30, "skill_pct": 0.65,
+    "effects": [{ "type": "stun", "duration_s": 1.0 }]
+  },
+  "caltrop_burst": {
+    "class": "ranger", "slot_hint": "ab4", "cooldown_s": 10.0, "cast_time_s": 0.2,
+    "range": 0, "shape": "circle", "radius": 3.0, "skill_pct": 0.7,
+    "effects": [{ "type": "knockback", "distance_m": 3.0 }]
+  },
+  "arcane_blast": {
+    "class": "mage", "slot_hint": "rmb", "cooldown_s": 4.0, "cast_time_s": 0.3,
+    "range": 8, "shape": "circle", "radius": 2.0, "skill_pct": 1.6,
+    "effects": []
+  },
+  "frost_nova": {
+    "class": "mage", "slot_hint": "ab3", "cooldown_s": 14.0, "cast_time_s": 0.4,
+    "range": 0, "shape": "circle", "radius": 4.0, "skill_pct": 0.8,
+    "effects": [{ "type": "stun", "duration_s": 1.5 }]
+  },
+  "fireball": {
+    "class": "mage", "slot_hint": "ab4", "cooldown_s": 10.0, "cast_time_s": 0.7,
+    "range": 16, "shape": "circle", "radius": 3.0, "skill_pct": 2.4,
+    "effects": [{ "type": "knockback", "distance_m": 1.0 }]
   },
   "cutthroat_slash": {
     "owner": "mob", "cooldown_s": 7.0, "range": 3.0, "shape": "cone", "angle_deg": 100,

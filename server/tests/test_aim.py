@@ -88,7 +88,7 @@ def test_ground_circle_stops_at_the_world_edge(cw):
 
 
 def test_heal_circle_also_stops_before_a_wall(cw):
-    s, p = setup(cw, "cleric")
+    s, p = setup(cw, "mage")
     cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((3.9, -5.0, 4.1, 5.0),))
     act(cw, p, "ab2", target=(9.0, 0.0))
     assert cast_target(s)[0] < 4.0
@@ -118,7 +118,7 @@ def test_huge_yaw_is_wrapped(cw):
 
 
 def test_near_target_keeps_the_circle_centre_close_to_the_caster(cw):
-    s, p = setup(cw, "cleric")
+    s, p = setup(cw, "mage")
     act(cw, p, "ab2", target=(0.0, MIN / 2), yaw=math.pi / 2)
     x, z = cast_target(s)
     assert math.hypot(x, z) == pytest.approx(MIN / 2, abs=0.01) and x > 0

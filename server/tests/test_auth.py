@@ -78,8 +78,8 @@ def test_rate_limiter_window_expires():
 async def test_char_create_validation_and_limits(ws):
     await rpc(ws, "register", CREDS)
     for d in ({"name": "ab", "class": "warrior"}, {"name": "1abc", "class": "warrior"},
-              {"name": "a" * 17, "class": "warrior"}, {"name": "Good", "class": "mage"},
-              {"name": "Good"}, {"name": "Ab_c", "class": "cleric"}):
+              {"name": "a" * 17, "class": "warrior"}, {"name": "Good", "class": "cleric"},
+              {"name": "Good"}, {"name": "Ab_c", "class": "mage"}):
         assert code(await rpc(ws, "char_create", d)) == "INVALID_INPUT"
     for i in range(4):
         assert (await rpc(ws, "char_create", {"name": f"Hero{i}", "class": "warrior"}))["t"] == "char_create_ok"
@@ -93,5 +93,5 @@ async def test_char_name_taken_across_accounts(url):
     async with connect(url) as a, connect(url) as b:
         await rpc(a, "register", CREDS)
         await rpc(b, "register", {"user": "Bob", "pass": "bobs password"})
-        assert (await rpc(a, "char_create", {"name": "Hero", "class": "cleric"}))["t"] == "char_create_ok"
-        assert code(await rpc(b, "char_create", {"name": "HERO", "class": "cleric"})) == "NAME_TAKEN"
+        assert (await rpc(a, "char_create", {"name": "Hero", "class": "mage"}))["t"] == "char_create_ok"
+        assert code(await rpc(b, "char_create", {"name": "HERO", "class": "mage"})) == "NAME_TAKEN"
