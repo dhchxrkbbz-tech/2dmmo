@@ -360,6 +360,10 @@ func _fire_state(s: String) -> void:
 		if _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
 			_after_fire(clip)
 	elif s == "dodge":
+		_ea.stop_upper()
+		_bow_draw_until = 0
+		_fire_serial += 1
+		_show_arrow(false)
 		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail))
 
 
@@ -384,32 +388,28 @@ func _after_fire(clip: String) -> void:
 	if impact < 0.0 or not is_inside_tree():
 		return
 	if clip in EntityAnim.BOW_CLIPS:
+		impact = minf(impact, _clip_length(clip))
+		_bow_draw_until = Time.get_ticks_msec() + int((_clip_length(clip) + BOW_DRAW_TAIL) * 1000.0)
 		_bow_draw(impact)
 		get_tree().create_timer(impact).timeout.connect(_bow_release.bind(clip, serial))
 	if EntityAnim.TRAIL_SLOT.has(clip) and _on_screen and not _far:
 		get_tree().create_timer(maxf(impact - TRAIL_LEAD, 0.0)).timeout.connect(_start_trail.bind(clip, serial))
-		impact = minf(impact, _clip_length(clip))
-		_bow_draw_until = Time.get_ticks_msec() + int((_clip_length(clip) + BOW_DRAW_TAIL) * 1000.0)
 
 
-func _start_trail(clip: String, serial: int) -> void:
-	if serial != _fire_serial or not _gear.has(EntityAnim.TRAIL_SLOT[clip]):
-		return
-	var att := _gear[EntityAnim.TRAIL_SLOT[clip]].node as Node
 func _clip_length(clip: String) -> float:
 	if _ea == null or _anim == null or not _ea.avail.has(clip) or not _anim.has_animation(_ea.avail[clip]):
 		return EntityAnim.impact_delay(clip) + 0.3
 	return _anim.get_animation(_ea.avail[clip]).length
 
 
+func _start_trail(clip: String, serial: int) -> void:
+	if serial != _fire_serial or not _gear.has(EntityAnim.TRAIL_SLOT[clip]):
+		return
+	var att := _gear[EntityAnim.TRAIL_SLOT[clip]].node as Node
 	var w := (att.get_child(0) if att.get_child_count() > 0 else att) as Node3D
 	Vfx.swing_trail(w, TRAIL_TIME, clip in EntityAnim.ABILITY_CLIPS)
 
 
-func _bow_player() -> AnimationPlayer:
-	if _weapon_type != "bow" or not _gear.has("weapon"):
-		return null
-	return _find_player(_gear.weapon.node)
 func _update_bow_grip(dt: float) -> void:
 	if not _gear.has("weapon") or _skeleton == null:
 		return
@@ -424,6 +424,10 @@ func _update_bow_grip(dt: float) -> void:
 	(node.get_child(0) as Node3D).transform = carry.interpolate_with(GRIP_FOR_TYPE.bow, _bow_mix)
 
 
+func _bow_player() -> AnimationPlayer:
+	if _weapon_type != "bow" or not _gear.has("weapon"):
+		return null
+	return _find_player(_gear.weapon.node)
 
 
 func _bow_draw(impact: float) -> void:

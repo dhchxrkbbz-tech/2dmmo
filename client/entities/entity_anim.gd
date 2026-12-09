@@ -102,8 +102,12 @@ static func next_combo(prev: int, last_ms: int, now_ms: int) -> int:
 	return prev + 1 if now_ms - last_ms <= COMBO_WINDOW_MS and last_ms > 0 else 0
 
 
-static func dodge_clip(local_vel: Vector3, available: Dictionary) -> String:
-	var want := "roll"
+## Per-class dodge clip (warrior hop, ranger roll, mage blink); a class without an entry rolls.
+const DODGE_BY_CLASS := {}
+
+
+static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: String = "") -> String:
+	var want: String = DODGE_BY_CLASS.get(class_id, "roll")
 	if Vector2(local_vel.x, local_vel.z).length() >= DEADZONE and absf(local_vel.x) > absf(local_vel.z):
 		want = "dodge_left" if local_vel.x > 0 else "dodge_right"
 	elif local_vel.z < -DEADZONE:
@@ -310,6 +314,11 @@ func fire(slot: String, clip: String) -> bool:
 	node.animation = StringName(avail[clip])
 	tree.set("parameters/%s/request" % ("Upper" if slot == "upper" else "Full"), AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	return true
+
+
+## Cuts a running upper-body one-shot (attack / cast) so a full-body clip is not fought by it.
+func stop_upper() -> void:
+	tree.set("parameters/Upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 
 
 func set_dead(on: bool, clip: String = "death") -> void:

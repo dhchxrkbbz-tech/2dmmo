@@ -85,6 +85,7 @@ var _last_move := Vector2.ZERO
 var _server_pos: Variant = null
 var _vis_pos := Vector2.ZERO
 var _aim_point: Variant = null  ## mouse ground point (Vector2), null before the first aim
+var _dodge_lock := 0  ## inputs left in the local dodge window: no attack/cast is sent and the roll stays on screen
 var _lock_inputs := 0  ## inputs the server will drop (dodge/cast lock) that were not yet seen in a snapshot
 var _server_tick := 0
 var _tick_clock := 0.0
@@ -567,8 +568,14 @@ func _send_input() -> void:
 	var act := actions.take(held)
 	if act != "" and (_my_state == "dead" or not combat.act_ready(act, now_tick())):
 		act = ""
+	if _my_state == "dodge" or _dodge_lock > 0:
+		act = "" if act != "dodge" else act
 	if FacingRule.blocked_in(_my_state, act):
 		act = ""
+	if _dodge_lock > 0:
+		_dodge_lock -= 1
+	if act == "dodge":
+		_dodge_lock = combat.lock_ticks("dodge")
 	var locked := _lock_inputs > 0 or _my_state in ["dead", "cast", "dodge"] or act == "dodge"
 	if _lock_inputs > 0:
 		_lock_inputs -= 1
@@ -1222,7 +1229,9 @@ func _update_views(delta: float) -> void:
 
 
 func _own_anim_state() -> String:
-	if _my_state in ["attack", "cast", "dodge", "dead", "swim"]:
+	if _my_state != "dead" and (_dodge_lock > 0 or _my_state == "dodge"):
+		return "dodge"
+	if _my_state in ["attack", "cast", "dead", "swim"]:
 		return _my_state
 	return "move" if _last_move != Vector2.ZERO else "idle"
 
