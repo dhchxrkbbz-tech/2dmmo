@@ -35,6 +35,11 @@ static var GRIP_FOR_TYPE := {
 	"bow": Transform3D(Basis(Vector3(0.64, 0.26, 0.72), Vector3(0.76, -0.11, -0.64), Vector3(-0.09, 0.96, -0.27)).orthonormalized(), Vector3(0, 0.08, 0)),
 }
 ## Arrow in RightHand: the hero's RightHand basis at full draw mapped so the -Z tip points forward and +Y up.
+## Bow carried while not drawing: held in the model frame (upright, string toward the body) and leaned so the lower
+## limb points down-forward, whatever the hand bone does in idle / run.
+const BOW_CARRY_TILT := 32.0
+const BOW_GRIP_MIX_RATE := 10.0
+const BOW_DRAW_TAIL := 0.2
 static var ARROW_BASIS := Basis(Vector3(-0.35, 0.36, 0.87), Vector3(0.70, 0.71, -0.01), Vector3(-0.62, 0.60, -0.50))
 const ARROW_OFFSET := Vector3(0, 0.06, 0)
 const TRAIL_LEAD := 0.1
@@ -98,6 +103,8 @@ var _combo_ms := 0
 var _ea_state := "idle"
 var _pose_clip := ""
 var _weapon_type := ""
+var _bow_draw_until := 0  ## msec; the draw grip is used until then, the carry grip otherwise
+var _bow_mix := 0.0  ## 0 carry, 1 draw
 var _fire_serial := 0
 var _ability_ms := -1000
 var _arrow: BoneAttachment3D
@@ -229,6 +236,8 @@ func _process(delta: float) -> void:
 		var dt := _motion_acc
 		_motion_acc = 0.0
 		_update_motion(dt)
+		if _weapon_type == "bow" and _on_screen:
+			_update_bow_grip(dt)
 		if _far and _on_screen:
 			_ea.tree.advance(dt)
 		return
@@ -262,6 +271,7 @@ func _update_motion(dt: float) -> void:
 	if _pose != null:
 		_pose.local_velocity = _local_vel
 		_pose.base_y = global_position.y
+		_pose.forward = global_basis * Vector3(0, 0, 1)
 		_pose.ground = ground_fn
 		_pose.ik_on = EntityAnim.ik_active(_far, _on_screen, state, ground_fn.is_valid())
 
@@ -271,7 +281,6 @@ func set_state(s: String) -> void:
 	run_speed = EntityAnim.RUN_SPEED * (swim_mult if s == "swim" else 1.0)
 	if s in HIT_BLOCKED:
 		_hit = false
-		_pose.forward = global_basis * Vector3(0, 0, 1)
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
 	if s == "dead":
@@ -379,12 +388,20 @@ func _after_fire(clip: String) -> void:
 		get_tree().create_timer(impact).timeout.connect(_bow_release.bind(clip, serial))
 	if EntityAnim.TRAIL_SLOT.has(clip) and _on_screen and not _far:
 		get_tree().create_timer(maxf(impact - TRAIL_LEAD, 0.0)).timeout.connect(_start_trail.bind(clip, serial))
+		impact = minf(impact, _clip_length(clip))
+		_bow_draw_until = Time.get_ticks_msec() + int((_clip_length(clip) + BOW_DRAW_TAIL) * 1000.0)
 
 
 func _start_trail(clip: String, serial: int) -> void:
 	if serial != _fire_serial or not _gear.has(EntityAnim.TRAIL_SLOT[clip]):
 		return
 	var att := _gear[EntityAnim.TRAIL_SLOT[clip]].node as Node
+func _clip_length(clip: String) -> float:
+	if _ea == null or _anim == null or not _ea.avail.has(clip) or not _anim.has_animation(_ea.avail[clip]):
+		return EntityAnim.impact_delay(clip) + 0.3
+	return _anim.get_animation(_ea.avail[clip]).length
+
+
 	var w := (att.get_child(0) if att.get_child_count() > 0 else att) as Node3D
 	Vfx.swing_trail(w, TRAIL_TIME, clip in EntityAnim.ABILITY_CLIPS)
 
@@ -393,6 +410,20 @@ func _bow_player() -> AnimationPlayer:
 	if _weapon_type != "bow" or not _gear.has("weapon"):
 		return null
 	return _find_player(_gear.weapon.node)
+func _update_bow_grip(dt: float) -> void:
+	if not _gear.has("weapon") or _skeleton == null:
+		return
+	var bone := _skeleton.find_bone("LeftHand")
+	var node := _gear.weapon.node as Node
+	if bone < 0 or node.get_child_count() == 0:
+		return
+	var want := 1.0 if Time.get_ticks_msec() < _bow_draw_until else 0.0
+	_bow_mix = move_toward(_bow_mix, want, BOW_GRIP_MIX_RATE * dt)
+	var hand := _skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+	var carry := Transform3D(hand.inverse() * Basis(Vector3(1, 0, 0), deg_to_rad(-BOW_CARRY_TILT)), GRIP_FOR_TYPE.bow.origin)
+	(node.get_child(0) as Node3D).transform = carry.interpolate_with(GRIP_FOR_TYPE.bow, _bow_mix)
+
+
 
 
 func _bow_draw(impact: float) -> void:
