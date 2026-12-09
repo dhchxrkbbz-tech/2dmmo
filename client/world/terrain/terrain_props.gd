@@ -9,8 +9,8 @@ extends Node3D
 
 signal changed  ## a chunk was completed or freed (the world rebinds occluder fade / prop physics)
 
-const BUILD_RADIUS := 200.0
-const FREE_RADIUS := 260.0
+const BUILD_RADIUS := 130.0
+const FREE_RADIUS := 170.0
 const WIND_KINDS := ["tree", "bush"]
 
 var data: TerrainData
@@ -21,6 +21,9 @@ var batched_instances := 0
 var missing: Array = []  ## prop ids without a GLB (fallback boxes / cylinders)
 var _parts := {}  ## prop id -> Array of {mesh: Mesh, xf: Transform3D} (null = no GLB)
 var _work: Array = []  ## chunk jobs not finished yet, nearest first
+var _warm: Array = []  ## [id, wind] still to load on the main thread, nearest chunks first (one per frame)
+var _warm_done := {}
+var _warm_planned := false
 
 
 func setup(d: TerrainData) -> void:
@@ -33,11 +36,57 @@ func setup(d: TerrainData) -> void:
 ## Starts missing chunks (cheap: an empty container + the object list) and fills the queued ones while the budget lasts.
 ## Returns true while work is left.
 func update_focus(focus: Vector2, budget: StreamBudget) -> bool:
+	if not _warm_planned:
+		_plan_warmup(focus)
+	_warm_one()
 	var pending := ring.update(focus, budget)
-	while not _work.is_empty() and budget.allow():
+	while not _work.is_empty() and budget.allow() and _ready_to_pump(_work[0]):
 		_pump_one(_work[0])
 		budget.spent()
-	return pending or not _work.is_empty()
+	return pending or not _work.is_empty() or not _warm.is_empty()
+
+
+## Every prop id of the region, ordered by the distance of the nearest chunk using it.
+func _plan_warmup(focus: Vector2) -> void:
+	_warm_planned = true
+	var keys: Array = data.obj_chunks.keys()
+	var dist := {}
+	for key: String in keys:
+		var c := key.split(",")
+		dist[key] = Vector2((int(c[0]) + 0.5) * data.obj_chunk_m, (int(c[1]) + 0.5) * data.obj_chunk_m).distance_to(focus)
+	keys.sort_custom(func(a: String, b: String) -> bool: return dist[a] < dist[b])
+	var seen := {}
+	for key: String in keys:
+		for idx: Variant in data.obj_chunks[key]:
+			var ob: Dictionary = data.objects[int(idx)]
+			if not seen.has(ob.id):
+				seen[ob.id] = true
+				_warm.append([str(ob.id), is_wind(ob)])
+
+
+## Loads one prop GLB (and its batched mesh parts) per frame; no threaded loading (it deadlocked with parallel textures).
+func _warm_one() -> void:
+	if _warm.is_empty():
+		return
+	var w: Array = _warm.pop_front()
+	_load_prop(w[0], w[1])
+
+
+func _load_prop(id: String, wind: bool) -> void:
+	if _warm_done.has(id):
+		return
+	_warm_done[id] = true
+	if not OccluderFade.is_occluder(id) and PropPhysics.kind_of(id) == "" and id != "mill":
+		_parts_of(id, wind)
+	else:
+		LevelBuilder._scene(LevelBuilder.PROP_DIR % id)
+
+
+## A job waits for its next prop while the warm-up (nearest first) is still running, so a dense chunk never loads many GLBs in one frame.
+func _ready_to_pump(job: Dictionary) -> bool:
+	if _warm.is_empty() or job.next >= job.ids.size():
+		return true
+	return _warm_done.has(str(data.objects[int(job.ids[job.next])].id))
 
 
 func _start_chunk(c: Vector2i, _lod: int, _old: Variant) -> Dictionary:
@@ -145,6 +194,8 @@ func _individual(ob: Dictionary) -> Node3D:
 		MillSails.attach(model, id, fposmod(float(ob.pos[0]) * 0.37 + float(ob.pos[1]) * 0.61, TAU))
 		if id in LevelBuilder.SMALL_DECOR:
 			LevelBuilder._cull_small(model)
+		elif ob.kind == "tree":
+			LevelBuilder.cull_far(model, LevelBuilder.TREE_VISIBLE_RANGE)
 		node.add_child(model)
 	else:
 		_note_missing(id)

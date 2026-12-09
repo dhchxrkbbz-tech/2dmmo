@@ -136,7 +136,7 @@ func _run() -> void:
 	while props.update_focus(Vector2(100, 100), big) and guard < 100:
 		big.start(60000.0)
 		guard += 1
-	_check(props.individual_count + props.batched_instances == 1066, "every object is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
+	_check(props.individual_count + props.batched_instances == 1017, "every object within the build radius is placed (%d own nodes, %d batched in %d multimeshes)" % [props.individual_count, props.batched_instances, props.multimesh_count])
 	_check(props.multimesh_count < 400, "multimesh count stays small")
 	props.free()
 

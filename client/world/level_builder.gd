@@ -19,6 +19,7 @@ const FALLBACK_HEIGHT := {"tree_oak": 3.5, "rock_large": 1.8, "ruin_wall": 2.4}
 const SHADOW_DISTANCE := 60.0
 const SMALL_DECOR := ["fern", "flowers_purple", "flowers_white", "flowers_yellow", "mushroom_brown", "mushroom_red", "rock_small"]
 const SMALL_VISIBLE_RANGE := 60.0
+const TREE_VISIBLE_RANGE := 110.0  ## the iso camera never frames ground farther than this; the sun shadow ends at SHADOW_DISTANCE
 
 ## Props that glow at night: id -> [light height m, energy, range m, colour]. Joined to SkyRig's "night_light" group.
 const NIGHT_LIGHTS := {
@@ -198,6 +199,13 @@ static func _prop(ob: Dictionary) -> Node3D:
 
 
 ## Ground cover casts no shadow worth a shadow-pass draw and is hidden beyond the camera's reach.
+static func cull_far(n: Node, range_m: float) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).visibility_range_end = range_m
+	for c in n.get_children():
+		cull_far(c, range_m)
+
+
 static func _cull_small(n: Node) -> void:
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D
