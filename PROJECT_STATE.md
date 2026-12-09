@@ -6,7 +6,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** –
+**Folyamatban:** – (2026-12-10: a felhasználó kérésére megállítva; következő: C-055 maradék, majd C-054 lények, C-057 sziget, C-058 harc-mélység)
 
 **Backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
 - [x] S-050 Ugrás és kitérés (6b616f5): `input.jump` nyomásszámláló (új érték = új ugrás; talajon, a földetérési cooldown után, nem úszva), `input.dodge_dir` (prioritás: `dodge_dir` > `move` > `yaw`); az ív csak látvány (EntState `jy` = talaj feletti magasság, a vízszintes mozgás továbbra is `Region.move`-on megy át); AOI esemény `jump {src,t}`; `balance.jump` (1,2 m, 0,6 s, cooldown 0,15 s, 6 stamina, sosem utasít el). `docs/PROTOCOL.md` frissítve; tesztek: `server/tests/test_jump.py` (26), teljes szerver-készlet 908 sikeres, 1 kihagyott.
