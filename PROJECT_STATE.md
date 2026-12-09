@@ -8,6 +8,16 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** –
 
+**Backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
+- [ ] S-050 Ugrás és kitérés: függőleges mozgás a szerveren (`input` ugrás-mező, ugrási magasság és időtartam a `balance.json`-ban; falon, sziklán és a peremen nem lehet átugrani). A kitérés iránya a kliens által küldött irány legyen (dupla koppintás), ne a kurzoré. Harcban is mindig elérhető. Protokoll: `docs/PROTOCOL.md`, B előre értesítve.
+- [ ] S-051 Kamerairányú célzás: a célzás iránya (yaw és pitch, illetve célpont) a kamerából jön; a szerver ellenőrzi a facinget és a hatótávot, a talajra célzott AoE pontját a hatótávra vágja.
+- [ ] S-052 Közelharci ív: a kamera irányába mért ív, több célpontot is eltalál; az ív szöge és sugara fegyverenként a `shared/data`-ban.
+- [ ] S-053 Lövedékek: fix hatótáv, az első találatnál megállnak, az átütő képességek kivételek; szerveroldali szimuláció.
+- [ ] S-054 Mozgó harc: támadás közben lassított mozgás a rövid megállás (`combat.action_root_ms`) helyett.
+- [ ] S-055 Ellenfél-AI: lassabb, kiszámíthatóbb ellenfelek; telegraph, csapatszerepek, leash, nagyobb üldözési és menekülési táv; aggro csak látásra, a többiek késleltetve, hangra.
+- [ ] S-056 Pacing: ölési idő (sima mob 2–3, veterán 5–6, elit 15–20 ütés), az 1–10. szint kb. 1–2 óra; a `server/tools/pacing.py` és a tesztje frissítve.
+- [ ] S-057 Mágus: a cleric átnevezése mágusra, választható fegyver (kétkezes bot, vagy pálca + könyv) az adatokban; fix készlet: 4 képesség + bal és jobb klikk + kitérés.
+
 - [x] Playtest 2026-12-09 javítások (képek: `docs/art_review/playtest_1209/`):
   - #1 minimap/térkép nyíl a test irányát (`_facing.body_yaw`) követi, nem a kurzort.
   - #9 hó-fenyő/hó-szikla `snow_rel`: a `snow_height-2`-től indul (layoutból), haelion újragenerálva + térkép, `client/data/world/haelion` szinkron (BC7 `.import` érintetlen); `snow_props_before_after.jpg`.
