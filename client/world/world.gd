@@ -22,6 +22,9 @@ var views := {}  ## entity id -> EntityView
 var loots := {}  ## loot entity id -> LootView
 const S050_INPUT := true  ## server accepts `jump` / `dodge_dir` (S-050, 6b616f5): Space jumps; false = legacy Space dodge
 var camera: ThirdCamera
+var crosshair: Crosshair
+var aim_preview := AimPreview.new()
+var _focused := true  ## window focus as last seen (a launch without focus never captured the mouse)
 var mouse_look := true  ## Tab: captured mouse orbits the camera; off = free cursor for menus
 var _dtap := DoubleTap.new()
 var _dodge_dir: Variant = null  ## Vector2 world direction of a double-tap dodge awaiting its input
@@ -158,7 +161,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(combat)
-	hud.add_child(Crosshair.new())
+	add_child(aim_preview)
+	crosshair = Crosshair.new()
+	hud.add_child(crosshair)
 	char_panel = CharacterPanel.new()
 	hud.add_child(char_panel)
 	char_panel.setup(state, net)
@@ -301,6 +306,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if camera != null and not cam_free and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0):
 			camera.rotate_by(event.relative.x, event.relative.y)
 	elif event is InputEventMouseButton and event.pressed:
+		if mouse_look and not cam_free and not _menu_open() and DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			_focused = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			get_viewport().set_input_as_handled()
+			return
 		get_viewport().gui_release_focus()
 		player_menu.close()
 		party_frames.menu.close()
@@ -548,6 +558,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_update_mouse_mode()
 	_update_aim()
+	_update_aim_preview()
 	_acc += delta
 	var sent := 0
 	while _acc >= INPUT_DT:
@@ -650,10 +661,10 @@ func _send_input() -> void:
 	var locked := _lock_inputs > 0 or _my_state in ["dead", "cast", "dodge"] or act == "dodge"
 	if _lock_inputs > 0:
 		_lock_inputs -= 1
-	var can_move := not locked and not _facing.rooted()
+	var can_move := not locked
 	var wants_sprint := (sprint_override or (Input.is_physical_key_pressed(KEY_SHIFT) and not get_viewport().gui_get_focus_owner() is LineEdit)) and m.length() > 0.01
-	_sprinting = wants_sprint and can_move and _my_state != "swim" and stamina.can_sprint()
-	var r := predictor.input(m.x, m.y, can_move, _facing.speed_mult(_my_state) * (stamina.sprint_mult if _sprinting else 1.0))
+	_sprinting = wants_sprint and can_move and _my_state != "swim" and not _facing.slowed() and stamina.can_sprint()
+	var r := predictor.input(m.x, m.y, can_move, _facing.speed_mult(_my_state) * _facing.move_mult() * (stamina.sprint_mult if _sprinting else 1.0))
 	_last_move = Vector2(r.mx, r.mz)
 	stamina.tick(INPUT_DT, _sprinting)
 	if act == "dodge":
@@ -671,13 +682,24 @@ func _send_input() -> void:
 			var td := Vector2(target[0], target[1]) - predictor.pos
 			if td.length() > 0.05:
 				act_yaw = atan2(td.x, td.y)
-		_facing.step(Vector2(r.mx, r.mz), strafe, act != "", _yaw, act_yaw)
+		var starts := act != "" and act != "dodge" and _my_state != "swim" and zone_state.kind != "safe" and not (zone_state.kind == "pvp" and not zone_state.pvp_on)
+		_facing.step(Vector2(r.mx, r.mz), strafe, starts, _yaw, act_yaw, _act_move_mult(act) if starts else -1.0)
 	var msg := {"seq": r.seq, "move": [r.mx, r.mz], "yaw": _yaw, "act": null if act == "" else act, "target": target, "strafe": strafe, "sprint": _sprinting}
 	if S050_INPUT:
 		msg["jump"] = _jump_count
 		if act == "dodge" and dodge_dir != null:
 			msg["dodge_dir"] = [snappedf(dodge_dir.x, 0.001), snappedf(dodge_dir.y, 0.001)]
 	net.send("input", msg)
+
+
+## Movement factor of the attack slow window for an act: the ability's / basic attack's `move_mult`, else -1 (balance default).
+func _act_move_mult(act: String) -> float:
+	var spec: Dictionary
+	if act == "attack":
+		spec = GameData.classes().get(str(views[my_id].proto) if views.has(my_id) else "", {}).get("basic_attack", {})
+	else:
+		spec = GameData.abilities().get(combat.ability_id(act), {})
+	return float(spec.get("move_mult", -1.0))
 
 
 func _own_dodge_style() -> String:
@@ -710,6 +732,9 @@ func _update_aim() -> void:
 	if camera == null or DisplayServer.get_name() == "headless":
 		return
 	var ray := camera.aim_ray()
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		var mp := get_viewport().get_mouse_position()
+		ray = [camera.project_ray_origin(mp), camera.project_ray_normal(mp)]
 	var ents := {}
 	for id in views:
 		if id != my_id and not loots.has(id):
@@ -721,16 +746,69 @@ func _update_aim() -> void:
 		var hit: Variant = ThirdCamera.aim_hit(ray[0], ray[1], camera.ground_fn)
 		_aim_point = null if hit == null else Vector2(hit.x, hit.z)
 	_yaw = camera.yaw
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and _aim_point != null:
+		var d: Vector2 = _aim_point - predictor.pos
+		if d.length() > 0.75:
+			_yaw = atan2(d.x, d.y)
 
 
-## Mouse capture follows the Tab preference and releases while any menu is open.
+const HELD_ABILITY_KEYS := {KEY_Q: "ab2", KEY_E: "ab3", KEY_R: "ab4", KEY_F: "ab5"}
+
+
+## Ground preview of the own attack: a ground circle at the aimed point while its ability key is held, else a melee arc
+## for the held melee ability or the ready basic attack.
+func _update_aim_preview() -> void:
+	if not views.has(my_id) or _my_state in ["dead", "swim"] or _menu_open() or DisplayServer.get_name() == "headless":
+		aim_preview.hide_preview()
+		return
+	var held := ""
+	for k in HELD_ABILITY_KEYS:
+		if Input.is_physical_key_pressed(k):
+			held = HELD_ABILITY_KEYS[k]
+	if held == "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		held = "ab1"
+	var spec: Dictionary = {}
+	if held != "":
+		spec = GameData.abilities().get(combat.ability_id(held), {})
+	if spec.is_empty() or not combat.act_ready(held, now_tick()):
+		held = ""
+		spec = GameData.classes().get(str(views[my_id].proto), {}).get("basic_attack", {})
+		if not combat.act_ready("attack", now_tick()):
+			spec = {}
+	var feet: Vector3 = views[my_id].position
+	match str(spec.get("shape", "")):
+		"melee_arc":
+			aim_preview.show_arc(feet, _yaw, float(spec.range), float(spec.get("angle_deg", 90.0)))
+		"circle":
+			if held == "" or _aim_point == null:
+				aim_preview.hide_preview()
+				return
+			var c := AimPreview.clamp_point(Vector2(feet.x, feet.z), _aim_point, float(spec.get("range", 0.0)))
+			aim_preview.show_circle(Vector3(c.x, _gy(c.x, c.y), c.y), float(spec.get("radius", 3.0)))
+		_:
+			aim_preview.hide_preview()
+
+
+## Mouse capture follows the Tab preference: released while a menu is open or the window is unfocused, re-captured on
+## focus-in and on the first click. The crosshair and the aim use the cursor while it is free.
 func _update_mouse_mode() -> void:
 	if DisplayServer.get_name() == "headless" or cam_free:
 		return
-	var want := mouse_look and not _menu_open() and get_window().has_focus()
+	var want := mouse_look and not _menu_open() and _focused
 	var mode := Input.MOUSE_MODE_CAPTURED if want else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
+	if crosshair != null:
+		crosshair.free_cursor = Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_focused = true
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_focused = false
 
 
 func _menu_open() -> bool:
@@ -794,7 +872,7 @@ func _on_region_change(d: Dictionary) -> void:
 	var start: Array = me.get("pos", region.spawn)
 	_yaw = float(me.get("yaw", 0.0))
 	_facing.body_yaw = _yaw
-	_facing.root_left = 0
+	_facing.slow_left = 0
 	_my_state = "idle"
 	_lock_inputs = 0
 	_last_move = Vector2.ZERO
@@ -1231,6 +1309,8 @@ func _on_telegraph(ev: Dictionary, start_tick: float) -> void:
 	var sp := Telegraph.parse(ev, start_tick)
 	if sp.is_empty() or Telegraph.is_expired(sp, now_tick()):
 		return
+	if views.has(sp.src) and views[sp.src].has_method("play_windup"):
+		views[sp.src].play_windup(maxf((sp.resolve - now_tick()) / CombatState.TICK_RATE, 0.0))
 	var color := Telegraph.color_for(int(_teams.get(sp.src, -1)), my_team())
 	var t := TelegraphFx.new()
 	add_child(t)

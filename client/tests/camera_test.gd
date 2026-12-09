@@ -77,6 +77,10 @@ func _run() -> void:
 	ip.add(1.0, Vector2.ZERO, 0.0)
 	ip.add(2.0, Vector2.ZERO, 0.0, 1.0)
 	_check(is_equal_approx(float(ip.sample(1.5 + EntityInterp.DELAY)[2]), 0.5), "jy interpolates with the position")
+	_check(AimPreview.clamp_point(Vector2.ZERO, Vector2(3, 4), 10.0) == Vector2(3, 4) and AimPreview.clamp_point(Vector2.ZERO, Vector2(0, 20), 8.0).is_equal_approx(Vector2(0, 8)), "circle point is clamped to the ability range")
+	var arc := AimPreview.fan(2.5, deg_to_rad(100.0))
+	var av: PackedVector3Array = arc.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_check(av.size() == AimPreview.STEPS + 2 and absf(av[1].length() - 2.5) < 0.001 and av[av.size() / 2].z > 2.4, "arc fan: radius and forward (+z) centre")
 	var dt := DoubleTap.new()
 	_check(not dt.press(KEY_W, 0.0), "first tap is not a dodge")
 	_check(dt.press(KEY_W, 0.2), "second tap inside the window dodges")
