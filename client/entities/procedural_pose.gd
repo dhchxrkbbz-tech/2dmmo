@@ -15,9 +15,11 @@ const SPRING_DAMP := 7.0
 const SPRING_GAIN := 0.05
 const SPRING_MAX := 0.5
 const MIN_ERROR := 0.004
+const ENGAGE_ERROR := 0.025  ## ground must differ from the entity origin by this much before the leg IK runs
 
 var ground := Callable()  ## (Vector2 world xz) -> float world y; invalid = IK off
 var ik_on := false
+var forward := Vector3(0, 0, 1)  ## world-space facing; the knee always bends toward it
 var base_y := 0.0  ## world y of the entity origin
 var local_velocity := Vector3.ZERO
 var _t := randf() * 10.0
@@ -92,8 +94,9 @@ func _feet(sk: Skeleton3D) -> void:
 		feet.append({"h": fw.y - base_y, "gy": float(ground.call(Vector2(fw.x, fw.z)))})
 	var d0: float = feet[0].gy - base_y
 	var d1: float = feet[1].gy - base_y
-	if absf(d0) < MIN_ERROR and absf(d1) < MIN_ERROR:
+	if absf(d0) < ENGAGE_ERROR and absf(d1) < ENGAGE_ERROR:
 		return
+	var pole := (gt.basis.inverse() * forward).normalized()
 	var w0 := _plant(feet[0].h)
 	var w1 := _plant(feet[1].h)
 	var pelvis := clampf(minf(d0, d1), -PELVIS_LIMIT, PELVIS_LIMIT) * maxf(w0, w1)
@@ -107,15 +110,15 @@ func _feet(sk: Skeleton3D) -> void:
 		var fw := gt * fp.origin
 		var want := lerpf(fw.y, float(feet[i].gy) + float(feet[i].h), _plant(feet[i].h))
 		var target := inv * Vector3(fw.x, want, fw.z)
-		_solve(sk, ids, target)
+		_solve(sk, ids, target, pole)
 
 
 static func _plant(h: float) -> float:
 	return clampf(1.0 - (h - PLANT_HEIGHT) / PLANT_FADE, 0.0, 1.0)
 
 
-## Analytic two-bone solve in skeleton space; the foot keeps its animated orientation.
-static func _solve(sk: Skeleton3D, ids: Array, target: Vector3) -> void:
+## Analytic two-bone solve in skeleton space, knee toward `pole`; the foot keeps its animated orientation.
+static func _solve(sk: Skeleton3D, ids: Array, target: Vector3, pole: Vector3) -> void:
 	var up := sk.get_bone_global_pose(ids[0])
 	var lo := sk.get_bone_global_pose(ids[1])
 	var ft := sk.get_bone_global_pose(ids[2])
@@ -125,8 +128,7 @@ static func _solve(sk: Skeleton3D, ids: Array, target: Vector3) -> void:
 	var to := target - a
 	var d := clampf(to.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
 	var dir := to.normalized()
-	var kd := lo.origin - a
-	var perp := kd - dir * kd.dot(dir)
+	var perp := pole - dir * pole.dot(dir)
 	if perp.length() < 0.0001:
 		return
 	var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)

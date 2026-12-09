@@ -271,6 +271,7 @@ func set_state(s: String) -> void:
 	run_speed = EntityAnim.RUN_SPEED * (swim_mult if s == "swim" else 1.0)
 	if s in HIT_BLOCKED:
 		_hit = false
+		_pose.forward = global_basis * Vector3(0, 0, 1)
 	if _bar != null:
 		_bar.visible = show_bar and s != "dead" and hp_max > 0
 	if s == "dead":
