@@ -57,6 +57,8 @@ class Keepout:
     def ring_ok(self, xs, zs, rad, max_slope):
         """No water and no steep ground at the centre or on a ring of radius `rad` around it."""
         g, ok = self.g, np.ones(np.shape(xs), bool)
+        isl = self.T["lake"]["island"]  # the lake island stays free of trees (its landing is too small for a trunk)
+        ok &= np.hypot(xs - isl["center"][0], zs - isl["center"][1]) > isl["radius"] + rad + 4.0
         for k in range(9):
             a = 2 * math.pi * k / 8
             rr = 0.0 if k == 8 else rad
@@ -68,7 +70,7 @@ class Keepout:
 def spacing_field(xs, zs, seed):
     """Local tree spacing 42-75 m: dense groves (42-50) and looser stretches (60-75), blue-noise style."""
     n = fbm(xs, zs, 330.0, 3, seed + 81)
-    return 42.0 + 33.0 * smoothstep((n + 0.12) / 0.5)
+    return 42.0 + 24.0 * smoothstep((n + 0.12) / 0.5)
 
 
 def poisson(T, kp, rng, fixed, k, seed, r_min):
@@ -292,6 +294,8 @@ def scatter_rocks(T, kp, trees, rng):
             for sd in (-1, 1):
                 d = rng.uniform(14.5, 19.0)
                 cand.append(a[k] + nrm * sd * d)
+                if k % 12 == 0:  # tumbled rock at the foot of the wall
+                    cand.append(a[k] + nrm * sd * rng.uniform(5.0, 8.5))
     for st in T["streams"]:
         for p in st["pts"][10:-4:14]:
             cand.append(p + rng.uniform(-6, 6, 2))
@@ -348,6 +352,8 @@ def lanterns(T, rng):
     cap = T["sites"]["capital"]
     out = []
     for r in T["roads"]:
+        if r["type"] != "road":
+            continue
         pts, hw, ins = r["pts"], r["width"] / 2, r["inspan"]
         acc, nxt, side = 0.0, float(rng.uniform(12.0, 25.0)), 1
         for i in range(1, len(pts)):
@@ -365,6 +371,29 @@ def lanterns(T, rng):
             out.append({"id": "lantern_post", "kind": "decor", "pos": [r2(p[0]), r2(p[1])], "y": r2(gy), "yaw": 0.0,
                         "scale": 1.0, "collision": {"shape": "circle", "r": 0.3, "solid": True, "y0": r2(gy - 0.3),
                                                     "y1": r2(gy + 3.5)}, "src": "layout"})
+    return out
+
+
+def signposts(T):
+    """One `signpost` (existing client prop `prop_signpost.glb`) beside each fork: where a road or trail branches off another
+    one. Forks inside a camp or boss clearing are skipped."""
+    g, H = T["g"], T["H"]
+    camps = [s for s in T["plan"]["sites"] if s["kind"] in ("camp", "boss")]
+    out = []
+    for r in T["roads"]:
+        pts, hw = r["pts"], r["width"] / 2
+        for end, i0, i1 in (("start", 0, 3), ("end", len(pts) - 1, len(pts) - 4)):
+            if r.get("fork") not in (end, "both"):
+                continue
+            a, b = pts[i0], pts[i1]
+            if any(math.hypot(a[0] - c["pos"][0], a[1] - c["pos"][1]) < c["clear"] for c in camps):
+                continue
+            t = (b - a) / math.hypot(*(b - a))
+            p = a + t * 5.0 + np.array([t[1], -t[0]]) * (hw + 1.8)
+            gy = float(g.at(H, p[0], p[1]))
+            out.append({"id": "signpost", "kind": "decor", "pos": [r2(p[0]), r2(p[1])], "y": r2(gy), "yaw": r2(math.atan2(t[0], t[1])),
+                        "scale": 1.0, "collision": {"shape": "circle", "r": 0.3, "solid": True, "y0": r2(gy - 0.3),
+                                                    "y1": r2(gy + 2.5)}, "src": "layout"})
     return out
 
 
@@ -389,6 +418,7 @@ def assemble_decks(T, kit, parts):
             continue
         sx, sz = s["pos"]
         d = np.hypot(roadpts[:, 0] - sx, roadpts[:, 1] - sz)
+        d = np.where(d < 30.0, 1e9, d)  # a trail that ends at the camp centre does not count
         tgt = roadpts[int(np.argmin(d))] if d.min() < 400 else np.array([768.0, 768.0])
         v = np.array(tgt) - np.array([sx, sz])
         v = v / np.hypot(*v)
@@ -426,6 +456,32 @@ def trunk_field(T, trees):
     return f
 
 
+def pick_glades(T, kp, trees, want=4, min_gap=48.0):
+    """Deliberate forest glades (35-50 m across): the biggest tree-free gaps outside sites, roads, water and the rim; their
+    undergrowth density peaks in `grass.r8`. Returns [{"id", "pos", "radius"}]."""
+    xs = np.arange(0.0, 1536.0, 10.0) + 5.0
+    X, Z = np.meshgrid(xs, xs)
+    x, z = X.ravel(), Z.ravel()
+    P = np.asarray(trees, float).reshape(-1, 3)
+    dd = np.full(len(x), 1e9)
+    for q in P:
+        dd = np.minimum(dd, np.hypot(x - q[0], z - q[1]) - q[2])
+    cap = T["sites"]["capital"]
+    th = np.arctan2(z - 768.0, x - 768.0)
+    ok = (T["rim"].R(th) - np.hypot(x - 768.0, z - 768.0) - T["rim"].W(th)) > 60
+    ok &= np.hypot(x - cap["pos"][0], z - cap["pos"][1]) > cap["clear"] + 25
+    ok &= (kp.site_clear(x, z) > 25) & (kp.road_clear(x, z) > 18) & (kp.strip_clear(x, z) > 30)
+    ok &= kp.ring_ok(x, z, 22.0, 20.0)
+    dd = np.where(ok, dd, -1.0)
+    out = []
+    for i in np.argsort(-dd):
+        if dd[i] < min_gap - 8 or len(out) >= want:
+            break
+        if all(math.hypot(x[i] - o["pos"][0], z[i] - o["pos"][1]) > 140 for o in out):
+            out.append({"id": f"glade_{len(out) + 1}", "pos": [r2(x[i]), r2(z[i])], "radius": 21.0})
+    return out
+
+
 def clearing_field(T):
     g = T["g"]
     f = np.zeros_like(T["H"])
@@ -453,6 +509,8 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     n1 = fbm(X, Z, 22, 3, seed + 61)
     n2_ = fbm(X, Z, 9, 2, seed + 62)
     clear = up(clearing_field(T))
+    for gl in T.get("glades", []):
+        clear = np.maximum(clear, 1 - smoothstep((np.hypot(X - gl["pos"][0], Z - gl["pos"][1]) - gl["radius"]) / 8.0))
     moss = np.clip(0.22 + 0.45 * n1 + 0.15 * n2_ + 0.45 * clear, 0, 0.85)
     base = np.stack([moss, 1 - moss])
     jit = 0.5 * n2_
@@ -461,7 +519,8 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     root = up(trunk_field(T, trees))
     w = np.zeros((6, n2, n2))
     w[:2] = base
-    for ch, a in ((5, root), (4, wet), (3, road), (2, rock)):
+    rock_rav = 0.85 * smoothstep((up(T["rav_depth"]) - 3.0) / 5.0)  # bare rock walls of the ravines
+    for ch, a in ((5, root), (2, rock_rav), (4, wet), (3, road), (2, rock)):
         a = np.clip(a, 0, 1)
         w *= 1 - a
         w[ch] = a
@@ -471,6 +530,9 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     dens *= 1 - smoothstep((sl - 28) / 10)
     dens *= 1 - np.clip(1.4 * np.minimum(trunk_field(T, trees), 1), 0, 0.85)
     dens *= 1 - 0.6 * clearing_field(T)
+    for gl in T.get("glades", []):
+        peak = 1 - smoothstep((np.hypot(g.X - gl["pos"][0], g.Z - gl["pos"][1]) - gl["radius"]) / 8.0)
+        dens = np.maximum(dens, 0.95 * peak * (T["water"] < 0.02))
     dens *= 1 - smoothstep((1.0 - np.minimum(T["road_edge"], 50.0)) / 1.5) * (T["road_edge"] < 1.0)
     dens *= (T["water"] < 0.02)
     return q.astype(np.uint8), np.clip(np.round(dens * 255), 0, 255).astype(np.uint8)
@@ -528,7 +590,7 @@ def make_features(T, lay):
     ring = T["rim"].R(th) - T["rim"].W(th) - 4.0
     walk = [[r2(768 + rr * math.cos(a)), r2(768 + rr * math.sin(a))] for rr, a in zip(ring, th)]
     return {"version": 1, "capital_ground_y": r2(T["sites"]["capital"]["ground"]), "zones": zones, "pois": pois,
-            "pads": pads, "roads": roads, "walk_bounds": walk}
+            "pads": pads, "roads": roads, "walk_bounds": walk, "glades": T.get("glades", [])}
 
 
 def make_water(T):
@@ -546,14 +608,18 @@ def make_water(T):
     coast = [[r2(768 + rr * math.cos(a)), r2(768 + rr * math.sin(a))] for rr, a in zip(T["rim"].R(th), th)]
     lk = T["lake"]
     poly = []
-    for a in np.linspace(0, 2 * math.pi, 49)[:-1]:
-        x, z = lk["center"][0] + lk["radius"] * math.cos(a), lk["center"][1] + lk["radius"] * math.sin(a)
-        poly.append([r2(x), r2(z)])
+    for a in np.linspace(0, 2 * math.pi, 73)[:-1]:
+        dx, dz = math.cos(a), math.sin(a)
+        rr = float(lk["rn_at"](np.array([lk["center"][0] + 0.0]), np.array([lk["center"][1] + 0.0]))[0])
+        for _ in range(4):  # radius of the shoreline in this direction (fixed-point iteration)
+            rr = float(lk["rn_at"](np.array([lk["center"][0] + rr * dx]), np.array([lk["center"][1] + rr * dz]))[0])
+        poly.append([r2(lk["center"][0] + rr * dx), r2(lk["center"][1] + rr * dz)])
     end = T["streams"][0]["pts"][-1]
     fall = {"id": "rim_waterfall", "pos": [r2(end[0]), r2(end[1])], "surface_y": r2(T["streams"][0]["S"][-1]),
             "stream": "lake_outflow"}
     return {"version": 1, "flow": "river points run downstream (first = upstream)", "rivers": rivers,
-            "lakes": [{"id": "forest_lake", "polygon": poly, "level": r2(lk["level"]), "depth": 6.0}], "fords": [],
+            "lakes": [{"id": "forest_lake", "polygon": poly, "level": r2(lk["level"]), "depth": 6.0, "islands": [lk["island"]],
+                       "shallow_side": "east"}], "fords": [],
             "bridges": [], "waterfalls": [fall], "sea": {"level": 0.0, "coast": coast[::4]}}
 
 
