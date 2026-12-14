@@ -96,6 +96,20 @@
     "boar_sounder": {
       "kind": "wildlife", "biomes": ["forest", "hills", "meadow"], "weight": 1, "size": [1, 3], "tiers": ["wild_boar", "tusker"],
       "level_free": true, "respawn_s": 150
+    },
+    "isle_bandit_camp": {
+      "fixed_only": true,
+      "kind": "camp", "biomes": ["forest"], "weight": 1, "size": [3, 5],
+      "tiers": ["bandit_cutthroat", "bandit_ruffian_l7"],
+      "elite_names": { "first": ["Dagan", "Maro", "Varric", "Corvin", "Brannoc", "Hale"],
+                       "epithet": ["the Red Hand", "Knifegrin", "the Toll-Taker", "Stonecut", "the Hollow", "Ravencloak"] }
+    },
+    "isle_cultist_circle": {
+      "fixed_only": true,
+      "kind": "camp", "biomes": ["forest"], "weight": 1, "size": [3, 5],
+      "tiers": ["cultist_acolyte_l8", "cultist_acolyte"],
+      "elite_names": { "first": ["Brother Valen", "Sister Mor", "Thess", "Ordrin", "Ysolde", "Malach"],
+                       "epithet": ["the Ashen Voice", "of the Black Flame", "the Unblinking", "Soulreader", "the Devout"] }
     }
   }
 }

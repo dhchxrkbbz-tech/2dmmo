@@ -1,6 +1,6 @@
 """Deterministic offline pacing and time-to-kill estimator (S-025). No network, no RNG.
 
-    python server/tools/pacing.py [data_dir]
+    python server/tools/pacing.py [data_dir] [--region=<id>] [--target=<level>]
 
 Assumptions (all tunable below): the player always hunts the best xp/s option it can fight (mob level <= level + MAX_OVER),
 kills are paced by TTK + OVERHEAD_S plus the walk to the next camp (the world is one 1.5 km map, W-007c: camp distances from
@@ -144,7 +144,12 @@ def _camps(data: GameData, region_id: str) -> list[dict]:
     """Mob groups of the open-world region outside its pvp zone."""
     reg = data.regions[region_id]
     zones = data.terrains[reg["terrain"]].zones if "terrain" in reg else None
-    return [sp for sp in reg["mob_spawns"] if zones is None or not zones.at(*sp["pos"]).pvp]
+    groups = [sp for sp in reg["mob_spawns"] if zones is None or not zones.at(*sp["pos"]).pvp]
+    for cp in reg.get("camps", ()):  # hand-placed camps (the island): `size` mobs, the camp's own respawn delay; the elite counts as a normal mob
+        tpl = data.camps["templates"][cp["template"]]
+        groups.append({"mob": cp["mob"], "pos": cp["pos"], "count": cp["size"],
+                       "respawn_s": cp.get("respawn_s", tpl.get("respawn_s", data.camps["respawn_s"]))})
+    return groups
 
 
 def _walk_s(data: GameData, a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -167,7 +172,8 @@ def _spawn_stats(data: GameData, region_id: str) -> dict[str, tuple[int, float, 
     for mid, groups in camps.items():
         count = sum(g["count"] for g in groups)
         hop = sum(min((_walk_s(data, g["pos"], o["pos"]) for o in groups if o is not g), default=0.0) for g in groups)
-        out[mid] = (count, data.mobs[mid]["respawn_s"], hop / count)
+        respawn = sum(g["count"] * g.get("respawn_s", data.mobs[mid]["respawn_s"]) for g in groups) / count
+        out[mid] = (count, respawn, hop / count)
     return out
 
 
@@ -183,7 +189,8 @@ def _options(data: GameData, class_id: str, level: int,
         share = min(1.0, count / respawn * cycle)
         opts.append((mob_xp(data, mid, level) / cycle, share, {mid: 1 / cycle}))
     for did, d in data.dungeons.items():
-        if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER:
+        if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER \
+                or d["entrance"]["region"] != region_id:
             continue
         reg = data.regions[d["region"]]
         xp = 0.0
@@ -215,7 +222,8 @@ def xp_rate(data: GameData, class_id: str, level: int, region_id: str = "haelion
 def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "haelion",
              limit_h: float = 400.0) -> dict[int, float]:
     """Level -> cumulative hours at which it is first reached (level 1 = 0)."""
-    quests = sorted(data.quests.items(), key=lambda kv: kv[1]["min_level"])
+    quests = sorted(((qid, q) for qid, q in data.quests.items() if data.npcs[q["giver"]]["region"] == region_id),
+                    key=lambda kv: kv[1]["min_level"])  # only the quests of this region's NPCs (the island has none yet)
     level, xp, t = 1, 0.0, 0.0
     reached = {1: 0.0}
     claimed: set[str] = set()
@@ -252,8 +260,8 @@ def simulate(data: GameData, class_id: str, target: int = 20, region_id: str = "
     return reached
 
 
-def pacing_table(data: GameData, target: int = 20) -> dict[int, dict[str, float]]:
-    per_class = {c: simulate(data, c, target) for c in data.classes}
+def pacing_table(data: GameData, target: int = 20, region_id: str = "haelion") -> dict[int, dict[str, float]]:
+    per_class = {c: simulate(data, c, target, region_id) for c in data.classes}
     return {lv: {c: per_class[c].get(lv, float("inf")) for c in per_class} for lv in range(1, target + 1)}
 
 
@@ -290,8 +298,10 @@ def hits_table(data: GameData) -> dict[str, dict[str, tuple[float, float]]]:
 
 
 def main(argv: list[str]) -> None:
-    data = load_game_data(argv[1] if len(argv) > 1 else DATA_DIR)
-    table = pacing_table(data)
+    flags = dict(a[2:].split("=", 1) for a in argv[1:] if a.startswith("--") and "=" in a)  # --region=<id> --target=<level>
+    paths = [a for a in argv[1:] if not a.startswith("--")]
+    data = load_game_data(paths[0] if paths else DATA_DIR)
+    table = pacing_table(data, int(flags.get("target", 20)), flags.get("region", "haelion"))
     classes = list(data.classes)
     print("level  " + "  ".join(f"{c:>8}" for c in classes) + "      mean  (cumulative hours)")
     for lv, row in table.items():

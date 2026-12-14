@@ -1,3 +1,4 @@
+import copy
 import json
 import math
 import re
@@ -417,6 +418,12 @@ def _check_mobs(mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
             c.text(mob, "loot_table")
         if mob["leash_radius_m"] < mob["aggro_radius_m"]:
             c.fail("'leash_radius_m' must be >= 'aggro_radius_m'")
+        if "variant_of" in mob:
+            base = mobs.get(mob["variant_of"])
+            if base is None or "variant_of" in base:
+                c.fail("'variant_of' must name a mob that is not itself a variant")
+            if any(mob.get(k) != base.get(k) for k in ("model", "rig", "rank", "abilities")):
+                c.fail("a variant keeps its base mob's model, rig, rank and abilities")
 
 
 def _span(c: _Checker, v: Any, what: str) -> tuple[float, float]:
@@ -933,6 +940,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                 dcc.fail("'pos' must be inside bounds")
         if not isinstance(reg.get("dev", False), bool):
             c.fail("'dev' must be true or false")
+        if not isinstance(reg.get("requires_world", False), bool):
+            c.fail("'requires_world' must be true or false")
         env = reg.get("environment", {})
         if not isinstance(env, dict) or set(env) - {"fixed_time", "weather_enabled"}:
             c.fail("'environment' must be an object with only fixed_time / weather_enabled")
@@ -1158,9 +1167,33 @@ def _check_camps(camps: dict[str, Any], regions: dict[str, Any], mobs: dict[str,
             tc.num(t, "weight", positive=True)
         if "respawn_s" in t:
             tc.num(t, "respawn_s", positive=True)
+        if not isinstance(t.get("fixed_only", False), bool):
+            tc.fail("'fixed_only' must be true or false")
     for mid, m in mobs.items():
         if m.get("wildlife", "flee") not in ("flee", "retaliate"):
             _Checker("mobs.json", mid).fail("'wildlife' must be 'flee' or 'retaliate'")
+
+
+def _check_fixed_camps(camps: dict[str, Any], regions: dict[str, Any], mobs: dict[str, Any]) -> None:
+    """Hand-placed camps of a region (`camps` list, world/camps.py `fixed_sites`): a camp template, one of its mobs, a size."""
+    for rid, reg in regions.items():
+        for i, cp in enumerate(reg.get("camps", ())):
+            c = _Checker("regions", f"{rid}: camps[{i}]")
+            t = camps.get("templates", {}).get(c.text(cp, "template"))
+            if t is None or t["kind"] != "camp":
+                c.fail(f"unknown camp template '{cp['template']}'")
+            if c.text(cp, "mob") not in t["tiers"]:
+                c.fail(f"mob '{cp['mob']}' is not a tier of template '{cp['template']}'")
+            x0, z0, x1, z1 = *reg["bounds"]["min"], *reg["bounds"]["max"]
+            px, pz = _pair(c, cp, "pos")
+            if not (x0 <= px <= x1 and z0 <= pz <= z1):
+                c.fail("'pos' must be inside bounds")
+            if c.num(cp, "size", positive=True) != int(cp["size"]):
+                c.fail("'size' must be an integer")
+            if not isinstance(cp.get("elite", False), bool):
+                c.fail("'elite' must be true or false")
+            if "respawn_s" in cp:
+                c.num(cp, "respawn_s", positive=True)
 
 
 MECHANIC_KINDS = ("spread", "stack", "fixate")
@@ -1295,6 +1328,7 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
 
 
 def load_game_data(data_dir: str | Path) -> GameData:
+    from .sites import finish_sites, resolve_sites  # sites.py raises DataError, so it cannot be imported above its definition
     root = Path(data_dir)
     balance, classes, abilities, mobs, items, loot, sets, npcs, quests, recipes, dungeons, bosses = (
         _load_json(root / f"{n}.json")
@@ -1303,6 +1337,10 @@ def load_game_data(data_dir: str | Path) -> GameData:
     regions = {p.stem: _load_json(p) for p in sorted((root / "regions").glob("*.json"))}
     if not regions:
         raise DataError("regions: no region files found")
+    for mid, m in mobs.items():  # a boss variant (`variant_of`) fights with the script of the boss it derives from
+        if m.get("variant_of") in bosses and mid not in bosses:
+            bosses[mid] = copy.deepcopy(bosses[m["variant_of"]])
+    skipped = resolve_sites(root, regions, npcs, dungeons)
     _check_balance(balance)
     _check_abilities(abilities, classes)
     _check_classes(classes, abilities)
@@ -1314,7 +1352,8 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_sets(sets, items)
     _check_npcs(npcs, regions, items)
     terrains = _load_terrains(root, regions, balance)
-    areas_of = {name: t.zones.area_ids for name, t in terrains.items()}
+    finish_sites(regions, terrains, mobs)
+    areas_of ={name: t.zones.area_ids for name, t in terrains.items()}
     for rid, reg in regions.items():
         if bad := set(reg.get("zone_names", ())) - areas_of.get(reg.get("terrain"), frozenset()):
             raise DataError(f"regions: {rid}: zone_names for unknown area zones {sorted(bad)}")
@@ -1323,9 +1362,12 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_bosses(bosses, mobs, abilities)
     _check_dungeons(dungeons, regions, mobs, bosses)
     weather = _load_json(root / "weather.json")
+    if isinstance(weather.get("regions"), dict):
+        weather["regions"] = {r: v for r, v in weather["regions"].items() if r not in skipped}
     _check_weather(weather, regions, areas_of)
     camps = _load_json(root / "camps.json") if (root / "camps.json").is_file() else {}
     _check_camps(camps, regions, mobs)
+    _check_fixed_camps(camps, regions, mobs)
     return GameData(*(_freeze(x) for x in (balance, classes, abilities, mobs, regions, items, loot, sets, npcs, quests,
                                            recipes, dungeons, bosses)), terrains=terrains,
                     weather=_freeze(weather), camps=_freeze(camps))

@@ -35,6 +35,7 @@ class Site:
     day_only: bool
     radius: float
     seed: int
+    y: float | None = None  # floor height of a camp on a deck (tree platform); None = on the ground
 
 
 class _Spots:
@@ -97,7 +98,7 @@ def _pick(rng: random.Random, cfg: Any, mobs: Any, spots: _Spots, x: float, z: f
     biome = spots.t.biome_at(x, z)
     options: list[tuple[float, str, int]] = []
     for tid, t in cfg["templates"].items():
-        if t["kind"] != kind or bool(t.get("night_only")) != night_only or t.get("parked"):
+        if t["kind"] != kind or bool(t.get("night_only")) != night_only or t.get("parked") or t.get("fixed_only"):
             continue
         aw = max((t.get("area_weight", {}).get(a, 0) for a in spot.areas), default=0)
         if biome not in t["biomes"] and not aw:
@@ -162,8 +163,26 @@ def generate_sites(terrain: Any, region: Any, cfg: Any, mobs: Any) -> list[Site]
     return sites
 
 
+def fixed_sites(region: Any, cfg: Any) -> list[Site]:
+    """The hand-placed camps of a region (`camps` in the region file: site, template, mob, size, elite, optional y and
+    respawn_s). The elite's name is drawn deterministically from the template's names."""
+    sites = []
+    for i, c in enumerate(region.camps):
+        t = cfg["templates"][c["template"]]
+        tiers = tuple(t["tiers"])
+        rng = random.Random(f"{region.id}|{c['site']}")
+        names = t["elite_names"]
+        elite = f"{rng.choice(names['first'])} {rng.choice(names['epithet'])}" if c.get("elite") else ""
+        sites.append(Site(i, *c["pos"], c["template"], "camp", tiers, tiers.index(c["mob"]), c["size"], elite,
+                          c.get("respawn_s", t.get("respawn_s", cfg["respawn_s"])), False, False,
+                          3.0 + 0.8 * c["size"], rng.getrandbits(32), c.get("y")))
+    return sites
+
+
 def sites_for(world: Any, cfg: Any) -> list[Site]:
-    """The sites of the world's region, generated once per terrain and camps.json."""
+    """The sites of the world's region: its hand-placed camps, else generated once per terrain and camps.json."""
+    if world.region.camps:
+        return fixed_sites(world.region, cfg)
     t = world.region.terrain
     key = f"{world.region.id}|{cfg['placement']!r}|{cfg['templates']!r}|{cfg['elite']['chance']}|{cfg['level_tolerance']}"
     cache = t.__dict__.setdefault("_camp_sites", {})
@@ -202,8 +221,9 @@ class CampSystem:
     @classmethod
     def create(cls, world: Any) -> "CampSystem | None":
         cfg = world.data.camps
-        if not cfg or world.region.id not in cfg["regions"] or world.region.terrain is None \
-                or world.region.terrain.biome is None:
+        if not cfg or world.region.terrain is None:
+            return None
+        if not world.region.camps and (world.region.id not in cfg["regions"] or world.region.terrain.biome is None):
             return None
         return cls(world, cfg, sites_for(world, cfg))
 
@@ -275,8 +295,10 @@ class CampSystem:
         x, z = s.x, s.z
         for _ in range(MAX_TRIES):
             a, r = rng.uniform(0, math.tau), s.radius * math.sqrt(rng.random())
-            if w._standable(s.x + math.cos(a) * r, s.z + math.sin(a) * r):
-                x, z = s.x + math.cos(a) * r, s.z + math.sin(a) * r
+            px, pz = s.x + math.cos(a) * r, s.z + math.sin(a) * r
+            on_deck = s.y is not None and w.region.stand(px, pz, s.y)[0] is not None and not w.region.blocked(px, pz, 0.5, s.y)
+            if on_deck or (s.y is None and w._standable(px, pz)):
+                x, z = px, pz
                 break
         hp_mult = dmg_mult = 1.0
         if night:
@@ -288,6 +310,9 @@ class CampSystem:
         m = Entity(w._new_id(), "mob", proto, x, z, rng.uniform(-math.pi, math.pi), hp, hp, level=d["level"],
                    atk=d["attack"] * dmg_mult, defense=d["defense"], spawn={"pos": (s.x, s.z), "radius": s.radius},
                    home=(x, z), body_r=w.data.balance["body"]["mob_radius_m"] * d.get("scale", 1), camp=c, night=night)
+        if s.y is not None:
+            m.deck, m.fy = w.region.stand(x, z, s.y)
+            m.home_fy = m.fy if m.deck is not None else None
         m.wait_until = w.tick_no + round(rng.uniform(0, 16) * w.tick_rate)  # a fresh camp does not start moving all at once
         if elite:
             m.elite, m.name = True, s.elite_name

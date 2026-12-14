@@ -80,5 +80,49 @@
     "roles": ["quest_giver"],
     "radius": 3.5,
     "dialog": "Something stirs beneath the old stones."
+  },
+  "isle_merchant_capital": {
+    "name": "Brenna the Merchant", "region": "forest_isle", "site": "player_spawn", "offset": [8, -2], "yaw": 3.14,
+    "model": "npc_merchant", "roles": ["vendor"], "dialog": "Fine wares at fair prices, traveller.",
+    "stock": [
+      { "base": "sword_t1", "rarity": "common", "price": 40 }, { "base": "bow_t1", "rarity": "common", "price": 40 },
+      { "base": "wand_t1", "rarity": "common", "price": 40 }, { "base": "staff_t1", "rarity": "common", "price": 40 },
+      { "base": "shield_t1", "rarity": "common", "price": 30 }, { "base": "helmet_t1_a", "rarity": "common", "price": 20 },
+      { "base": "chest_t1_a", "rarity": "common", "price": 35 }, { "base": "boots_t1_b", "rarity": "rare", "price": 120 },
+      { "base": "chest_t1_b", "rarity": "rare", "price": 180 }, { "base": "enhance_shard", "rarity": "common", "price": 10 },
+      { "base": "arcane_dust", "rarity": "common", "price": 25 }
+    ]
+  },
+  "isle_smith_capital": {
+    "name": "Doran the Blacksmith", "region": "forest_isle", "site": "player_spawn", "offset": [-8, -2], "yaw": 0.6,
+    "model": "npc_blacksmith", "roles": ["enhancer", "crafter"], "dialog": "Bring me iron and I will make it sing."
+  },
+  "isle_trainer_capital": {
+    "name": "Selene the Mage", "region": "forest_isle", "site": "player_spawn", "offset": [0, -10], "yaw": 3.14,
+    "model": "npc_mage", "roles": ["trainer"], "dialog": "Unlearn the old ways, and I shall guide your new path."
+  },
+  "isle_vendor_rootway": {
+    "name": "Outpost Trader", "region": "forest_isle", "site": "outpost_rootway", "offset": [4, 0], "yaw": 3.14,
+    "model": "npc_merchant", "roles": ["vendor"], "dialog": "The Rootway is hard on boots. Take a look.",
+    "stock": [
+      { "base": "helmet_t1_a", "rarity": "common", "price": 20 }, { "base": "chest_t1_a", "rarity": "common", "price": 35 },
+      { "base": "enhance_shard", "rarity": "common", "price": 10 }
+    ]
+  },
+  "isle_vendor_ravine": {
+    "name": "Outpost Trader", "region": "forest_isle", "site": "outpost_ravine", "offset": [4, 0], "yaw": 3.14,
+    "model": "npc_merchant", "roles": ["vendor"], "dialog": "Ravine road is long. Stock up.",
+    "stock": [
+      { "base": "helmet_t1_a", "rarity": "common", "price": 20 }, { "base": "chest_t1_a", "rarity": "common", "price": 35 },
+      { "base": "boots_t1_b", "rarity": "rare", "price": 120 }, { "base": "enhance_shard", "rarity": "common", "price": 10 }
+    ]
+  },
+  "isle_vendor_deepwood": {
+    "name": "Outpost Trader", "region": "forest_isle", "site": "outpost_deepwood", "offset": [4, 0], "yaw": 3.14,
+    "model": "npc_merchant", "roles": ["vendor"], "dialog": "Nobody comes back from the deepwood without needing something.",
+    "stock": [
+      { "base": "chest_t1_b", "rarity": "rare", "price": 180 }, { "base": "boots_t1_b", "rarity": "rare", "price": 120 },
+      { "base": "enhance_shard", "rarity": "common", "price": 10 }, { "base": "arcane_dust", "rarity": "common", "price": 25 }
+    ]
   }
 }

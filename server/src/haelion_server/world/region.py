@@ -134,6 +134,7 @@ class Region:
     exits: tuple[Exit, ...] = ()
     waypoints: tuple[Waypoint, ...] = ()
     zone_names: Mapping[str, str] = field(default_factory=dict)
+    camps: tuple[Mapping[str, Any], ...] = ()  # hand-placed camps (camps.py `fixed_sites`); empty = generated ones
     terrain: Terrain | None = field(default=None, compare=False, repr=False)
     colliders: Colliders | None = field(default=None, compare=False, repr=False)
     dev: bool = False
@@ -176,7 +177,7 @@ class Region:
             boss_spawn=d.get("boss_spawn"),
             exits=tuple(Exit(e["id"], *e["pos"], e["radius"]) for e in d.get("exits", ())),
             waypoints=tuple(Waypoint(w["id"], *w["pos"], w["radius"]) for w in d.get("waypoints", ())),
-            zone_names=d.get("zone_names", {}),
+            zone_names=d.get("zone_names", {}), camps=tuple(d.get("camps", ())),
             terrain=terrain, colliders=_terrain_colliders(terrain) if terrain is not None else None,
             dev=d.get("dev", False), walk=walk,
         )

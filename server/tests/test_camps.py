@@ -122,7 +122,7 @@ def test_camp_levels_follow_the_zone_bands(lw, sites):
 
 
 def test_every_template_is_used_and_undead_gather_at_the_ruins(lw, sites):
-    assert {s.template for s in sites} == set(CFG["templates"])
+    assert {s.template for s in sites} == {t for t, v in CFG["templates"].items() if not v.get("fixed_only")}
     undead = ("undead_camp", "night_undead")
     near = [s for s in sites if s.kind == "camp" and math.hypot(s.x - 598, s.z - 750) < 120]
     rest = [s for s in sites if s.kind == "camp"]
