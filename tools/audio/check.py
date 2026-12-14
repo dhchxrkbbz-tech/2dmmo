@@ -14,7 +14,8 @@ REQUIRED_SFX = """hit crit swing bow_shot cast heal death level_up loot_pickup g
 quest_complete craft enhance_ok enhance_fail ui_click ui_open ui_error footstep_grass footstep_stone
 boss_phase arena_countdown""".split()
 REQUIRED_MUSIC = """haelion_city greenvale crypt_of_whispers sunken_bastion ashen_sanctum arena_ring
-ember_wastes menu""".split()
+ember_wastes menu forest_isle forest_isle_action""".split()
+REQUIRED_AMBIENCE = "torch stream waterfall lake_shore forest_dusk".split()
 PEAK_MAX_DB = -1.0
 SR = 44100
 errors = []
@@ -65,7 +66,11 @@ def main():
     for r in REQUIRED_MUSIC:
         if r not in man["music"]:
             fail(f"manifest: music '{r}' missing")
-    listed = {e["file"] for e in man["sfx"].values()} | {e["file"] for e in man["music"].values()}
+    for a in REQUIRED_AMBIENCE:
+        if a not in man.get("ambience", {}):
+            fail(f"manifest: ambience '{a}' missing")
+    listed = ({e["file"] for e in man["sfx"].values()} | {e["file"] for e in man["music"].values()}
+              | {e["file"] for e in man.get("ambience", {}).values()})
     for f in sorted(ROOT.rglob("*.ogg")):
         if f.relative_to(ROOT).as_posix() not in listed:
             fail(f"{f.relative_to(ROOT).as_posix()}: file not in manifest")
@@ -110,6 +115,25 @@ def main():
             fail(f"{name}: seam rms mismatch {ra:.1f} vs {rb:.1f} dB")
         print(f"  {name:18s} {dur:5.1f}s peak {peak:6.2f} dB  rms {db(np.sqrt(np.mean(m ** 2))):6.1f} dB  "
               f"seam step {jump:.4f} (lim {lim:.4f})  rms head/tail {ra:.1f}/{rb:.1f} dB")
+
+    print("Ambience loops:")
+    for name, e in man.get("ambience", {}).items():
+        if not {"file", "volume_db", "loop", "category"} <= set(e) or e["loop"] is not True:
+            fail(f"ambience {name}: manifest keys")
+        x = load(e["file"], 2 if e.get("stereo") else 1)
+        if x is None:
+            continue
+        dur = len(x) / SR
+        peak, dc = common(e["file"], x)
+        if not 4 <= dur <= 30:
+            fail(f"{name}: duration {dur:.1f}s outside 4-30")
+        m = x.mean(axis=1)
+        step = np.abs(np.diff(m))
+        jump = abs(m[0] - m[-1])
+        lim = max(8 * np.percentile(step, 99.9), 0.01)
+        if jump > lim:
+            fail(f"{name}: seam step {jump:.4f} > {lim:.4f}")
+        print(f"  {name:12s} {dur:5.1f}s peak {peak:6.2f} dB  rms {rms_active(m):6.1f} dB  seam step {jump:.4f} (lim {lim:.4f})")
 
     total = sum(f.stat().st_size for f in ROOT.rglob("*.ogg")) / 1e6
     print(f"Total ogg size: {total:.1f} MB")

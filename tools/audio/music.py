@@ -10,6 +10,7 @@ from dsp import (SR, noise, exp_env, fft_filter, convolve, reverb_ir, kick, snar
 MAJOR = [0, 2, 4, 5, 7, 9, 11]
 LYDIAN = [0, 2, 4, 6, 7, 9, 11]
 MINOR = [0, 2, 3, 5, 7, 8, 10]
+DORIAN = [0, 2, 3, 5, 7, 9, 10]
 HARM_MINOR = [0, 2, 3, 5, 7, 8, 11]
 PHRYGIAN = [0, 1, 3, 5, 7, 8, 10]
 PHRYG_DOM = [0, 1, 4, 5, 7, 8, 10]
@@ -369,6 +370,18 @@ SONGS = {
                          spark=dict(prob=.35, vol=.18, oct=24, ratio=5.4),
                          drums=dict(style="wastes", vol=.5),
                          bed=dict(wind=.12, drone=.12), rev_decay=3.0, rev_mix=.4, rev_dark=3500),
+    "forest_isle": dict(root=50, scale=DORIAN, bpm=54, bars=16, prog=[0, 5, 3, 4, 0, 5, 1, 4],
+                        pad=dict(vol=.4, att=2.0, rel=2.0, oct=0), bass=dict(style="whole", vol=.3),
+                        mel=dict(inst="bell", vol=.3, dens=.3, oct=12, bars={2, 3, 6, 7, 10, 11, 14}),
+                        spark=dict(prob=.4, vol=.15, oct=24), bed=dict(drone=.08),
+                        rev_decay=3.0, rev_mix=.45, rev_dark=3800),
+    "forest_isle_action": dict(root=50, scale=DORIAN, bpm=54, bars=16, prog=[0, 5, 3, 4, 0, 5, 1, 4],
+                               seed_name="forest_isle", action_of="forest_isle",
+                               pad=dict(vol=.3, att=1.0, rel=1.5, oct=0), bass=dict(style="pulse8", vol=.4),
+                               arp=dict(inst="pluck", step=.5, pattern=[0, 1, 2, 3, 2, 1, 2, 3], vol=.25, oct=12, tau=.5),
+                               mel=dict(inst="bell", vol=.3, dens=.3, oct=12, bars={2, 3, 6, 7, 10, 11, 14}),
+                               drums=dict(style="tension", vol=.55), bed=dict(drone=.08),
+                               rev_decay=2.4, rev_mix=.35, rev_dark=3800),
     "menu": dict(root=60, scale=MAJOR, bpm=72, bars=16, prog=[0, 5, 3, 4, 0, 3, 4, 0],
                  pad=dict(vol=.35, att=1.0), bass=dict(style="whole", vol=.3),
                  arp=dict(inst="pluck", step=1.0, pattern=[0, 2, 1, 3], vol=.4, oct=12, tau=1.2),

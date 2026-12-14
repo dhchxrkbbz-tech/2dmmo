@@ -140,9 +140,55 @@
       "file": "music/ember_wastes.ogg",
       "volume_db": 0.0
     },
+    "forest_isle": {
+      "file": "music/forest_isle.ogg",
+      "volume_db": 0.0
+    },
+    "forest_isle_action": {
+      "file": "music/forest_isle_action.ogg",
+      "volume_db": 0.0,
+      "variant_of": "forest_isle"
+    },
     "menu": {
       "file": "music/menu.ogg",
       "volume_db": 0.0
+    }
+  },
+  "ambience": {
+    "torch": {
+      "file": "ambience/torch.ogg",
+      "volume_db": -6,
+      "loop": true,
+      "category": "ambience",
+      "stereo": false
+    },
+    "stream": {
+      "file": "ambience/stream.ogg",
+      "volume_db": -6,
+      "loop": true,
+      "category": "ambience",
+      "stereo": false
+    },
+    "waterfall": {
+      "file": "ambience/waterfall.ogg",
+      "volume_db": -8,
+      "loop": true,
+      "category": "ambience",
+      "stereo": false
+    },
+    "lake_shore": {
+      "file": "ambience/lake_shore.ogg",
+      "volume_db": -10,
+      "loop": true,
+      "category": "ambience",
+      "stereo": false
+    },
+    "forest_dusk": {
+      "file": "ambience/forest_dusk.ogg",
+      "volume_db": -8,
+      "loop": true,
+      "category": "ambience",
+      "stereo": true
     }
   }
 }
