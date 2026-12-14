@@ -1,0 +1,600 @@
+{
+ "_note": "DRAFT layout of the giant-forest starting island (C-071/C-072, D-53..D-62). Map frame: x east, z south, metres, 0..1536, centre (768, 768). Source of truth for the B generator and for S-062b. Positions may move up to about 15 m when terrain and trees are generated; deck heights (y) come from decks.json later.",
+ "map": "forest_isle",
+ "size_m": 1536,
+ "coast_radius_m": 690,
+ "environment": {
+  "fixed_time": 0.85,
+  "weather_enabled": false
+ },
+ "capital": {
+  "center": [
+   828,
+   648
+  ],
+  "safe_radius_m": 130,
+  "tree_height_m": 110,
+  "deck_levels_m": [
+   9,
+   21,
+   36,
+   52,
+   68
+  ],
+  "ground_plaza": [
+   828,
+   700
+  ],
+  "player_spawn": [
+   828,
+   706
+  ],
+  "respawn": [
+   828,
+   706
+  ],
+  "great_hall_level_m": 21,
+  "plaza_level_m": 36
+ },
+ "zones": [
+  {
+   "id": "rootway",
+   "levels": [
+    1,
+    4
+   ],
+   "poly": [
+    [
+     90,
+     980
+    ],
+    [
+     640,
+     760
+    ],
+    [
+     1010,
+     760
+    ],
+    [
+     1440,
+     900
+    ],
+    [
+     1440,
+     1536
+    ],
+    [
+     90,
+     1536
+    ]
+   ]
+  },
+  {
+   "id": "ravine_shade",
+   "levels": [
+    4,
+    7
+   ],
+   "poly": [
+    [
+     1010,
+     760
+    ],
+    [
+     1440,
+     900
+    ],
+    [
+     1536,
+     900
+    ],
+    [
+     1536,
+     0
+    ],
+    [
+     860,
+     0
+    ],
+    [
+     860,
+     540
+    ],
+    [
+     1010,
+     560
+    ]
+   ]
+  },
+  {
+   "id": "deepwood",
+   "levels": [
+    7,
+    10
+   ],
+   "poly": [
+    [
+     640,
+     760
+    ],
+    [
+     90,
+     980
+    ],
+    [
+     0,
+     980
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     860,
+     0
+    ],
+    [
+     860,
+     540
+    ],
+    [
+     640,
+     560
+    ]
+   ]
+  }
+ ],
+ "outposts": [
+  {
+   "id": "outpost_rootway",
+   "zone": "rootway",
+   "pos": [
+    800,
+    1090
+   ],
+   "safe_radius_m": 28,
+   "gate_yaw_to": "capital"
+  },
+  {
+   "id": "outpost_ravine",
+   "zone": "ravine_shade",
+   "pos": [
+    1190,
+    640
+   ],
+   "safe_radius_m": 28,
+   "gate_yaw_to": "capital"
+  },
+  {
+   "id": "outpost_deepwood",
+   "zone": "deepwood",
+   "pos": [
+    400,
+    430
+   ],
+   "safe_radius_m": 28,
+   "gate_yaw_to": "capital"
+  }
+ ],
+ "camps": [
+  {
+   "id": "goblin_hollow",
+   "zone": "rootway",
+   "pos": [
+    600,
+    1080
+   ],
+   "radius_m": 28,
+   "theme": "goblin"
+  },
+  {
+   "id": "bone_mound",
+   "zone": "rootway",
+   "pos": [
+    985,
+    1190
+   ],
+   "radius_m": 26,
+   "theme": "skeleton"
+  },
+  {
+   "id": "goblin_logworks",
+   "zone": "rootway",
+   "pos": [
+    700,
+    1290
+   ],
+   "radius_m": 30,
+   "theme": "goblin"
+  },
+  {
+   "id": "raider_ford",
+   "zone": "ravine_shade",
+   "pos": [
+    1120,
+    450
+   ],
+   "radius_m": 30,
+   "theme": "goblin"
+  },
+  {
+   "id": "cutthroat_ledge",
+   "zone": "ravine_shade",
+   "pos": [
+    1290,
+    770
+   ],
+   "radius_m": 32,
+   "theme": "bandit"
+  },
+  {
+   "id": "bandit_treecamp",
+   "zone": "ravine_shade",
+   "pos": [
+    1000,
+    330
+   ],
+   "radius_m": 24,
+   "theme": "bandit",
+   "deck": true,
+   "deck_height_m": 16
+  },
+  {
+   "id": "brute_stumps",
+   "zone": "deepwood",
+   "pos": [
+    620,
+    200
+   ],
+   "radius_m": 30,
+   "theme": "goblin"
+  },
+  {
+   "id": "cultist_grove",
+   "zone": "deepwood",
+   "pos": [
+    330,
+    650
+   ],
+   "radius_m": 32,
+   "theme": "cultist"
+  },
+  {
+   "id": "cultist_treecamp",
+   "zone": "deepwood",
+   "pos": [
+    490,
+    270
+   ],
+   "radius_m": 24,
+   "theme": "cultist",
+   "deck": true,
+   "deck_height_m": 16
+  }
+ ],
+ "wildlife": [
+  {
+   "zone": "rootway",
+   "pos": [
+    900,
+    930
+   ],
+   "radius_m": 70,
+   "kinds": [
+    "rabbit",
+    "deer"
+   ]
+  },
+  {
+   "zone": "rootway",
+   "pos": [
+    1130,
+    1030
+   ],
+   "radius_m": 60,
+   "kinds": [
+    "young_wolf"
+   ]
+  },
+  {
+   "zone": "rootway",
+   "pos": [
+    430,
+    1010
+   ],
+   "radius_m": 60,
+   "kinds": [
+    "deer",
+    "rabbit"
+   ]
+  },
+  {
+   "zone": "ravine_shade",
+   "pos": [
+    1250,
+    520
+   ],
+   "radius_m": 60,
+   "kinds": [
+    "wild_boar"
+   ]
+  },
+  {
+   "zone": "ravine_shade",
+   "pos": [
+    1030,
+    200
+   ],
+   "radius_m": 60,
+   "kinds": [
+    "deer",
+    "young_wolf"
+   ]
+  },
+  {
+   "zone": "deepwood",
+   "pos": [
+    600,
+    420
+   ],
+   "radius_m": 60,
+   "kinds": [
+    "forest_wolf"
+   ]
+  },
+  {
+   "zone": "deepwood",
+   "pos": [
+    200,
+    730
+   ],
+   "radius_m": 55,
+   "kinds": [
+    "forest_wolf",
+    "deer"
+   ]
+  }
+ ],
+ "boss_site": {
+  "id": "hollow_giant",
+  "zone": "deepwood",
+  "pos": [
+   285,
+   370
+  ],
+  "radius_m": 36,
+  "level": 10,
+  "look": "clearing at a dead, hollow giant tree; one entrance from the south-east"
+ },
+ "crypt_entrance": {
+  "pos": [
+   250,
+   560
+  ],
+  "zone": "deepwood"
+ },
+ "lookouts": [
+  {
+   "id": "lookout_rootway",
+   "pos": [
+    930,
+    985
+   ],
+   "deck": true,
+   "deck_height_m": 16
+  },
+  {
+   "id": "lookout_lake",
+   "pos": [
+    690,
+    880
+   ],
+   "deck": true,
+   "deck_height_m": 12
+  }
+ ],
+ "lake": {
+  "center": [
+   553,
+   893
+  ],
+  "radius_m": 100
+ },
+ "waterfall": [
+  130,
+  1080
+ ],
+ "ravines": [
+  [
+   [
+    918,
+    528
+   ],
+   [
+    978,
+    593
+   ],
+   [
+    1038,
+    648
+   ],
+   [
+    1098,
+    728
+   ],
+   [
+    1163,
+    778
+   ],
+   [
+    1223,
+    828
+   ]
+  ],
+  [
+   [
+    430,
+    560
+   ],
+   [
+    500,
+    520
+   ],
+   [
+    560,
+    500
+   ],
+   [
+    640,
+    470
+   ]
+  ]
+ ],
+ "hills": [
+  {
+   "pos": [
+    1033,
+    1053
+   ],
+   "height_m": 30,
+   "radius_m": 120
+  },
+  {
+   "pos": [
+    483,
+    463
+   ],
+   "height_m": 28,
+   "radius_m": 115
+  }
+ ],
+ "roads": [
+  {
+   "id": "capital_rootway",
+   "pts": [
+    [
+     828,
+     706
+    ],
+    [
+     850,
+     800
+    ],
+    [
+     815,
+     900
+    ],
+    [
+     835,
+     1000
+    ],
+    [
+     800,
+     1062
+    ]
+   ]
+  },
+  {
+   "id": "capital_ravine",
+   "pts": [
+    [
+     870,
+     690
+    ],
+    [
+     960,
+     710
+    ],
+    [
+     1040,
+     700
+    ],
+    [
+     1110,
+     660
+    ],
+    [
+     1162,
+     645
+    ]
+   ]
+  },
+  {
+   "id": "capital_deepwood",
+   "pts": [
+    [
+     780,
+     640
+    ],
+    [
+     700,
+     600
+    ],
+    [
+     610,
+     560
+    ],
+    [
+     520,
+     480
+    ],
+    [
+     428,
+     440
+    ]
+   ]
+  },
+  {
+   "id": "deepwood_boss",
+   "pts": [
+    [
+     400,
+     402
+    ],
+    [
+     360,
+     385
+    ],
+    [
+     318,
+     378
+    ]
+   ]
+  },
+  {
+   "id": "deepwood_crypt",
+   "pts": [
+    [
+     380,
+     452
+    ],
+    [
+     320,
+     510
+    ],
+    [
+     262,
+     550
+    ]
+   ]
+  },
+  {
+   "id": "rootway_south",
+   "pts": [
+    [
+     800,
+     1118
+    ],
+    [
+     770,
+     1190
+    ],
+    [
+     715,
+     1262
+    ]
+   ]
+  }
+ ]
+}
