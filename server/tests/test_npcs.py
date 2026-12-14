@@ -26,8 +26,8 @@ def stand(w, proto, dx=1.0, **kw):
 
 
 def test_real_npcs_validate_and_live_in_the_world(city):
-    assert {n["region"] for n in DATA.npcs.values()} == {"haelion"}
-    assert {e.proto for e in city.npc_ents} == set(DATA.npcs)
+    assert {n["region"] for n in DATA.npcs.values()} == {"haelion", "forest_isle"}
+    assert {e.proto for e in city.npc_ents} == {k for k, n in DATA.npcs.items() if n["region"] == "haelion"}
     roles = {r for n in DATA.npcs.values() for r in n["roles"]}
     assert roles == {"vendor", "crafter", "enhancer", "trainer", "quest_giver"}
 

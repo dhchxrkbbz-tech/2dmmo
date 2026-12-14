@@ -1,0 +1,543 @@
+"""forest_isle world generator (D-53..D-62): the giant-forest starting island, 1536 x 1536 m.
+
+    python tools/worldgen/design_forest.py [--out DIR] [--res M] [--check-only]
+
+Input (read-only): `tools/worldgen/forest_layout.json`, `docs/art_review/forest/forest_kit.json`, optional per-site part
+files `tools/worldgen/parts/forest_isle/*.json` (`{"site", "objects", "surfaces", "flatten": {"radius", "blend"}}`, see
+forest_decks.py). Output: the files of shared/world/README.md (height/water/slope/splat/grass rasters, objects.json,
+features.json, water.json, meta.json) plus `decks.json` (PROTOCOL 3.1). Deterministic. haelion's build.py is not touched.
+
+Splat channels (same order as haelion, reinterpreted): 0 moss / low grass, 1 leaf litter (dominant), 2 rock, 3 dirt road,
+4 wet sand / gravel at water, 5 root soil around trunks. `grass.r8` is the undergrowth density (undergrowth is not an object).
+"""
+import argparse
+import hashlib
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+import forest_decks as fd  # noqa: E402
+from util import (bilinear, blur, catmull_rom, dist_to_polyline, fbm, resample, smooth1d, smoothstep,  # noqa: E402
+                  stamp_nearest, stamp_blend)
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).parent
+SIZE = 1536.0
+CENTRE = (768.0, 768.0)
+FLOOR = 65.0  # mean forest floor height above the sea (cliff wall 60-70 m)
+SEED = 7120450
+VERSION = "0.3.0"
+ROAD_STEP = 2.0
+LANTERN_EVERY = 27.0
+MAX_ROAD_GRADE = math.tan(math.radians(10.5))
+PAD_BLEND = 24.0
+ROOT_ORDER = ["forest_root_d", "forest_root_b", "forest_root_a", "forest_root_c"]  # gentlest first
+
+
+# ----------------------------------------------------------------------------------------------------------------- plan
+
+def _site(i, pos, pad, clear, kind, blend=PAD_BLEND, **kw):
+    return {"id": i, "pos": [float(pos[0]), float(pos[1])], "pad": pad, "clear": clear, "kind": kind, "blend": blend, **kw}
+
+
+def make_plan(lay):
+    cap = lay["capital"]
+    sites = [_site("capital", cap["center"], 60.0, cap["safe_radius_m"], "capital", 40.0)]
+    for o in lay["outposts"]:
+        sites.append(_site(o["id"], o["pos"], 24.0, 36.0, "outpost", safe=o["safe_radius_m"], zone=o["zone"]))
+    for c in lay["camps"]:
+        sites.append(_site(c["id"], c["pos"], round(c["radius_m"] * 0.8, 1), c["radius_m"] + 10, "camp", zone=c["zone"],
+                           deck=c.get("deck_height_m")))
+    b = lay["boss_site"]
+    sites.append(_site(b["id"], b["pos"], round(b["radius_m"] * 0.8, 1), b["radius_m"] + 12, "boss", zone=b["zone"]))
+    sites.append(_site("crypt_entrance", lay["crypt_entrance"]["pos"], 12.0, 22.0, "poi", zone=lay["crypt_entrance"]["zone"]))
+    for lk in lay["lookouts"]:
+        sites.append(_site(lk["id"], lk["pos"], 0.0, 0.0, "lookout"))
+    widths = {"capital_rootway": 5.0, "capital_ravine": 5.0, "capital_deepwood": 5.0}
+    roads = [{"id": r["id"], "ctrl": r["pts"], "width": widths.get(r["id"], 4.0)} for r in lay["roads"]]
+    return {"sites": sites, "roads": roads, "ravines": lay["ravines"], "hills": lay["hills"], "lake": lay["lake"],
+            "wildlife": lay["wildlife"], "zones": lay["zones"], "capital": cap, "outposts": lay["outposts"]}
+
+
+class Rim:
+    """Irregular coast radius R(theta) ~ 690 m and the cliff-wall width W(theta) (22-32 m)."""
+
+    def __init__(self, seed):
+        rng = np.random.default_rng(seed)
+        self.ph = rng.uniform(0, 2 * math.pi, 7)
+
+    def R(self, th):
+        p = self.ph
+        return (690.0 + 7 * np.sin(2 * th + p[0]) + 5 * np.sin(3 * th + p[1]) + 3.5 * np.sin(5 * th + p[2])
+                + 2 * np.sin(8 * th + p[3]))
+
+    def W(self, th):
+        return 26.0 + 4 * np.sin(3 * th + self.ph[4]) + 2.5 * np.sin(7 * th + self.ph[5])
+
+
+def pick_rim(sites):
+    for k in range(2000):
+        rim = Rim(SEED + k)
+        ok = True
+        for s in sites:
+            dx, dz = s["pos"][0] - CENTRE[0], s["pos"][1] - CENTRE[1]
+            th = math.atan2(dz, dx)
+            ok &= math.hypot(dx, dz) + max(s["pad"], 6.0) + 14.0 <= float(rim.R(th)) - float(rim.W(th))
+        if ok:
+            return rim
+    raise RuntimeError("no rim fits the sites")
+
+
+# --------------------------------------------------------------------------------------------------------------- helpers
+
+class Grid:
+    def __init__(self, res):
+        self.res = res
+        self.n = int(round(SIZE / res))
+        c = (np.arange(self.n) + 0.5) * res
+        self.X, self.Z = np.meshgrid(c, c)
+
+    def at(self, a, x, z):
+        return bilinear(a, self.res, x, z)
+
+    def nearest(self, a, x, z):
+        i = np.clip((np.asarray(x) / self.res).astype(int), 0, self.n - 1)
+        j = np.clip((np.asarray(z) / self.res).astype(int), 0, self.n - 1)
+        return a[j, i]
+
+
+def smin(a, b, k):
+    return -k * np.log(np.exp(-a / k) + np.exp(-b / k))
+
+
+def window(g, cx, cz, r):
+    i0, i1 = max(int((cx - r) / g.res), 0), min(int((cx + r) / g.res) + 2, g.n)
+    j0, j1 = max(int((cz - r) / g.res), 0), min(int((cz + r) / g.res) + 2, g.n)
+    return (slice(j0, j1), slice(i0, i1))
+
+
+def axis_points(ctrl, step=ROAD_STEP):
+    pts, s = resample(catmull_rom(np.asarray(ctrl, float)), step)
+    return pts, s
+
+
+def seg_intersections(pts, axis):
+    """Points where polyline `pts` crosses polyline `axis`: [(x, z, index in pts)]."""
+    out = []
+    for i in range(len(pts) - 1):
+        p, q = pts[i], pts[i + 1]
+        for a, b in zip(axis[:-1], axis[1:]):
+            d1, d2 = q - p, b - a
+            den = d1[0] * d2[1] - d1[1] * d2[0]
+            if abs(den) < 1e-9:
+                continue
+            t = ((a[0] - p[0]) * d2[1] - (a[1] - p[1]) * d2[0]) / den
+            u = ((a[0] - p[0]) * d1[1] - (a[1] - p[1]) * d1[0]) / den
+            if 0 <= t < 1 and 0 <= u < 1:
+                out.append((p[0] + t * d1[0], p[1] + t * d1[1], i))
+    return out
+
+
+# -------------------------------------------------------------------------------------------------------------- terrain
+
+def hill_add(g, h, seed, idx):
+    """Hill with cliff bands (3 terraces, risers about 65 deg) and two ramp sectors without risers."""
+    cx, cz = h["pos"]
+    d = np.hypot(g.X - cx, g.Z - cz) / (1 + 0.16 * fbm(g.X, g.Z, 95, 2, seed + 11 + idx))
+    u = np.clip(d / h["radius_m"], 0, 1)
+    base = (1 - u ** 2) ** 2
+    k = 3.0
+    q = base * k
+    stepped = (np.floor(q) + smoothstep((q - np.floor(q) - 0.45) / 0.12)) / k
+    ang = np.arctan2(g.Z - cz, g.X - cx)
+    mask = np.zeros_like(ang)
+    for a in h["ramps"]:
+        da = np.abs((ang - a + math.pi) % (2 * math.pi) - math.pi)
+        mask = np.maximum(mask, 1 - smoothstep((da - 0.42) / 0.2))
+    return h["height_m"] * (stepped * (1 - mask) + base * mask)
+
+
+def ravine_cut(g, H, rv, seed, idx):
+    """Carve a ravine along `rv['axis']`; returns (H, depth field, stream water depth, info)."""
+    pts, s = rv["axis"], rv["s"]
+    L = s[-1]
+    Fa = smooth1d(g.at(H, pts[:, 0], pts[:, 1]), 15)
+    tap = smoothstep(s / 75.0) * smoothstep((L - s) / 75.0)
+    B = np.minimum.accumulate(smooth1d(Fa, 12)) - 20.0 * tap
+    rad = 45.0
+    d, att = stamp_nearest(g.n, g.n, g.res, pts, rad, {"B": B, "tap": tap, "s": s})
+    kk = 1.65 + 0.3 * fbm(g.X, g.Z, 70, 2, seed + 21 + idx)
+    floor = att["B"] + kk * np.maximum(d - 2.5, 0.0)
+    floor = np.where(d <= rad, floor, 1e9)
+    Hn = smin(H, floor, 1.4)
+    depth = np.clip(H - Hn, 0, None)
+    water = np.zeros_like(H)
+    if rv.get("stream"):
+        wet = 0.55 * (1 - smoothstep((d - 1.6) / 1.3)) * smoothstep((att["tap"] - 0.3) / 0.2) * (d <= rad)
+        water = wet
+    return Hn, depth, water, {"B": B, "tap": tap}
+
+
+def carve_stream(g, H, pts, lake_level, mode, depth_max=0.6, hw=3.0):
+    """Channel along `pts` (flow direction = point order). Returns (H, water depth, surface y per point, S)."""
+    hax = smooth1d(g.at(H, pts[:, 0], pts[:, 1]), 20) - 0.4
+    S = np.minimum.accumulate(hax)
+    S = np.maximum(S, lake_level + 0.2) if mode == "inflow" else np.minimum(S, lake_level - 0.1)
+    rad = hw + 6
+    d, att = stamp_nearest(g.n, g.n, g.res, pts, rad, {"S": S})
+    bed = np.where(d < hw, att["S"] - depth_max * (1 - (d / hw) ** 2), att["S"])
+    w = np.where(d <= rad, 1 - smoothstep((d - hw) / 5.0), 0.0)
+    Hn = H * (1 - w) + bed * w
+    depth = np.where(d < hw + 0.2, np.clip(att["S"] - Hn, 0, None), 0.0)
+    return Hn, depth, S
+
+
+def apply_pad(g, H, cx, cz, r, blend):
+    sl = window(g, cx, cz, r + blend)
+    d = np.hypot(g.X[sl] - cx, g.Z[sl] - cz)
+    m = d <= r
+    h = float(H[sl][m].mean()) if m.any() else float(g.at(H, cx, cz))
+    w = 1 - smoothstep((d - r) / blend)
+    H[sl] = H[sl] * (1 - w) + h * w
+    return h
+
+
+def choose_cross(g, H, ax, k0, reach, off=22.0):
+    """Crossing point of a ravine axis near sample k0 (within +-reach samples): the one whose two rims are the closest in
+    height. Returns (axis sample index, unit normal)."""
+    a = ax["axis"]
+    best = None
+    for k in range(max(k0 - reach, 38), min(k0 + reach, len(a) - 38) + 1):
+        t = a[k + 2] - a[k - 2]
+        t = t / np.hypot(*t)
+        n = np.array([-t[1], t[0]])
+        sc = abs(float(g.at(H, *(a[k] + n * off))) - float(g.at(H, *(a[k] - n * off)))) + 0.04 * abs(k - k0)
+        if best is None or sc < best[0]:
+            best = (sc, k, n)
+    return best[1], (float(best[2][0]), float(best[2][1]))
+
+
+def build_roads(g, H, plan, rav_axes, rav_depth, kit, seed):
+    """Roads: ravine crossings are straightened and spanned by a root deck; the rest is carved with a grade limit."""
+    roads, crossings = [], []
+    road_edge = np.full(H.shape, 1e3)
+    reach = {k: fd.strip_reach(kit[k]) for k in ROOT_ORDER}
+    for ri, rd in enumerate(plan["roads"]):
+        ctrl = np.asarray(rd["ctrl"], float)
+        for ax in rav_axes:
+            pts0, _ = axis_points(ctrl)
+            hits = seg_intersections(pts0, ax["axis"])
+            if not hits:
+                continue
+            px, pz, i = hits[0]
+            tx, tz = pts0[min(i + 1, len(pts0) - 1)] - pts0[i]
+            k0 = int(np.argmin(np.hypot(ax["axis"][:, 0] - px, ax["axis"][:, 1] - pz)))
+            k, (nx, nz) = choose_cross(g, H, ax, k0, 40)
+            if nx * tx + nz * tz < 0:
+                nx, nz = -nx, -nz
+            px, pz = ax["axis"][k]
+            prog = [int(np.argmin(np.hypot(pts0[:, 0] - c[0], pts0[:, 1] - c[1]))) for c in ctrl]
+            far = [math.hypot(c[0] - px, c[1] - pz) > 60.0 for c in ctrl]
+            before = [c for c, q, f in zip(ctrl, prog, far) if q < i and f]
+            after = [c for c, q, f in zip(ctrl, prog, far) if q >= i and f]
+            ctrl = np.asarray(before + [[px - nx * 38, pz - nz * 38], [px, pz], [px + nx * 38, pz + nz * 38]] + after, float)
+        pts, s = axis_points(ctrl)
+        L = s[-1]
+        # meander, damped at the ends and near ravine crossings
+        damp = smoothstep(s / 60.0) * smoothstep((L - s) / 60.0)
+        for ax in rav_axes:
+            dd = dist_to_polyline(pts[:, 0], pts[:, 1], ax["axis"])
+            damp = damp * smoothstep((dd - 28.0) / 25.0)
+        tang = np.gradient(pts, axis=0)
+        tang /= np.maximum(np.hypot(tang[:, 0], tang[:, 1]), 1e-9)[:, None]
+        off = 9.0 * fbm(s, np.full_like(s, ri * 17.0), 110, 2, seed + 51) * damp
+        pts = pts + np.stack([-tang[:, 1], tang[:, 0]], axis=1) * off[:, None]
+        pts, s = resample(pts, ROAD_STEP)
+        L = s[-1]
+        ground = g.at(H, pts[:, 0], pts[:, 1])
+        # ravine spans: where the ground is deep below the local floor level
+        deep = (smooth1d(g.nearest(rav_depth, pts[:, 0], pts[:, 1]), 1.0) > 1.2)
+        spans, pins = [], {}
+        i = 0
+        while i < len(pts):
+            if not deep[i]:
+                i += 1
+                continue
+            j = i
+            while j + 1 < len(pts) and deep[j + 1]:
+                j += 1
+            a_i, b_i = max(i - 1, 0), min(j + 1, len(pts) - 1)
+            need = 0.5 * (s[b_i] - s[a_i]) + 4.5
+            key = next((k for k in ROOT_ORDER if (reach[k][1] - reach[k][0]) / 2 >= need), ROOT_ORDER[-1])
+            item = kit[key]
+            lo, hi = reach[key]
+            mid = 0.5 * (pts[a_i] + pts[b_i])
+            u = pts[b_i] - pts[a_i]
+            u /= np.hypot(*u)
+            yaw = math.atan2(-u[1], u[0])
+            cxm = 0.5 * (lo + hi)
+            pos = (mid[0] - cxm * math.cos(yaw), mid[1] + cxm * math.sin(yaw))
+            foot = [(pos[0] + lx * math.cos(yaw), pos[1] - lx * math.sin(yaw)) for lx in (lo, hi)]
+            st = item["strip"]
+            lyA, lyB = float(st[np.argmin(st[:, 0]), 1]), float(st[np.argmax(st[:, 0]), 1])
+            gA, gB = (float(g.at(H, f[0], f[1])) for f in foot)
+            y_obj = ((gA - lyA) + (gB - lyB)) / 2 + 0.1
+            ia = int(np.argmin(np.hypot(pts[:, 0] - foot[0][0], pts[:, 1] - foot[0][1])))
+            ib = int(np.argmin(np.hypot(pts[:, 0] - foot[1][0], pts[:, 1] - foot[1][1])))
+            pins[ia], pins[ib] = y_obj + lyA - 0.1, y_obj + lyB - 0.1
+            spans.append([ia, ib])
+            crossings.append({"kind": "root", "item": key, "pos": pos, "yaw": yaw, "y_obj": y_obj, "road": rd["id"],
+                              "feet": foot, "span_m": float(s[b_i] - s[a_i])})
+            i = j + 1
+        h = smooth1d(ground, 5.0)
+        # span interiors are decks: straight between the pinned feet
+        for ia, ib in spans:
+            h[ia:ib + 1] = np.linspace(pins[ia], pins[ib], ib - ia + 1)
+        for idx, val in pins.items():
+            w = 1 - smoothstep(np.abs(np.arange(len(h)) - idx) * ROAD_STEP / 26.0)
+            h = h + (val - h[idx]) * w
+        fixed = np.zeros(len(h), bool)
+        for ia, ib in spans:
+            fixed[ia:ib + 1] = True
+        gstep = MAX_ROAD_GRADE * ROAD_STEP
+        for _ in range(10):
+            for i in range(1, len(h)):
+                if not fixed[i]:
+                    h[i] = min(max(h[i], h[i - 1] - gstep), h[i - 1] + gstep)
+            for i in range(len(h) - 2, -1, -1):
+                if not fixed[i]:
+                    h[i] = min(max(h[i], h[i + 1] - gstep), h[i + 1] + gstep)
+        inspan = np.zeros(len(pts), bool)
+        for ia, ib in spans:
+            inspan[ia + 1:ib] = True
+        hw = rd["width"] / 2
+        ok = ~inspan
+        infl, hroad, _, best = stamp_blend(g.n, g.n, g.res, pts[ok], hw, 7.0, h[ok], np.zeros(ok.sum()))
+        H[:] = H * (1 - infl) + np.where(infl > 0, hroad, H) * infl
+        road_edge = np.minimum(road_edge, best - hw)
+        roads.append({"id": rd["id"], "type": "road", "width": rd["width"], "max_grade": round(MAX_ROAD_GRADE, 3),
+                      "step_m": ROAD_STEP, "pts": pts, "y": h, "spans": spans, "inspan": inspan})
+    return roads, crossings, road_edge
+
+
+# ----------------------------------------------------------------------------------------------------------- generation
+
+def generate(lay, kit, out, res, parts):
+    t0 = time.time()
+    tm = {}
+    plan = make_plan(lay)
+    rim = pick_rim(plan["sites"])
+    seed = SEED
+    g = Grid(res)
+    X, Z, n = g.X, g.Z, g.n
+    dx, dz = X - CENTRE[0], Z - CENTRE[1]
+    r = np.hypot(dx, dz)
+    th = np.arctan2(dz, dx)
+    Rth, Wth = rim.R(th), rim.W(th)
+    sites = {s["id"]: s for s in plan["sites"]}
+    flat = {p["site"]: p["flatten"] for p in parts if "flatten" in p}
+
+    H = FLOOR + 5.5 * fbm(X, Z, 190, 3, seed + 1) + 1.2 * fbm(X, Z, 48, 2, seed + 2)
+    hill_ramps = [[3.72, 1.91], [0.65, 3.52]]  # radians from each hill centre: towards the lookout / camp, the road in / out
+    for i, h in enumerate(plan["hills"]):
+        h["ramps"] = hill_ramps[i]
+        H = H + hill_add(g, h, seed, i)
+    base_before_ravines = H.copy()
+
+    rav_axes = []
+    for i, ctrl in enumerate(plan["ravines"]):
+        pts, s = axis_points(ctrl, 2.0)
+        rav_axes.append({"axis": pts, "s": s, "stream": i == 0})
+    rav_depth = np.zeros_like(H)
+    stream_b = None
+    for i, rv in enumerate(rav_axes):
+        H, dep, wet, info = ravine_cut(g, H, rv, seed, i)
+        rav_depth = np.maximum(rav_depth, dep)
+        rv["info"] = info
+        if rv["stream"]:
+            stream_b = wet
+    tm["ravines"] = round(time.time() - t0, 1)
+
+    # lake level, then the streams (carved first so the lake bowl overrides their inner ends)
+    lk = plan["lake"]
+    lc = np.array(lk["center"], float)
+    L_lvl = float(g.at(H, lc[0], lc[1])) - 0.7
+    streams = []
+    ptsA, _ = axis_points([[lc[0] - 90, lc[1] + 15], [380, 960], [290, 1000], [200, 1050], [100, 1100], [20, 1140]])
+    rr = np.hypot(ptsA[:, 0] - CENTRE[0], ptsA[:, 1] - CENTRE[1])
+    thA = np.arctan2(ptsA[:, 1] - CENTRE[1], ptsA[:, 0] - CENTRE[0])
+    cut = int(np.argmax(rr > rim.R(thA) - rim.W(thA) - 8)) or len(ptsA)
+    ptsA = ptsA[:cut]
+    ptsC, _ = axis_points([[700, 735], [660, 790], [610, 840], [575, 880], [lc[0] + 10, lc[1] - 70]])
+    water_streams = np.zeros_like(H)
+    for sid, pts, mode in (("lake_outflow", ptsA, "outflow"), ("lake_inflow", ptsC, "inflow")):
+        H, wdep, S = carve_stream(g, H, pts, L_lvl, mode)
+        water_streams = np.maximum(water_streams, wdep)
+        streams.append({"id": sid, "pts": pts, "S": S})
+    chan = blur((water_streams > 0).astype(float), 3.0 / res) > 0.05
+    dl = np.hypot(X - lc[0], Z - lc[1])
+    Rn = lk["radius_m"] * (1 + 0.12 * fbm(X, Z, 150, 2, seed + 31))
+    bowl = L_lvl - 6.0 * np.clip(1 - (dl / Rn) ** 2, 0, 1) ** 0.7
+    wsh = 1 - smoothstep((dl - Rn) / 35.0)
+    shore = L_lvl + 0.35 * wsh + (H - L_lvl) * (1 - wsh)
+    H = np.where(dl < Rn, bowl, np.where(chan, H, shore))
+    lake_depth = np.where(dl < Rn + 1.0, np.clip(L_lvl - H, 0, None), 0.0)
+    water = np.maximum(np.maximum(lake_depth, water_streams), stream_b)
+    tm["water"] = round(time.time() - t0, 1)
+
+    # pads (site parts may widen them)
+    pads = []
+    for s in plan["sites"]:
+        if s["pad"] <= 0:
+            continue
+        fl = flat.get(s["id"], {})
+        pr, bl = fl.get("radius", s["pad"]), fl.get("blend", s["blend"])
+        s["pad"] = pr
+        h = apply_pad(g, H, s["pos"][0], s["pos"][1], pr, bl)
+        s["ground"] = h
+        pads.append({"id": s["id"], "center": s["pos"], "radius": pr, "height": round(h, 2), "blend": bl})
+    for s in plan["sites"]:
+        if "ground" not in s:
+            s["ground"] = float(g.at(H, *s["pos"]))
+    tm["pads"] = round(time.time() - t0, 1)
+
+    roads, crossings, road_edge = build_roads(g, H, plan, rav_axes, rav_depth, kit, seed)
+    tm["roads"] = round(time.time() - t0, 1)
+
+    # extra crossings: ravines (roots) and streams (logs), feet flattened into the ground
+    extra = extra_crossings(g, H, rav_axes, rav_depth, streams, kit)
+    for c in extra:
+        for f, gy in c["stamps"]:
+            sl = window(g, f[0], f[1], f[2] + f[3])
+            d = np.hypot(X[sl] - f[0], Z[sl] - f[1])
+            w = 1 - smoothstep((d - f[2]) / f[3])
+            H[sl] = H[sl] * (1 - w) + gy * w
+    crossings += extra
+
+    # cliff wall: steep irregular face from the sea floor to the forest floor
+    s_in = Rth - r
+    u = np.clip(s_in / Wth, 0, 1)
+    face = 0.55 * u + 0.45 * smoothstep(u) + 0.035 * np.sin(6 * math.pi * u + 3 * fbm(X, Z, 60, 1, seed + 41))
+    lumps = fbm(X, Z, 15, 3, seed + 42) * 2.2 * np.sin(math.pi * u)
+    cliff = -4.0 + (H + 4.0) * np.clip(face, 0, 1) + lumps
+    sea = -4.0 - 0.03 * np.clip(-s_in, 0, 300) - 0.5 * (fbm(X, Z, 70, 2, seed + 43) * 0.5 + 0.5)
+    H = np.where(s_in >= Wth, H, np.where(s_in >= 0, cliff, sea))
+    sea_depth = np.clip(-H, 0, None) * (s_in < 0.5)
+    water = np.maximum(water, sea_depth)
+    tm["terrain"] = round(time.time() - t0, 1)
+    return {"plan": plan, "g": g, "H": H, "water": water, "rim": rim, "R": Rth, "W": Wth, "r": r, "streams": streams,
+            "roads": roads, "crossings": crossings, "road_edge": road_edge, "pads": pads, "lake": {
+                "center": lk["center"], "radius": lk["radius_m"], "level": L_lvl, "Rn": Rn},
+            "rav": rav_axes, "rav_depth": rav_depth, "sites": sites, "tm": tm, "t0": t0}
+
+
+def extra_crossings(g, H, rav_axes, rav_depth, streams, kit):
+    """Roots over the ravines (not on a road) and logs over the two land streams. Feet are stamped flat afterwards."""
+    out = []
+    reach = {k: fd.strip_reach(kit[k]) for k in ROOT_ORDER}
+    spots = [(0, 90.0), (0, 365.0), (1, 150.0)]
+    for ai, sv in spots:
+        ax = rav_axes[ai]
+        k, n = choose_cross(g, H, ax, int(sv / 2), 25)
+        p = ax["axis"][k]
+        n = np.array(n)
+        offs = np.arange(-40, 40.5, 1.0)
+        pr = p[None, :] + offs[:, None] * n[None, :]
+        dep = g.at(rav_depth, pr[:, 0], pr[:, 1])
+        wet = offs[dep > 1.2]
+        half = max(abs(wet.min()), abs(wet.max())) if len(wet) else 18.0
+        need = half + 4.5
+        key = next((c for c in ROOT_ORDER if (reach[c][1] - reach[c][0]) / 2 >= need), ROOT_ORDER[-1])
+        lo, hi = reach[key]
+        yaw = math.atan2(-n[1], n[0])
+        cxm = 0.5 * (lo + hi)
+        pos = (p[0] - cxm * math.cos(yaw), p[1] + cxm * math.sin(yaw))
+        foot = [(pos[0] + lx * math.cos(yaw), pos[1] - lx * math.sin(yaw)) for lx in (lo, hi)]
+        st = kit[key]["strip"]
+        lyA, lyB = float(st[np.argmin(st[:, 0]), 1]), float(st[np.argmax(st[:, 0]), 1])
+        gA, gB = (float(g.at(H, f[0], f[1])) for f in foot)
+        y_obj = ((gA - lyA) + (gB - lyB)) / 2 + 0.1
+        out.append({"kind": "root", "item": key, "pos": pos, "yaw": yaw, "y_obj": y_obj, "road": None, "feet": foot,
+                    "span_m": 2 * half, "stamps": [((foot[0][0], foot[0][1], 4.5, 9.0), y_obj + lyA - 0.1),
+                                                   ((foot[1][0], foot[1][1], 4.5, 9.0), y_obj + lyB - 0.1)]})
+    # logs over streams: ramp foot on one bank, plateau over the water, earth mound under the plateau end
+    for si, frac, item in ((0, 0.35, "forest_log_b"), (0, 0.72, "forest_log_a"), (1, 0.5, "forest_log_c")):
+        st_ = streams[si]["pts"]
+        k = int(len(st_) * frac)
+        p = st_[k]
+        t = st_[min(k + 2, len(st_) - 1)] - st_[max(k - 2, 0)]
+        t = t / np.hypot(*t)
+        n = np.array([-t[1], t[0]])
+        st = kit[item]["strip"]
+        yaw = math.atan2(-n[1], n[0])
+        xs = st[:, 0]
+        mid_x = float(xs[st[:, 1] > st[:, 1].max() - 0.5].mean())
+        pos = (p[0] - mid_x * math.cos(yaw), p[1] + mid_x * math.sin(yaw))
+        ia, ib = int(np.argmin(xs)), int(np.argmax(xs))
+        low_i = ia if st[ia, 1] < st[ib, 1] else ib
+        hi_i = ib if low_i == ia else ia
+
+        def w_(lx, lz):
+            return (pos[0] + lx * math.cos(yaw) + lz * math.sin(yaw), pos[1] - lx * math.sin(yaw) + lz * math.cos(yaw))
+
+        foot = w_(st[low_i, 0], st[low_i, 2])
+        end = w_(st[hi_i, 0], st[hi_i, 2])
+        y_obj = float(g.at(H, foot[0], foot[1])) - st[low_i, 1] + 0.1
+        out.append({"kind": "log", "item": item, "pos": pos, "yaw": yaw, "y_obj": y_obj, "road": None, "feet": [foot, end],
+                    "span_m": 0.0, "stamps": [((foot[0], foot[1], 3.5, 8.0), y_obj + st[low_i, 1] - 0.1),
+                                              ((end[0], end[1], 3.5, 10.0), y_obj + st[hi_i, 1] - 0.1)]})
+    return out
+
+
+# -------------------------------------------------------------------------------------------------------------------- CLI
+
+def build(out, res, parts_dir, kit_path=ROOT / "docs" / "art_review" / "forest" / "forest_kit.json", log=print):
+    import forest_build as fb
+    lay = json.loads((HERE / "forest_layout.json").read_text(encoding="utf8"))
+    kit = fd.load_kit(kit_path)
+    parts = fd.load_parts(parts_dir)
+    T = generate(lay, kit, out, res, parts)
+    log(f"terrain {T['tm']}")
+    sl = fb.slope_deg(T["H"], res)
+    decks_o, surfs, strips, notes = fb.assemble_decks(T, kit, parts)
+    kp = fb.Keepout(T, sl, strips)
+    rng = np.random.default_rng(SEED + 9)
+    trees = fb.scatter_trees(T, kit, kp, rng)
+    ta = fb.tree_arrays(trees + decks_o)
+    rocks = fb.scatter_rocks(T, kp, ta, rng)
+    shrooms = fb.scatter_shrooms(T, kit, kp, ta, rng)
+    lamps = fb.lanterns(T, rng)
+    end, prev = T["streams"][0]["pts"][-1], T["streams"][0]["pts"][-3]
+    fall = {"id": "waterfall", "kind": "decor", "pos": [fb.r2(end[0]), fb.r2(end[1])], "y": fb.r2(T["streams"][0]["S"][-1]),
+            "yaw": fb.r2(math.atan2(end[0] - prev[0], end[1] - prev[1])), "scale": 1.0, "collision": None, "src": "layout"}
+    objs = trees + decks_o + rocks + shrooms + lamps + [fall]
+    splat, dens = fb.splat_and_grass(T, sl, ta, SEED)
+    log(f"objects {len(objs)} (trees {len(trees)}, rocks {len(rocks)}, mushrooms {len(shrooms)}, lanterns {len(lamps)})")
+    T["tm"]["total"] = round(time.time() - T["t0"], 1)
+    return fb.write_all(out, T, lay, objs, surfs, notes, sl, splat, dens, VERSION, SEED)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--out", default=str(ROOT / "shared" / "world" / "forest_isle"))
+    ap.add_argument("--res", type=float, default=1.0, help="height resolution m/px (default 1.0; 4 = fast layout iteration)")
+    ap.add_argument("--parts", default=str(HERE / "parts" / "forest_isle"))
+    ap.add_argument("--check", action="store_true", help="run the map checks (forest_check.py) after generating")
+    ap.add_argument("--check-only", action="store_true", help="only check the files already in --out")
+    a = ap.parse_args()
+    if not a.check_only:
+        meta = build(Path(a.out), a.res, a.parts)
+        print(f"generated forest_isle -> {a.out}: {meta['object_count']} objects, timing {meta['timing_s']}")
+    if a.check or a.check_only:
+        import forest_check
+        sys.exit(0 if forest_check.run(Path(a.out)) else 1)
+
+
+if __name__ == "__main__":
+    main()

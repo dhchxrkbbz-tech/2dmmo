@@ -45,8 +45,8 @@ def msgs(s, t):
 
 def test_regions_loaded_one_world_and_a_dev_sample():
     assert set(DATA.regions) == {"haelion", "crypt_of_whispers", "sunken_bastion", "ashen_sanctum", "arena_ring",
-                                 "sample"}
-    assert set(Realm(DATA).worlds) == {"haelion", "sample"}
+                                 "sample", "forest_isle", "isle_crypt"}
+    assert set(Realm(DATA).worlds) == {"haelion", "sample", "forest_isle"}
     world = DATA.regions["haelion"]
     assert world["terrain"] == "haelion" and not world.get("dev") and DATA.regions["sample"]["dev"]
     assert world["bounds"] == {"min": (0, 0), "max": (1536, 1536)} and len(world["mob_spawns"]) == 21

@@ -176,13 +176,13 @@ def test_waypoints_are_the_map_waypoint_pois():
 
 
 def test_npcs_stand_on_their_map_spots():
-    for nid, n in DATA.npcs.items():
-        assert n["region"] == "haelion" and tuple(n["pos"]) == tuple(POIS[f"npc_{nid}"]["pos"]), nid
+    for nid, n in ((k, v) for k, v in DATA.npcs.items() if v["region"] == "haelion"):
+        assert tuple(n["pos"]) == tuple(POIS[f"npc_{nid}"]["pos"]), nid
         assert standable(*n["pos"], 1.0), nid
 
 
 def test_dungeon_portals_are_the_map_portals():
-    for did, d in DATA.dungeons.items():
+    for did, d in ((k, v) for k, v in DATA.dungeons.items() if v["entrance"]["region"] == "haelion"):
         ent = d["entrance"]
         pid = next(p for p, v in POIS.items() if v["type"] == "dungeon_portal" and v["dungeon"] == did)
         assert ent["region"] == "haelion" and tuple(ent["pos"]) == tuple(POIS[pid]["pos"]), did

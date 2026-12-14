@@ -59,7 +59,8 @@ def test_solo_boss_ttk_is_under_two_and_a_half_minutes_and_beats_the_enrage():
     assert rows
     for mid, _, _, per_class, _ in rows:
         enrage = DATA.bosses[mid]["enrage_s"]
-        assert 110 <= sum(per_class.values()) / len(per_class) <= 180
+        floor = 90 if DATA.mobs[mid].get("variant_of") else 110  # the level-10 isle lich (S-064) is a shorter solo fight
+        assert floor <= sum(per_class.values()) / len(per_class) <= 180
         assert all(75 <= t <= 150 and t < enrage for t in per_class.values()), (mid, per_class)
 
 

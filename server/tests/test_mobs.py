@@ -228,7 +228,7 @@ def test_spawn_placement_is_valid(rid):
         assert not region.in_safe_zone(cx, cz) and not region.spot(cx, cz).safe, sp
         assert math.hypot(cx - reg["spawn"][0], cz - reg["spawn"][1]) > r + 20, sp
     w = World(DATA, rid)
-    assert 80 <= len(w.mobs) <= 100
+    assert (40 if rid == "forest_isle" else 80) <= len(w.mobs) <= 100  # the island is the small starter region
     for m in w.mobs:
         assert not region.blocked(m.x, m.z, 0.5) and x0 <= m.x <= x1 and z0 <= m.z <= z1
 
