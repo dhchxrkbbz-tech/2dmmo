@@ -15,8 +15,6 @@ from util import blur, dist_to_polyline, fbm, smoothstep
 CHUNK_M = 64
 TREE_IDS = ["giant_tree_01", "giant_tree_02", "giant_tree_03", "giant_tree_04"]
 TREE_P = [0.30, 0.30, 0.28, 0.12]
-PITCH_M = 56.0  # tree grid pitch; jitter +-8 m keeps 40 m <= spacing <= 80 m, crowns (35-50 m radius) just close
-JITTER_M = 8.0
 ROCKS = {"rock_large": (1.4, 3.0), "rock_medium": (0.76, 1.8), "rock_small": (0.55, 1.0), "rock_mossy_cluster": (1.73, 2.2)}
 
 
@@ -67,29 +65,200 @@ class Keepout:
         return ok
 
 
-def scatter_trees(T, kit, kp, rng):
+def spacing_field(xs, zs, seed):
+    """Local tree spacing 42-75 m: dense groves (42-50) and looser stretches (60-75), blue-noise style."""
+    n = fbm(xs, zs, 330.0, 3, seed + 81)
+    return 42.0 + 33.0 * smoothstep((n + 0.12) / 0.5)
+
+
+def poisson(T, kp, rng, fixed, k, seed, r_min):
+    """Variable-radius dart throwing: a candidate is kept when it is at least spacing(x, z) * k from every kept point."""
+    cell = 80.0
+    grid, pts = {}, []
+
+    def put(x, z, sp):
+        pts.append((x, z, sp))
+        grid.setdefault((int(x // cell), int(z // cell)), []).append(len(pts) - 1)
+
+    for f in fixed:
+        put(f["pos"][0], f["pos"][1], 0.0)
+    cand = rng.uniform(0, 1536, (90000, 2))
+    xs, zs = cand[:, 0], cand[:, 1]
+    cap = T["sites"]["capital"]
+    th = np.arctan2(zs - 768.0, xs - 768.0)
+    ok = (T["rim"].R(th) - np.hypot(xs - 768.0, zs - 768.0) - T["rim"].W(th)) > 14 + r_min
+    ok &= np.hypot(xs - cap["pos"][0], zs - cap["pos"][1]) >= cap["clear"] + r_min
+    ok &= kp.site_clear(xs, zs) > r_min
+    ok &= kp.road_clear(xs, zs) > r_min + 1.0
+    ok &= kp.strip_clear(xs, zs) > r_min + 4.0
+    ok &= kp.ring_ok(xs, zs, r_min, 38.0)
+    sp = spacing_field(xs, zs, seed) * k
+    out = []
+    for i in np.flatnonzero(ok):
+        x, z, d = float(xs[i]), float(zs[i]), float(sp[i])
+        cx, cz = int(x // cell), int(z // cell)
+        if any(math.hypot(x - pts[j][0], z - pts[j][1]) < max(d, pts[j][2]) for a in (-1, 0, 1) for b in (-1, 0, 1)
+               for j in grid.get((cx + a, cz + b), ())):
+            continue
+        put(x, z, d)
+        out.append((x, z))
+    return out
+
+
+def nearest_idx(P):
+    P = np.asarray(P)
+    d = np.hypot(P[:, None, 0] - P[None, :, 0], P[:, None, 1] - P[None, :, 1])
+    np.fill_diagonal(d, 1e9)
+    return d.argmin(1), d
+
+
+def scatter_trees(T, kit, kp, rng, fixed, seed=7120450):
+    """Organic layout: Poisson-disc with a varying spacing, then variants so that no tree shares its id with its nearest
+    neighbour and trunks keep >= 7 m between them. `fixed` = [{"pos", "id", "r"}] (landmarks, tree-camp trees) are kept as is.
+    Returns (new tree objects, all tree positions with ids)."""
     g, H = T["g"], T["H"]
     cap = T["sites"]["capital"]
-    n = int(math.ceil(1536 / PITCH_M))
-    gx, gz = np.meshgrid((np.arange(n) + 0.5) * PITCH_M, (np.arange(n) + 0.5) * PITCH_M)
-    xs = (gx + rng.uniform(-JITTER_M, JITTER_M, gx.shape)).ravel()
-    zs = (gz + rng.uniform(-JITTER_M, JITTER_M, gz.shape)).ravel()
-    kinds = rng.choice(4, size=xs.shape, p=TREE_P)
-    scale = rng.uniform(0.9, 1.1, xs.shape)
-    yaw = rng.uniform(0, 2 * math.pi, xs.shape)
-    r0 = np.array([kit[TREE_IDS[k]]["profile"][0][1] for k in kinds]) * scale
+    base_r = [kit[t]["profile"][0][1] for t in TREE_IDS]
+    k = 1.0
+    for _ in range(6):
+        pos = poisson(T, kp, np.random.default_rng(seed + 3), fixed, k, seed, min(base_r) * 0.85)
+        total = len(pos) + len(fixed)
+        if 455 <= total <= 490:
+            break
+        k *= math.sqrt(total / 472.0)
+    P = np.array(pos).reshape(-1, 2)
+    nf = len(fixed)
+    allp = np.vstack([np.array([f["pos"] for f in fixed]).reshape(-1, 2), P]) if nf else P
+    n = len(allp)
+    scale = np.concatenate([np.ones(nf), rng.uniform(0.85, 1.1, len(P))])
+    xs, zs = allp[:, 0], allp[:, 1]
     th = np.arctan2(zs - 768.0, xs - 768.0)
     s_in = T["rim"].R(th) - np.hypot(xs - 768.0, zs - 768.0) - T["rim"].W(th)
-    ok = s_in > 14 + r0
-    ok &= np.hypot(xs - cap["pos"][0], zs - cap["pos"][1]) >= cap["clear"] + r0
-    ok &= kp.site_clear(xs, zs) > r0
-    ok &= kp.road_clear(xs, zs) > r0 + 3.0
-    ok &= kp.strip_clear(xs, zs) > r0 + 5.0
-    ok &= kp.ring_ok(xs, zs, r0, 38.0)
+    allow = np.ones((n, 4), bool)
+    r0 = np.zeros((n, 4))
+    for v in range(4):
+        r = base_r[v] * scale
+        r0[:, v] = r
+        a = (s_in > 14 + r) & (np.hypot(xs - cap["pos"][0], zs - cap["pos"][1]) >= cap["clear"] + r)
+        a &= (kp.site_clear(xs, zs) > r) & (kp.road_clear(xs, zs) > r + 1.0) & (kp.strip_clear(xs, zs) > r + 4.0)
+        a &= kp.ring_ok(xs, zs, r, 38.0)
+        allow[:, v] = a
+    var = np.full(n, -1)
+    for i, f in enumerate(fixed):
+        var[i] = TREE_IDS.index(f["id"])
+        r0[i, var[i]] = f["r"]
+    alive = np.ones(n, bool)
+    D = np.hypot(xs[:, None] - xs[None, :], zs[:, None] - zs[None, :])
+    np.fill_diagonal(D, 1e9)
+
+    def pick(i):
+        idx = np.flatnonzero(alive)
+        nn = idx[D[i, idx].argmin()]
+        near = idx[(D[i, idx] < 90) & (var[idx] >= 0)]
+        okv = []
+        for v in range(4):
+            if not allow[i, v] or (var[nn] == v) or any(var[j] == v and nn_of(j) == i for j in near):
+                continue
+            if any(D[i, j] < r0[i, v] + r0[j, var[j]] + 7.0 for j in near):
+                continue
+            okv.append(v)
+        if not okv:
+            return -1
+        w = np.array([TREE_P[v] for v in okv])
+        return int(rng.choice(okv, p=w / w.sum()))
+
+    def nn_of(j):
+        idx = np.flatnonzero(alive)
+        return idx[D[j, idx].argmin()]
+
+    for i in rng.permutation(np.arange(nf, n)):
+        var[i] = pick(i)
+        if var[i] < 0:
+            alive[i] = False
+    for _ in range(12):
+        bad = False
+        for i in range(nf, n):
+            if not alive[i]:
+                continue
+            idx = np.flatnonzero(alive)
+            nn = idx[D[i, idx].argmin()]
+            if var[nn] == var[i]:
+                var[i] = -1
+                var[i] = pick(i)
+                if var[i] < 0:
+                    alive[i] = False
+                bad = True
+        if not bad:
+            break
+    for _ in range(300):  # last resort: drop a free tree whose nearest neighbour still shares its id
+        idx = np.flatnonzero(alive)
+        bad = []
+        for i in idx:
+            j = idx[D[i, idx].argmin()]
+            if var[j] == var[i]:
+                bad += [x for x in (i, j) if x >= nf][:1]
+        if not bad:
+            break
+        alive[bad[0]] = False
     objs = []
-    for i in np.flatnonzero(ok):
-        objs.append(fd.tree_object(kit, TREE_IDS[kinds[i]], xs[i], zs[i], float(g.at(H, xs[i], zs[i])), yaw[i], scale[i]))
+    for i in range(nf, n):
+        if alive[i]:
+            objs.append(fd.tree_object(kit, TREE_IDS[var[i]], xs[i], zs[i], float(g.at(H, xs[i], zs[i])),
+                                       float(rng.uniform(0, 2 * math.pi)), float(scale[i])))
     return objs
+
+
+LANDMARKS = [  # (id, name, road id, fraction along the road, side, tree id)
+    ("landmark_elder_oak", "Elder Oak", "capital_rootway", 0.30, 1, "giant_tree_01"),
+    ("landmark_split_cedar", "Split Cedar", "capital_rootway", 0.82, -1, "giant_tree_03"),
+    ("landmark_lantern_fir", "Lantern Fir", "capital_ravine", 0.30, 1, "giant_tree_02"),
+    ("landmark_crow_pine", "Crow Pine", "capital_deepwood", 0.25, -1, "giant_tree_03"),
+    ("landmark_old_sentinel", "Old Sentinel", "capital_deepwood", 0.80, 1, "giant_tree_01"),
+    ("landmark_moss_giant", "Moss Giant", "deepwood_boss", 0.55, -1, "giant_tree_02"),
+    ("landmark_twin_trunk", "Twin Trunk", "rootway_south", 0.50, 1, "giant_tree_01"),
+]
+
+
+def landmarks(T, kit, kp):
+    """Named big trees (scale 1.1) beside the roads, with a `landmark` POI each. Returns (objects, pois, fixed records)."""
+    g, H = T["g"], T["H"]
+    objs, pois, fixed = [], [], []
+    roads = {r["id"]: r for r in T["roads"]}
+    for lid, name, rid, frac, side, tid in LANDMARKS:
+        r = roads[rid]
+        k = int(len(r["pts"]) * frac)
+        t = r["pts"][min(k + 2, len(r["pts"]) - 1)] - r["pts"][max(k - 2, 0)]
+        t = t / np.hypot(*t)
+        nrm = np.array([-t[1], t[0]]) * side
+        r0 = kit[tid]["profile"][0][1] * 1.1
+        for off in np.arange(r0 + r["width"] / 2 + 2.0, r0 + 40.0, 2.0):
+            p = r["pts"][k] + nrm * off
+            if (kp.road_clear(np.array([p[0]]), np.array([p[1]]))[0] > r0 + 1.0
+                    and kp.ring_ok(np.array([p[0]]), np.array([p[1]]), r0, 38.0)[0]
+                    and kp.site_clear(np.array([p[0]]), np.array([p[1]]))[0] > r0
+                    and kp.strip_clear(np.array([p[0]]), np.array([p[1]]))[0] > r0 + 4.0):
+                break
+        else:
+            continue
+        o = fd.tree_object(kit, tid, p[0], p[1], float(g.at(H, p[0], p[1])), 0.0, 1.1, "layout")
+        o["landmark"] = lid
+        objs.append(o)
+        pois.append({"id": lid, "type": "landmark", "name": name, "pos": [r2(p[0]), r2(p[1])], "radius": 8})
+        fixed.append({"pos": (float(p[0]), float(p[1])), "id": tid, "r": o["collision"]["r"]})
+    return objs, pois, fixed
+
+
+def tree_stats(trees):
+    P = np.array([o["pos"] for o in trees])
+    ids = [o["id"] for o in trees]
+    D = np.hypot(P[:, None, 0] - P[None, :, 0], P[:, None, 1] - P[None, :, 1])
+    np.fill_diagonal(D, 1e9)
+    nn = D.argmin(1)
+    d = D[np.arange(len(P)), nn]
+    same = sum(ids[i] == ids[nn[i]] for i in range(len(P)))
+    return {"count": len(P), "nearest_m": {"min": r2(d.min()), "p10": r2(np.percentile(d, 10)), "mean": r2(d.mean()),
+                                           "p90": r2(np.percentile(d, 90)), "max": r2(d.max())},
+            "same_id_nearest_pairs": int(same)}
 
 
 def tree_arrays(objs):
@@ -343,6 +512,7 @@ def make_features(T, lay):
     for s in plan["sites"]:
         if s["kind"] in ("outpost", "camp", "boss", "poi", "lookout"):
             pois.append({"id": s["id"], "type": "poi", "pos": s["pos"], "radius": s["pad"] or 4})
+    pois += T.get("landmarks", [])
     pois += [{"id": w["id"], "type": "poi", "pos": w["pos"], "radius": w["radius_m"], "kinds": w["kinds"]}
              for w in plan["wildlife"]]
     pads = []
@@ -357,7 +527,8 @@ def make_features(T, lay):
     th = np.linspace(-math.pi, math.pi, 121)[:-1]
     ring = T["rim"].R(th) - T["rim"].W(th) - 4.0
     walk = [[r2(768 + rr * math.cos(a)), r2(768 + rr * math.sin(a))] for rr, a in zip(ring, th)]
-    return {"version": 1, "zones": zones, "pois": pois, "pads": pads, "roads": roads, "walk_bounds": walk}
+    return {"version": 1, "capital_ground_y": r2(T["sites"]["capital"]["ground"]), "zones": zones, "pois": pois,
+            "pads": pads, "roads": roads, "walk_bounds": walk}
 
 
 def make_water(T):
@@ -442,6 +613,7 @@ def write_all(out, T, lay, objs, surfs, notes, sl, splat, dens, version, seed):
             "height_sha256": hashlib.sha256(h16.tobytes()).hexdigest(), "files_sha256": files,
             "object_stats": {"by_id": dict(sorted(cnt.items(), key=lambda kv: -kv[1])),
                              "max_per_chunk": max(per.values()) if per else 0, "chunks_used": len(per)},
+            "capital_ground_y": r2(T["sites"]["capital"]["ground"]), "tree_stats": T.get("tree_stats"),
             "decks": notes, "timing_s": T["tm"]}
     _dump(out / "meta.json", meta)
     return meta
