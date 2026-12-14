@@ -87,7 +87,8 @@
     "phases": { "dawn": 0.125, "day": 0.1875, "dusk": 0.8125, "night": 0.875 }
   },
   "deck": {
-    "level_band_m": 2.0
+    "level_band_m": 2.0,
+    "max_slope_deg": 25
   },
   "fall": {
     "safe_m": 4.0,

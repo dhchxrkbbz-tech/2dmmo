@@ -124,6 +124,8 @@ def quest_drops(world: Any, p: Player, mob_proto: str) -> list[str]:
 
 def _unavailable(world: Any, p: Player, qid: str) -> str | None:
     q = world.data.quests[qid]
+    if q.get("parked"):
+        return "quest is not available"
     if p.level < q["min_level"]:
         return f"requires level {q['min_level']}"
     if any(not is_completed(world, p, r) for r in q.get("prerequisites", ())):

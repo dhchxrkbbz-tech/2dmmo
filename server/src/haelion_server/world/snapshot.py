@@ -115,8 +115,13 @@ def save_at(p: Player, region_id: str) -> tuple[str, float, float, float, int]:
     return region_id, p.x, p.z, p.yaw, p.hp
 
 
+def save_fy(p: Player) -> float | None:
+    """Floor height saved with a character standing on a deck; None on the ground, while falling and in an arena match."""
+    return round(p.fy, 2) if p.deck is not None and p.arena is None else None
+
+
 def save_sig(p: Player, region_id: str) -> tuple:
     """Persistent character state; equal signatures mean nothing needs saving."""
     rid, x, z, yaw, hp = save_at(p, region_id)
-    return (rid, round(x, 2), round(z, 2), round(yaw, 2), hp, p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()),
+    return (rid, round(x, 2), round(z, 2), round(yaw, 2), hp, save_fy(p), p.last_city, p.level, p.xp, p.free_points, p.gold, tuple(p.alloc.values()),
             p.pvp_kills, tuple(sorted(p.arena_rating.items())), tuple(sorted(p.waypoints)))

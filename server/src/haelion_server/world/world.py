@@ -88,6 +88,8 @@ class World:
         self._rng = random.Random(self.region.id)
         mult = self.data.dungeons[self.dungeon_id].get("trash_hp_mult", {}) if self.dungeon_id else {}
         for sp in self.region.mob_spawns:
+            if sp.get("parked"):
+                continue
             k = mult.get(self.data.mobs[sp["mob"]]["rank"], 1)
             for _ in range(int(sp["count"])):
                 self.spawn_mob(sp, k)
@@ -172,13 +174,15 @@ class World:
         _, stats = stats_for(self.data, char["class"], char["level"], alloc, equip)
         hp_max = stats["hp"]
         x, z, yaw, hp = *self.region.spawn, 0.0, hp_max
+        deck, fy = None, 0.0
         if char.get("entered"):
             sx, sz = char["pos_x"], char["pos_z"]
             hp = min(int(char["hp"]), hp_max)
             if char["region"] == self.region.id and not self.region.blocked(sx, sz, PLAYER_RADIUS):
                 x, z, yaw = sx, sz, char["yaw"]
+                deck, fy = self._restore_deck(x, z, char.get("pos_fy"))
             if hp <= 0:
-                (x, z), yaw, hp = self.region.respawn, 0.0, hp_max
+                (x, z), yaw, hp, deck, fy = self.region.respawn, 0.0, hp_max, None, 0.0
         p = Player(self._new_id(), "player", char["class"], x, z, yaw, hp, hp_max,
                    xp=char.get("xp", 0), free_points=char.get("free_points", 0), alloc=alloc, gold=char.get("gold", 0), bag=bag, equip=equip,
                    eq=inventory.visible(self.data, equip), last_city=CITY, session=session, char_id=char["id"],
@@ -191,6 +195,7 @@ class World:
                    atk_speed=stats["atk_speed"], pvp_kills=char.get("pvp_kills", 0),
                    arena_rating={m: char.get(f"arena_{m}", self.data.balance["arena"]["start_rating"])
                                  for m in self.data.balance["arena"]["modes"]})
+        p.deck, p.fy = deck, fy
         p.quests = quests.load(self, char.get("quests", ()))
         now = self.clock()
         p.lockouts = {r["raid"]: r["until"] for r in char.get("lockouts", ()) if r["until"] > now}
@@ -199,6 +204,17 @@ class World:
         session.player = p
         p.saved_sig = save_sig(p, self.region.id) if char.get("entered") else None
         return p, char_state(self.data, char, p)
+
+    def _restore_deck(self, x: float, z: float, fy: float | None) -> tuple[str | None, float]:
+        """The deck a character saved at floor height `fy` still stands on at (x, z); (None, 0) when `fy` was not a deck
+        or the map no longer has a deck at that height (the character then stands on the ground there)."""
+        ds = self.region.decks
+        if fy is None or ds is None:
+            return None, 0.0
+        f = ds.floor(x, z, fy, self.region.terrain.height(x, z))
+        if f is None or f[1] is None or abs(f[0] - fy) > 0.1 or self.region.blocked(x, z, PLAYER_RADIUS, f[0]):
+            return None, 0.0
+        return f[1], f[0]
 
     def leave(self, session: Any) -> Player | None:
         p = session.player
