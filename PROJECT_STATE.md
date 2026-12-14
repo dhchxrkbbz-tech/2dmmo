@@ -162,13 +162,14 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** C-070 koncept-renderek (2026-12-14).
+**Folyamatban:** C-071a óriásfa-készlet és erdei mintafolt (2026-12-14).
 
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
-- [ ] C-070 Koncept-renderek (0. lépés): 6 kép egyszerűsített formákkal, végleges méretekkel (madártávlat, fővárosi fa kívülről, platform-utcaszint függőhidakkal, erdőtalaj a gyökerek között, előőrs, fa-tábor) → `docs/art_review/forest_concept/`. A felhasználó jóváhagyása előtt semmi nem kerül a játékba.
+- [x] C-070 Koncept-renderek (2026-12-14, `ddb271b`): az irányt a felhasználó jóváhagyta („tetszik, haladhatunk ezen az úton tovább”). Képek és méretlap: `docs/art_review/forest_concept/`; méretek: fő fa 110 m, platformszintek 9/21/36/52/68 m, csarnok 25×12 m, nyílt piactér 25 m, rámpa 3,4 m széles 1:6, hidak 2,4 m szélesek. A véglegesnél javítandó: leveles, sűrű lomb, zárt erdő, gazdagabb talaj, élettel teli utcák. B javaslata, a felhasználó a fő fa bemutatásakor dönt: vastagabb (kb. 20 m) törzs, több ágra kiágazó platform, kötélliftek.
 - [ ] C-074 Mágus kliensoldal (az S-057 törő változása, `b7e3fd5`): osztály- és tárgy-id-k, választható fegyver, képességsáv, adat-szinkron. A C-071 előtt.
 - [ ] C-075 Többszintű járás a kliensben (S-060, `4939622`, `docs/PROTOCOL.md` 3.1): `decks.json` betöltése, a padlószabály 1:1 portja (teszt: `shared/data/deck_vectors.json`), korlát-ütközők, `y0`/`y1` és `profile` ütközők, predikció `fy`-vel, `fall` állapot és esemény (esés- és földetérés-animáció), kamera-ütközés a platformokkal. A C-071 előtt, szintetikus tesztfelületekkel.
 - [ ] C-076 Kijelöléses harc a kliensben (D-63, S-063): középső célkereszttel kijelölés, célkeret és kijelölő gyűrű, kamera felé néző test célpont mellett, szünet-ok jelzése, követő lövedékek, miss; a célzás-előnézet, a dupla WASD-s kitérés és a telegraph-kúpok kivétele. Az S-063 szerződése után.
+- [ ] C-071a Óriásfa-készlet és erdei mintafolt: 4 erdei óriásfa, gyökerek, rönkök, aljnövényzet, világító növények végleges minőségben, félhomály-fényekkel, külön Godot-jelenetben (nem az élő pályán); képek jóváhagyásra.
 - [ ] C-071 A város és környéke mintaterület (1. lépés), a járható felületek (`decks.json`, S-060) exportjával. A C-070 jóváhagyása és az S-060 formátum elfogadása után. Felhasználói kérés (2026-12-14): nyílt terű közösségi terek (piactér, gyülekezőhely) fedett házak nélkül; egy nagy, zárt tetejű csarnok (már a C-070 látványtervben is); a városi házak bejárhatók, nyitott ajtóval, valódi belső térrel (a részletes belsők később). Generátor-ellenőrzés: rámpa legfeljebb 25° (a szerver-határ 40°), ajtónyílás legalább 1,4 m (a minimum 1,2 m), belmagasság 2,5 m; a lejtős korlátos éleket rövid szakaszokra kell bontani, mert a korlát-doboz magassága a szakasz két végpontját fogja át.
 - [ ] C-072 A sziget többi része (2. lépés).
 - [ ] C-073 A régi assetek raktárba helyezése (a repóban maradnak). A C-057-et ez a terv váltja fel.
