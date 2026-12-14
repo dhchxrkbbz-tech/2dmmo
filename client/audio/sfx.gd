@@ -15,7 +15,7 @@ static func play(event: String) -> void:
 
 ## Manifest event for one cast: melee arcs swing, ranger projectiles are bow shots, the rest is magic.
 static func for_cast(class_id: String, spec: Dictionary) -> String:
-	if str(spec.get("shape", "")) == "melee_arc":
+	if str(spec.get("shape", "")) in ["target", "circle"] and class_id == "warrior":
 		return "swing"
 	if str(spec.get("shape", "")) == "projectile" and class_id == "ranger":
 		return "bow_shot"

@@ -89,7 +89,7 @@ func _run() -> void:
 	var bid: int = world._players.keys()[0]
 	_check(world.relation_of(bid) == "foe", "opponent on the other team is marked foe")
 	_check(await _until(func() -> bool: return world.views[bid].mark_label() != null), "name plate built")
-	_check(world.views[bid].mark_label().modulate == Telegraph.COLOR_HOSTILE, "foe name plate is red")
+	_check(world.views[bid].mark_label().modulate == PvpMarks.COLOR_HOSTILE, "foe name plate is red")
 	_check(await _until(func() -> bool: return ar.phase == "fight", 8.0), "fight starts after the countdown")
 	_check(ov.countdown_text() == "FIGHT!" or ar.phase == "fight", "fight flash")
 	b.close()

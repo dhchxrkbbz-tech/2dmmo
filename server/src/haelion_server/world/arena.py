@@ -261,7 +261,6 @@ class Arena:
                 p.duel_level = self.cfg["level"]
                 progression.refresh_stats(self.realm.of(p), self.realm.of(p).combat, p, heal=True)
                 p.cd.clear()
-                p.dodge_used = []
                 p.next_attack = 0
                 x, z = starts[ti][si]
                 self.realm._relocate(p, duel.world, x, z, math.pi / 2 if ti == 0 else -math.pi / 2)

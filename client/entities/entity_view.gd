@@ -19,14 +19,24 @@ const ARMOR_SLOTS := ["helmet", "chest", "gloves", "boots"]
 const BodyZones := preload("res://entities/body_zones.gd")
 const CloakRig := preload("res://entities/cloak_rig.gd")
 const SOCKET_FOR_TYPE := {
-	"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR",
+	"sword": "Socket_WeaponR", "wand": "Socket_WeaponR", "staff": "Socket_WeaponR",
 	"bow": "LeftHand", "shield": "Socket_ShieldL", "tome": "Socket_ShieldL", "quiver": "Socket_Back",
 }
 const ANIM_FOR_STATE := {
-	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dodge": "roll", "dead": "death", "swim": "swim",
+	"idle": "idle", "move": "run", "attack": "attack", "cast": "cast", "dead": "death", "swim": "swim",
 }
 const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
 const ARROW_MODEL := "res://assets/generated/projectiles/projectile_arrow.glb"
+## No wand model exists yet: the mace model (short club) stands in at a smaller scale until the Blender kit gets a wand.
+const WAND_STAND_IN := {"weapon_wand_t1": "weapon_mace_t1", "weapon_wand_t2": "weapon_mace_t2"}
+const WAND_STAND_IN_SCALE := 0.55
+const RING_Y := 0.06
+const RING_WIDTH := 0.14
+const SIDESTEP_M := 0.45
+const SIDESTEP_S := 0.12
+const BODY_HEIGHT := {"player": 1.85, "npc": 1.8, "mob": 1.6}
+const PLAYER_RADIUS := 0.4
+const MOB_RADIUS := 0.5  ## balance.body.mob_radius_m, times the mob scale
 ## Per-type grip on the attach bone. Bow: inverse of the hero's LeftHand basis at full draw (attack_bow 0.567 s), so the
 ## bow stands upright in the fist with the string (-Z) toward the body; the origin (grip) sits 8 cm along the hand.
 static var GRIP_FOR_TYPE := {
@@ -50,10 +60,9 @@ const STRING_POINT := Vector3(0, 0.09, 0)
 const AIM_MIN_DRAW := 0.15  ## metres between fingers and fist below which the bow keeps facing forward
 const TRAIL_LEAD := 0.1
 const TRAIL_TIME := 0.25
-const ABILITY_DEDUP_MS := 250
 const MOTION_RATE := 12.0
 const TELEPORT_SPEED := 30.0
-const HIT_BLOCKED := ["attack", "cast", "dodge", "dead"]
+const HIT_BLOCKED := ["attack", "cast", "dead"]
 const MOB_TINT := Color(0.62, 0.78, 0.55)
 const BAR_W := 1.0
 const BAR_H := 0.12
@@ -118,10 +127,16 @@ var _weapon_type := ""
 var _bow_draw_until := 0  ## msec; the draw grip is used until then, the carry grip otherwise
 var _bow_mix := 0.0  ## 0 carry, 1 draw
 var _fire_serial := 0
-var _ability_ms := -1000
 var _arrow: BoneAttachment3D
 var _bow_string: BowString
-var _windup_until := 0  ## msec; S-055 telegraph: the mob stands in its windup pose until then
+var _windup_until := 0  ## msec; a mob stands in its windup pose until then
+var entity_kind := ""  ## player | mob | npc
+var body_scale := 1.0  ## mob scale: the body size (and the server body radius) grows with it
+var _action_serial := 0  ## bumps on every action start / cancel; a delayed clip only plays for its own serial
+var _ring: MeshInstance3D
+var _ring_mat: StandardMaterial3D
+var _step_tween: Tween
+var _step_offset := Vector3.ZERO  ## side-step shift of the model, applied after the animation each frame
 var _trans := ""  ## running locomotion transition clip (run_start / run_stop)
 var _trans_until := 0  ## msec
 var run_speed := EntityAnim.RUN_SPEED
@@ -137,6 +152,7 @@ static var _warned := {}
 func setup(kind: String, proto_id: String = "") -> void:
 	set_process(false)
 	proto = proto_id
+	entity_kind = kind
 	var scene: PackedScene = null
 	var tint := false
 	var tint_color := MOB_TINT
@@ -157,6 +173,7 @@ func setup(kind: String, proto_id: String = "") -> void:
 		if not ResourceLoader.exists(path):
 			path = MOB_MODEL % ("mob_" + model_name)
 		scale_factor = float(spec.get("scale", 1.0))
+		body_scale = scale_factor
 		scene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		if scene == null:
 			scene = load(MODEL) as PackedScene
@@ -303,6 +320,7 @@ func _update_motion(dt: float) -> void:
 	_world_vel = _world_vel.lerp(raw, w)
 	_blend_yaw = lerp_angle(_blend_yaw, rotation.y, w)
 	_local_vel = Basis(Vector3.UP, _blend_yaw).inverse() * _world_vel
+	_model.position = _step_offset
 	if not _on_screen:
 		return
 	_update_transition(Vector2(prev_local.x, prev_local.z).length(), _local_vel)
@@ -398,8 +416,6 @@ func _refresh_tree() -> void:
 		if prev == "dead":
 			_ea.set_dead(false)
 			_ea.fire("full", "revive")
-		else:
-			_fire_state(state)
 	if state != "dead":
 		_ea.set_pose(_windup_clip() if _windup_active() else _base_pose())
 
@@ -412,7 +428,7 @@ func _base_pose() -> String:
 
 
 ## Server telegraph (S-055 basic attack): stand still in a windup pose (windup, else block, else idle) for
-## `seconds`; never walk or run meanwhile. The attack, cast or dodge that follows ends it early.
+## `seconds`; never walk or run meanwhile. The swing that follows ends it early.
 func play_windup(seconds: float) -> void:
 	if _ea == null or state == "dead" or seconds <= 0.0 or _windup_clip() == "":
 		return
@@ -438,47 +454,125 @@ func _windup_clip() -> String:
 	return EntityAnim.windup_clip(_ea.avail) if _ea != null else ""
 
 
-func _fire_state(s: String) -> void:
-	if s in ["attack", "cast", "dodge", "dead"]:
+## Server `cast` event: the swing / cast clip starts so that its impact falls on the end of the windup (`windup_s`);
+## a mob stands in its windup pose and strikes at the end. `ab` is "attack" or an ability id.
+func start_action(ab: String, windup_s: float) -> void:
+	if _ea == null or state == "dead":
+		return
+	_action_serial += 1
+	var serial := _action_serial
+	var lead := windup_s
+	if entity_kind == "mob":
+		play_windup(windup_s)
+	else:
+		lead = maxf(windup_s - maxf(EntityAnim.impact_delay(_action_clip(ab)), 0.0), 0.0)
+	if lead <= 0.0 or not is_inside_tree():
+		_play_action(ab)
+		return
+	get_tree().create_timer(lead).timeout.connect(func() -> void:
+		if serial == _action_serial and is_instance_valid(self):
+			_play_action(ab))
+
+
+## Server `miss` with `why: gone`: a swing that has not started yet is dropped, a mob leaves its windup pose.
+func cancel_action() -> void:
+	_action_serial += 1
+	if _windup_until > 0 and _ea != null:
 		_windup_until = 0
-	var moving := Vector2(_local_vel.x, _local_vel.z).length() >= EntityAnim.DEADZONE
-	if s == "attack":
-		var now := Time.get_ticks_msec()
-		_combo = EntityAnim.next_combo(_combo, _combo_ms, now)
-		_combo_ms = now
-		if Time.get_ticks_msec() - _ability_ms < ABILITY_DEDUP_MS:
-			return
-		var clip := EntityAnim.attack_clip(_weapon_type, _combo, _ea.avail)
-		if _ea.fire(EntityAnim.shot_slot("attack", moving), clip):
-			_after_fire(clip)
-	elif s == "cast":
-		if Time.get_ticks_msec() - _ability_ms < ABILITY_DEDUP_MS:
-			return
-		var clip := EntityAnim.cast_clip(_weapon_type, _ea.avail)
-		if _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
-			_after_fire(clip)
-	elif s == "dodge":
-		_ea.stop_upper()
-		_bow_draw_until = 0
-		_fire_serial += 1
-		_show_arrow(false)
-		_ea.fire("full", EntityAnim.dodge_clip(_local_vel, _ea.avail, proto))
+		_ea.set_pose(_base_pose())
 
 
-## Player ability clip (shield_bash, cleave, ...) from the server cast event; unknown ids are ignored.
-func play_ability(ab: String) -> void:
+func _action_clip(ab: String) -> String:
+	var clip := EntityAnim.ability_clip(ab, _ea.avail) if ab != "attack" else ""
+	return clip if clip != "" else EntityAnim.attack_clip(_weapon_type, _combo, _ea.avail)
+
+
+func _play_action(ab: String) -> void:
 	if _ea == null or state == "dead":
 		return
 	if _windup_until > 0:
 		_windup_until = 0
 		_ea.set_pose(_base_pose())
-	var clip := EntityAnim.ability_clip(ab, _ea.avail)
-	if clip == "":
-		return
-	_ability_ms = Time.get_ticks_msec()
+	if ab == "attack":
+		var now := Time.get_ticks_msec()
+		_combo = EntityAnim.next_combo(_combo, _combo_ms, now)
+		_combo_ms = now
+	var clip := _action_clip(ab)
 	var moving := Vector2(_local_vel.x, _local_vel.z).length() >= EntityAnim.DEADZONE
-	if _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
+	if clip != "" and _ea.fire(EntityAnim.shot_slot("cast", moving), clip):
 		_after_fire(clip)
+
+
+## Short side-step away from `from` (a dodged hit): the model slides sideways and back, the root keeps following the server.
+func sidestep(from: Vector3) -> void:
+	if _model == null or state == "dead":
+		return
+	var away := global_position - from
+	away.y = 0.0
+	var side := Vector3(away.z, 0.0, -away.x)
+	if side.length_squared() < 1e-6:
+		return
+	var local := global_basis.inverse() * side.normalized() * SIDESTEP_M
+	if _step_tween != null:
+		_step_tween.kill()
+	_step_tween = create_tween()
+	_step_tween.tween_property(self, "_step_offset", local, SIDESTEP_S).set_ease(Tween.EASE_OUT)
+	_step_tween.tween_property(self, "_step_offset", Vector3.ZERO, SIDESTEP_S * 2.0).set_ease(Tween.EASE_IN_OUT)
+
+
+## Selection ring under the feet in `color`; null removes it.
+func set_selected(color: Variant) -> void:
+	if color == null:
+		if _ring != null:
+			_ring.visible = false
+		return
+	if _ring == null:
+		_build_ring()
+	_ring_mat.albedo_color = color
+	_ring.visible = true
+
+
+func is_selected() -> bool:
+	return _ring != null and _ring.visible
+
+
+func _build_ring() -> void:
+	var r := body_radius() + 0.3
+	var m := TorusMesh.new()
+	m.inner_radius = r - RING_WIDTH
+	m.outer_radius = r
+	m.rings = 40
+	m.ring_segments = 6
+	_ring = MeshInstance3D.new()
+	_ring.mesh = m
+	_ring.scale = Vector3(1.0, 0.12, 1.0)
+	_ring.position.y = RING_Y
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring_mat = StandardMaterial3D.new()
+	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ring_mat.render_priority = 2
+	_ring.material_override = _ring_mat
+	add_child(_ring)
+
+
+## Body radius as the server counts it (players 0.4 m, mobs 0.5 m times their scale).
+func body_radius() -> float:
+	return MOB_RADIUS * body_scale if entity_kind == "mob" else PLAYER_RADIUS
+
+
+func body_height() -> float:
+	return float(BODY_HEIGHT.get(entity_kind, 1.8)) * body_scale
+
+
+## Name shown on the target frame.
+func display_name() -> String:
+	if _mark_label != null:
+		return _mark_label.text
+	if _flag_label != null:
+		return _flag_label.text
+	if entity_kind == "npc":
+		return NpcDialog.display_name(proto)
+	return Travel.pretty(proto)
 
 
 ## Schedules the swing trail and the bow draw/release sync for a freshly fired weapon or ability clip.
@@ -755,7 +849,11 @@ func gear_nodes() -> Dictionary:
 
 func _attach(slot: String, id: String) -> Node:
 	var armor := slot in ARMOR_SLOTS
-	var scene := _scene(ARMOR_DIR % id if armor else WEAPON_DIR % id, id)
+	var path: String = ARMOR_DIR % id if armor else WEAPON_DIR % id
+	var stand_in := not armor and not ResourceLoader.exists(path) and WAND_STAND_IN.has(id)
+	if stand_in:
+		path = WEAPON_DIR % WAND_STAND_IN[id]
+	var scene := _scene(path, id)
 	if scene == null:
 		return null
 	var inst := scene.instantiate()
@@ -784,6 +882,8 @@ func _attach(slot: String, id: String) -> Node:
 	att.add_child(inst)
 	if inst is Node3D:
 		(inst as Node3D).transform = GRIP_FOR_TYPE.get(_type_of(id), Transform3D.IDENTITY)
+		if stand_in:
+			(inst as Node3D).scale = Vector3.ONE * WAND_STAND_IN_SCALE
 	if _type_of(id) == "bow":
 		var bsk := _find_skeleton(inst)
 		if bsk != null and bsk.find_bone("String") >= 0:

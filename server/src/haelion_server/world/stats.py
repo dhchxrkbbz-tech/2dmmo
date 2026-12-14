@@ -65,6 +65,8 @@ def _with_bonus(data: GameData, class_id: str, attrs: dict[str, int],
     for name in out:
         out[name] = round(out[name] + bonus.get(name, 0), 4)
     out["hp"] = round(out["hp"])
+    cfg = data.balance["dodge_stat"]
+    out["dodge"] = round(min(cfg["cap"], cfg["base"] + cfg["dex_per_point"] * attrs["dex"] + bonus.get("dodge", 0)), 4)
     return attrs, out
 
 
@@ -99,8 +101,8 @@ def char_state(data: GameData, char: dict[str, Any], entity: Any) -> dict[str, A
         "hp": entity.hp, "hp_max": entity.hp_max,
         "stamina": round(entity.stamina), "stamina_max": round(entity.stamina_max), "pos": [entity.x, entity.z], "yaw": entity.yaw,
         "attributes": attrs, "derived": stats,
-        "abilities": list(data.classes[char["class"]]["abilities"]),
-        "loadout": {"rmb": data.classes[char["class"]]["rmb"], "skills": list(data.classes[char["class"]]["abilities"])},
+        "abilities": list(data.classes[char["class"]]["loadout"]["bar"]),
+        "loadout": {"bar": list(data.classes[char["class"]]["loadout"]["bar"])},
         "xp": entity.xp, "xp_next": xp_next(data, char["level"]), "free_points": entity.free_points,
         "sets": active_sets(data, entity.equip), "waypoints": sorted(entity.waypoints),
         "lockouts": [{"raid": r, "until": u} for r, u in sorted(entity.lockouts.items())],

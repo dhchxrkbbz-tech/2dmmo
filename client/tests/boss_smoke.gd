@@ -2,7 +2,7 @@ extends SceneTree
 ## Integration test against a running server started with HAELION_DEV_CHEATS=1:
 ## godot --headless --path client -s res://tests/boss_smoke.gd
 ## Enters the Crypt of Whispers through the portal UI, checks the snapshot buffer, then runs
-## to the boss and asserts telegraph decals and the boss bar.
+## to the boss and asserts the boss bar and its phases.
 
 var _fails := 0
 var _held: Array = []
@@ -92,16 +92,14 @@ func _run() -> void:
 	_check(world.views.size() > 1, "entities present after region load: %d" % world.views.size())
 	_check(world.dungeon_panel.is_active() and world.dungeon_panel.info_text() != "", "leave prompt inside")
 
-	var seen := {"tele": 0, "boss": 0, "decals": 0, "bar": false, "phase": 0}
+	var seen := {"boss": 0, "bar": false, "phase": 0}
 	net.on("ev", func(d: Dictionary) -> void:
 		for ev in d.get("list", []):
-			if str(ev.get("k", "")) == "telegraph":
-				seen.tele += 1
 			if str(ev.get("k", "")) == "boss":
 				seen.boss += 1)
 	var spawn := world.predictor.pos
 	var deadline := Time.get_ticks_msec() + 120000
-	while Time.get_ticks_msec() < deadline and (seen.tele == 0 or not seen.bar):
+	while Time.get_ticks_msec() < deadline and not seen.bar:
 		var to := Vector2(0, 80) - world.predictor.pos
 		_steer(to.normalized() if to.length() > 2.0 else Vector2.ZERO)
 		var boss_id := -1
@@ -109,9 +107,10 @@ func _run() -> void:
 			if world.views[id].rank == "boss":
 				boss_id = id
 		if boss_id >= 0:
-			world.set_aim(Vector2(world.views[boss_id].position.x, world.views[boss_id].position.z))
-			world.press_act("attack")
-		seen.decals = maxi(seen.decals, world._telegraphs.size())
+			var at := Vector2(world.views[boss_id].position.x, world.views[boss_id].position.z)
+			world.camera.yaw = atan2(at.x - world.predictor.pos.x, at.y - world.predictor.pos.y)
+			if world.target.id != boss_id:
+				world.target.select(boss_id)
 		if world.boss_bar.shown and not world.boss_bar.reset_shown:
 			seen.bar = true
 			seen.phase = world.boss_bar.phase
@@ -121,7 +120,6 @@ func _run() -> void:
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:
 		_key(k, false)
 	print("reached ", world.predictor.pos, " from ", spawn, " state ", world._my_state)
-	_check(seen.tele > 0 and seen.decals > 0, "telegraph event produced a decal (events %d)" % seen.tele)
 	_check(seen.boss > 0 and seen.bar, "boss event shows the bar, phase %d" % seen.phase)
 	_check(world.boss_bar.name_text() == "Whisper Lich", "boss bar name")
 	net.send("dev_boss_hp", {"pct": 55})

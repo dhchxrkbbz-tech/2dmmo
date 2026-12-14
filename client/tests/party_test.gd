@@ -59,7 +59,7 @@ func _run() -> void:
 	f.setup(p, net)
 	var errs := []
 	f.toast = func(t: String) -> void: errs.append(t)
-	p.apply_party({"id": 4, "leader": 1, "members": [_m(1, "Me"), _m(2, "Bob", {"online": false}), _m(3, "Cy", {"class": "cleric"})]})
+	p.apply_party({"id": 4, "leader": 1, "members": [_m(1, "Me"), _m(2, "Bob", {"online": false}), _m(3, "Cy", {"class": "mage"})]})
 	_check(f.visible and f.shown_names() == ["Me", "Bob", "Cy"], "frames shown in server order")
 	_check(f._raid_btn.visible, "leader sees the raid button")
 	f.kick(2)
@@ -72,7 +72,7 @@ func _run() -> void:
 	f.menu.close()
 	f._frame_input(_click(MOUSE_BUTTON_RIGHT), 1, "Me")
 	_check(not f.menu.is_open(), "no menu on myself")
-	_check(PartyFrames.class_color("cleric") != PartyFrames.class_color("warrior") and PartyFrames.class_color("?") == PartyFrames.DEFAULT_COLOR, "class colours")
+	_check(PartyFrames.class_color("mage") != PartyFrames.class_color("warrior") and PartyFrames.class_color("?") == PartyFrames.DEFAULT_COLOR, "class colours")
 
 	p.apply_party({"id": 4, "leader": 3, "members": [_m(1, "Me"), _m(2, "Bob"), _m(3, "Cy")]})
 	_check(not f._raid_btn.visible, "no raid button for a plain member")

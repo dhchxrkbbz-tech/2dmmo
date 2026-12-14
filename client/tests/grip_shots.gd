@@ -8,8 +8,8 @@ const CELL := Vector2i(360, 460)
 const SETS := {
 	"weapon_sword_t1": {"off": "offhand_shield_t2", "state": "attack", "clip": "attack_sword"},
 	"weapon_sword_t2": {"off": "offhand_shield_t2", "state": "attack", "clip": "attack_sword"},
-	"weapon_mace_t1": {"off": "offhand_tome_t2", "state": "attack", "clip": "attack_mace"},
-	"weapon_mace_t2": {"off": "offhand_tome_t2", "state": "attack", "clip": "attack_mace"},
+	"weapon_wand_t1": {"off": "offhand_tome_t2", "state": "attack", "clip": "cast_staff"},
+	"weapon_wand_t2": {"off": "offhand_tome_t2", "state": "attack", "clip": "cast_staff"},
 	"weapon_staff_t1": {"off": "", "state": "cast", "clip": "cast_staff"},
 	"weapon_staff_t2": {"off": "", "state": "cast", "clip": "cast_staff"},
 	"weapon_bow_t1": {"off": "offhand_quiver_t1", "state": "attack", "clip": "attack_bow"},

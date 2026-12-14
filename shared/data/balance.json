@@ -26,14 +26,11 @@
     "auto_points_per_level": 3,
     "free_points_per_level": 2
   },
-  "dodge": {
-    "charges": 2,
-    "recharge_s": 4.0,
-    "iframe_s": 0.3,
-    "duration_s": 0.4,
-    "distance_m": 4.0,
-    "blink_distance_m": 6.0,
-    "stamina_cost": 25
+  "dodge_stat": {
+    "base": 0.05,
+    "dex_per_point": 0.001,
+    "cap": 0.3,
+    "mob_by_rank": { "normal": 0.03, "elite": 0.05, "boss": 0.03 }
   },
   "jump": {
     "height_m": 1.2,
@@ -55,9 +52,11 @@
   "combat": {
     "action_root_ms": 200,
     "attack_move_mult": 0.5,
-    "aim_min_dist_m": 0.75,
-    "melee_max_targets": 5,
-    "melee_extra_target_mult": 0.75
+    "backpedal_mult": 0.6,
+    "front_deg": 180,
+    "windup_melee_s": 0.25,
+    "windup_ranged_s": 0.3,
+    "circle_max_targets": 8
   },
   "terrain": {
     "max_slope_deg": 40,

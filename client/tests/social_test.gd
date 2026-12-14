@@ -28,7 +28,7 @@ func _run() -> void:
 	f.apply_list({"list": [
 		{"char_id": 1, "name": "Zed", "class": "warrior", "level": 5, "online": false, "status": "accepted"},
 		{"char_id": 2, "name": "Amy", "class": "ranger", "level": 7, "online": true, "status": "accepted"},
-		{"char_id": 3, "name": "Out", "class": "cleric", "level": 2, "online": false, "status": "pending_out"},
+		{"char_id": 3, "name": "Out", "class": "mage", "level": 2, "online": false, "status": "pending_out"},
 	]})
 	_check(f.sorted().map(func(x: Dictionary) -> String: return x.name) == ["Amy", "Zed", "Out"], "sort: online, offline, outgoing")
 	f.apply_event({"k": "friend", "char_id": 1, "online": true})

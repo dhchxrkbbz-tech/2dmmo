@@ -1,14 +1,27 @@
 class_name Hud
 extends CanvasLayer
-## In-world HUD: hotbar with cooldown wipes, dodge charges, own HP bar. Purely display.
+## In-world HUD: auto-attack toggle and ability bar (cooldown wipes, greyed when unusable), target frame, own HP bar. Purely display.
 
 const SLOT := 56.0
-const KEY_LABELS := ["LMB", "RMB", "Q", "E", "R", "F"]
-const PIP_W := 22.0
+const AUTO_KEY := "1"
+const ABILITY_KEY_LABELS := ["2", "3", "4", "5", "6", "7", "8", "9"]
+const GREYED := Color(0.45, 0.45, 0.5, 0.8)
+const TARGET_W := 300.0
+const PAUSE_TEXTS := {"range": "Auto-attack paused: out of range", "los": "Auto-attack paused: no line of sight",
+	"facing": "Auto-attack paused: turn to face the target", "target": "Auto-attack paused: cannot attack this target"}
+const HOSTILE_BAR := Color(0.75, 0.12, 0.1)
+const FRIENDLY_BAR := Color(0.25, 0.6, 0.9)
 const XP_W := 240.0
 
-var _slots: Array = []  ## {act, cd, time}
-var _pips: Array = []  ## ColorRect fills
+var _slots: Array = []  ## {ab, cd, time, panel}
+var _auto_panel: Panel
+var _auto_label: Label
+var _target_box: Control
+var _t_name: Label
+var _t_fill: ColorRect
+var _t_hp: Label
+var _t_status: Label
+var _t_tag: Label
 var _hp_fill: ColorRect
 var _hp_text: Label
 var _st_back: ColorRect
@@ -33,6 +46,7 @@ func setup(combat: CombatState) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	_build_hotbar(root)
+	_build_target(root)
 	_build_hp(root)
 	_build_xp(root)
 	_build_stamina(root)
@@ -93,12 +107,6 @@ func refresh(now_tick: float, hp: int, hp_max: int, dead: bool) -> void:
 		s.cd.size.y = SLOT * frac
 		s.cd.position.y = SLOT - s.cd.size.y
 		s.time.text = "%.1f" % (_combat.remaining_ticks(ab, now_tick) / CombatState.TICK_RATE) if frac > 0.0 else ""
-	var charges := _combat.dodge_charges(now_tick)
-	var prog := _combat.dodge_progress(now_tick)
-	for i in _pips.size():
-		var f := 1.0 if i < charges else (prog if i == charges else 0.0)
-		_pips[i].size.y = SLOT * f
-		_pips[i].position.y = SLOT - _pips[i].size.y
 	var frac_hp := clampf(float(hp) / float(maxi(hp_max, 1)), 0.0, 1.0)
 	_hp_fill.size.x = 240.0 * frac_hp
 	_hp_text.text = "%d / %d" % [hp, hp_max]
@@ -214,37 +222,119 @@ func _build_hotbar(root: Control) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_theme_constant_override("separation", 6)
 	root.add_child(bar)
-	for i in KEY_LABELS.size():
-		var act := "attack" if i == 0 else "ab%d" % i
-		var ab := "" if i == 0 else _combat.ability_id(act)
-		var title := "Attack" if i == 0 else (GameData.ability_name(ab) if ab != "" else "")
-		var slot := _slot(KEY_LABELS[i], title, ab)
+	_auto_panel = _slot(AUTO_KEY, "Auto", "")
+	_auto_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_auto_panel.tooltip_text = "Auto-attack [%s]\nAttacks the selected enemy at your weapon's pace." % AUTO_KEY
+	_auto_label = _slots.back().time
+	_slots.pop_back()
+	bar.add_child(_auto_panel)
+	for i in _combat.abilities.size():
+		var ab: String = _combat.abilities[i]
+		var title := GameData.ability_name(ab)
+		var slot := _slot(ABILITY_KEY_LABELS[i], title, ab)
 		slot.mouse_filter = Control.MOUSE_FILTER_PASS
-		slot.tooltip_text = slot_tooltip(title if title != "" else "Empty", KEY_LABELS[i], GameData.abilities().get(ab, {}))
+		slot.tooltip_text = slot_tooltip(title, ABILITY_KEY_LABELS[i], GameData.abilities().get(ab, {}))
 		bar.add_child(slot)
-	var dodge := VBoxContainer.new()
-	dodge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pips := HBoxContainer.new()
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in _combat.max_charges():
-		var p := _panel(Vector2(PIP_W, SLOT))
-		p.mouse_filter = Control.MOUSE_FILTER_PASS
-		p.tooltip_text = "Dodge [Space]
-Quick roll with brief invulnerability; charges refill over time."
-		var fill := ColorRect.new()
-		fill.color = Color(0.45, 0.8, 1.0)
-		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fill.size = Vector2(PIP_W, SLOT)
-		p.add_child(fill)
-		_pips.append(fill)
-		pips.add_child(p)
-	dodge.add_child(pips)
-	var l := Label.new()
-	l.text = "Dodge [Space]"
-	l.add_theme_font_size_override("font_size", 10)
-	dodge.add_child(l)
-	bar.add_child(dodge)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 16)
+
+
+## Target frame (top centre): name, level, elite / boss tag, HP bar and the reason the auto-attack waits.
+func _build_target(root: Control) -> void:
+	_target_box = Control.new()
+	_target_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_box.visible = false
+	_target_box.anchor_left = 0.5
+	_target_box.anchor_right = 0.5
+	_target_box.offset_left = -TARGET_W / 2.0
+	_target_box.offset_right = TARGET_W / 2.0
+	_target_box.offset_top = 100.0
+	root.add_child(_target_box)
+	var back := ColorRect.new()
+	back.color = Color(0.08, 0.08, 0.1, 0.85)
+	back.size = Vector2(TARGET_W, 20)
+	back.position.y = 22
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target_box.add_child(back)
+	_t_fill = ColorRect.new()
+	_t_fill.color = HOSTILE_BAR
+	_t_fill.size = Vector2(TARGET_W, 20)
+	_t_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(_t_fill)
+	_t_hp = Label.new()
+	_t_hp.size = Vector2(TARGET_W, 20)
+	_t_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_t_hp.add_theme_font_size_override("font_size", 12)
+	back.add_child(_t_hp)
+	_t_name = _outlined_label(Vector2(TARGET_W - 70, 22), 16, HORIZONTAL_ALIGNMENT_LEFT)
+	_target_box.add_child(_t_name)
+	_t_tag = _outlined_label(Vector2(70, 22), 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	_t_tag.position.x = TARGET_W - 70
+	_target_box.add_child(_t_tag)
+	_t_status = _outlined_label(Vector2(TARGET_W, 18), 13, HORIZONTAL_ALIGNMENT_CENTER)
+	_t_status.position.y = 44
+	_target_box.add_child(_t_status)
+
+
+func _outlined_label(box: Vector2, font_size: int, align: HorizontalAlignment) -> Label:
+	var l := Label.new()
+	l.size = box
+	l.horizontal_alignment = align
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 5)
+	return l
+
+
+## Shows the selected entity: {name, level (0 = unknown), rank, hp, hp_max, hostile, auto, pause}; {} hides the frame.
+func set_target(info: Dictionary) -> void:
+	_target_box.visible = not info.is_empty()
+	if info.is_empty():
+		return
+	var level := int(info.get("level", 0))
+	_t_name.text = str(info.name) + ("  Lv %d" % level if level > 0 else "")
+	var hostile := bool(info.get("hostile", false))
+	_t_fill.color = HOSTILE_BAR if hostile else FRIENDLY_BAR
+	var hp_max := maxi(int(info.get("hp_max", 1)), 1)
+	_t_fill.size.x = TARGET_W * clampf(float(info.hp) / float(hp_max), 0.0, 1.0)
+	_t_hp.text = "%d / %d" % [int(info.hp), hp_max] if hostile or int(info.hp_max) > 1 else ""
+	_t_tag.text = {"elite": "Elite", "boss": "Boss"}.get(str(info.get("rank", "")), "")
+	_t_tag.add_theme_color_override("font_color", Color(1.0, 0.78, 0.2) if str(info.get("rank", "")) == "elite" else Color(1.0, 0.4, 0.3))
+	_t_status.text = PAUSE_TEXTS.get(str(info.get("pause", "")), "") if bool(info.get("auto", false)) else ""
+	_t_status.add_theme_color_override("font_color", Color(1.0, 0.7, 0.3))
+
+
+func target_text() -> String:
+	return _t_name.text if _target_box.visible else ""
+
+
+func target_status() -> String:
+	return _t_status.text if _target_box.visible else ""
+
+
+## Auto-attack slot: lit while the switch is on (amber while it waits for range / facing), dark when off.
+func set_auto(on: bool, paused: bool) -> void:
+	_auto_panel.modulate = Color(1, 1, 1) if on and not paused else (Color(1.0, 0.75, 0.4) if on else GREYED)
+	_auto_label.text = "ON" if on else ""
+
+
+func auto_lit() -> bool:
+	return _auto_label.text == "ON"
+
+
+## Per-slot refusal reason from the local use rules ("" usable); target / range grey the slot out.
+func set_bar_blocks(blocks: Array) -> void:
+	for i in _slots.size():
+		var reason: String = blocks[i] if i < blocks.size() else ""
+		_slots[i].panel.modulate = GREYED if reason in ["target", "range"] else Color(1, 1, 1)
+
+
+func slot_greyed(index: int) -> bool:
+	return _slots[index].panel.modulate == GREYED
+
+
+func bar_size() -> int:
+	return _slots.size()
 
 
 ## Hover text of a hotbar slot: name, hotkey and cooldown when known.
@@ -283,7 +373,7 @@ func _slot(key: String, title: String, ab: String) -> Panel:
 	time.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	time.add_theme_font_size_override("font_size", 16)
 	p.add_child(time)
-	_slots.append({"ab": ab, "cd": cd, "time": time})
+	_slots.append({"ab": ab, "cd": cd, "time": time, "panel": p})
 	return p
 
 

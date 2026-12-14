@@ -1,40 +1,34 @@
 class_name CombatState
 extends RefCounted
-## Display-side cooldown bookkeeping from server `cd` events. The server decides; this only
-## mirrors it so the HUD and the input path can skip presses that are certain to be ignored.
+## Display-side combat bookkeeping (protocol 2): the ability bar (`loadout.bar` = ab1..), cooldowns from server `cd`
+## events and the use rules the server applies to an ability key (range, target, facing). The server decides; this only
+## mirrors it so the HUD and the input path can skip presses that are certain to be refused.
 
 const TICK_RATE := 20.0
 const READY_SLACK := 1.0  ## ticks of tolerance for the estimated server tick
+const MAX_BAR := 8
+const REASONS := {
+	"target": "No target", "range": "Out of range", "los": "No line of sight", "facing": "Face the target",
+	"cd": "Not ready", "busy": "Busy",
+}
 
-var abilities: Array = []  ## ability ids in hotbar order (ab1..)
+var abilities: Array = []  ## ability ids in bar order (ab1..)
 var ready_tick := {}  ## ability id -> server tick it can be used again
-var dodge_back: Array = []  ## server ticks at which each spent dodge charge returns
 var _specs: Dictionary
-var _charges: int
-var _recharge_ticks: float
-var _dodge_ticks: int
 
 
-func _init(ids: Array, specs: Dictionary, balance: Dictionary) -> void:
-	abilities = ids
+func _init(ids: Array, specs: Dictionary) -> void:
+	abilities = ids.slice(0, MAX_BAR)
 	_specs = specs
-	var d: Dictionary = balance.get("dodge", {})
-	_charges = int(d.get("charges", 2))
-	_recharge_ticks = float(d.get("recharge_s", 4.0)) * TICK_RATE
-	_dodge_ticks = roundi(float(d.get("duration_s", 0.4)) * TICK_RATE)
 
 
-func dodge_ticks() -> int:
-	return _dodge_ticks
+func apply_cd(ev: Dictionary) -> void:
+	ready_tick[str(ev.get("ab", ""))] = int(ev.get("ready_tick", 0))
 
 
-## `ev_tick` is the tick of the `ev` message carrying the event.
-func apply_cd(ev: Dictionary, ev_tick: int) -> void:
-	var ab := str(ev.get("ab", ""))
-	if ab == "dodge":
-		dodge_back.append(float(ev_tick) + _recharge_ticks)
-	else:
-		ready_tick[ab] = int(ev.get("ready_tick", 0))
+## `ab1`..`ab8` of a bar index (0-based).
+static func act_name(index: int) -> String:
+	return "ab%d" % (index + 1)
 
 
 func ability_id(act: String) -> String:
@@ -55,39 +49,30 @@ func cooldown_fraction(ab: String, now: float) -> float:
 	return clampf(remaining_ticks(ab, now) / total, 0.0, 1.0) if total > 0.0 else 0.0
 
 
-func dodge_charges(now: float) -> int:
-	var spent := 0
-	for t in dodge_back:
-		if float(t) > now:
-			spent += 1
-	return maxi(0, _charges - spent)
-
-
-func max_charges() -> int:
-	return _charges
-
-
-## 0..1 progress of the charge that returns next (1 when all charges are available).
-func dodge_progress(now: float) -> float:
-	var nxt := INF
-	for t in dodge_back:
-		if float(t) > now:
-			nxt = minf(nxt, float(t))
-	return 1.0 if nxt == INF else clampf(1.0 - (nxt - now) / _recharge_ticks, 0.0, 1.0)
-
-
 func act_ready(act: String, now: float) -> bool:
-	if act == "dodge":
-		return dodge_charges(now + READY_SLACK) > 0
-	if act == "attack":
-		return true
 	var ab := ability_id(act)
 	return ab != "" and remaining_ticks(ab, now + READY_SLACK) <= 0.0
 
 
-## Ticks the server locks movement after an act (cast time; dodge duration).
+## Ticks the server holds the caster still for an ability key (its cast time); 0 = instant (the slow window applies).
 func lock_ticks(act: String) -> int:
-	if act == "dodge":
-		return _dodge_ticks
 	var ab := ability_id(act)
 	return roundi(float(_specs.get(ab, {}).get("cast_time_s", 0.0)) * TICK_RATE) if ab != "" else 0
+
+
+## Why the server would refuse an ability now (mirrors CombatSystem.act), or "". `sel` is {} without a selection, else
+## {friend: bool, player: bool, reach: float (metres to the body edge), front: bool}. Line of sight is only known to the server.
+static func use_block(spec: Dictionary, sel: Dictionary) -> String:
+	var shape := str(spec.get("shape", ""))
+	if shape == "circle" and str(spec.get("centre", "")) == "self":
+		return ""
+	var friend := not sel.is_empty() and bool(sel.get("friend", false))
+	if spec.has("heal_pct"):
+		if not friend or not bool(sel.get("player", false)):
+			return ""
+		return "range" if float(sel.reach) > float(spec.get("range", 0.0)) else ""
+	if sel.is_empty() or friend:
+		return "target"
+	if float(sel.reach) > float(spec.get("range", 0.0)):
+		return "range"
+	return "" if bool(sel.get("front", true)) else "facing"

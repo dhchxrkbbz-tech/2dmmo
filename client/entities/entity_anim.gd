@@ -21,16 +21,15 @@ const LOCO_MOCAP := {
 const REQUIRED := ["idle", "walk", "run"]
 const ATTACK_CHAIN := [["attack_1", "attack"], ["attack_2", "attack"], ["attack_3", "pounce", "attack"]]
 const WEAPON_CHAIN := {
-	"bow": [["shoot", "attack"]], "staff": [["cast", "attack"]], "tome": [["cast", "attack"]],
-	"mace": [["attack_3", "attack"], ["attack_1", "attack"]],
+	"bow": [["shoot", "attack"]], "staff": [["cast", "attack"]], "wand": [["cast", "attack"]], "tome": [["cast", "attack"]],
 }
 const WEAPON_LIB := "res://assets/generated/characters/anims_weapons.glb"
 const WEAPON_LIB_NAME := "weapons"
 const MOCAP_LIB := "res://assets/generated/characters/anims_mocap.glb"
 const MOCAP_LIB_NAME := "mocap"
 const MOCAP_LOOPED := ["idle", "walk", "run", "sprint", "bow_hold", "swim"]
-const WEAPON_ATTACK := {"sword": "attack_sword", "mace": "attack_mace", "bow": "attack_bow"}
-const WEAPON_CAST := {"staff": "cast_staff"}
+const WEAPON_ATTACK := {"sword": "attack_sword", "bow": "attack_bow", "staff": "cast_staff", "wand": "cast_staff"}
+const WEAPON_CAST := {"staff": "cast_staff", "wand": "cast_staff"}
 const ABILITY_CLIPS := ["shield_bash", "cleave", "piercing_shot", "arrow_rain", "smite", "heal_circle"]
 const BOW_CLIPS := ["attack_bow", "piercing_shot", "arrow_rain"]
 ## Impact (or arrow release) second per clip; mirrors tools/blender/hae/weapon_anims.py CLIPS.
@@ -115,21 +114,6 @@ static func next_combo(prev: int, last_ms: int, now_ms: int) -> int:
 	return prev + 1 if now_ms - last_ms <= COMBO_WINDOW_MS and last_ms > 0 else 0
 
 
-## Per-class dodge clip (warrior leap, ranger roll, cleric blink arrival); a class without an entry rolls.
-const DODGE_BY_CLASS := {"warrior": "leap", "ranger": "roll", "cleric": "cast"}
-
-
-static func dodge_clip(local_vel: Vector3, available: Dictionary, class_id: String = "") -> String:
-	var want: String = DODGE_BY_CLASS.get(class_id, "roll")
-	if want == "cast":
-		return pick([want, "roll"], available)
-	if Vector2(local_vel.x, local_vel.z).length() >= DEADZONE and absf(local_vel.x) > absf(local_vel.z):
-		want = "dodge_left" if local_vel.x > 0 else "dodge_right"
-	elif local_vel.z < -DEADZONE:
-		want = "dodge_back"
-	return pick([want, "pounce", "roll"] if want == "leap" else [want, "roll"], available)
-
-
 ## Locomotion transitions (mocap run_start / run_stop) from the smoothed planar speed of the last two updates:
 ## a forward start from standing, or a sharp drop out of a run. "" when neither.
 const START_FROM := 0.5  ## m/s: below this the body counts as standing
@@ -151,7 +135,7 @@ static func transition_broken(clip: String, speed: float) -> bool:
 	return (clip == "run_start" and speed < START_FROM) or (clip == "run_stop" and speed > STOP_TO)
 
 
-## Telegraph pose before a mob's basic attack: its own windup clip, else the guard pose, else idle.
+## Pose of a mob winding up an attack: its own windup clip, else the guard pose, else idle.
 static func windup_clip(available: Dictionary) -> String:
 	return pick(["windup", "block", "idle"], available)
 
@@ -168,7 +152,7 @@ static func shot_slot(kind: String, moving: bool) -> String:
 
 ## IK feet run only for visible, near, living views that are not mid-roll and have a ground sampler.
 static func ik_active(far: bool, on_screen: bool, state: String, has_ground: bool) -> bool:
-	return has_ground and on_screen and not far and state != "dead" and state != "dodge" and state != "swim"
+	return has_ground and on_screen and not far and state != "dead" and state != "swim"
 
 
 ## Body lean in degrees: x = pitch into acceleration, z = roll into turns (turn_rate rad/s, speed m/s).

@@ -2,7 +2,7 @@ class_name FriendsPanel
 extends PanelContainer
 ## Friends list (toggle with O): online state, requests, add by name, whisper/trade shortcuts.
 
-const CLASSES := {"warrior": "Warrior", "ranger": "Ranger", "cleric": "Cleric"}
+const CLASSES := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage"}
 const ERRORS := {
 	"PLAYER_NOT_FOUND": "No character with that name.",
 	"FRIEND_LIST_FULL": "Your friend list is full (50).",

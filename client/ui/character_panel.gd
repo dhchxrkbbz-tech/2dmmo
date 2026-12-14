@@ -3,7 +3,7 @@ extends PanelContainer
 ## Character sheet (toggle with C): attributes, derived stats, point allocation.
 
 const ATTRS := ["str", "dex", "int", "vit"]
-const DERIVED := ["attack", "defense", "crit", "atk_speed", "hp", "resist"]
+const DERIVED := ["attack", "defense", "crit", "atk_speed", "dodge", "hp", "resist"]
 const MSG_SECONDS := 3.0
 
 var _state: PlayerState
@@ -125,8 +125,13 @@ func _refresh() -> void:
 		_plus[a].disabled = left <= 0
 		_minus[a].disabled = _pending[a] <= 0
 	for d in DERIVED:
-		_derived_vals[d].text = _format(_state.derived.get(d, 0))
+		_derived_vals[d].text = _format_dodge(_state.derived.get(d, 0.0)) if d == "dodge" else _format(_state.derived.get(d, 0))
 	_apply.disabled = _pending_total() == 0
+
+
+## Dodge chance (a fraction on the wire) as a percentage.
+func _format_dodge(v: Variant) -> String:
+	return "%.1f%%" % (float(v) * 100.0)
 
 
 func _format(v: Variant) -> String:

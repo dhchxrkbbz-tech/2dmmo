@@ -34,8 +34,8 @@ class Entity:
     fy: float = 0.0  # floor height: valid on a deck and while falling, else the terrain decides
     fall: Any = None  # [y, downward speed, from_y] while falling off a deck edge (players only)
     home_fy: float | None = None  # mobs: floor height of the spawn when it is on a deck (None: ground mob)
-    cast: Any = None
-    dodge: Any = None
+    cast: Any = None  # (resolve_tick, key, spec, dst id, locks movement): the swing / ability windup
+    dodge: float = 0.0  # miss chance of a player (mobs: mobs.json / balance.dodge_stat)
     spawn: Any = None
     next_attack: int = 0
     home: tuple[float, float] = (0.0, 0.0)
@@ -50,7 +50,6 @@ class Entity:
     abilities: tuple[str, ...] | None = None  # overrides the mob's ability list (boss phases)
     speed_mult: float = 1.0
     cd_mult: float = 1.0
-    scripted: bool = False  # moved by a boss mechanic (fixate add), skipped by MobAI
     pvp: bool = False  # stands in a pvp zone (outside its safe spots) or fights in an arena
     duel_level: int = 0  # arena: the level the damage formula uses instead of the real one
     root_until: int = 0  # movement is ignored until this tick (action root, W-004)
@@ -112,7 +111,11 @@ class Player(Entity):
     lockouts: dict[str, int] = field(default_factory=dict)  # raid id -> unix time the lockout ends
     lockout_dirty: set[str] = field(default_factory=set)
     saved_sig: tuple | None = None
-    dodge_used: list[int] = field(default_factory=list)
+    sel: int = 0  # selected target entity id (0 = none), server-kept (S-063)
+    auto: bool = True  # auto-attack on the selected hostile target
+    pause: str | None = None  # why the auto-attack is not swinging: range | los | facing | target
+    combat_sent: tuple | None = None  # (sel, auto, pause) in the last snapshot
+    deny_at: dict[str, int] = field(default_factory=dict)  # reason -> tick of the last `deny` event
     slow_until: int = 0  # attacking: movement is slowed (no sprint, facing held) until this tick
     slow_mult: float = 1.0  # the movement factor of that window
     jump_n: int = 0  # ticks since the jump started; 0 = on the ground

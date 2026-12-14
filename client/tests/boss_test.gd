@@ -15,45 +15,10 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _run() -> void:
-	_telegraph()
 	_boss()
 	_dungeon()
 	_views()
 	quit(1 if _fails > 0 else 0)
-
-
-func _telegraph() -> void:
-	var circle := Telegraph.parse({"shape": "circle", "src": 7, "pos": [10, 20], "yaw": 0.0, "resolve_tick": 140, "radius": 4.0}, 100.0)
-	_check(circle.pos == Vector2(10, 20) and circle.radius == 4.0 and circle.resolve == 140.0, "parse circle")
-	_check(Telegraph.parse({"shape": "star"}, 0.0).is_empty(), "unknown shape ignored")
-	_check(is_equal_approx(Telegraph.progress(circle, 100.0), 0.0) and is_equal_approx(Telegraph.progress(circle, 120.0), 0.5), "progress half way")
-	_check(Telegraph.progress(circle, 500.0) == 1.0 and Telegraph.progress(circle, 50.0) == 0.0, "progress clamped")
-	var late := Telegraph.parse({"shape": "circle", "pos": [0, 0], "resolve_tick": 90, "radius": 1.0}, 100.0)
-	_check(Telegraph.progress(late, 100.0) == 1.0, "past resolve is full")
-	_check(not Telegraph.is_expired(circle, 141.0) and Telegraph.is_expired(circle, 143.0), "expires shortly after resolve")
-	var pts := Telegraph.outline(circle)
-	var ok := true
-	for p in pts:
-		ok = ok and is_equal_approx(p.length(), 4.0)
-	_check(pts.size() == Telegraph.ARC_STEPS and ok, "circle outline on radius")
-	var cone := Telegraph.parse({"shape": "cone", "pos": [0, 0], "yaw": 1.0, "resolve_tick": 10, "length": 6.0, "angle": 90.0}, 0.0)
-	var cp := Telegraph.outline(cone)
-	_check(cp[0] == Vector2.ZERO and cp.size() == Telegraph.ARC_STEPS + 2, "cone fan from apex")
-	_check(cp[1].is_equal_approx(Vector2(sin(-PI / 4), cos(-PI / 4)) * 6.0) and cp[-1].is_equal_approx(Vector2(sin(PI / 4), cos(PI / 4)) * 6.0), "cone spans angle about +Z")
-	var line := Telegraph.parse({"shape": "line", "pos": [0, 0], "yaw": 0.0, "resolve_tick": 10, "length": 8.0, "width": 2.0}, 0.0)
-	var lp := Telegraph.outline(line)
-	_check(lp.size() == 4 and lp[2] == Vector2(1, 8) and lp[0] == Vector2(-1, 0), "line rectangle from attacker")
-	_check(Telegraph.fill_scale(line, 0.5) == Vector3(1, 1, 0.5) and Telegraph.fill_scale(circle, 0.5) == Vector3(0.5, 1, 0.5), "fill scale per shape")
-	_check(Telegraph.color_for(-1, -1) == Telegraph.COLOR_HOSTILE and Telegraph.color_for(0, 0) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(1, 1) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(1, 0) == Telegraph.COLOR_HOSTILE and Telegraph.color_for(-1, 0) == Telegraph.COLOR_HOSTILE, "team colours")
-	for sp in [circle, cone, line]:
-		var t := Telegraph.new()
-		root.add_child(t)
-		t.setup(sp, Telegraph.COLOR_HOSTILE)
-		_check(t.get_child_count() == 2 and (t.get_child(0) as MeshInstance3D).mesh.get_surface_count() == 1, "decal built for " + sp.shape)
-		var alive := t.update(float(sp.start) + 1.0)
-		_check(alive and t._fill.scale.x > 0.0, "decal fills " + sp.shape)
-		_check(not t.update(float(sp.resolve) + 10.0), "decal expires " + sp.shape)
-		t.free()
 
 
 func _boss() -> void:

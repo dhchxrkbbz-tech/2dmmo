@@ -22,7 +22,7 @@ func _run() -> void:
 	_check(arrow != null, "shaft instance")
 	if arrow != null:
 		arrow.free()
-	for n in ["orb", "ground", "telegraph"]:
+	for n in ["orb", "ground"]:
 		_check(VfxAssets.shader(n) != null, "shader " + n)
 	var target := Node3D.new()
 	var mi := MeshInstance3D.new()
@@ -31,25 +31,29 @@ func _run() -> void:
 	world.add_child(target)
 	target.position = Vector3(10, 0, 0)
 	var before := world.get_child_count()
-	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), {"shape": "projectile", "speed": 22.0}, "attack", "ranger", target)
-	_check(world.get_child_count() == before, "cast event no longer spawns projectiles")
-	_check(Vfx.projectile_kind(true, "x") == ProjectileFx.Kind.DARK and Vfx.projectile_kind(false, "ranger") == ProjectileFx.Kind.ARROW and Vfx.projectile_kind(false, "cleric") == ProjectileFx.Kind.HOLY, "projectile kind by caster")
-	var shaft := Vfx.projectile(world, Vector3.ZERO, Vector2(1, 0), 22.0, 30.0, ProjectileFx.Kind.ARROW, false)
-	var holy := Vfx.projectile(world, Vector3.ZERO, Vector2(0, 1), 25.0, 14.0, ProjectileFx.Kind.HOLY, true)
-	var dark := Vfx.projectile(world, Vector3.ZERO, Vector2(-1, 0), 18.0, 14.0, ProjectileFx.Kind.DARK, false)
-	await create_timer(0.5).timeout
-	_check(shaft.position.x > 8.0 and shaft.position.x < 14.0 and absf(shaft.position.y - 1.1) < 0.001, "shaft flies straight along dir at chest height (x=%.1f)" % shaft.position.x)
-	_check(holy.position.z > 10.0 and absf(holy.position.x) < 0.001, "holy bolt flies along its own dir, not to the cast target")
-	await create_timer(0.7).timeout
-	_check(shaft.position.x > 20.0 and shaft.position.x <= 30.001, "projectile passes the old target point")
+	Vfx.cast(world, Vector3.ZERO, Vector3(10, 0, 0), {"shape": "projectile", "speed": 22.0}, "attack")
+	_check(world.get_child_count() == before, "cast event does not spawn projectiles")
+	_check(Vfx.projectile_kind(true, "x") == ProjectileFx.Kind.DARK and Vfx.projectile_kind(false, "ranger") == ProjectileFx.Kind.ARROW and Vfx.projectile_kind(false, "mage") == ProjectileFx.Kind.HOLY, "projectile kind by caster")
+	var goal := [Vector3(10, 1.1, 0)]
+	var shaft := Vfx.projectile(world, Vector3.ZERO, func() -> Vector3: return goal[0], 22.0, ProjectileFx.Kind.ARROW, false)
+	var holy := Vfx.projectile(world, Vector3.ZERO, func() -> Vector3: return Vector3(0, 1.1, 20), 25.0, ProjectileFx.Kind.HOLY, true)
+	var dark := Vfx.projectile(world, Vector3.ZERO, func() -> Vector3: return Vector3(-30, 1.1, 0), 18.0, ProjectileFx.Kind.DARK, false)
+	await create_timer(0.3).timeout
+	_check(shaft.position.x > 3.0 and shaft.position.x < 8.0 and absf(shaft.position.y - 1.1) < 0.05, "shaft flies toward its goal at the server speed (x=%.1f)" % shaft.position.x)
+	_check(holy.position.z > 4.0 and absf(holy.position.x) < 0.001, "holy bolt homes on its own goal")
+	goal[0] = Vector3(10, 1.1, 6)
+	await create_timer(0.4).timeout
+	_check(shaft.position.z > 0.5, "the projectile follows a moving target (z=%.1f)" % shaft.position.z)
 	Vfx.projectile_end(shaft, Vector3(10, 0, 0), "hit", target)
-	Vfx.projectile_end(holy, Vector3(0, 0, 8), "blocked", null)
+	Vfx.projectile_end(holy, Vector3(0, 0, 8), "lost", null)
 	Vfx.projectile_end(dark, Vector3(-5, 0, 0), "range", null)
 	await create_timer(0.8).timeout
 	_check(is_instance_valid(target) and target.get_child_count() >= 2, "shaft stuck in the hit target")
 	_check(not is_instance_valid(dark), "range end fades the projectile out")
-	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 4.0}, "arrow_rain", "ranger", null)
-	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 5.0, "heal_pct": 0.25}, "heal_circle", "cleric", null)
+	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 4.0}, "arrow_rain")
+	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 3.0}, "frost_nova")
+	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "target", "range": 3.0}, "heavy_strike")
+	Vfx.cast(world, Vector3.ZERO, Vector3(5, 0, 0), {"shape": "circle", "radius": 5.0, "heal_pct": 0.25}, "heal_circle")
 	Vfx.hit_flash(target, true)
 	_check(mi.material_overlay != null, "hit flash sets overlay")
 	await create_timer(0.3).timeout
@@ -77,18 +81,6 @@ func _run() -> void:
 		if c is SwingTrail:
 			trails += 1
 	_check(trails == 0, "swing trail freed after weapon freed")
-	var ev := {"shape": "circle", "src": 1, "pos": [0, 0], "yaw": 0.0, "resolve_tick": 20.0, "radius": 3.0}
-	for shape in ["circle", "cone", "line"]:
-		ev.shape = shape
-		ev.angle = 90.0
-		ev.length = 5.0
-		ev.width = 2.0
-		var sp := Telegraph.parse(ev, 10.0)
-		var t := TelegraphFx.new()
-		world.add_child(t)
-		t.setup(sp, Color.RED)
-		_check(t.update(15.0), "telegraph_fx " + shape)
-		_check(not t.update(40.0), "telegraph_fx expires " + shape)
 	await create_timer(3.5).timeout
 	_check(VfxAssets.active_emitters == 0, "emitters released (%d)" % VfxAssets.active_emitters)
 	print("FAILS: %d" % _fails)

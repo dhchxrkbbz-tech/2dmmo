@@ -106,15 +106,15 @@ func _run() -> void:
 
 	var bid := int(jb.enter.you)
 	_check(await _until(func() -> bool: return world._players.has(bid)), "B tracked as another player")
-	var bp: Vector3 = world.views[bid].position
-	world.set_aim(Vector2(bp.x + 0.3, bp.z))
-	_check(world.hovered_player() == bid and world.click_player(Vector2(100, 100)) and world.player_menu.is_open(), "RMB hover on a player opens the menu")
+	world.pick_override = bid
+	_check(world.click_player(Vector2(100, 100)) and world.player_menu.is_open(), "RMB on a picked player opens the menu")
 	_check(world.player_menu.entry_labels() .slice(0, 3) == ["Trade", "Add friend", "Whisper"], "menu entries registered")
 	_check(world._names.get(bid, "") == b_name and world.player_menu._name == b_name and world.player_menu._char_id == jb.char_id, "menu knows the hovered player's name and (friend) char id")
 	_check(world.entity_named(b_name.to_upper()) == bid, "entity lookup by name ignores case")
 	world.player_menu.close()
-	world.set_aim(Vector2(bp.x + 30.0, bp.z))
-	_check(world.hovered_player() == -1, "no hover away from players")
+	world.pick_override = -1
+	_check(not world.click_player(Vector2(100, 100)), "RMB on empty space opens no menu")
+	world.pick_override = World.NO_PICK
 	b.send("trade_request", {"char_id": ja.char_id})
 	_check(await _until(func() -> bool: return world.trade_prompt.visible), "incoming request shows the prompt")
 	world.trade_prompt.decline()

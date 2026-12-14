@@ -87,12 +87,14 @@ func _run() -> void:
 
 	await process_frame
 	_check(panel.get_global_rect().position.x > 400 and root.size.x == 1280, "panel laid out on a 1280 wide viewport: %s" % panel.get_global_rect())
-	world.actions.take()
+	world.target.reset()
+	world.pick_override = 424242
 	_click(panel.global_position + panel.size / 2.0)
-	_check(not world.actions.has_pending(), "click on the panel does not trigger an attack")
+	_check(not world.target.locked_on(), "click on the panel does not select a target")
 	_click(Vector2(20, 20))
-	_check(world.actions.has_pending(), "click outside the panel still attacks")
-	world.actions.take()
+	_check(world.target.id == 424242, "click outside the panel selects the entity under the crosshair")
+	world.pick_override = World.NO_PICK
+	world.target.reset()
 
 	await _drag(panel, panel.equip_slot("weapon"), panel.bag_slot(3))
 	var sword_uid := -1

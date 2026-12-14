@@ -41,19 +41,23 @@ func _connect(net: Node) -> void:
 		await process_frame
 
 
-func _mouse(button: MouseButton, down: bool) -> void:
-	var e := InputEventMouseButton.new()
-	e.button_index = button
-	e.pressed = down
-	Input.parse_input_event(e)
-
-
 func _key(code: Key) -> void:
 	for down in [true, false]:
 		var e := InputEventKey.new()
 		e.physical_keycode = code
 		e.pressed = down
 		Input.parse_input_event(e)
+
+
+func _face(world: World, mob: EntityView) -> void:
+	world.camera.yaw = atan2(mob.position.x - world.predictor.pos.x, mob.position.z - world.predictor.pos.y)
+
+
+func _id_of(world: World, v: EntityView) -> int:
+	for id in world.views:
+		if world.views[id] == v:
+			return id
+	return -1
 
 
 func _nearest_mob(world: World) -> EntityView:
@@ -106,14 +110,14 @@ func _run() -> void:
 	net.send("dev_set_level", {"level": 12})
 	await _wait(1.0)
 	var xp0 := st.xp
-	_mouse(MOUSE_BUTTON_LEFT, true)
 	var deadline := Time.get_ticks_msec() + 60000
 	while Time.get_ticks_msec() < deadline and st.xp <= xp0:
 		var mob := _nearest_mob(world)
 		if mob != null:
-			world.set_aim(Vector2(mob.position.x, mob.position.z))
+			_face(world, mob)
+			if world.target.id != _id_of(world, mob):
+				world.target.select(_id_of(world, mob))
 		await process_frame
-	_mouse(MOUSE_BUTTON_LEFT, false)
 	_check(st.xp > xp0, "xp received (%d -> %d)" % [xp0, st.xp])
 	net.send("dev_set_level", {"level": 2})
 	await _wait(0.5)

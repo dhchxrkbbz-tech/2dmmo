@@ -98,10 +98,14 @@ def build_snapshot(
             del known[eid]
 
     st = round(player.stamina)
-    if not ents and not gone and player.sent_ack == player.ack and st == player.stamina_sent:
+    cs = (player.sel, player.auto, player.pause)
+    if not ents and not gone and player.sent_ack == player.ack and st == player.stamina_sent and cs == player.combat_sent:
         return None
     player.sent_ack = player.ack
     snap = {"tick": tick, "ack": player.ack, "ents": ents, "gone": gone}
+    if cs != player.combat_sent:
+        player.combat_sent = cs
+        snap["combat"] = {"target": cs[0] or None, "auto": cs[1], "pause": cs[2]}
     if st != player.stamina_sent:
         player.stamina_sent = st
         snap["stamina"], snap["stamina_max"] = st, round(player.stamina_max)

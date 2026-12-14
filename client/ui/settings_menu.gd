@@ -5,11 +5,12 @@ extends PanelContainer
 
 const BINDINGS := [
 	["Move", "W A S D"],
-	["Attack", "Left mouse button"],
-	["Ability 1", "Right mouse button"],
-	["Abilities 2-5", "Q  E  R  F"],
+	["Select target", "Left mouse button (crosshair)"],
+	["Clear target", "Esc"],
+	["Auto-attack on / off", "1"],
+	["Abilities", "2 - 9 (bar order)"],
 	["Sprint (hold, uses stamina)", "Shift"],
-	["Dodge", "Space"],
+	["Jump", "Space"],
 	["Character", "C"],
 	["Inventory", "I"],
 	["Quest log", "L"],

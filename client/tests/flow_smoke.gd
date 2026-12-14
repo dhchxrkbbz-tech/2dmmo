@@ -42,7 +42,7 @@ func _run() -> void:
 	_check(cs._status.text.begins_with("Name must"), "client-side name validation")
 	cs.create("Flowhero", "ranger")
 	_check(await _wait(func() -> bool: return cs.chars.size() == 1), "character created")
-	cs.create("flowhero", "cleric")
+	cs.create("flowhero", "mage")
 	await _wait(func() -> bool: return cs._status.text.begins_with("That name"))
 	_check(cs._status.text.begins_with("That name is already taken"), "NAME_TAKEN readable")
 	cs.enter(int(cs.chars[0].id))

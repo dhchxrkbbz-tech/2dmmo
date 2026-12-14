@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import math
+import re
 from typing import Any
 
 from ..db import Database
@@ -9,6 +10,7 @@ from ..data import ATTRS
 from ..persist import char_row
 from ..world import crafting, enhance, inventory, loot, npcs, progression, quests
 from ..world.realm import Realm, TravelError
+from ..world.world import UNSET
 from ..logging_setup import ctx
 from ..world.snapshot import save_sig
 from . import friends
@@ -18,8 +20,7 @@ from .session import Session
 
 log = logging.getLogger(__name__)
 
-MAX_COORD = 1e6  # an aim point farther than this from the origin is nonsense (and overflows distance maths)
-ACTS = ("attack", "attack2", "dodge", "ab1", "ab2", "ab3", "ab4")
+ACT_ABILITY = re.compile(r"ab[1-8]")
 
 
 def _number(v: Any) -> float:
@@ -70,30 +71,23 @@ def register_world_handlers(dispatcher: Dispatcher, db: Database, realm: Realm) 
             raise ProtocolError("INVALID_INPUT", "move must be [x, z]")
         mv = (_number(move[0]), _number(move[1]))
         yaw = _number(env.d.get("yaw", 0))
-        act, target = env.d.get("act"), env.d.get("target")
-        if act is not None and act not in ACTS:
+        act = env.d.get("act")
+        if act is not None and (not isinstance(act, str) or ACT_ABILITY.fullmatch(act) is None):
             raise ProtocolError("INVALID_INPUT", "unknown act")
-        if target is not None:
-            if not isinstance(target, list) or len(target) != 2:
-                raise ProtocolError("INVALID_INPUT", "target must be [x, z]")
-            target = (_number(target[0]), _number(target[1]))
-            if max(abs(target[0]), abs(target[1])) > MAX_COORD:
-                raise ProtocolError("INVALID_INPUT", "target out of range")
-        strafe = env.d.get("strafe", False)
-        if not isinstance(strafe, bool):
-            raise ProtocolError("INVALID_INPUT", "strafe must be a boolean")
+        select = env.d.get("select", UNSET)
+        if select is not UNSET and select is not None and (
+                isinstance(select, bool) or not isinstance(select, int) or not 0 <= select < 2**62):
+            raise ProtocolError("INVALID_INPUT", "select must be an entity id or null")
+        auto = env.d.get("auto")
+        if auto is not None and not isinstance(auto, bool):
+            raise ProtocolError("INVALID_INPUT", "auto must be a boolean")
         sprint = env.d.get("sprint", False)
         if not isinstance(sprint, bool):
             raise ProtocolError("INVALID_INPUT", "sprint must be a boolean")
         jump = env.d.get("jump")
         if jump is not None and (isinstance(jump, bool) or not isinstance(jump, int) or jump < 0):
             raise ProtocolError("INVALID_INPUT", "jump must be a non-negative integer")
-        dodge_dir = env.d.get("dodge_dir")
-        if dodge_dir is not None:
-            if not isinstance(dodge_dir, list) or len(dodge_dir) != 2:
-                raise ProtocolError("INVALID_INPUT", "dodge_dir must be [x, z]")
-            dodge_dir = (_number(dodge_dir[0]), _number(dodge_dir[1]))
-        if not realm.of(player).queue_input(player, seq, mv, yaw, act, target, strafe, sprint, jump, dodge_dir):
+        if not realm.of(player).queue_input(player, seq, mv, yaw, act, sprint, jump, select, auto):
             await session.ws.close(1008, "input flood")
 
     async def alloc_points(session: Session, env: Envelope) -> None:

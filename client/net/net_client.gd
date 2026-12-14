@@ -7,7 +7,7 @@ signal disconnected(code: int, reason: String)
 signal message(t: String, d: Dictionary)
 signal server_error(code: String, msg: String, rid: int)
 
-const PROTO := 1
+const PROTO := 2
 const CLIENT_ID := "haelion/1.0"
 const CLOSE_KICKED := 4001
 const ERROR_TTL_MS := 5000

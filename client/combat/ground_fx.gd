@@ -1,6 +1,6 @@
 class_name GroundFx
 extends Node3D
-## Area effects on the ground: heal circle (ring decal + rising motes) and arrow rain (volley falling into the circle).
+## Area effects on the ground: heal circle (ring decal + rising motes), arrow rain (volley falling into the circle) and a generic pulse.
 
 const RAIN_ARROWS := 18
 const FALL_S := 0.32
@@ -75,6 +75,16 @@ static func arrow_rain(parent: Node3D, at: Vector3, radius: float) -> void:
 			if is_instance_valid(a):
 				a.create_tween().tween_property(a, "scale", Vector3.ONE * 0.001, 0.4))
 	t.tween_interval(0.45)
+	t.tween_callback(fx.queue_free)
+
+
+## Short flash ring of a damaging area (cleave, whirlwind, nova ...).
+static func pulse(parent: Node3D, at: Vector3, radius: float, color: Color) -> void:
+	var fx := _make(parent, at, radius, color, GOLD)
+	fx._mat.set_shader_parameter("alpha", 0.0)
+	var t := fx.create_tween()
+	t.tween_property(fx._mat, "shader_parameter/alpha", 0.9, 0.1)
+	t.tween_property(fx._mat, "shader_parameter/alpha", 0.0, 0.45)
 	t.tween_callback(fx.queue_free)
 
 

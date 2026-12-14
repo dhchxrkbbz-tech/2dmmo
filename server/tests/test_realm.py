@@ -115,10 +115,10 @@ def test_safe_zone_ignores_attacks_and_abilities_but_not_movement():
     s, p, _ = enter(r)
     city = r.worlds["haelion"]
     x0 = p.x
-    for i, act in enumerate(("attack", "ab1", "ab2", "dodge")):
-        city.queue_input(p, i + 1, (1.0, 0.0), 0.0, act, (x0 + 5.0, p.z))
+    for i, act in enumerate(("ab1", "ab2", "ab3")):
+        city.queue_input(p, i + 1, (1.0, 0.0), 0.0, act)
         tick(r)
-    fired = [e for d in msgs(s, "ev") for e in d["list"] if e["k"] in ("cast", "dmg") or (e["k"] == "cd" and e["ab"] != "dodge")]
+    fired = [e for d in msgs(s, "ev") for e in d["list"] if e["k"] in ("cast", "dmg", "cd")]
     assert fired == []
     assert p.cd == {} and p.next_attack == 0 and p.combat_tick < 0
     assert p.x > x0
@@ -233,14 +233,14 @@ def test_perf_fifty_bots_across_two_regions():
         s, p, _ = entered(r, rid, i + 1, pos_x=cx, pos_z=cz)
         place(r.worlds[rid], p, cx + rng.uniform(-30, 30), cz + rng.uniform(-30, 30))
         bots.append(p)
-    acts = (None, None, "attack", "ab1")
+    acts = (None, None, "ab1", "ab3")
     start = time.perf_counter()
     n = 200
     for t in range(n):
         for p in bots:
             if p.state != "dead":
                 r.of(p).queue_input(p, t + 1, (rng.uniform(-1, 1), rng.uniform(-1, 1)), rng.uniform(-3, 3),
-                                    rng.choice(acts), (rng.uniform(-9, 9), rng.uniform(-9, 9)))
+                                    rng.choice(acts))
         r.tick(r.tick_no + 1)
     per_tick_ms = (time.perf_counter() - start) / n * 1000
     print(f"\nperf: 50 bots over 2 regions: {per_tick_ms:.2f} ms/tick")

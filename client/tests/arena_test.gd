@@ -73,8 +73,8 @@ func _run() -> void:
 
 	_check(PvpMarks.relation(0, 0, true, false) == "team" and PvpMarks.relation(0, 1, true, true) == "foe", "arena: team decides, party ignored")
 	_check(PvpMarks.relation(-1, -1, true, true) == "party" and PvpMarks.relation(-1, -1, true, false) == "foe" and PvpMarks.relation(-1, -1, false, false) == "", "open world: party, foe (pvp flag), neutral")
-	_check(PvpMarks.name_color("foe") == Telegraph.COLOR_HOSTILE and PvpMarks.name_color("team") == Telegraph.COLOR_FRIENDLY and PvpMarks.name_color("party") != PvpMarks.name_color(""), "mark colours reuse the telegraph palette")
-	_check(Telegraph.color_for(0, 0) == Telegraph.COLOR_FRIENDLY and Telegraph.color_for(-1, 0) == Telegraph.COLOR_HOSTILE, "team 0 is a real team")
+	_check(PvpMarks.name_color("foe") == PvpMarks.COLOR_HOSTILE and PvpMarks.name_color("team") == PvpMarks.COLOR_FRIENDLY and PvpMarks.name_color("party") != PvpMarks.name_color(""), "mark colours reuse the telegraph palette")
+	_check(PvpMarks.relation(0, 0, false, false) == "team" and PvpMarks.relation(-1, 0, false, false) == "", "team 0 is a real team")
 
 	var v := EntityView.new()
 	v.setup("player", "")

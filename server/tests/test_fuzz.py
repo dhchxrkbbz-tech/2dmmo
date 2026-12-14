@@ -84,12 +84,12 @@ async def test_fuzz_type(t, cheat_url, caplog, monkeypatch):
 
 @pytest.mark.parametrize("raw", [
     "{}", "[]", "null", "1", '"hello"', "not json", '{"t":1}', '{"t":""}', '{"t":"hello","d":[]}', '{"t":"hello","d":null}',
-    '{"t":"hello","d":"x"}', '{"t":["hello"]}', '{"t":"hello","rid":{"a":[1]},"d":{"proto":1}}',
-    '{"t":"hello","rid":[1,2],"d":{"proto":1}}', '{"t":"hello","d":{"proto":1}} trailing', "[" * 500, '{"t":"\u0000"}',
+    '{"t":"hello","d":"x"}', '{"t":["hello"]}', '{"t":"hello","rid":{"a":[1]},"d":{"proto":2}}',
+    '{"t":"hello","rid":[1,2],"d":{"proto":2}}', '{"t":"hello","d":{"proto":2}} trailing', "[" * 500, '{"t":"\u0000"}',
 ])
 async def test_malformed_envelopes_keep_the_connection(ws, raw):
     await ws.send(raw)
-    await ws.send(json.dumps({"t": "hello", "d": {"proto": 1}, "rid": 5}))
+    await ws.send(json.dumps({"t": "hello", "d": {"proto": 2}, "rid": 5}))
     seen = await recv_until(ws, lambda m: m.get("rid") == 5 or m["t"] == "hello_ok")
     assert seen["t"] == "hello_ok"
 

@@ -273,16 +273,16 @@ class Bot:
         await asyncio.sleep(self.rng.uniform(0.2, 2.0))
         await self.say("arena_accept", {"match": match})
 
-    def foes(self) -> list[tuple[float, float]]:
+    def foes(self) -> list[tuple[float, float, int]]:
         out = []
         for e in self.ents.values():
             if e.get("dead") or "pos" not in e:
                 continue
             if self.arena_team is not None:
                 if e.get("kind") == "player" and e.get("team") != self.arena_team:
-                    out.append(e["pos"])
+                    out.append((*e["pos"], e["id"]))
             elif e.get("kind") == "mob":
-                out.append(e["pos"])
+                out.append((*e["pos"], e["id"]))
         return out
 
     async def inputs(self) -> None:
@@ -292,7 +292,7 @@ class Bot:
         next_at = time.monotonic()
         while True:
             seq += 1
-            move, act, target = (0.0, 0.0), None, None
+            move, act, select = (0.0, 0.0), None, ...
             foes = self.foes() if self.mode != "idle" else []
             foe = min(foes, key=lambda m: math.hypot(m[0] - self.pos[0], m[1] - self.pos[1]), default=None)
             near = foe is not None and math.hypot(foe[0] - self.pos[0], foe[1] - self.pos[1]) < 15
@@ -302,10 +302,10 @@ class Bot:
                 dx, dz = foe[0] - self.pos[0], foe[1] - self.pos[1]
                 d = math.hypot(dx, dz)
                 move = (dx / d, dz / d) if d > 2.0 else (0.0, 0.0)
+                select = foe[2]
                 if seq >= next_act:
                     next_act = seq + self.rng.randint(10, 30)
-                    act = self.rng.choice(("attack", "attack", "attack", "attack2", "ab1", "ab2", "ab3", "ab4", "dodge"))
-                    target = list(foe)
+                    act = self.rng.choice(("ab1", "ab2", "ab3", "ab4", "ab5", None, None))
             elif self.mode == "brawl":
                 dx, dz = BRAWL_SPOT[0] - self.pos[0], BRAWL_SPOT[1] - self.pos[1]
                 d = math.hypot(dx, dz)
@@ -321,8 +321,10 @@ class Bot:
                     heading = math.pi + self.rng.uniform(-1.2, 1.2)
                 move = (math.sin(heading), math.cos(heading))
             try:
-                await self.send("input", {"seq": seq, "move": list(move), "yaw": math.atan2(move[0], move[1]),
-                                          "act": act, "target": target})
+                msg = {"seq": seq, "move": list(move), "yaw": math.atan2(move[0], move[1]), "act": act}
+                if select is not ...:
+                    msg["select"] = select
+                await self.send("input", msg)
             except Exception:
                 return
             next_at += INPUT_DT
@@ -341,7 +343,7 @@ class Bot:
             self._reset()
             reader = asyncio.create_task(self.reader())
             try:
-                await self.rpc("hello", {"proto": 1}, "hello_ok")
+                await self.rpc("hello", {"proto": 2}, "hello_ok")
                 if first:
                     await self.rpc("register", {"user": self.name, "pass": "botpassword1"}, "login_ok")
                     char = (await self.rpc("char_create", {"name": self.name, "class": self.cls}, "char_create_ok"))["char"]
@@ -557,7 +559,7 @@ async def server_stats(url: str, stats: Stats, end: float) -> None:
     """Server tick cost over the run, via dev_stats (needs HAELION_DEV_CHEATS=1 on the server)."""
     try:
         async with connect(url, max_size=None) as ws:
-            await ws.send(json.dumps({"t": "hello", "d": {"proto": 1}}))
+            await ws.send(json.dumps({"t": "hello", "d": {"proto": 2}}))
             await ws.recv()
             await ws.send(json.dumps({"t": "dev_stats", "d": {"reset": True}}))
             first = json.loads(await ws.recv())

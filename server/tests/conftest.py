@@ -1,11 +1,13 @@
 import asyncio
 import json
+import random
 from pathlib import Path
 
 import pytest
 import pytest_asyncio
 from websockets.asyncio.client import connect
 
+from haelion_server.combat.system import Combat
 from haelion_server.config import Config
 from haelion_server.data import load_game_data
 from haelion_server.db import Database
@@ -20,6 +22,17 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = load_game_data(ROOT / "shared" / "data")
 FEATURES = json.loads((ROOT / "shared" / "world" / "haelion" / "features.json").read_text(encoding="utf-8"))
 POIS = {p["id"]: p for p in FEATURES["pois"]}
+
+
+@pytest.fixture(autouse=True)
+def seeded_combat_rng(monkeypatch):
+    """Dodge and crit rolls are random in production; seeding them keeps a 3% miss from flaking a test."""
+    init = Combat.__init__
+
+    def seeded(self, world, rng=None):
+        init(self, world, rng or random.Random(7))
+
+    monkeypatch.setattr(Combat, "__init__", seeded)
 
 
 def poi(pid):

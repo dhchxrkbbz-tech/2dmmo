@@ -5,7 +5,7 @@ extends ScreenBase
 signal entered(world_enter: Dictionary)
 signal logged_out
 
-const CLASSES := {"warrior": "Warrior", "ranger": "Ranger", "cleric": "Cleric"}
+const CLASSES := {"warrior": "Warrior", "ranger": "Ranger", "mage": "Mage"}
 const MAX_CHARS := 4
 
 var chars: Array = []

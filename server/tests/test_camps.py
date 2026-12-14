@@ -59,6 +59,7 @@ def find(sites, **kw):
 def calm(c):
     for m in c.members:
         m.threat.clear()
+        m.cast = None  # a windup still pending would land (and re-stamp the combat) whatever the distance
         m.combat_tick = -10 ** 9
 
 

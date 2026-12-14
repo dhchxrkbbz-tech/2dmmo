@@ -53,6 +53,17 @@ func _key(code: Key) -> void:
 		Input.parse_input_event(e)
 
 
+func _face(world: World, mob: EntityView) -> void:
+	world.camera.yaw = atan2(mob.position.x - world.predictor.pos.x, mob.position.z - world.predictor.pos.y)
+
+
+func _id_of(world: World, v: EntityView) -> int:
+	for id in world.views:
+		if world.views[id] == v:
+			return id
+	return -1
+
+
 func _nearest_mob(world: World) -> EntityView:
 	var best: EntityView = null
 	for id in world.views:
@@ -115,12 +126,11 @@ func _run() -> void:
 	if mob == null:
 		quit(1)
 		return
-	_mouse(MOUSE_BUTTON_LEFT, true)
+	world.target.select(_id_of(world, mob))
 	var deadline := Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < deadline and is_instance_valid(mob) and mob.state != "dead":
-		world.set_aim(Vector2(mob.position.x, mob.position.z))
+		_face(world, mob)
 		await process_frame
-	_mouse(MOUSE_BUTTON_LEFT, false)
 	_check(not is_instance_valid(mob) or mob.state == "dead", "skeleton killed")
 	await _wait(1.0)
 	_check(not world.loots.is_empty(), "loot entities received (%d)" % world.loots.size())

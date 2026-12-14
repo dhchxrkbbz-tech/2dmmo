@@ -8,8 +8,8 @@ from .stats import active_sets, player_stats, xp_next
 def refresh_stats(world: Any, combat: Any, p: Player, heal: bool = False) -> None:
     """Recompute derived stats from level and attributes, then tell the owner."""
     attrs, stats = player_stats(world.data, p)
-    p.hp_max, p.atk, p.defense, p.crit, p.atk_speed = (
-        stats["hp"], stats["attack"], stats["defense"], stats["crit"], stats["atk_speed"])
+    p.hp_max, p.atk, p.defense, p.crit, p.atk_speed, p.dodge = (
+        stats["hp"], stats["attack"], stats["defense"], stats["crit"], stats["atk_speed"], stats["dodge"])
     p.hp = p.hp_max if heal and p.state != "dead" else min(p.hp, p.hp_max)
     combat._touch(p)
     combat._emit_own(p, {"k": "stats", "attributes": attrs, "derived": stats, "hp_max": p.hp_max,

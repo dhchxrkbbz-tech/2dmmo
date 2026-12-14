@@ -24,13 +24,14 @@
       "slot": "weapon",
       "class": "ranger"
     },
-    "mace": {
+    "wand": {
       "slot": "weapon",
-      "class": "cleric"
+      "class": "mage"
     },
     "staff": {
       "slot": "weapon",
-      "class": "cleric"
+      "class": "mage",
+      "two_handed": true
     },
     "shield": {
       "slot": "offhand",
@@ -42,7 +43,7 @@
     },
     "tome": {
       "slot": "offhand",
-      "class": "cleric"
+      "class": "mage"
     },
     "helmet": {
       "slot": "helmet"
@@ -242,16 +243,16 @@
       "model": "weapon_bow_t1", "name": "Oak Longbow",
       "sell_value": 4
     },
-    "mace_t1": {
+    "wand_t1": {
       "slot": "weapon",
-      "type": "mace",
+      "type": "wand",
       "tier": 1,
       "req_level": 1,
       "stats": {
         "attack": 5,
         "hp": 8
       },
-      "model": "weapon_mace_t1", "name": "Worn Iron Mace",
+      "model": "weapon_wand_t1", "name": "Apprentice Wand",
       "sell_value": 4
     },
     "staff_t1": {
@@ -444,16 +445,16 @@
       "model": "weapon_bow_t2", "name": "Yew Longbow",
       "sell_value": 12
     },
-    "mace_t2": {
+    "wand_t2": {
       "slot": "weapon",
-      "type": "mace",
+      "type": "wand",
       "tier": 2,
       "req_level": 11,
       "stats": {
         "attack": 15,
         "hp": 24
       },
-      "model": "weapon_mace_t2", "name": "Steel Mace",
+      "model": "weapon_wand_t2", "name": "Runed Wand",
       "sell_value": 12
     },
     "staff_t2": {

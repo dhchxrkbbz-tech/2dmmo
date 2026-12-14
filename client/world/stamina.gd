@@ -10,7 +10,6 @@ var _drain := 20.0
 var _regen := 15.0
 var _delay := 1.0
 var _resume := 20.0
-var dodge_cost := 25.0
 var sprint_mult := 1.6
 
 
@@ -23,7 +22,6 @@ static func from_balance(b: Dictionary) -> Stamina:
 	s._regen = float(st.get("regen_per_s", 15))
 	s._delay = float(st.get("regen_delay_s", 1.0))
 	s._resume = float(st.get("sprint_resume", 20))
-	s.dodge_cost = float(b.get("dodge", {}).get("stamina_cost", 25))
 	s.sprint_mult = float(b.get("player", {}).get("sprint_mult", 1.6))
 	return s
 
@@ -39,15 +37,6 @@ func apply(d: Dictionary) -> void:
 
 func can_sprint() -> bool:
 	return not exhausted and value > 0.0
-
-
-func can_dodge() -> bool:
-	return value >= dodge_cost
-
-
-func spend_dodge() -> void:
-	value = maxf(value - dodge_cost, 0.0)
-	_since_use = 0.0
 
 
 func can_jump(cost: float) -> bool:

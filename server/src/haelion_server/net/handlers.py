@@ -4,7 +4,7 @@ from .codec import Envelope
 from .dispatcher import Dispatcher, ProtocolError
 from .session import Session
 
-PROTO_VERSION = 1
+PROTO_VERSION = 2
 
 
 def register_handlers(dispatcher: Dispatcher, config: Config) -> None:

@@ -24,7 +24,7 @@ func _run() -> void:
 		v.free()
 	_check(EntityView.clip_for("idle", false, true) == "hit", "hit overrides idle")
 	_check(EntityView.clip_for("move", false, true) == "hit", "hit overrides run")
-	for s in ["attack", "cast", "dodge", "dead"]:
+	for s in ["attack", "cast", "dead"]:
 		_check(EntityView.clip_for(s, false, true) == EntityView.ANIM_FOR_STATE[s], "hit blocked during " + s)
 	_check(EntityView.clip_for("idle", true, false) == "talk", "talk loop while idle")
 	_check(EntityView.clip_for("move", true, false) == "run", "talk does not override run")
