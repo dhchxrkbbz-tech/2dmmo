@@ -1,6 +1,6 @@
 class_name World
 extends Node3D
-## In-world scene: level, isometric camera, WASD + mouse aim, prediction/reconciliation of
+## In-world scene: level, 3rd person camera, WASD + target lock, prediction/reconciliation of
 ## the own player, interpolation of everything else (D-06).
 
 const INPUT_DT := 0.05
@@ -97,16 +97,14 @@ var _server_pos: Variant = null
 var _vis_pos := Vector2.ZERO
 var _aim_point: Variant = null  ## ground point under the crosshair (Vector2), null before the first aim
 var pick_override := NO_PICK  ## demo/smoke: entity id the crosshair "hits" (NO_PICK = real ray)
-var _busy_until := 0.0  ## clock until the own swing / cast windup ends: the server refuses a new ability meanwhile (`busy`)
-var _sent_act := ""  ## last ability key sent and when, to retry it once if the server answers `busy`
-var _sent_clock := -9.0
+var _busy_until := 0.0  ## clock until the own swing / cast windup ends; a new ability is held until then, so its predicted lock or slow starts with it
 var _lock_inputs := 0  ## inputs the server will drop (cast lock) that were not yet seen in a snapshot
 var _server_tick := 0
 var _tick_clock := 0.0
 var _own_hp := 0
 var _own_hp_max := 1
 var _level_seen := 0
-var _levels := {}  ## entity id -> level, from `level` events (EntState carries none)
+var _levels := {}  ## player entity id -> level (EntState `level`, `level` events); mobs take it from `proto`
 var _ring_id := 0  ## entity id wearing the selection ring
 var _loot_pos := {}  ## loot entity id -> Vector2
 var _npc_pos := {}  ## npc entity id -> Vector2
@@ -639,9 +637,6 @@ func _send_input() -> void:
 			or _ability_block(act, _facing.next_yaw(m, _yaw, locked_on)) != ""):
 		act = ""
 	var instant := act != "" and combat.lock_ticks(act) == 0
-	if act != "":
-		_sent_act = act
-		_sent_clock = _clock
 	var wants_sprint := (sprint_override or (Input.is_physical_key_pressed(KEY_SHIFT) and not get_viewport().gui_get_focus_owner() is LineEdit)) and m.length() > 0.01
 	_sprinting = wants_sprint and not locked and _my_state != "swim" and _facing.sprint_allowed(m, _yaw, locked_on) and stamina.can_sprint()
 	var mult := _facing.speed_mult(_my_state) * _facing.move_mult(m, _yaw, locked_on) * (stamina.sprint_mult if _sprinting else 1.0)
@@ -879,6 +874,8 @@ func _apply_ent(e: Dictionary) -> void:
 		views[id].set_equipment(e.eq)
 	if e.has("elite") or e.has("night"):
 		views[id].set_mob_flags(e)
+	if e.has("level"):
+		_levels[int(e.id)] = int(e.level)
 	if e.has("hp"):
 		views[id].set_hp(int(e.hp), int(e.get("hp_max", views[id].hp_max)))
 		if id == my_id:
@@ -1192,11 +1189,6 @@ func _on_miss(ev: Dictionary) -> void:
 ## `deny`: why the server refused an ability key; the predicted lock / slow of that press is dropped.
 func _on_deny(ev: Dictionary) -> void:
 	var why := str(ev.get("why", ""))
-	if why == "busy":
-		if _sent_act != "" and _clock - _sent_clock < 0.4:
-			actions.press(_sent_act)
-			_sent_act = ""
-		return
 	hud.show_message(CombatState.REASONS.get(why, why))
 	_lock_inputs = 0
 	_facing.slow_left = 0

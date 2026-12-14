@@ -341,8 +341,7 @@ func bar_size() -> int:
 static func slot_tooltip(title: String, key: String, spec: Dictionary) -> String:
 	var t := "%s [%s]" % [title, key]
 	if spec.has("cooldown_s"):
-		t += "
-Cooldown: %s s" % str(snappedf(float(spec.cooldown_s), 0.1))
+		t += "\nCooldown: %s s" % str(snappedf(float(spec.cooldown_s), 0.1))
 	return t
 
 

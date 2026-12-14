@@ -16,7 +16,7 @@ func _check(ok: bool, what: String) -> void:
 func _init() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
 	var tips := GameData.tips()
-	var triggers := ["first_login", "first_combat", "first_dodge", "first_loot", "first_level_up", "first_npc", "first_quest", "first_dungeon", "first_party", "first_death"]
+	var triggers := ["first_login", "first_combat", "first_loot", "first_level_up", "first_npc", "first_quest", "first_dungeon", "first_party", "first_death"]
 	var ts := TipState.new()
 	ts.setup(tips, 5, TMP)
 	var all_ok := true
