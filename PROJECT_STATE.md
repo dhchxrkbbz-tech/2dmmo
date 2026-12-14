@@ -166,7 +166,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** C-071 a `forest_isle` látványa (erdő, talaj, aljnövényzet, félhomály, lámpások) + C-078 hangok bekötése + teljesítmény (2026-12-14); utána a fővárosi fa.
+**Folyamatban:** – (2026-12-14, 14:55: a felhasználó kérésére megállítva). Félkész, nem átnézett munka a `wip/forest-render` ágon: a `forest_isle` látványa (óriásfák LOD-dal, erdei talajtextúrák, `forest_undergrowth.gd`, `forest_lights.gd`, félhomály), hangok (`audio/ambience.gd`, C-078), minőségi/teljesítmény-beállítások, két elavult teszt javítása. Folytatás: az ág átnézése, képek a játékos kamerájából (`forest_isle_shots.gd`), FPS-mérés, merge; utána visszajelzés a terepről az A-nak (a pálya c6bac4b-nél befagyasztva), majd a fővárosi fa.
 
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
 - [x] C-070 Koncept-renderek (2026-12-14, `ddb271b`): az irányt a felhasználó jóváhagyta („tetszik, haladhatunk ezen az úton tovább”). Képek és méretlap: `docs/art_review/forest_concept/`; méretek: fő fa 110 m, platformszintek 9/21/36/52/68 m, csarnok 25×12 m, nyílt piactér 25 m, rámpa 3,4 m széles 1:6, hidak 2,4 m szélesek. A véglegesnél javítandó: leveles, sűrű lomb, zárt erdő, gazdagabb talaj, élettel teli utcák. A felhasználó döntése (2026-12-14): a fő fa a koncept szerint marad; nem kell vastagabb törzs, ágakra kiágazó platform és lift. Bemutató-jelenet nem kell, nagyobb változásnál 1-1 kép elég.
