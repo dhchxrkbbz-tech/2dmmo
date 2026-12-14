@@ -8,13 +8,6 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 ## A — szerver (main ág)
 **Folyamatban:** S-060 terv, a B jóváhagyására vár (2026-12-14).
 
-**Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
-- [ ] C-070 Koncept-renderek (0. lépés): 6 kép egyszerűsített formákkal, végleges méretekkel (madártávlat, fővárosi fa kívülről, platform-utcaszint függőhidakkal, erdőtalaj a gyökerek között, előőrs, fa-tábor) → `docs/art_review/forest_concept/`. A felhasználó jóváhagyása előtt semmi nem kerül a játékba.
-- [ ] C-074 Mágus kliensoldal (az S-057 törő változása, `b7e3fd5`): osztály- és tárgy-id-k, választható fegyver, képességsáv, adat-szinkron. A C-071 előtt.
-- [ ] C-071 A város és környéke mintaterület (1. lépés), a járható felületek (`decks.json`, S-060) exportjával. A C-070 jóváhagyása és az S-060 formátum elfogadása után.
-- [ ] C-072 A sziget többi része (2. lépés).
-- [ ] C-073 A régi assetek raktárba helyezése (a repóban maradnak). A C-057-et ez a terv váltja fel.
-
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62):**
 - [ ] S-060 Többszintű járás (decks): adatformátum (`shared/world/<térkép>/decks.json`, a B jóváhagyásával), mozgás a felületek és a talaj között, peremek és leesés, közelharc, lövedék és látás szintek között, új EntState-mező; tesztfelületekkel, a B exportja előtt.
 - [x] S-061 Állandó félhomály, időjárás nélkül: új, opcionális `balance.world.fixed_time` (0..1; beállítva a `world_time` mindig ezt az időt és a hozzá tartozó fázist jelzi, `day_s` 1e9, így a kliens változtatás nélkül áll) és `balance.world.weather_enabled` (hamis → nincs `weather` üzenet). Az alapértelmezés változatlan; a kulcsokat a kezdő sziget adatai állítják be (S-062), mert ma szerverszintűek, nem régiónkéntiek. Tesztek: `test_environment.py` (+3), `test_data.py` (+2); teljes szerver-készlet 988 sikeres, 1 kihagyott.
@@ -168,7 +161,14 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** szünet (a felhasználó jelzésére folytatódik): S-054 kliens-predikció + íves/kör célzás-előnézet (félbehagyva, nincs kódváltozás), asset-újraépítés C-055/C-056/ARM-001 (félbehagyva, nem commitolt kimenetek a munkakönyvtárban).
+**Folyamatban:** C-070 koncept-renderek (2026-12-14).
+
+**Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
+- [ ] C-070 Koncept-renderek (0. lépés): 6 kép egyszerűsített formákkal, végleges méretekkel (madártávlat, fővárosi fa kívülről, platform-utcaszint függőhidakkal, erdőtalaj a gyökerek között, előőrs, fa-tábor) → `docs/art_review/forest_concept/`. A felhasználó jóváhagyása előtt semmi nem kerül a játékba.
+- [ ] C-074 Mágus kliensoldal (az S-057 törő változása, `b7e3fd5`): osztály- és tárgy-id-k, választható fegyver, képességsáv, adat-szinkron. A C-071 előtt.
+- [ ] C-071 A város és környéke mintaterület (1. lépés), a járható felületek (`decks.json`, S-060) exportjával. A C-070 jóváhagyása és az S-060 formátum elfogadása után.
+- [ ] C-072 A sziget többi része (2. lépés).
+- [ ] C-073 A régi assetek raktárba helyezése (a repóban maradnak). A C-057-et ez a terv váltja fel.
 
 **Backlog (3rd person + lények + világ; terv: `docs/TERV_2026-12-09.md`):**
 - [x] C-050 (kész, vizuális átnézés hátra; `ThirdCamera`, Tab = egérnézés ki/be, Space = ugrás, dupla WASD = kitérés, célkereszt, S-051/S-053 kliensoldal, 500 m látótáv; mérés: ~31 FPS High, a bench a gépen 18–31 között ingadozik) 3rd person kamera-prototípus: orbit/követő kamera egérrel, ütközéssel, váll mögötti zoommal; célkereszt középen, célzás a kamera irányából (S-051-re kész interfész); dupla koppintásos kitérés (`dodge_dir`), Space = ugrás (`jump` számláló, S-050); ~500 m látótáv légköri elhalványulással; mérés a laptopon: ≥30 FPS magas beállításon.
