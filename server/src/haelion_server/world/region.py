@@ -39,7 +39,7 @@ class Colliders:
         self._solid: dict[tuple[int, int], list[tuple[float, ...]]] = {}
         self._slow: dict[tuple[int, int], list[tuple[float, float, float, float]]] = {}
         for sh in solids:
-            if sh[0] == 0:
+            if sh[0] in (0, 2):
                 ex = ez = sh[3]
             else:
                 ex, ez = sh[3] * abs(sh[5]) + sh[4] * abs(sh[6]), sh[3] * abs(sh[6]) + sh[4] * abs(sh[5])
