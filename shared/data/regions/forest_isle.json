@@ -3,6 +3,7 @@
   "id": "forest_isle",
   "terrain": "forest_isle",
   "requires_world": true,
+  "xp_mult": 0.78,
   "bounds": { "min": [0, 0], "max": [1536, 1536] },
   "spawn": { "site": "player_spawn" },
   "respawn": { "site": "respawn_capital" },

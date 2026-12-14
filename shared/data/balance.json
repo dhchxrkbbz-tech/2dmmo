@@ -56,6 +56,7 @@
     "front_deg": 180,
     "windup_melee_s": 0.25,
     "windup_ranged_s": 0.3,
+    "ability_queue_s": 1.0,
     "circle_max_targets": 8
   },
   "terrain": {

@@ -7,7 +7,7 @@ PLAYER_RADIUS = 0.4
 MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
-Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool, float, float | None]
+Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool, float, float | None, int]
 
 
 @dataclass
@@ -21,7 +21,7 @@ class Entity:
     hp: int
     hp_max: int
     state: str = "idle"
-    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False, 0.0, None)
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False, 0.0, None, 1)
     eq: tuple[tuple[str, str], ...] = ()
     level: int = 1
     atk: float = 0.0
@@ -75,7 +75,7 @@ class Entity:
     def refresh_sig(self) -> None:
         """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""
         sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq, self.pvp,
-               round(self.jy, 2), round(self.fy, 2) if self.deck is not None or self.fall is not None else None)
+               round(self.jy, 2), round(self.fy, 2) if self.deck is not None or self.fall is not None else None, self.level)
         if sig != self.sig:
             self.sig = sig
 
@@ -116,6 +116,7 @@ class Player(Entity):
     pause: str | None = None  # why the auto-attack is not swinging: range | los | facing | target
     combat_sent: tuple | None = None  # (sel, auto, pause) in the last snapshot
     deny_at: dict[str, int] = field(default_factory=dict)  # reason -> tick of the last `deny` event
+    queued: tuple[str, int] | None = None  # (act, tick of the press): the one ability key waiting for the windup to end
     slow_until: int = 0  # attacking: movement is slowed (no sprint, facing held) until this tick
     slow_mult: float = 1.0  # the movement factor of that window
     jump_n: int = 0  # ticks since the jump started; 0 = on the ground

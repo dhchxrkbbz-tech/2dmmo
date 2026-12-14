@@ -4,7 +4,7 @@ from ..wire import Shared
 from .entities import Entity, Player
 from .spatial import SpatialGrid
 
-FIELDS = ("pos", "yaw", "hp", "hp_max", "state", "eq", "pvp", "jy", "fy")  # `pvp`, `jy` and `fy` change over time: a delta carries them, a full entry only when true / above 0 / not null
+FIELDS = ("pos", "yaw", "hp", "hp_max", "state", "eq", "pvp", "jy", "fy", "level")  # `pvp`, `jy`, `fy` and `level` change over time: a delta carries them, a full entry only when true / above 0 / not null / for a player
 
 
 def _val(f: str, v: Any) -> Any:
@@ -12,13 +12,13 @@ def _val(f: str, v: Any) -> Any:
 
 
 def _full(eid: int, e: Entity) -> dict[str, Any]:
-    ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS[:-3], e.sig)})
+    ent = Shared(id=eid, kind=e.kind, proto=e.proto, **{f: _val(f, v) for f, v in zip(FIELDS[:-4], e.sig)})
     if e.sig[7]:
         ent["jy"] = e.sig[7]
     if e.sig[8] is not None:
         ent["fy"] = e.sig[8]
     if e.kind == "player":
-        ent["name"], ent["char_id"] = e.name, e.char_id
+        ent["name"], ent["char_id"], ent["level"] = e.name, e.char_id, e.sig[9]
     if e.kind == "loot":
         ent["rarity"] = e.rarity
     elif e.boss:

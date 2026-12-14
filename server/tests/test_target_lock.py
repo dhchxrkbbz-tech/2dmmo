@@ -462,9 +462,9 @@ def test_no_ability_during_a_swing_windup_and_the_swing_timer_waits_while_one_ca
     inp(cw, p, select=m.id)
     assert p.cast is not None and p.cast[1] == "attack"
     inp(cw, p, "ab1")
-    assert evs(s, "deny")[-1]["why"] == "busy" and "shield_bash" not in p.cd
+    assert not evs(s, "deny") and "shield_bash" not in p.cd and p.cast[1] == "attack"  # queued, not started in the windup
     tick(cw, 40)
-    p.cast = None
+    p.cast, p.cd = None, {}
     p.next_attack = cw.tick_no + 10
     t0, ready = cw.tick_no, p.next_attack
     inp(cw, p, "ab1")
@@ -473,6 +473,57 @@ def test_no_ability_during_a_swing_windup_and_the_swing_timer_waits_while_one_ca
     assert p.cast is None and p.next_attack == ready + 4  # paused for the 4 cast ticks, not reset
     tick(cw, 30)
     assert len([e for e in evs(s, "cast") if e["ab"] == "attack"]) >= 2
+
+
+def test_a_press_in_a_swing_windup_fires_on_the_tick_the_swing_ends(cw):
+    s, p = setup(cw)
+    m = mob(cw, 0, 2)
+    inp(cw, p, select=m.id)
+    inp(cw, p, "ab1")
+    assert p.queued[0] == "ab1" and p.cast[1] == "attack"
+    end = p.cast[0]
+    tick(cw, end - cw.tick_no - 1)
+    assert p.cast[1] == "attack"
+    tick(cw)
+    assert p.cast[1] == "shield_bash" and p.queued is None and "shield_bash" in p.cd
+    assert [e["ab"] for e in evs(s, "cast")][-2:] == ["attack", "shield_bash"] and not evs(s, "deny")
+
+
+def test_the_latest_press_in_an_ability_windup_wins_and_only_one_waits(cw):
+    s, p = setup(cw)
+    m = mob(cw, 0, 2)
+    inp(cw, p, "ab1", select=m.id, auto=False)
+    assert p.cast[1] == "shield_bash"
+    inp(cw, p, "ab2")
+    inp(cw, p, "ab3")
+    assert p.queued[0] == "ab3" and p.cast[1] == "shield_bash"
+    tick(cw, 4)
+    assert p.cast is not None and p.cast[1] == "whirlwind" and "cleave" not in p.cd and not evs(s, "deny")
+
+
+def test_a_queued_press_runs_the_normal_checks_when_it_fires(cw):
+    s, p = setup(cw)
+    m = mob(cw, 0, 2)
+    inp(cw, p, select=m.id)
+    inp(cw, p, "ab1")
+    place(cw, m, 0.0, 12.0)
+    tick(cw, 8)
+    assert evs(s, "deny") == [{"k": "deny", "ab": "shield_bash", "why": "range"}]
+    assert p.queued is None and "shield_bash" not in p.cd
+
+
+def test_a_queued_press_older_than_the_queue_age_is_dropped_with_deny_busy(cw):
+    s, p = setup(cw)
+    m = mob(cw, 0, 2)
+    inp(cw, p, "ab1", select=m.id, auto=False)
+    inp(cw, p, "ab2")
+    p.cast = (cw.tick_no + 100, *p.cast[1:])
+    age = cw.combat.ticks(BAL["ability_queue_s"])
+    p.queued = ("ab2", cw.tick_no + 1 - age)  # exactly the maximum age at the next tick
+    tick(cw)
+    assert p.queued is not None
+    tick(cw)
+    assert p.queued is None and evs(s, "deny")[-1] == {"k": "deny", "ab": "cleave", "why": "busy"}
 
 
 def test_cast_time_abilities_hold_still_and_auto_does_not_swing_meanwhile(cw):

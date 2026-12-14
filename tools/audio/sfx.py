@@ -95,10 +95,6 @@ def heal(rng):
     return reverb(arp([72, 76, 79, 84], .09, .22, .5, harm=(1, .2)) * .6, rng, .9, .35)
 
 
-def dodge(rng):
-    return whoosh(rng, .2, 3000, 800, .3) * .8
-
-
 def death(rng):
     dur = 1.3
     n = int(dur * SR)
@@ -198,14 +194,6 @@ def footstep_stone(rng):
     return click * .7 + thump * .6 + tone(950, .12, .02, (1,))[:n] * .1
 
 
-def telegraph_warn(rng):
-    def pulse(f):
-        n = int(.16 * SR)
-        s = np.sin(2 * np.pi * f * np.arange(n) / SR)
-        return (s + .3 * np.sign(s)) * adsr(n, .01, .02, .85, .04)
-    return mix((0, pulse(520)), (.2, pulse(700)), (.4, pulse(520)), (.6, pulse(700))) * .6
-
-
 def boss_phase(rng):
     dur = 1.8
     n = int(dur * SR)
@@ -227,13 +215,13 @@ def arena_countdown(rng):
 EVENTS = {
     "hit": (hit, -2, .06), "crit": (crit, 0, .04), "swing": (swing, -4, .08),
     "bow_shot": (bow_shot, -3, .05), "cast": (cast, -3, .03), "heal": (heal, -4, .02),
-    "dodge": (dodge, -5, .06), "death": (death, -1, .02), "level_up": (level_up, 0, 0.0),
+    "death": (death, -1, .02), "level_up": (level_up, 0, 0.0),
     "loot_pickup": (loot_pickup, -4, .04), "gold": (gold, -5, .05),
     "quest_accept": (quest_accept, -2, 0.0), "quest_complete": (quest_complete, -1, 0.0),
     "craft": (craft, -3, .04), "enhance_ok": (enhance_ok, -2, 0.0),
     "enhance_fail": (enhance_fail, -2, 0.0), "ui_click": (ui_click, -8, .03),
     "ui_open": (ui_open, -8, .02), "ui_error": (ui_error, -6, 0.0),
     "footstep_grass": (footstep_grass, -12, .1), "footstep_stone": (footstep_stone, -11, .1),
-    "telegraph_warn": (telegraph_warn, -3, 0.0), "boss_phase": (boss_phase, 0, 0.0),
+    "boss_phase": (boss_phase, 0, 0.0),
     "arena_countdown": (arena_countdown, -3, 0.0),
 }

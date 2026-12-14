@@ -185,7 +185,10 @@ class Combat:
         if n > len(bar):
             return
         aid, tick = bar[n - 1], self.w.tick_no
-        if self.locked(p) or p.cast is not None:
+        if p.cast is not None:
+            p.queued = (act, tick)  # no ability starts in a windup: the latest press waits for its end
+            return
+        if self.locked(p):
             self._deny(p, aid, "busy")
             return
         if tick < p.cd.get(aid, 0):
@@ -218,6 +221,17 @@ class Combat:
         p.cd[aid] = ready
         self._emit_own(p, {"k": "cd", "ab": aid, "ready_tick": ready})
         self._begin(p, aid, spec, dst, self.ticks(spec.get("cast_time_s", 0)), True)
+
+    def _fire_queued(self, p: Player, tick: int) -> None:
+        """The queued press runs through `act` on the tick the windup ends; one that waited past
+        `balance.combat.ability_queue_s` is dropped with `deny busy`."""
+        act, t0 = p.queued
+        if tick - t0 > self.ticks(self.w.data.balance["combat"]["ability_queue_s"]):
+            p.queued = None
+            self._deny(p, self.w.data.classes[p.proto]["loadout"]["bar"][int(act[2:]) - 1], "busy")
+        elif p.cast is None:
+            p.queued = None
+            self.act(p, act)
 
     # --- windup and resolution ------------------------------------------------------------------------------------
 
@@ -385,6 +399,7 @@ class Combat:
             e.inputs.clear()
             e.jump_n = 0
             e.sel = 0
+            e.queued = None
         self._emit(e.x, e.z, {"k": "death", "id": e.id, **({"night": True} if e.night else {})})
         if e.kind == "player" and killer is not None and killer.kind == "player":
             pvp.on_kill(self.w, killer, e)
@@ -402,6 +417,8 @@ class Combat:
                 self._complete(p)
             if p.cast is not None and p.cast[1] != "attack" and p.next_attack > tick:
                 p.next_attack += 1  # the swing timer waits while an ability casts
+            if p.queued is not None:
+                self._fire_queued(p, tick)
             self._auto(p, tick)
         for m in self.w.mobs:
             if m.cast is not None and tick >= m.cast[0]:

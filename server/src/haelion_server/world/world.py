@@ -240,7 +240,7 @@ class World:
         p.id, p.region, p.instance, p.x, p.z, p.yaw = self._new_id(), self.region.id, self.instance_id, x, z, yaw
         p.inputs.clear()
         p.known, p.loot = {}, {}
-        p.cast, p.sel, p.pause, p.combat_sent = None, 0, None, None
+        p.cast, p.sel, p.pause, p.combat_sent, p.queued = None, 0, None, None, None
         p.jump_n, p.jy, p.jump_ready, p.jump_seen, p.slow_until = 0, 0.0, 0, None, 0
         p.deck, p.fy, p.fall, p.fall_immune_until = None, 0.0, None, 0
         p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
@@ -252,7 +252,7 @@ class World:
     def teleport_to(self, p: Player, x: float, z: float) -> None:
         p.x, p.z = x, z
         p.inputs.clear()
-        p.cast = None
+        p.cast, p.queued = None, None
         p.jump_n, p.jy = 0, 0.0
         p.deck, p.fy, p.fall = None, 0.0, None
         p.state = "idle"
@@ -320,6 +320,8 @@ class World:
         if auto is not None:
             p.auto = auto
         if self.combat.locked(p):
+            if act and p.cast is not None:
+                self.combat.act(p, act)  # the press during a cast-time windup waits in the queue
             return
         length = math.hypot(mx, mz)
         if length > 1.0:
@@ -384,7 +386,7 @@ class World:
 
     def _fall_start(self, p: Player) -> None:
         """The player just stepped off an open deck edge (`Region.move3` set `p.fall`): the jump arc and any cast end."""
-        p.jump_n, p.cast, p.state = 0, None, "fall"
+        p.jump_n, p.cast, p.queued, p.state = 0, None, None, "fall"
         p.refresh_sig()
 
     def _fall(self, p: Player) -> None:

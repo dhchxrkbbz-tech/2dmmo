@@ -24,13 +24,13 @@ def reference(player, grid, entities, aoi, tick):
         old = player.known.get(eid)
         val = lambda f, v: dict(v) if f == "eq" else v  # noqa: E731
         if old is None:
-            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS[:-3], e.sig)}})
+            ents.append({"id": eid, "kind": e.kind, "proto": e.proto, **{f: val(f, v) for f, v in zip(FIELDS[:-4], e.sig)}})
             if e.sig[7]:
                 ents[-1]["jy"] = e.sig[7]
             if e.sig[8] is not None:
                 ents[-1]["fy"] = e.sig[8]
             if e.kind == "player":
-                ents[-1]["name"], ents[-1]["char_id"] = e.name, e.char_id
+                ents[-1]["name"], ents[-1]["char_id"], ents[-1]["level"] = e.name, e.char_id, e.sig[9]
             if e.kind == "loot":
                 ents[-1]["rarity"] = e.rarity
             elif e.boss:
@@ -104,6 +104,21 @@ def test_refresh_sig_keeps_the_identity_of_an_unchanged_signature():
     p.hp -= 1
     p.refresh_sig()
     assert p.sig is not sig and p.sig[2] == p.hp
+
+
+def test_a_player_entry_carries_the_level_and_a_level_up_sends_a_delta():
+    from haelion_server.world import progression
+    w = World(DATA, "haelion")
+    p, _ = w.enter(FakeSession(), char(1))
+    q, _ = w.enter(FakeSession(), char(2))
+    w.tick(w.tick_no + 1)
+    q.known = {}
+    first = {e["id"]: e for e in build_snapshot(q, w.grid, w.entities, w.aoi, w.tick_no)["ents"]}
+    assert first[p.id]["level"] == p.level
+    progression.grant_xp(w, w.combat, p, 10 ** 9)
+    w.combat.tick(w.tick_no + 1)  # refreshes the touched signatures without sending the snapshots
+    delta = {e["id"]: e for e in build_snapshot(q, w.grid, w.entities, w.aoi, w.tick_no)["ents"]}
+    assert p.level > 1 and delta[p.id]["level"] == p.level and "kind" not in delta[p.id]
 
 
 def test_ground_loot_is_capped_per_player_and_expires_in_order():

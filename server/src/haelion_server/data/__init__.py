@@ -188,6 +188,7 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("combat.front_deg must be in (0, 360]")
     c.num(cb, "windup_melee_s", min_=0)
     c.num(cb, "windup_ranged_s", min_=0)
+    c.num(cb, "ability_queue_s", positive=True)
     if c.num(cb, "circle_max_targets", positive=True) != int(cb["circle_max_targets"]):
         c.fail("combat.circle_max_targets must be an integer")
     tn = c.obj(b, "terrain")
@@ -934,6 +935,8 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             c.fail("'dev' must be true or false")
         if not isinstance(reg.get("requires_world", False), bool):
             c.fail("'requires_world' must be true or false")
+        if "xp_mult" in reg:
+            c.num(reg, "xp_mult", positive=True)
         env = reg.get("environment", {})
         if not isinstance(env, dict) or set(env) - {"fixed_time", "weather_enabled"}:
             c.fail("'environment' must be an object with only fixed_time / weather_enabled")

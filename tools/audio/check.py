@@ -10,9 +10,9 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[2] / "client" / "assets" / "audio"
-REQUIRED_SFX = """hit crit swing bow_shot cast heal dodge death level_up loot_pickup gold quest_accept
+REQUIRED_SFX = """hit crit swing bow_shot cast heal death level_up loot_pickup gold quest_accept
 quest_complete craft enhance_ok enhance_fail ui_click ui_open ui_error footstep_grass footstep_stone
-telegraph_warn boss_phase arena_countdown""".split()
+boss_phase arena_countdown""".split()
 REQUIRED_MUSIC = """haelion_city greenvale crypt_of_whispers sunken_bastion ashen_sanctum arena_ring
 ember_wastes menu""".split()
 PEAK_MAX_DB = -1.0

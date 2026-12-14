@@ -30,11 +30,6 @@
       "volume_db": -4,
       "pitch_jitter": 0.02
     },
-    "dodge": {
-      "file": "sfx/dodge.ogg",
-      "volume_db": -5,
-      "pitch_jitter": 0.06
-    },
     "death": {
       "file": "sfx/death.ogg",
       "volume_db": -1,
@@ -104,11 +99,6 @@
       "file": "sfx/footstep_stone.ogg",
       "volume_db": -11,
       "pitch_jitter": 0.1
-    },
-    "telegraph_warn": {
-      "file": "sfx/telegraph_warn.ogg",
-      "volume_db": -3,
-      "pitch_jitter": 0.0
     },
     "boss_phase": {
       "file": "sfx/boss_phase.ogg",

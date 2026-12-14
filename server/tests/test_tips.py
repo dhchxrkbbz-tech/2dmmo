@@ -3,7 +3,7 @@ from pathlib import Path
 
 TIPS = Path(__file__).resolve().parents[2] / "shared" / "data" / "tips.json"
 TRIGGERS = {
-    "first_login", "first_combat", "first_dodge", "first_loot", "first_level_up",
+    "first_login", "first_combat", "first_loot", "first_level_up",
     "first_npc", "first_quest", "first_dungeon", "first_party", "first_death",
 }
 
@@ -17,6 +17,12 @@ def test_tip_shape_and_length():
         assert set(t) == {"id", "trigger", "text"}
         assert t["trigger"] in TRIGGERS
         assert 0 < len(t["text"]) <= 140, t["id"]
+
+
+def test_no_tip_mentions_the_removed_controls():
+    for t in _tips():
+        low = t["text"].lower()
+        assert not any(w in low for w in ("mouse button", "telegraph", "dodges", "dodge out", " q,", "invulnerable")), t["id"]
 
 
 def test_tip_ids_unique_and_triggers_covered():

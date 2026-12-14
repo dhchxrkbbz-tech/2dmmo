@@ -229,6 +229,7 @@ def test_the_island_world_has_no_haelion_spawns_and_its_wildlife_flees_or_fights
 # --- level variants ------------------------------------------------------------------------------------------------------
 
 VARIANTS = {"bandit_ruffian_l7": 7, "cultist_acolyte_l8": 8, "grave_knight_l10": 10, "whisper_lich_l10": 10}
+SOLO_TUNED = {"grave_knight_l10", "whisper_lich_l10"}
 
 
 @pytest.mark.parametrize("vid,level", VARIANTS.items())
@@ -240,8 +241,12 @@ def test_a_variant_keeps_model_and_abilities_and_scales_the_stats_with_its_level
     sys.path.insert(0, str(ROOT / "server" / "tools"))
     import pacing
     mean = lambda mob, lv: sum(pacing.hits_to_kill(DATA, c, lv, mob) for c in DATA.classes) / len(DATA.classes)  # noqa: E731
-    # the hp is set so that the classes need as many hits at the variant's level as at the base mob's (mean over the classes)
-    assert mean(vid, level) == pytest.approx(mean(v["variant_of"], b["level"]), rel=0.05)
+    # the hp is set so that the classes need as many hits at the variant's level as at the base mob's (mean over the classes);
+    # the solo crypt's variants are tuned lighter (S-064: no telegraphs to dodge, no healing between fights), never heavier
+    if vid in SOLO_TUNED:
+        assert mean(vid, level) <= mean(v["variant_of"], b["level"]) * 1.05
+    else:
+        assert mean(vid, level) == pytest.approx(mean(v["variant_of"], b["level"]), rel=0.05)
 
 
 def test_a_variant_must_derive_from_a_mob_with_the_same_model_and_abilities(data_dir):
@@ -269,6 +274,22 @@ def test_the_island_roster_fits_the_zone_bands():
 
 
 # --- pacing --------------------------------------------------------------------------------------------------------------
+
+def test_the_region_xp_mult_scales_the_mob_xp_and_sets_the_island_pace(isle):
+    sys.path.insert(0, str(ROOT / "server" / "tools"))
+    import pacing
+    from haelion_server.world import progression
+    from test_world import FakeSession, char
+    gd, _ = isle
+    assert gd.regions["forest_isle"]["xp_mult"] == 0.78 and "xp_mult" not in gd.regions["haelion"]
+    w = World(gd, "forest_isle")
+    p, _ = w.enter(FakeSession(), char(1))
+    m = next(e for e in w.mobs if gd.mobs[e.proto]["level"] <= 2)
+    m.threat = {p.id: 1.0}
+    progression.award_xp(w, w.combat, m)
+    assert p.level == 1 and p.xp == round(gd.mobs[m.proto]["xp_reward"] * 0.78 * progression.xp_factor(w, 1, m.level))
+    assert 1.3 < pacing.simulate(gd, "warrior", 10, "forest_isle")[10] < 1.7  # S-064: about 1.5 h on mob xp alone
+
 
 def test_pacing_can_be_pointed_at_the_island_and_ignores_haelion_quests(isle):
     sys.path.insert(0, str(ROOT / "server" / "tools"))

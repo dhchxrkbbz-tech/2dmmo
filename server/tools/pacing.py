@@ -196,7 +196,7 @@ def _options(data: GameData, class_id: str, level: int,
             continue
         cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]] + hop_s
         share = min(1.0, count / respawn * cycle)
-        opts.append((mob_xp(data, mid, level) / cycle, share, {mid: 1 / cycle}))
+        opts.append((mob_xp(data, mid, level) * data.regions[region_id].get("xp_mult", 1) / cycle, share, {mid: 1 / cycle}))
     for did, d in data.dungeons.items():
         if d["max_players"] > 1 or level < d["min_level"] or data.mobs[d["boss"]]["level"] > level + MAX_OVER \
                 or d["entrance"]["region"] != region_id:
