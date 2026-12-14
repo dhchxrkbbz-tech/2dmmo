@@ -43,7 +43,7 @@ def test_boss_data():
     assert mob["rank"] == "boss" and mob["model"] == "boss_whisper_lich" and mob["loot_table"] == B
     assert [ph["hp_pct"] for ph in SPEC["phases"]] == [100, 60, 30] and SPEC["enrage_s"] == 180 and SPEC["enrage_dmg_mult"] == 3
     shapes = {DATA.abilities[a]["shape"] for a in SPEC["phases"][0]["abilities"]}
-    assert shapes == {"cone", "circle"} and "line" in {DATA.abilities[a]["shape"] for a in SPEC["phases"][1]["abilities"]}
+    assert shapes == {"target", "circle"} and "mechanics" not in SPEC["phases"][0]
     assert SPEC["phases"][1]["adds"]["count"] == 2 and SPEC["phases"][1]["adds"]["mob"] == "crypt_skeleton"
     assert SPEC["phases"][2]["cooldown_mult"] < 1 and DATA.dungeons[D]["boss"] == B
     for u in UNIQUES:
@@ -132,14 +132,14 @@ def test_one_big_hit_crossing_two_thresholds_enters_both_phases():
     assert [e["phase"] for e in bosses_evs(s)] == [1, 3]
 
 
-def test_boss_telegraphs_its_phase_abilities():
+def test_boss_casts_its_phase_abilities_at_its_target_without_telegraphs():
     r, s, p, w, fight = arena()
     place(w, p, 0.0, 78.0)
     tick(r, 120)
-    tele = [e for e in evs(s, "telegraph") if e["src"] == fight.boss.id]
-    assert tele and {e["ab"] for e in tele} <= {"lich_cone", "lich_circle"}
-    assert {e["shape"] for e in tele} == {"cone", "circle"}
-    assert all(e["resolve_tick"] > 0 for e in tele)
+    casts = [e for e in evs(s, "cast") if e["src"] == fight.boss.id and e["ab"] != "attack"]
+    assert casts and {e["ab"] for e in casts} <= {"lich_cone", "lich_circle"}
+    assert {e["ab"] for e in casts} == {"lich_cone", "lich_circle"} and all(e["dst"] == p.id for e in casts)
+    assert all(e["windup_ms"] > 0 for e in casts) and not evs(s, "telegraph")
 
 
 def test_enrage_triples_damage_after_the_timer():

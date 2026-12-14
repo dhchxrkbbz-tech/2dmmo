@@ -1,7 +1,7 @@
 import math
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from ..wire import Shared
@@ -12,28 +12,29 @@ from .damage import Rng, roll_damage
 EYE_M = 1.5  # eye height above the floor for deck sight lines
 STEP_M = 0.25
 PROJECTILE_RADIUS = 0.3
+HOMING_RANGE_MULT = 1.5  # a homing projectile gives up after this many times its range of flight
+DENY_GAP_S = 0.5
 DESPAWN_S = 2.0
 PLAYER_RESPAWN_S = 5.0
-MOB_HIT = {"skill_pct": 1.0, "effects": ()}
-ACT_ABILITY = re.compile(r"ab([1-4])")
+MOB_HIT = {"shape": "target", "skill_pct": 1.0, "effects": ()}
+ACT_ABILITY = re.compile(r"ab([1-8])")
 
 
 @dataclass
 class Projectile:
     owner: Entity
     spec: Any
+    key: str
+    dst: int
     x: float
     z: float
-    dx: float
-    dz: float
-    left: float
-    pierce: int = 1  # hits left; the projectile ends with the last one
+    left: float  # flight length left before it gives up
     pid: int = 0
-    hit: set[int] = field(default_factory=set)  # entities already hit: never twice
 
 
 class Combat:
-    """Server-side combat: act handling, casts, dodge, projectiles, damage, death and respawn."""
+    """Server-side combat (D-63): target selection, auto-attack, windups, abilities, homing projectiles, the miss roll,
+    damage, death and respawn."""
 
     def __init__(self, world: Any, rng: Rng | None = None) -> None:
         self.w = world
@@ -50,7 +51,8 @@ class Combat:
         return round(seconds * self.w.tick_rate)
 
     def locked(self, e: Entity) -> bool:
-        return e.state == "dead" or e.cast is not None or e.dodge is not None or self.w.tick_no < e.stun_until
+        """No movement and no new action: dead, stunned, or in a cast-time ability (an auto-attack swing never locks)."""
+        return e.state == "dead" or (e.cast is not None and e.cast[4]) or self.w.tick_no < e.stun_until
 
     def _emit(self, x: float, z: float, ev: dict[str, Any]) -> None:
         self._events.append((x, z, Shared(ev)))
@@ -72,132 +74,31 @@ class Combat:
         self._own.clear()
 
     def root(self, e: Entity) -> None:
-        """The brief stop when a mob action starts (D-32); players are only slowed (`_start`, S-054)."""
+        """The brief stop when a mob action starts (D-32); players are only slowed (`_begin`, S-054)."""
         e.root_until = max(e.root_until, self.w.tick_no + self.w.action_root + 1)
 
-    def act(self, p: Player, act: str, target: tuple[float, float] | None, move: tuple[float, float],
-            aim: float | None = None) -> None:
-        """`aim` is the cursor direction of the input: where the action goes when it has no target (and the dodge when
-        there is no move)."""
-        if self.locked(p) or p.state == "swim" or (act != "dodge" and self.w.region.in_safe_zone(p.x, p.z)):
-            return
+    def _deny(self, p: Player, ab: str, why: str) -> None:
         tick = self.w.tick_no
-        if act == "dodge":
-            self._dodge(p, move, aim)
-        elif act == "attack":
-            spec = self.basic_spec(p)
-            if tick >= p.next_attack:
-                p.next_attack = tick + max(1, round(self.ticks(spec["interval_s"]) / p.atk_speed))
-                self._start(p, "attack", spec, target, aim)
-        elif act == "attack2" or ACT_ABILITY.fullmatch(act):
-            cls = self.w.data.classes[p.proto]
-            aid = cls["rmb"] if act == "attack2" else cls["abilities"][int(act[2]) - 1]
-            if tick >= p.cd.get(aid, 0):
-                spec = self.w.data.abilities[aid]
-                ready = tick + self.ticks(spec["cooldown_s"])
-                p.cd[aid] = ready
-                self._emit_own(p, {"k": "cd", "ab": aid, "ready_tick": ready})
-                self._start(p, aid, spec, target, aim)
+        if tick - p.deny_at.get(why, -10 ** 9) >= self.ticks(DENY_GAP_S):
+            p.deny_at[why] = tick
+            self._emit_own(p, {"k": "deny", "ab": ab, "why": why})
 
-    def basic_spec(self, p: Player) -> Any:
-        """The left-click attack: the class basic attack, or the equipped weapon type's own (`weapon_basic`)."""
-        cls = self.w.data.classes[p.proto]
-        w = p.equip.get("weapon")
-        wb = cls.get("weapon_basic")
-        return wb.get(self.w.data.items["bases"][w.base]["type"], cls["basic_attack"]) if wb and w else cls["basic_attack"]
+    # --- geometry -------------------------------------------------------------------------------------------------
 
-    def attack(self, src: Entity, dst: Entity, spec: Any = MOB_HIT) -> None:
-        """Instant melee hit used by mob AI; goes through the same damage path as player attacks."""
-        src.yaw, src.state = math.atan2(dst.x - src.x, dst.z - src.z), "attack"
-        self.root(src)
-        self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": "attack", "target": [round(dst.x, 2), round(dst.z, 2)]})
-        self._apply(src, dst, spec)
+    def reach(self, a: Entity, b: Entity) -> float:
+        """Distance to the edge of `b` (3D: decks and falls count)."""
+        return self.w.dist3(a, b) - b.radius
 
-    def mob_ability(self, m: Entity, key: str, spec: Any, t: Entity) -> None:
-        """Start a mob ability: windup now, effect at the resolve tick on the ground fixed at windup start
-        (telegraphed shapes announce themselves with a `telegraph` event; projectiles just cast)."""
-        dx, dz = t.x - m.x, t.z - m.z
-        d = math.hypot(dx, dz)
-        dx, dz = (dx / d, dz / d) if d > 1e-6 else (math.sin(m.yaw), math.cos(m.yaw))
-        m.yaw = math.atan2(dx, dz)
-        self.root(m)
-        shape = spec["shape"]
-        ox, oz = (t.x, t.z) if shape == "circle" and spec.get("center", "target") == "target" else (m.x, m.z)
-        resolve = self.w.tick_no + (self.ticks(spec["cast_time_s"]) if shape == "projectile"
-                                    else max(1, self.ticks(spec["telegraph_s"])))
-        if shape == "projectile":
-            self._emit(m.x, m.z, {"k": "cast", "src": m.id, "ab": key, "target": [round(t.x, 2), round(t.z, 2)]})
-        else:
-            ev: dict[str, Any] = {"k": "telegraph", "src": m.id, "ab": key, "shape": shape,
-                                  "pos": [round(ox, 2), round(oz, 2)], "yaw": round(m.yaw, 3),
-                                  "resolve_tick": resolve}
-            if shape == "circle":
-                ev["radius"] = spec["radius"]
-            else:
-                ev["length"] = spec["range"]
-                if shape == "cone":
-                    ev["angle"] = spec["angle_deg"]
-                else:
-                    ev["width"] = spec["width"]
-            self._emit(m.x, m.z, ev)
-        m.state = "cast"
-        m.cast = (resolve, spec, (ox, oz, dx, dz), key)
-        self._touch(m)
-        if resolve <= self.w.tick_no:
-            self._finish_mob_cast(m)
+    def front(self, a: Entity, b: Entity) -> bool:
+        d = math.hypot(b.x - a.x, b.z - a.z)
+        if d < 1e-6:
+            return True
+        half = math.radians(self.w.data.balance["combat"]["front_deg"]) / 2
+        return abs(math.remainder(math.atan2(b.x - a.x, b.z - a.z) - a.yaw, math.tau)) <= half + 1e-9
 
-    def _finish_mob_cast(self, m: Entity) -> None:
-        _, spec, (ox, oz, dx, dz), key = m.cast
-        m.cast, m.state = None, "attack"
-        self._touch(m)
-        shape = spec["shape"]
-        if shape == "projectile":
-            self._launch(m, spec, dx, dz)
-            return
-        self._emit(m.x, m.z, {"k": "cast", "src": m.id, "ab": key, "target": [round(ox, 2), round(oz, 2)]})
-        reach = spec["radius"] if shape == "circle" else spec["range"]
-        for eid in sorted(self.w.grid.candidates(ox, oz, reach + 1)):
-            e = self.w.entities[eid]
-            ex, ez = e.x - ox, e.z - oz
-            d = math.hypot(ex, ez)
-            if not self._valid(m, e, False) or (shape != "line" and d > reach + e.radius):
-                continue
-            if shape == "cone" and d > 1e-6 and \
-                    math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > math.radians(spec["angle_deg"]) / 2:
-                continue
-            if shape == "line":
-                along, across = ex * dx + ez * dz, abs(ex * dz - ez * dx)
-                if not -e.radius <= along <= reach + e.radius or across > spec["width"] / 2 + e.radius:
-                    continue
-            self._apply(m, e, spec)
-
-    def _start(self, p: Player, key: str, spec: Any, target: tuple[float, float] | None, aim_yaw: float | None = None) -> None:
-        reach = float(spec.get("range", 0))
-        dx, dz = (target[0] - p.x, target[1] - p.z) if target else (0.0, 0.0)
-        d = math.hypot(dx, dz)
-        if not d >= self.w.data.balance.get("combat", {}).get("aim_min_dist_m", 0.75):
-            # no target, or one too close to give a stable direction: face the aim yaw (a near point stays the circle centre)
-            yaw = p.yaw if aim_yaw is None else aim_yaw
-            aim_d = d if 1e-6 <= d < math.inf else reach
-            dx, dz, d = math.sin(yaw), math.cos(yaw), 1.0
-        else:
-            aim_d = min(d, reach)
-        dx, dz = dx / d, dz / d
-        if spec["shape"] == "circle":
-            aim_d = self._clear_aim(p, dx, dz, aim_d)
-        aim = (p.x + dx * aim_d, p.z + dz * aim_d, dx, dz)
-        p.yaw = math.atan2(dx, dz)
-        p.slow_until = max(p.slow_until, self.w.tick_no + self.w.action_root + 1)
-        p.slow_mult = spec.get("move_mult", self.w.data.balance["combat"]["attack_move_mult"])
-        self._emit(p.x, p.z, {"k": "cast", "src": p.id, "ab": key, "target": [round(aim[0], 2), round(aim[1], 2)]})
-        n = self.ticks(spec.get("cast_time_s", 0))
-        if n > 0:
-            p.cast = (self.w.tick_no + n, spec, aim)
-            p.state = "cast"
-        else:
-            p.state = "attack"
-            self._resolve(p, spec, aim)
-        self._touch(p)
+    def sees(self, a: Entity, b: Entity) -> bool:
+        d = math.hypot(b.x - a.x, b.z - a.z)
+        return d < 1e-6 or self._clear_line(a, (b.x - a.x) / d, (b.z - a.z) / d, d - b.radius, b)
 
     def _clear_aim(self, p: Entity, dx: float, dz: float, dist: float, y1: float | None = None) -> float:
         """Line of fire: the distance up to the last step before an obstacle or the world edge. Colliders with a height
@@ -222,51 +123,183 @@ class Combat:
         return self._clear_aim(p, dx, dz, d, y1) >= d - 1e-6 and not reg.decks.sight_blocked(
             p.x, p.z, y0 + EYE_M, p.x + dx * d, p.z + dz * d, y1 + EYE_M)
 
-    def _dodge(self, p: Player, move: tuple[float, float], aim: float | None = None) -> None:
-        cfg = self.w.data.balance["dodge"]
-        tick = self.w.tick_no
-        p.dodge_used = [t for t in p.dodge_used if t > tick]
-        if len(p.dodge_used) >= cfg["charges"] or p.stamina < cfg["stamina_cost"]:
-            return
-        length = math.hypot(*move)
-        yaw = p.yaw if aim is None else aim
-        dx, dz = (move[0] / length, move[1] / length) if length > 1e-6 else (math.sin(yaw), math.cos(yaw))
-        steps = max(1, self.ticks(cfg["duration_s"]))
-        style = self.w.data.classes[p.proto]["dodge_style"]
-        ev: dict[str, Any] = {"k": "dodge", "src": p.id, "style": style, "yaw": round(math.atan2(dx, dz), 3)}
-        if style == "blink":
-            self._blink(p, dx, dz, cfg["blink_distance_m"])
-            ev["to"] = [round(p.x, 2), round(p.z, 2)]
-            p.dodge = (steps, dx, dz, 0.0)  # in place for the rest of the window: i-frames, no actions
-        else:
-            p.dodge = (steps, dx, dz, cfg["distance_m"] / steps)
-        p.iframe_until = tick + self.ticks(cfg["iframe_s"])
-        p.dodge_used.append(tick + self.ticks(cfg["recharge_s"]))
-        p.stamina -= cfg["stamina_cost"]
-        p.stamina_spent = tick
-        p.yaw = math.atan2(dx, dz)
-        p.state = "dodge"
-        self._emit(p.x, p.z, ev)
-        left = cfg["charges"] - len(p.dodge_used)
-        self._emit_own(p, {"k": "cd", "ab": "dodge", "charges": left,
-                           "ready_tick": tick if left else min(p.dodge_used)})
-        self._touch(p)
+    # --- selection and auto-attack --------------------------------------------------------------------------------
 
-    def _blink(self, p: Player, dx: float, dz: float, dist: float) -> None:
-        """Instant teleport along (dx, dz): walks the path in short steps and stops at the last spot that needs no push
-        out of an obstacle or the world edge and whose step the terrain allows, so it never passes a wall."""
-        reg, x, z = self.w.region, p.x, p.z
-        n = max(1, math.ceil(dist / STEP_M))
-        for _ in range(n):
-            nx, nz = x + dx * dist / n, z + dz * dist / n
-            if reg.blocked(nx, nz, p.radius, reg.y_of(p)) or (reg.terrain is not None and not reg.terrain.can_step(x, z, nx, nz, True)):
-                break
-            x, z = nx, nz
-        p.x, p.z = x, z
-        if reg.settle(p):
-            self.w._fall_start(p)
-        self.w.grid.update(p.id, x, z)
-        self._touch(p)
+    def select(self, p: Player, sel: int | None) -> None:
+        """`select` of an input: null clears; an id sets the target when it is a living player, mob or npc of this region
+        within the AOI (else ignored). A hostile target starts the auto-attack, a friendly one stops it."""
+        if sel is None:
+            p.sel = 0
+            return
+        e = self.w.entities.get(sel)
+        if e is None or e is p or e.state == "dead" or e.kind not in ("player", "mob", "npc") or p.state == "dead" \
+                or math.hypot(e.x - p.x, e.z - p.z) > self.w.aoi:
+            return
+        p.sel = sel
+        p.auto = self._valid(p, e, False)
+
+    def _selection(self, p: Player) -> Entity | None:
+        """The selected entity; a target that died, despawned or left the AOI (or a dead player) clears the selection."""
+        if not p.sel:
+            return None
+        e = self.w.entities.get(p.sel)
+        if e is None or e.state == "dead" or p.state == "dead" or math.hypot(e.x - p.x, e.z - p.z) > self.w.aoi:
+            p.sel = 0
+            return None
+        return e
+
+    def _auto(self, p: Player, tick: int) -> None:
+        p.pause = None
+        t = self._selection(p)
+        if t is None or not p.auto or self.locked(p) or p.cast is not None or p.state == "swim" \
+                or self.w.region.in_safe_zone(p.x, p.z):
+            return
+        spec = self.basic_spec(p)
+        if not self._valid(p, t, False):
+            p.pause = "target"
+        elif self.reach(p, t) > spec["range"]:
+            p.pause = "range"
+        elif not self.sees(p, t):
+            p.pause = "los"
+        elif not self.front(p, t):
+            p.pause = "facing"
+        elif tick >= p.next_attack:
+            p.next_attack = tick + max(1, round(self.ticks(spec["interval_s"]) / p.atk_speed))
+            cb = self.w.data.balance["combat"]
+            windup = spec.get("windup_s", cb["windup_melee_s"] if spec["shape"] == "target" else cb["windup_ranged_s"])
+            self._begin(p, "attack", spec, t, self.ticks(windup), False)
+
+    def basic_spec(self, p: Player) -> Any:
+        """The auto-attack: the class basic attack, or the equipped weapon type's own (`weapon_basic`)."""
+        cls = self.w.data.classes[p.proto]
+        w = p.equip.get("weapon")
+        wb = cls.get("weapon_basic")
+        return wb.get(self.w.data.items["bases"][w.base]["type"], cls["basic_attack"]) if wb and w else cls["basic_attack"]
+
+    def act(self, p: Player, act: str) -> None:
+        """An ability key: `ab1`..`ab8` is a slot of the class `loadout.bar`."""
+        if p.state == "dead" or p.state == "swim" or self.w.region.in_safe_zone(p.x, p.z):
+            return
+        bar = self.w.data.classes[p.proto]["loadout"]["bar"]
+        n = int(act[2:])
+        if n > len(bar):
+            return
+        aid, tick = bar[n - 1], self.w.tick_no
+        if self.locked(p) or p.cast is not None:
+            self._deny(p, aid, "busy")
+            return
+        if tick < p.cd.get(aid, 0):
+            self._deny(p, aid, "cd")
+            return
+        spec = self.w.data.abilities[aid]
+        heal = "heal_pct" in spec
+        self_circle = spec["shape"] == "circle" and spec["centre"] == "self"
+        sel = self._selection(p)
+        if heal:
+            dst = sel if sel is not None and sel.kind == "player" and self._valid(p, sel, True) else p
+        elif sel is not None and self._valid(p, sel, False):
+            dst = sel
+        elif self_circle:
+            dst = p
+        else:
+            self._deny(p, aid, "target")
+            return
+        if dst is not p and not self_circle:
+            if self.reach(p, dst) > spec["range"]:
+                self._deny(p, aid, "range")
+                return
+            if not heal and not self.front(p, dst):
+                self._deny(p, aid, "facing")
+                return
+            if not heal and not self.sees(p, dst):
+                self._deny(p, aid, "los")
+                return
+        ready = tick + self.ticks(spec["cooldown_s"])
+        p.cd[aid] = ready
+        self._emit_own(p, {"k": "cd", "ab": aid, "ready_tick": ready})
+        self._begin(p, aid, spec, dst, self.ticks(spec.get("cast_time_s", 0)), True)
+
+    # --- windup and resolution ------------------------------------------------------------------------------------
+
+    def _begin(self, src: Entity, key: str, spec: Any, dst: Entity | None, windup: int, lock: bool) -> None:
+        """Start a swing or ability: the `cast` event now, the effect after `windup` ticks. A cast-time ability (and any
+        mob action) holds the caster still; an instant player ability slows for `action_root_ms` (S-054); an
+        auto-attack swing neither slows nor locks."""
+        tick = self.w.tick_no
+        if dst is not None and dst is not src and src.kind == "mob":
+            src.yaw = math.atan2(dst.x - src.x, dst.z - src.z)
+        if src.kind == "mob":
+            self.root(src)
+        elif key != "attack" and windup == 0:
+            src.slow_until = max(src.slow_until, tick + self.w.action_root + 1)
+            src.slow_mult = spec.get("move_mult", self.w.data.balance["combat"]["attack_move_mult"])
+        self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": key, "dst": (dst or src).id,
+                                  "windup_ms": round(windup * 1000 / self.w.tick_rate)})
+        src.state = "cast" if key != "attack" and windup else "attack"
+        if windup > 0:
+            src.cast = (tick + windup, key, spec, (dst or src).id, lock)
+        else:
+            self._finish(src, key, spec, (dst or src).id)
+        self._touch(src)
+
+    def _complete(self, e: Entity) -> None:
+        _, key, spec, dst_id, _ = e.cast
+        e.cast, e.state = None, "attack"
+        self._finish(e, key, spec, dst_id)
+        self._touch(e)
+
+    def _gone(self, src: Entity, dst_id: int, key: str) -> None:
+        self._emit(src.x, src.z, {"k": "miss", "src": src.id, "dst": dst_id, "ab": key, "why": "gone"})
+
+    def _finish(self, src: Entity, key: str, spec: Any, dst_id: int) -> None:
+        """The hit tick: nothing is re-checked but whether the target still exists and lives."""
+        shape, heal = spec["shape"], "heal_pct" in spec
+        dst = self.w.entities.get(dst_id)
+        if shape == "circle" and spec["centre"] == "self":
+            self._area(src, key, spec, src.x, src.z, spec["radius"], heal)
+        elif dst is None or dst.state == "dead":
+            self._gone(src, dst_id, key)
+        elif shape == "target":
+            self._apply(src, dst, spec, ab=key)
+        elif shape == "projectile":
+            self._launch(src, key, spec, dst)
+        else:
+            self._area(src, key, spec, dst.x, dst.z, spec["radius"], heal)
+
+    def _area(self, src: Entity, key: str, spec: Any, cx: float, cz: float, r: float, heal: bool) -> None:
+        hits: list[tuple[float, int, Entity]] = []
+        for eid in self.w.grid.candidates(cx, cz, r + 1):
+            e = self.w.entities[eid]
+            d = math.hypot(e.x - cx, e.z - cz)
+            if d <= r + e.radius and self._valid(src, e, heal) and not self.w.apart(src, e):
+                hits.append((d, eid, e))
+        hits.sort(key=lambda t: t[:2])
+        cap = int(spec.get("max_targets", self.w.data.balance["combat"]["circle_max_targets"]))
+        for _, _, e in hits[:cap]:
+            self._apply(src, e, spec, ab=key, origin=(cx, cz))
+
+    # --- hit -----------------------------------------------------------------------------------------------------
+
+    def attack(self, src: Entity, dst: Entity, spec: Any = MOB_HIT) -> None:
+        """Instant swing used by mob AI without a windup; goes through the same damage path as player attacks."""
+        src.yaw, src.state = math.atan2(dst.x - src.x, dst.z - src.z), "attack"
+        self.root(src)
+        self._emit(src.x, src.z, {"k": "cast", "src": src.id, "ab": "attack", "dst": dst.id, "windup_ms": 0})
+        self._apply(src, dst, spec, ab="attack")
+
+    def mob_swing(self, m: Entity, t: Entity, windup_s: float, spec: Any = MOB_HIT) -> None:
+        self._begin(m, "attack", spec, t, max(1, self.ticks(windup_s)), True)
+
+    def mob_ability(self, m: Entity, key: str, spec: Any, t: Entity) -> None:
+        self._begin(m, key, spec, t, self.ticks(spec["windup_s"]), True)
+
+    def dodge_of(self, e: Entity) -> float:
+        """The chance that a hit on `e` misses (balance.dodge_stat)."""
+        cfg = self.w.data.balance["dodge_stat"]
+        if e.kind == "player":
+            return min(cfg["cap"], e.dodge)
+        m = self.w.data.mobs[e.proto]
+        return min(cfg["cap"], m.get("dodge", cfg["mob_by_rank"]["elite" if e.elite else m["rank"]]))
 
     def _move(self, e: Entity, dx: float, dz: float, dist: float) -> None:
         n = max(1, math.ceil(dist / STEP_M))
@@ -296,38 +329,8 @@ class Combat:
             return not heal
         return not self.hostile(src, e) if heal else self.hostile(src, e)
 
-    def _resolve(self, p: Entity, spec: Any, aim: tuple[float, float, float, float]) -> None:
-        shape, heal = spec["shape"], "heal_pct" in spec
-        ax, az, dx, dz = aim
-        if shape == "projectile":
-            self._launch(p, spec, dx, dz)
-            return
-        hits: list[Entity] = []
-        if shape == "self":
-            hits = [p] if heal else []
-        else:
-            cx, cz, r = (p.x, p.z, spec["range"]) if shape == "melee_arc" else (ax, az, spec["radius"])
-            half = math.radians(spec.get("angle_deg", 360)) / 2
-            for eid in sorted(self.w.grid.candidates(cx, cz, r + 1)):
-                e = self.w.entities[eid]
-                ex, ez = e.x - cx, e.z - cz
-                d = math.hypot(ex, ez)
-                if not self._valid(p, e, heal) or d > r + e.radius:
-                    continue
-                if shape == "melee_arc" and d > 1e-6 and math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > half:
-                    continue
-                if shape == "melee_arc" and d > 1e-6 and not self._clear_line(p, ex / d, ez / d, d - e.radius, e):
-                    continue
-                hits.append(e)
-            if shape == "melee_arc":
-                hits.sort(key=lambda e: (math.hypot(e.x - p.x, e.z - p.z), e.id))
-                cap = self.w.data.balance["combat"]["melee_max_targets"]
-                del hits[int(spec.get("max_targets", cap)):]
-        extra = self.w.data.balance["combat"]["melee_extra_target_mult"] if shape == "melee_arc" else 1.0
-        for i, e in enumerate(hits):
-            self._apply(p, e, spec, extra if i else 1.0)
-
-    def _apply(self, src: Entity, dst: Entity, spec: Any, mult: float = 1.0) -> None:
+    def _apply(self, src: Entity, dst: Entity, spec: Any, mult: float = 1.0, ab: str | None = None,
+               origin: tuple[float, float] | None = None) -> None:
         tick = self.w.tick_no
         if "heal_pct" in spec:
             amt = min(dst.hp_max - dst.hp, round(dst.hp_max * spec["heal_pct"]))
@@ -341,13 +344,19 @@ class Combat:
             return
         if self.w.region.in_safe_zone(src.x, src.z) or self.w.region.in_safe_zone(dst.x, dst.z):
             return
+        extra = {} if ab is None else {"ab": ab}
+        src.combat_tick = dst.combat_tick = tick
+        if (chance := self.dodge_of(dst)) > 0 and self.rng.random() < chance:
+            self._emit(dst.x, dst.z, {"k": "miss", "src": src.id, "dst": dst.id, "why": "dodge", **extra})
+            if dst.kind == "mob" and src.kind == "player":
+                dst.threat[src.id] = dst.threat.get(src.id, 0.0) + 1.0
+            return
         amt, crit = roll_damage(src.atk, spec["skill_pct"] * mult, dst.defense, src.duel_level or src.level, src.crit,
                                 self.w.data.balance["damage"], self.rng)
         if src.kind == dst.kind == "player":
             amt = max(1, round(amt * self.w.data.balance["pvp"]["damage_mult"]))
         dst.hp = max(0, dst.hp - amt)
-        src.combat_tick = dst.combat_tick = tick
-        self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit})
+        self._emit(dst.x, dst.z, {"k": "dmg", "src": src.id, "dst": dst.id, "amt": amt, "crit": crit, **extra})
         if dst.kind == "mob" and src.kind == "player":
             dst.threat[src.id] = dst.threat.get(src.id, 0.0) + amt
         if dst.hp == 0:
@@ -357,21 +366,25 @@ class Combat:
             if fx["type"] == "stun":
                 dst.stun_until = max(dst.stun_until, tick + self.ticks(fx["duration_s"]))
                 dst.cast = None
-                if dst.dodge is None:
-                    dst.state = "idle"
+                dst.state = "idle"
             else:
-                kx, kz = dst.x - src.x, dst.z - src.z
+                ox, oz = origin if origin is not None else (src.x, src.z)
+                kx, kz = dst.x - ox, dst.z - oz
                 d = math.hypot(kx, kz)
+                if d < 1e-6:
+                    kx, kz = dst.x - src.x, dst.z - src.z
+                    d = math.hypot(kx, kz)
                 kx, kz = (kx / d, kz / d) if d > 1e-6 else (math.sin(src.yaw), math.cos(src.yaw))
                 self._move(dst, kx, kz, fx["distance_m"])
         self._touch(dst)
 
     def _die(self, e: Entity, killer: Entity | None = None) -> None:
-        e.hp, e.state, e.cast, e.dodge, e.jy = 0, "dead", None, None, 0.0
+        e.hp, e.state, e.cast, e.jy = 0, "dead", None, 0.0
         self.dead[e.id] = self.w.tick_no
         if isinstance(e, Player):
             e.inputs.clear()
             e.jump_n = 0
+            e.sel = 0
         self._emit(e.x, e.z, {"k": "death", "id": e.id, **({"night": True} if e.night else {})})
         if e.kind == "player" and killer is not None and killer.kind == "player":
             pvp.on_kill(self.w, killer, e)
@@ -386,72 +399,57 @@ class Combat:
     def tick(self, tick: int) -> None:
         for p in self.w.players.values():
             if p.cast is not None and tick >= p.cast[0]:
-                _, spec, aim = p.cast
-                p.cast, p.state = None, "attack"
-                self._resolve(p, spec, aim)
-                self._touch(p)
-            if p.dodge is not None:
-                steps, dx, dz, length = p.dodge
-                self._move(p, dx, dz, length)
-                p.dodge = (steps - 1, dx, dz, length) if steps > 1 else None
-                if p.dodge is None:
-                    p.state = "idle"
+                self._complete(p)
+            if p.cast is not None and p.cast[1] != "attack" and p.next_attack > tick:
+                p.next_attack += 1  # the swing timer waits while an ability casts
+            self._auto(p, tick)
         for m in self.w.mobs:
             if m.cast is not None and tick >= m.cast[0]:
-                self._finish_mob_cast(m)
+                self._complete(m)
         self._projectiles()
         self._respawns(tick)
         for e in self._touched.values():
             e.refresh_sig()
         self._touched.clear()
 
-    def _launch(self, owner: Entity, spec: Any, dx: float, dz: float) -> None:
-        """A projectile flies straight along (dx, dz) for the full `range`, whatever the aim point was; it ends at the
-        last of `pierce` (default 1) hostile hits, at an obstacle or the world edge, or at its range."""
+    # --- projectiles ----------------------------------------------------------------------------------------------
+
+    def _launch(self, owner: Entity, key: str, spec: Any, dst: Entity) -> None:
+        """A homing projectile: each tick it flies toward the target's current position, through anything in between
+        (the line of sight was checked at the windup start)."""
         self._pid += 1
-        pr = Projectile(owner, spec, owner.x, owner.z, dx, dz, float(spec["range"]), int(spec.get("pierce", 1)), self._pid)
+        pr = Projectile(owner, spec, key, dst.id, owner.x, owner.z, HOMING_RANGE_MULT * float(spec["range"]), self._pid)
         self.projectiles.append(pr)
-        self._emit(owner.x, owner.z, {"k": "proj", "id": pr.pid, "src": owner.id, "pos": [round(owner.x, 2), round(owner.z, 2)],
-                                      "dir": [round(dx, 3), round(dz, 3)], "speed": spec["speed"], "range": spec["range"],
-                                      "pierce": pr.pierce})
+        self._emit(owner.x, owner.z, {"k": "proj", "id": pr.pid, "src": owner.id, "dst": dst.id, "ab": key,
+                                      "pos": [round(owner.x, 2), round(owner.z, 2)], "speed": spec["speed"]})
 
     def _projectiles(self) -> None:
         alive = []
         for pr in self.projectiles:
-            heal = "heal_pct" in pr.spec
-            length = min(pr.spec["speed"] / self.w.tick_rate, pr.left)
-            n = max(1, math.ceil(length / STEP_M))
-            why = ""
-            for _ in range(n):
-                pr.x += pr.dx * length / n
-                pr.z += pr.dz * length / n
-                if self.w.region.blocked(pr.x, pr.z, 0.05, self.w.region.y_of(pr.owner)):
-                    why = "blocked"
-                    break
-                near = []
-                for eid in self.w.grid.candidates(pr.x, pr.z, 2.0):
-                    e = self.w.entities[eid]
-                    d = math.hypot(e.x - pr.x, e.z - pr.z)
-                    if e is not pr.owner and eid not in pr.hit and d <= PROJECTILE_RADIUS + e.radius \
-                            and self._valid(pr.owner, e, heal):
-                        near.append((d, eid, e))
-                for _, eid, e in sorted(near, key=lambda t: t[:2]):
-                    self._apply(pr.owner, e, pr.spec)
-                    pr.hit.add(eid)
-                    pr.pierce -= 1
-                    if pr.pierce <= 0:
-                        why = "hit"
-                        break
-                if why:
-                    break
-            pr.left -= length
-            if not why and pr.left <= 1e-9:
-                why = "range"
-            if why:
-                self._emit(pr.x, pr.z, {"k": "proj_end", "id": pr.pid, "pos": [round(pr.x, 2), round(pr.z, 2)], "why": why})
+            dst = self.w.entities.get(pr.dst)
+            if dst is None or dst.state == "dead":
+                self._emit(pr.x, pr.z, {"k": "proj_end", "id": pr.pid, "pos": [round(pr.x, 2), round(pr.z, 2)], "why": "lost"})
+                continue
+            dx, dz = dst.x - pr.x, dst.z - pr.z
+            d = math.hypot(dx, dz)
+            step = pr.spec["speed"] / self.w.tick_rate
+            if d - step <= PROJECTILE_RADIUS + dst.radius:
+                self._emit(dst.x, dst.z, {"k": "proj_end", "id": pr.pid, "pos": [round(dst.x, 2), round(dst.z, 2)], "why": "hit"})
+                self._impact(pr, dst)
+                continue
+            pr.x, pr.z = pr.x + dx / d * step, pr.z + dz / d * step
+            pr.left -= step
+            if pr.left <= 0:
+                self._emit(pr.x, pr.z, {"k": "proj_end", "id": pr.pid, "pos": [round(pr.x, 2), round(pr.z, 2)], "why": "range"})
             else:
                 alive.append(pr)
         self.projectiles = alive
+
+    def _impact(self, pr: Projectile, dst: Entity) -> None:
+        if "splash" in pr.spec:
+            self._area(pr.owner, pr.key, pr.spec, dst.x, dst.z, pr.spec["splash"], "heal_pct" in pr.spec)
+        else:
+            self._apply(pr.owner, dst, pr.spec, ab=pr.key)
 
     def _respawns(self, tick: int) -> None:
         for eid, t0 in list(self.dead.items()):

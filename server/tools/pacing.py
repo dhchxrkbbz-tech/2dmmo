@@ -55,14 +55,21 @@ def player_stats(data: GameData, class_id: str, level: int) -> dict[str, float]:
 
 
 def loadout(cls: dict) -> tuple[dict, list[str]]:
-    """The class's left-click attack for the modelled starting weapon type and its right-click plus four skill abilities."""
+    """The class's auto-attack for the modelled starting weapon type and its ability bar."""
     basic = (cls.get("weapon_basic") or {}).get(cls["weapon"].split("_")[0], cls["basic_attack"])
-    return basic, [cls["rmb"], *cls["abilities"]]
+    return basic, list(cls["loadout"]["bar"])
+
+
+def mob_dodge(data: GameData, mob_id: str) -> float:
+    """The miss chance of a hit on this mob (balance.dodge_stat)."""
+    cfg, m = data.balance["dodge_stat"], data.mobs[mob_id]
+    return min(cfg["cap"], m.get("dodge", cfg["mob_by_rank"][m["rank"]]))
 
 
 def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime: float,
-              st: dict[str, float] | None = None) -> float:
-    """Single-target damage per second of the basic attack plus the damaging abilities in a greedy rotation."""
+              st: dict[str, float] | None = None, miss: float = 0.0) -> float:
+    """Single-target damage per second of the auto-attack plus the damaging abilities in a greedy rotation; `miss` is the
+    target's dodge chance (S-063: homing and target lock leave only the miss roll)."""
     cfg, cls = data.balance["damage"], data.classes[class_id]
     st = st or player_stats(data, class_id, level)
     crit = 1 + min(1.0, st["crit"]) * (cfg["crit_multiplier"] - 1)
@@ -80,12 +87,12 @@ def class_dps(data: GameData, class_id: str, level: int, defense: float, uptime:
         busy += ab["cast_time_s"] / ab["cooldown_s"]
         dps += hit(ab["skill_pct"]) / ab["cooldown_s"]
     dps += hit(basic["skill_pct"]) * st["atk_speed"] / basic["interval_s"] * max(0.0, 1 - busy)
-    return dps * uptime
+    return dps * uptime * (1 - miss)
 
 
 def avg_hit(data: GameData, class_id: str, level: int, defense: float, st: dict[str, float] | None = None) -> float:
     """Average damage of one landed hit in the class's rotation (basic attacks and damaging abilities, crit averaged).
-    Single target: a melee arc's falloff (`combat.melee_extra_target_mult`) only reduces the 2nd and later targets."""
+    Single target; misses do not change what a landed hit does."""
     cls = data.classes[class_id]
     basic, ids = loadout(cls)
     abilities = [data.abilities[a] for a in ids if "skill_pct" in data.abilities[a]]
@@ -108,11 +115,13 @@ def mob_hp(data: GameData, mob_id: str) -> float:
 
 def ttk(data: GameData, class_id: str, level: int, mob_id: str) -> float:
     m = data.mobs[mob_id]
-    return mob_hp(data, mob_id) / class_dps(data, class_id, level, m["defense"], UPTIME[m["rank"]])
+    return mob_hp(data, mob_id) / class_dps(data, class_id, level, m["defense"], UPTIME[m["rank"]],
+                                            miss=mob_dodge(data, mob_id))
 
 
 def hp_lost_pct(data: GameData, class_id: str, level: int, mob_id: str) -> float:
-    """Share of the player's max HP one fight takes off: the mob's basic hits plus its abilities on cooldown, no dodging."""
+    """Share of the player's max HP one fight takes off: the mob's basic hits plus its abilities on cooldown, each hit
+    missing with the player's dodge chance."""
     m, st = data.mobs[mob_id], player_stats(data, class_id, level)
     atk = m["attack"] * m.get("elite", {}).get("dmg_mult", 1)
     mit = 1 - st["defense"] / (st["defense"] + data.balance["damage"]["k"] * m["level"])
@@ -122,7 +131,7 @@ def hp_lost_pct(data: GameData, class_id: str, level: int, mob_id: str) -> float
         dps += atk * ab["skill_pct"] * mit / ab["cooldown_s"]
     interval = m["attack_interval_s"] * (1.0 if m["rank"] == "boss" else data.balance["ai"]["attack_interval_mult"])
     dps += atk * mit / interval  # S-055: non-boss mobs attack `attack_interval_mult` x less often
-    return 100 * dps * ttk(data, class_id, level, mob_id) / st["hp"]
+    return 100 * dps * (1 - st["dodge"]) * ttk(data, class_id, level, mob_id) / st["hp"]
 
 
 def xp_factor(data: GameData, player_lvl: int, mob_lvl: int) -> float:

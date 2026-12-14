@@ -239,7 +239,7 @@ def test_pvp_damage_mult_and_heal_rules_in_the_fight():
     rng = random.Random(3)
     w.combat.rng = random.Random(3)
     exp, _ = roll_damage(a.atk, 1.0, b.defense, CFG["level"], a.crit, DATA.balance["damage"], rng)
-    hp = b.hp
+    hp, b.dodge = b.hp, 0.0
     w.combat._apply(a, b, HIT)
     assert hp - b.hp == max(1, round(exp * PVP["damage_mult"]))
 
@@ -463,14 +463,17 @@ def test_zone_hit_with_own_gear_and_mult():
     place(w, b, PVP_AT[0] + 1.5, PVP_AT[1])
     w.combat.rng = random.Random(9)
     exp, _ = roll_damage(a.atk, 1.0, b.defense, a.level, a.crit, DATA.balance["damage"], random.Random(9))
-    hp = b.hp
+    hp, b.dodge = b.hp, 0.0
     w.combat._apply(a, b, HIT)
     assert hp - b.hp == max(1, round(exp * PVP["damage_mult"]))
     w.combat.rng = random.Random(1)
     place(w, a, *PVP_AT)
     place(w, b, PVP_AT[0] + 1.5, PVP_AT[1])
     b.hp = b.hp_max
-    w.combat.act(a, "attack", (b.x, b.z), (0.0, 0.0))
+    w.combat.select(a, b.id)
+    a.yaw = math.pi / 2
+    for _ in range(40):
+        w.tick(w.tick_no + 1)
     assert b.hp < b.hp_max
 
 
@@ -504,6 +507,7 @@ def test_no_pvp_outside_the_zone():
 
 
 def kill(w, a, b):
+    b.dodge = 0.0
     w.combat._apply(a, b, {"skill_pct": 1000.0, "effects": []})
     assert b.state == "dead"
 

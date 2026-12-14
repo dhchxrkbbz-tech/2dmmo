@@ -10,15 +10,14 @@ from ..world.environment import KINDS as WEATHER_KINDS, SEASONS
 from ..world.terrain import Terrain, TerrainError, TerrainRules
 
 ATTRS = ("str", "dex", "int", "vit")
-SHAPES = ("melee_arc", "projectile", "circle", "self")
-MOB_SHAPES = ("circle", "cone", "line", "projectile")
+SHAPES = ("target", "projectile", "circle")
+CENTRES = ("target", "self")
 EFFECTS = {"stun": "duration_s", "knockback": "distance_m"}
 DERIVED = ("attack", "defense", "crit", "atk_speed", "hp", "resist")
-DODGE_STYLES = ("leap", "roll", "blink")
-SKILL_SLOTS = 4  # ab1..ab4; the right mouse button (`rmb`) is a fifth, separate ability
+BAR_MAX = 8  # ab1..ab8: the keys 2..9 (key 1 is the auto-attack toggle)
 SLOTS = ("weapon", "offhand", "helmet", "chest", "gloves", "boots", "ring")
 RARITIES = ("common", "rare", "epic", "legendary")
-ITEM_STATS = DERIVED + ATTRS
+ITEM_STATS = DERIVED + ATTRS + ("dodge",)
 
 
 class DataError(Exception):
@@ -131,13 +130,17 @@ def _check_balance(b: dict[str, Any]) -> None:
     g = c.obj(b, "growth")
     c.num(g, "auto_points_per_level", min_=0)
     c.num(g, "free_points_per_level", min_=0)
-    d = c.obj(b, "dodge")
-    for k in ("charges", "recharge_s", "iframe_s", "duration_s", "distance_m"):
-        c.num(d, k, positive=True)
-    if d["iframe_s"] > d["duration_s"]:
-        c.fail("dodge.iframe_s must be <= duration_s")
-    c.num(d, "blink_distance_m", positive=True)
-    c.num(d, "stamina_cost", min_=0)
+    d = c.obj(b, "dodge_stat")
+    c.num(d, "base", min_=0)
+    c.num(d, "dex_per_point", min_=0)
+    if not 0 < c.num(d, "cap", positive=True) <= 0.3:
+        c.fail("dodge_stat.cap must be in (0, 0.3]")
+    ranks = c.obj(d, "mob_by_rank")
+    if set(ranks) != {"normal", "elite", "boss"}:
+        c.fail("dodge_stat.mob_by_rank must have exactly normal, elite, boss")
+    for k in ranks:
+        if not 0 <= c.num(ranks, k, min_=0) <= d["cap"]:
+            c.fail(f"dodge_stat.mob_by_rank.{k} must be in 0..cap")
     pl = c.obj(b, "player")
     c.num(pl, "move_speed_mps", positive=True)
     if c.num(pl, "sprint_mult", positive=True) < 1:
@@ -146,8 +149,8 @@ def _check_balance(b: dict[str, Any]) -> None:
     for k in ("max", "regen_per_s", "sprint_drain_per_s"):
         c.num(st, k, positive=True)
     c.num(st, "regen_delay_s", min_=0)
-    if not 0 <= c.num(st, "sprint_resume", min_=0) <= st["max"] or d["stamina_cost"] > st["max"]:
-        c.fail("stamina.sprint_resume and dodge.stamina_cost must be <= stamina.max")
+    if not 0 <= c.num(st, "sprint_resume", min_=0) <= st["max"]:
+        c.fail("stamina.sprint_resume must be <= stamina.max")
     jp = c.obj(b, "jump")
     for k in ("height_m", "duration_s"):
         c.num(jp, k, positive=True)
@@ -156,8 +159,6 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("jump.stamina_cost must be <= stamina.max")
     if "combat" in b and not 0 <= c.num(c.obj(b, "combat"), "action_root_ms", min_=0) <= 1000:
         c.fail("combat.action_root_ms must be in 0..1000")
-    if "aim_min_dist_m" in b.get("combat", {}) and not 0 <= c.num(b["combat"], "aim_min_dist_m", min_=0) <= 5:
-        c.fail("combat.aim_min_dist_m must be in 0..5")
     ai = c.obj(b, "ai")
     for k in ("chase_speed_mult", "attack_interval_mult", "leash_min_m", "give_up_m", "noise_radius_m"):
         c.num(ai, k, positive=True)
@@ -166,10 +167,14 @@ def _check_balance(b: dict[str, Any]) -> None:
     cb = c.obj(b, "combat")
     if not 0 < c.num(cb, "attack_move_mult", positive=True) <= 1:
         c.fail("combat.attack_move_mult must be in (0, 1]")
-    if c.num(cb, "melee_max_targets", positive=True) != int(cb["melee_max_targets"]):
-        c.fail("combat.melee_max_targets must be an integer")
-    if not 0 < c.num(cb, "melee_extra_target_mult", positive=True) <= 1:
-        c.fail("combat.melee_extra_target_mult must be in (0, 1]")
+    if not 0 < c.num(cb, "backpedal_mult", positive=True) <= 1:
+        c.fail("combat.backpedal_mult must be in (0, 1]")
+    if not 0 < c.num(cb, "front_deg", positive=True) <= 360:
+        c.fail("combat.front_deg must be in (0, 360]")
+    c.num(cb, "windup_melee_s", min_=0)
+    c.num(cb, "windup_ranged_s", min_=0)
+    if c.num(cb, "circle_max_targets", positive=True) != int(cb["circle_max_targets"]):
+        c.fail("combat.circle_max_targets must be an integer")
     tn = c.obj(b, "terrain")
     c.num(tn, "max_slope_deg", positive=True)
     c.num(tn, "edge_margin_m", min_=0)
@@ -256,19 +261,24 @@ def _check_attack_shape(c: _Checker, d: dict[str, Any]) -> None:
     c.num(d, "range", min_=0)
     if "move_mult" in d and not 0 < c.num(d, "move_mult", positive=True) <= 1:
         c.fail("'move_mult' must be in (0, 1]")
-    if shape == "melee_arc":
+    if "windup_s" in d:
+        c.num(d, "windup_s", min_=0)
+    if shape == "target":
         c.num(d, "range", positive=True)
-        if not 0 < c.num(d, "angle_deg", positive=True) <= 360:
-            c.fail("'angle_deg' must be in (0, 360]")
-        if "max_targets" in d and c.num(d, "max_targets", positive=True) != int(d["max_targets"]):
-            c.fail("'max_targets' must be an integer")
     elif shape == "projectile":
         c.num(d, "range", positive=True)
         c.num(d, "speed", positive=True)
-        if "pierce" in d and c.num(d, "pierce", positive=True) != int(d["pierce"]):
-            c.fail("'pierce' must be an integer")
-    elif shape == "circle":
+        if "splash" in d:
+            c.num(d, "splash", positive=True)
+    else:
         c.num(d, "radius", positive=True)
+        if d.get("centre") not in CENTRES:
+            c.fail(f"'centre' must be one of {list(CENTRES)}")
+        if d["centre"] == "target":
+            c.num(d, "range", positive=True)
+    if "max_targets" in d and (shape != "circle" and shape != "projectile"
+                               or c.num(d, "max_targets", positive=True) != int(d["max_targets"])):
+        c.fail("'max_targets' is an integer for circles and splash projectiles")
 
 
 def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
@@ -284,24 +294,20 @@ def _check_classes(classes: dict[str, Any], abilities: dict[str, Any]) -> None:
         weights = c.attr_map(cls, "growth_weights")
         if abs(sum(weights.values()) - 1.0) > 1e-6:
             c.fail("'growth_weights' must sum to 1")
-        if cls.get("dodge_style") not in DODGE_STYLES:
-            c.fail(f"'dodge_style' must be one of {list(DODGE_STYLES)}")
         ba = c.obj(cls, "basic_attack")
-        _check_attack_shape(c, ba)
-        c.num(ba, "interval_s", positive=True)
-        c.num(ba, "skill_pct", positive=True)
-        for wtype, wb in (cls.get("weapon_basic") or {}).items():
-            wc = _Checker("classes.json", f"{cid}.weapon_basic.{wtype}")
-            _check_attack_shape(wc, wb)
-            wc.num(wb, "interval_s", positive=True)
-            wc.num(wb, "skill_pct", positive=True)
-        ids = cls.get("abilities")
-        if not isinstance(ids, list) or len(ids) != SKILL_SLOTS:
-            c.fail(f"'abilities' must list exactly {SKILL_SLOTS} ability ids (ab1..ab{SKILL_SLOTS})")
-        slots = [*ids, cls.get("rmb")]
-        if len(set(slots)) != len(slots):
-            c.fail("'rmb' and 'abilities' must be distinct ability ids")
-        for aid in slots:
+        for bc, b in [(c, ba), *((_Checker("classes.json", f"{cid}.weapon_basic.{w}"), wb)
+                                 for w, wb in (cls.get("weapon_basic") or {}).items())]:
+            _check_attack_shape(bc, b)
+            if b["shape"] == "circle":
+                bc.fail("a basic attack is a 'target' or a 'projectile'")
+            bc.num(b, "interval_s", positive=True)
+            bc.num(b, "skill_pct", positive=True)
+        ids = c.obj(cls, "loadout").get("bar")
+        if not isinstance(ids, list) or not 1 <= len(ids) <= BAR_MAX:
+            c.fail(f"'loadout.bar' must list 1..{BAR_MAX} ability ids (ab1..)")
+        if len(set(ids)) != len(ids):
+            c.fail("'loadout.bar' ability ids must be distinct")
+        for aid in ids:
             if aid not in abilities:
                 c.fail(f"unknown ability '{aid}'")
             if abilities[aid].get("class") != cid:
@@ -318,30 +324,15 @@ def _check_effects(c: _Checker, effects: Any) -> None:
 
 
 def _check_mob_ability(c: _Checker, ab: dict[str, Any]) -> None:
-    """Mob abilities (S-022): telegraphed circle/cone/line (windup 'telegraph_s', then resolve) or a projectile."""
+    """Mob abilities: the same shapes as the player's, a 'windup_s' before the effect, no telegraph (S-063)."""
     if ab["owner"] != "mob":
         c.fail("'owner' must be 'mob'")
     c.num(ab, "cooldown_s", positive=True)
     c.num(ab, "range", positive=True)
     c.num(ab, "skill_pct", positive=True)
+    c.num(ab, "windup_s", min_=0)
     _check_effects(c, ab.get("effects"))
-    shape = c.text(ab, "shape")
-    if shape not in MOB_SHAPES:
-        c.fail(f"mob ability shape must be one of {list(MOB_SHAPES)}")
-    if shape == "projectile":
-        c.num(ab, "speed", positive=True)
-        c.num(ab, "cast_time_s", min_=0)
-        return
-    c.num(ab, "telegraph_s", positive=True)
-    if shape == "circle":
-        c.num(ab, "radius", positive=True)
-        if ab.get("center", "target") not in ("target", "self"):
-            c.fail("'center' must be 'target' or 'self'")
-    elif shape == "cone":
-        if not 0 < c.num(ab, "angle_deg", positive=True) <= 360:
-            c.fail("'angle_deg' must be in (0, 360]")
-    else:
-        c.num(ab, "width", positive=True)
+    _check_attack_shape(c, ab)
 
 
 def _check_abilities(abilities: dict[str, Any], classes: dict[str, Any]) -> None:
@@ -354,7 +345,6 @@ def _check_abilities(abilities: dict[str, Any], classes: dict[str, Any]) -> None
             continue
         if c.text(ab, "class") not in classes:
             c.fail(f"unknown class '{ab['class']}'")
-        c.text(ab, "slot_hint")
         c.num(ab, "cooldown_s", positive=True)
         c.num(ab, "cast_time_s", min_=0)
         _check_attack_shape(c, ab)
@@ -380,6 +370,8 @@ def _check_mobs(mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
                 c.num(mob, k, positive=True)
         if "attack_windup_s" in mob:
             c.num(mob, "attack_windup_s", min_=0)
+        if "dodge" in mob and not 0 <= c.num(mob, "dodge", min_=0) <= 0.3:
+            c.fail("'dodge' must be in 0..0.3")
         ids = mob.get("abilities")
         if not isinstance(ids, list):
             c.fail("'abilities' must be a list")
@@ -1139,30 +1131,6 @@ def _check_camps(camps: dict[str, Any], regions: dict[str, Any], mobs: dict[str,
             _Checker("mobs.json", mid).fail("'wildlife' must be 'flee' or 'retaliate'")
 
 
-MECHANIC_KINDS = ("spread", "stack", "fixate")
-
-
-def _check_mechanic(c: _Checker, m: Any, mobs: dict[str, Any]) -> None:
-    """Team mechanics (S-031): spread / stack mark players, fixate sends an add after one; all repeat every_s."""
-    if not isinstance(m, dict):
-        c.fail("must be an object")
-    if m.get("kind") not in MECHANIC_KINDS:
-        c.fail(f"'kind' must be one of {list(MECHANIC_KINDS)}")
-    for k in ("first_s", "every_s", "radius", "skill_pct"):
-        c.num(m, k, positive=True)
-    if m["kind"] == "fixate":
-        if mobs.get(c.text(m, "mob"), {}).get("rank") != "normal":
-            c.fail("'mob' must be a known normal mob")
-        for k in ("count", "max_s", "contact_m"):
-            c.num(m, k, positive=True)
-        if m["count"] != int(m["count"]):
-            c.fail("'count' must be an integer")
-        return
-    c.num(m, "delay_s", positive=True)
-    if m["kind"] == "spread" and c.num(m, "per_players", positive=True) != int(m["per_players"]):
-        c.fail("'per_players' must be an integer")
-
-
 def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[str, Any]) -> None:
     for bid, b in bosses.items():
         c = _Checker("bosses.json", bid)
@@ -1195,11 +1163,8 @@ def _check_bosses(bosses: dict[str, Any], mobs: dict[str, Any], abilities: dict[
             for k in ("speed_mult", "dmg_mult", "cooldown_mult"):
                 if k in ph:
                     pc.num(ph, k, positive=True)
-            mechs = ph.get("mechanics", [])
-            if not isinstance(mechs, list):
-                pc.fail("'mechanics' must be a list")
-            for j, mc in enumerate(mechs):
-                _check_mechanic(_Checker("bosses.json", f"{bid}: phases[{i}].mechanics[{j}]"), mc, mobs)
+            if "mechanics" in ph:
+                pc.fail("'mechanics' were removed (S-063): a boss only uses its abilities")
             if "adds" in ph:
                 ac = _Checker("bosses.json", f"{bid}: phases[{i}].adds")
                 adds = ac.obj(ph, "adds")

@@ -27,8 +27,6 @@ class MobAI:
 
     def tick(self, tick: int) -> None:
         for m in self.w.mobs:
-            if m.scripted:
-                continue
             if m.state == "dead":
                 m.ai, m.target, m.wander_to = "idle", 0, None
                 m.threat.clear()
@@ -137,7 +135,7 @@ class MobAI:
     def _use_ability(self, m: Entity, tick: int, data: Any, t: Entity, dist: float) -> bool:
         for key in data["abilities"] if m.abilities is None else m.abilities:
             spec = self.w.data.abilities[key]
-            if tick >= m.cd.get(key, 0) and dist <= spec["range"]:
+            if tick >= m.cd.get(key, 0) and dist <= spec["range"] and self.w.combat.sees(m, t):
                 m.cd[key] = tick + round(spec["cooldown_s"] * m.cd_mult * self.w.tick_rate)
                 self.w.combat.mob_ability(m, key, spec, t)
                 return True
@@ -161,7 +159,7 @@ class MobAI:
 
     def _chase(self, m: Entity, tick: int, data: Any) -> None:
         t = self._pick(m)
-        dist = math.hypot(t.x - m.x, t.z - m.z)
+        dist = self.w.dist3(m, t)
         if self._use_ability(m, tick, data, t, dist):
             return
         speed = data["move_speed_mps"] * m.speed_mult * (1.0 if m.boss else self.cfg["chase_speed_mult"])
@@ -169,7 +167,7 @@ class MobAI:
         if keep and not m.boss and dist < keep / 2:  # a ranged mob backs off from a player who closes in
             self._walk(m, m.x + (m.x - t.x), m.z + (m.z - t.z), speed, steer=True)
             m.state = "move"
-        elif dist <= data["attack_range_m"] or dist <= keep:
+        elif (dist <= data["attack_range_m"] or dist <= keep) and self.w.combat.sees(m, t):
             m.yaw = math.atan2(t.x - m.x, t.z - m.z)
             if dist > data["attack_range_m"]:
                 m.state = "idle"
@@ -180,9 +178,7 @@ class MobAI:
                 m.next_attack = tick + round(interval * self.w.tick_rate)
                 windup = data.get("attack_windup_s", self.cfg["attack_windup_s"])
                 if windup > 0 and not m.boss:
-                    self.w.combat.mob_ability(m, "attack", {
-                        "shape": "cone", "range": data["attack_range_m"] + 0.3, "angle_deg": 100, "telegraph_s": windup,
-                        "skill_pct": 1.0, "effects": ()}, t)
+                    self.w.combat.mob_swing(m, t, windup)
                 else:
                     self.w.combat.attack(m, t)
             else:

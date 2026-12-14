@@ -21,52 +21,53 @@ def cw():
 
 
 def feed(w, p, act, target=None):
-    w.queue_input(p, p.last_queued_seq + 1, (0, 0), 0.0, act, target, False, False, None, None)
+    w.queue_input(p, p.last_queued_seq + 1, (0, 0), 0.0, act, **({"select": target.id} if target is not None else {}))
     tick(w)
 
 
-def test_cleric_is_gone_and_every_class_has_rmb_plus_four_skills():
+def test_cleric_is_gone_and_every_class_has_a_bar_of_five_distinct_class_abilities():
     assert list(DATA.classes) == ["warrior", "ranger", "mage"]
     for cid, c in DATA.classes.items():
-        ids = [c["rmb"], *c["abilities"]]
-        assert len(c["abilities"]) == 4 and len(set(ids)) == 5, cid
+        ids = c["loadout"]["bar"]
+        assert len(ids) == 5 and len(set(ids)) == 5, cid
         assert all(DATA.abilities[a]["class"] == cid for a in ids)
-    assert DATA.classes["mage"]["abilities"][1] == "heal_circle"
+    assert DATA.classes["mage"]["loadout"]["bar"][1] == "heal_circle"
     assert not any(t.get("class") == "cleric" for t in DATA.items["types"].values())
     assert not any(b.get("type") == "mace" for b in DATA.items["bases"].values())
 
 
 def test_enter_reply_carries_the_loadout(world):
     _, _, state = enter(world, cls="mage")
-    c = DATA.classes["mage"]
-    assert state["loadout"] == {"rmb": c["rmb"], "skills": list(c["abilities"])} and state["abilities"] == list(c["abilities"])
+    bar = list(DATA.classes["mage"]["loadout"]["bar"])
+    assert state["loadout"] == {"bar": bar} and state["abilities"] == bar
 
 
-def test_attack2_casts_the_rmb_ability_with_its_own_cooldown(cw):
+def test_the_former_rmb_ability_stands_on_the_bar_with_its_own_cooldown(cw):
     s, p = setup(cw, "warrior")
-    m = mob(cw, 1.5, 0.0)
+    m = mob(cw, 0.0, 1.5)
     hp0 = m.hp
-    feed(cw, p, "attack2", target=(1.5, 0.0))
+    feed(cw, p, "ab5", target=m)
     tick(cw, 12)
     assert evs(s, "cast")[0]["ab"] == "heavy_strike" and m.hp < hp0
     cd = [e for e in evs(s, "cd")]
     assert cd[-1]["ab"] == "heavy_strike"
-    n = len(evs(s, "cast"))
-    feed(cw, p, "attack2", target=(1.5, 0.0))
-    assert len(evs(s, "cast")) == n
+    n = len([e for e in evs(s, "cast") if e["ab"] == "heavy_strike"])
+    feed(cw, p, "ab5")
+    assert len([e for e in evs(s, "cast") if e["ab"] == "heavy_strike"]) == n
 
 
-@pytest.mark.parametrize("act,idx", [("ab1", 0), ("ab2", 1), ("ab3", 2), ("ab4", 3)])
-def test_skill_slots_map_to_the_class_abilities(cw, act, idx):
+@pytest.mark.parametrize("act,idx", [("ab1", 0), ("ab2", 1), ("ab3", 2), ("ab4", 3), ("ab5", 4)])
+def test_bar_slots_map_to_the_class_abilities(cw, act, idx):
     s, p = setup(cw, "mage")
-    feed(cw, p, act, target=(0.0, 8.0))
-    assert evs(s, "cast")[0]["ab"] == DATA.classes["mage"]["abilities"][idx]
+    m = mob(cw, 0.0, 6.0)
+    feed(cw, p, act, target=m)
+    assert [e["ab"] for e in evs(s, "cast") if e["ab"] != "attack"][0] == DATA.classes["mage"]["loadout"]["bar"][idx]
 
 
-def test_ab5_is_ignored_by_the_combat_layer(cw):
+def test_a_slot_past_the_bar_is_ignored_by_the_combat_layer(cw):
     s, p = setup(cw, "mage")
-    feed(cw, p, "ab5", target=(0.0, 8.0))
-    assert not evs(s, "cast")
+    feed(cw, p, "ab6", target=mob(cw, 0.0, 6.0))
+    assert not [e for e in evs(s, "cast") if e["ab"] != "attack"]
 
 
 def test_basic_attack_follows_the_equipped_weapon_type(cw):

@@ -10,7 +10,7 @@ Assumptions (all tunable below), on top of the solo model in pacing.py:
 - A healer contributes HEALER_DPS_SHARE of its damage (it spends its time on heal_circle and positioning), a tank
   TANK_DPS_SHARE; everyone is under the per-rank uptime of pacing.UPTIME.
 - Adds are killed one after the other by the whole group (no cleave), the boss takes no damage meanwhile.
-- Telegraphed boss/mob abilities are dodged with probability DODGE; basic attacks always land on the tank; a mage's
+- Every mob hit on the tank misses with the tank's dodge stat (1 - dodge), every player hit on a mob with the mob's; a mage's
   heal_circle heals heal_pct of the tank's max HP once per cooldown and is never wasted.
 """
 import math
@@ -26,7 +26,6 @@ EPIC_SHARE = 0.4
 ENHANCE = 3
 HEALER_DPS_SHARE = 0.5
 TANK_DPS_SHARE = 0.9
-DODGE = 0.8
 PULL_LINK_M = 5.0
 OFFHAND = {"sword": "shield", "bow": "quiver", "wand": "tome"}
 ALLOC = {"warrior": {"str": 0.5, "vit": 0.5}, "ranger": {"dex": 1.0}, "mage": {"int": 1.0}}
@@ -71,27 +70,28 @@ def geared_stats(data: GameData, class_id: str, level: int) -> dict[str, float]:
     return stats_for(data, class_id, level, alloc, expected_gear(data, class_id, level))[1]
 
 
-def party_dps(data: GameData, party: tuple[str, ...], level: int, defense: float, uptime: float) -> float:
+def party_dps(data: GameData, party: tuple[str, ...], level: int, defense: float, uptime: float,
+              miss: float = 0.0) -> float:
     cache: dict[str, float] = {}
     total = 0.0
     for c in party:
         if c not in cache:
-            cache[c] = pacing.class_dps(data, c, level, defense, uptime, geared_stats(data, c, level)) * SHARE[c]
+            cache[c] = pacing.class_dps(data, c, level, defense, uptime, geared_stats(data, c, level), miss) * SHARE[c]
         total += cache[c]
     return total
 
 
-def _mob_dps_on(data: GameData, mob_id: str, atk: float, abilities: list[str], cd_mult: float, victim: dict[str, float],
-                dodge: float) -> float:
-    """Damage per second a mob inflicts on one victim: basic attacks always, telegraphed abilities (1 - dodge)."""
+def _mob_dps_on(data: GameData, mob_id: str, atk: float, abilities: list[str], cd_mult: float,
+                victim: dict[str, float]) -> float:
+    """Damage per second a mob inflicts on one victim: basic attacks and abilities alike, each missing with the
+    victim's dodge chance (S-063: no telegraphs, nothing to step out of)."""
     m = data.mobs[mob_id]
     mit = 1 - victim["defense"] / (victim["defense"] + data.balance["damage"]["k"] * m["level"])
     dps = atk * mit / m["attack_interval_s"]
     for aid in abilities:
         ab = data.abilities[aid]
-        dodgeable = "telegraph_s" in ab
-        dps += atk * ab["skill_pct"] * mit / (ab["cooldown_s"] * cd_mult) * ((1 - dodge) if dodgeable else 1.0)
-    return dps
+        dps += atk * ab["skill_pct"] * mit / (ab["cooldown_s"] * cd_mult)
+    return dps * (1 - victim["dodge"])
 
 
 def boss_fight(data: GameData, boss_id: str, party: tuple[str, ...], level: int) -> dict[str, float]:
@@ -100,20 +100,20 @@ def boss_fight(data: GameData, boss_id: str, party: tuple[str, ...], level: int)
     extra = len(party) - 1
     hp = boss["hp"] * (1 + sc["hp_per_extra_player"] * extra)
     atk = boss["attack"] * (1 + sc["dmg_per_extra_player"] * extra)
-    dps = party_dps(data, party, level, boss["defense"], pacing.UPTIME["boss"])
+    dps = party_dps(data, party, level, boss["defense"], pacing.UPTIME["boss"], pacing.mob_dodge(data, boss_id))
     ttk, add_s = hp / dps, 0.0
     for ph in spec["phases"]:
         if "adds" in ph:
             a = data.mobs[ph["adds"]["mob"]]
             add_s += ph["adds"]["count"] * pacing.mob_hp(data, ph["adds"]["mob"]) / party_dps(
-                data, party, level, a["defense"], pacing.UPTIME["normal"])
+                data, party, level, a["defense"], pacing.UPTIME["normal"], pacing.mob_dodge(data, ph["adds"]["mob"]))
     tank = geared_stats(data, "warrior", level)
     n_heal = party.count("mage")
     heal_pct = data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"]
     worst_in = max_hit = 0.0
     for ph in spec["phases"]:
         a = atk * ph.get("dmg_mult", 1.0)
-        worst_in = max(worst_in, _mob_dps_on(data, boss_id, a, ph["abilities"], ph.get("cooldown_mult", 1.0), tank, DODGE))
+        worst_in = max(worst_in, _mob_dps_on(data, boss_id, a, ph["abilities"], ph.get("cooldown_mult", 1.0), tank))
         mit = 1 - tank["defense"] / (tank["defense"] + data.balance["damage"]["k"] * boss["level"])
         max_hit = max(max_hit, max(a * data.abilities[x]["skill_pct"] * mit for x in ph["abilities"]))
     return {"hp": hp, "dps": dps, "ttk": ttk + add_s, "add_s": add_s, "enrage_s": spec["enrage_s"],
@@ -142,9 +142,9 @@ def pull(data: GameData, dungeon_id: str, mobs: list[str], party: tuple[str, ...
     for m in mobs:
         md = data.mobs[m]
         t += pacing.mob_hp(data, m) * mult.get(md["rank"], 1) / party_dps(
-            data, party, level, md["defense"], pacing.UPTIME[md["rank"]])
+            data, party, level, md["defense"], pacing.UPTIME[md["rank"]], pacing.mob_dodge(data, m))
         atk = md["attack"] * md.get("elite", {}).get("dmg_mult", 1)
-        lost += _mob_dps_on(data, m, atk, md["abilities"], 1.0, tank, DODGE) * t
+        lost += _mob_dps_on(data, m, atk, md["abilities"], 1.0, tank) * t
     return {"ttk": t, "tank_net_loss_pct": max(0.0, 100 * (lost - heal * tank["hp"] * t) / tank["hp"])}
 
 

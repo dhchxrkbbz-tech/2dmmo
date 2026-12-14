@@ -20,6 +20,8 @@ from .stats import char_state, stats_for
 
 INPUT_RATE_FACTOR = 3
 CITY = "haelion"
+UNSET: Any = ...  # `select` not sent: the selection stays
+BACKPEDAL_DEG = 100.0  # moving farther than this from the body yaw (target selected) is a backpedal
 
 
 class World:
@@ -45,6 +47,8 @@ class World:
         reg = data.regions[region_id]
         self.region = Region.from_data(reg, data.terrains.get(reg.get("terrain")))
         self.action_root = round(data.balance.get("combat", {}).get("action_root_ms", 200) / 1000 * tick_rate)
+        self.backpedal_mult = float(data.balance["combat"]["backpedal_mult"])
+        self.backpedal_rad = math.radians(BACKPEDAL_DEG)
         self.tick_rate = tick_rate
         self.stamina_cfg = data.balance["stamina"]
         jc = data.balance["jump"]
@@ -187,7 +191,7 @@ class World:
                    speed=float(self.data.balance["player"]["move_speed_mps"]),
                    stamina=float(self.stamina_cfg["max"]), stamina_max=float(self.stamina_cfg["max"]),
                    body_r=float(self.data.balance["body"]["player_radius_m"]),
-                   level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"],
+                   level=char["level"], atk=stats["attack"], defense=stats["defense"], crit=stats["crit"], dodge=stats["dodge"],
                    atk_speed=stats["atk_speed"], pvp_kills=char.get("pvp_kills", 0),
                    arena_rating={m: char.get(f"arena_{m}", self.data.balance["arena"]["start_rating"])
                                  for m in self.data.balance["arena"]["modes"]})
@@ -220,7 +224,7 @@ class World:
         p.id, p.region, p.instance, p.x, p.z, p.yaw = self._new_id(), self.region.id, self.instance_id, x, z, yaw
         p.inputs.clear()
         p.known, p.loot = {}, {}
-        p.cast = p.dodge = None
+        p.cast, p.sel, p.pause, p.combat_sent = None, 0, None, None
         p.jump_n, p.jy, p.jump_ready, p.jump_seen, p.slow_until = 0, 0.0, 0, None, 0
         p.deck, p.fy, p.fall, p.fall_immune_until = None, 0.0, None, 0
         p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
@@ -232,7 +236,7 @@ class World:
     def teleport_to(self, p: Player, x: float, z: float) -> None:
         p.x, p.z = x, z
         p.inputs.clear()
-        p.cast = p.dodge = None
+        p.cast = None
         p.jump_n, p.jy = 0, 0.0
         p.deck, p.fy, p.fall = None, 0.0, None
         p.state = "idle"
@@ -272,10 +276,10 @@ class World:
                     return
 
     def queue_input(self, p: Player, seq: int, move: tuple[float, float], yaw: float,
-                    act: str | None = None, target: tuple[float, float] | None = None, strafe: bool = False,
-                    sprint: bool = False, jump: int | None = None,
-                    dodge_dir: tuple[float, float] | None = None) -> bool:
-        """Queue one input; False means the client is flooding and should be dropped."""
+                    act: str | None = None, sprint: bool = False, jump: int | None = None,
+                    select: Any = UNSET, auto: bool | None = None) -> bool:
+        """Queue one input; False means the client is flooding and should be dropped. `select`: an entity id, None to
+        clear, UNSET to keep the selection; `auto`: None keeps the flag."""
         now = time.monotonic()
         if now - p.window_start >= 1.0:
             p.window_start, p.window_count = now, 0
@@ -284,17 +288,21 @@ class World:
             return False
         if seq > p.last_queued_seq:
             p.last_queued_seq = seq
-            p.inputs.append((seq, move, yaw, act, target, strafe, sprint, jump, dodge_dir))
+            p.inputs.append((seq, move, yaw, act, sprint, jump, select, auto))
         return True
 
     def _step(self, p: Player) -> None:
-        """One input: movement (terrain, water, root), facing (W-004: movement direction, aim while strafing or acting)
-        and the action."""
+        """One input: the selection, movement (terrain, water, root, backpedal), facing (with a target selected the body
+        follows the camera yaw, else the movement direction) and the ability key."""
         dt = 1.0 / self.tick_rate
         if not p.inputs:
             return
-        seq, (mx, mz), aim, act, target, strafe, sprint, jump, dodge_dir = p.inputs.popleft()
+        seq, (mx, mz), aim, act, sprint, jump, select, auto = p.inputs.popleft()
         p.ack = seq
+        if select is not UNSET:
+            self.combat.select(p, select)
+        if auto is not None:
+            p.auto = auto
         if self.combat.locked(p):
             return
         length = math.hypot(mx, mz)
@@ -304,34 +312,34 @@ class World:
         if jump is not None and jump != p.jump_seen:
             p.jump_seen = jump
             self._jump(p)
-        if act == "dodge":
-            dd = math.hypot(*dodge_dir) if dodge_dir is not None else 0.0
-            self.combat.act(p, act, target, (dodge_dir[0] / dd, dodge_dir[1] / dd) if dd > 1e-6 else (mx, mz), aim)
-        if p.dodge is None:
-            slowed = self.tick_no < p.slow_until
-            if length > 0:
-                aloft = p.deck is not None or p.fall is not None  # no water, bushes or terrain slowing up in the trees
-                k = 1.0 if aloft else self.region.speed_mult(p.x, p.z)
-                if slowed:
-                    k *= p.slow_mult
-                elif p.fall is not None:
-                    k *= self.fall_cfg["air_control"]
-                elif sprint and self._sprint(p, dt):
-                    k *= self.sprint_mult
-                if self.region.move3(p, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt):
-                    self._fall_start(p)
-                self.grid.update(p.id, p.x, p.z)
-            if strafe:
-                p.yaw = aim
-            elif length > 0 and not slowed:
-                p.yaw = math.atan2(mx, mz)
-            swim = p.deck is None and p.fall is None and self.region.swim_at(p.x, p.z)
-            if p.fall is not None:
-                p.state = "fall"
-            elif swim or not slowed:  # the `attack` state holds through the slowed window
-                p.state = "swim" if swim else "move" if length > 0 else "idle"
-            if act and act != "dodge":
-                self.combat.act(p, act, target, (mx, mz), aim)
+        slowed = self.tick_no < p.slow_until
+        locked_on = self.combat._selection(p) is not None
+        if length > 0:
+            aloft = p.deck is not None or p.fall is not None  # no water, bushes or terrain slowing up in the trees
+            k = 1.0 if aloft else self.region.speed_mult(p.x, p.z)
+            back = locked_on and abs(math.remainder(math.atan2(mx, mz) - aim, math.tau)) > self.backpedal_rad
+            if back:
+                k *= self.backpedal_mult
+            if slowed:
+                k *= p.slow_mult
+            elif p.fall is not None:
+                k *= self.fall_cfg["air_control"]
+            elif sprint and not back and self._sprint(p, dt):
+                k *= self.sprint_mult
+            if self.region.move3(p, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt):
+                self._fall_start(p)
+            self.grid.update(p.id, p.x, p.z)
+        if locked_on:
+            p.yaw = aim
+        elif length > 0 and not slowed:
+            p.yaw = math.atan2(mx, mz)
+        swim = p.deck is None and p.fall is None and self.region.swim_at(p.x, p.z)
+        if p.fall is not None:
+            p.state = "fall"
+        elif swim or not slowed:  # the `attack` state holds through the slowed window
+            p.state = "swim" if swim else "move" if length > 0 else "idle"
+        if act:
+            self.combat.act(p, act)
         p.refresh_sig()
 
     def _jump(self, p: Player) -> None:
@@ -419,11 +427,11 @@ class World:
         (half each; a boss does not budge), then back out of the obstacles. A hash of cell = 2 m keeps it O(n)."""
         cells: dict[tuple[int, int], list[Entity]] = {}
         for e in (*self.players.values(), *self.mobs):
-            if e.state != "dead" and e.dodge is None:
+            if e.state != "dead":
                 cells.setdefault((math.floor(e.x / 2), math.floor(e.z / 2)), []).append(e)
         moved: dict[int, Entity] = {}
         for p in self.players.values():
-            if p.state == "dead" or p.dodge is not None:
+            if p.state == "dead":
                 continue
             cx, cz = math.floor(p.x / 2), math.floor(p.z / 2)
             for i in range(cx - 1, cx + 2):

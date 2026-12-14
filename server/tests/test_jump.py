@@ -1,4 +1,4 @@
-"""S-050: jump (vertical offset `jy`, never lifts the walking rules) and the client-sent dodge direction."""
+"""S-050: jump (vertical offset `jy`, never lifts the walking rules)."""
 import dataclasses
 import math
 
@@ -12,8 +12,7 @@ from test_playtest_1209 import ramp_terrain
 
 J = DATA.balance["jump"]
 ST = DATA.balance["stamina"]
-DODGE = DATA.balance["dodge"]
-N = round(J["duration_s"] * 20)
+N =round(J["duration_s"] * 20)
 
 
 @pytest.fixture
@@ -23,8 +22,8 @@ def cw():
     return w
 
 
-def feed(w, p, move=(0, 0), jump=None, act=None, dodge_dir=None, target=None):
-    w.queue_input(p, p.last_queued_seq + 1, move, 0.0, act, target, False, False, jump, dodge_dir)
+def feed(w, p, move=(0, 0), jump=None, act=None, **kw):
+    w.queue_input(p, p.last_queued_seq + 1, move, kw.pop("yaw", 0.0), act, False, jump, **kw)
     tick(w)
 
 
@@ -74,25 +73,23 @@ def test_landing_cooldown(cw):
     assert p.jump_n
 
 
-def test_jump_works_in_combat_and_during_the_attack_slow(cw):
+def test_jump_works_in_combat_and_during_an_auto_attack_swing(cw):
     s, p = setup(cw)
-    m = mob(cw, 2, 0)
-    feed(cw, p, act="attack", target=(2.0, 0.0))
-    assert cw.tick_no < p.slow_until
+    m = mob(cw, 0, 2)
+    feed(cw, p, select=m.id, yaw=0.0)
+    assert p.cast is not None and not p.cast[4]
     feed(cw, p, jump=1)
     assert p.jump_n and m.hp > 0
     assert evs(s, "jump")[0] == {"k": "jump", "src": p.id, "t": cw.tick_no}
 
 
-@pytest.mark.parametrize("how", ["cast", "stun", "dodge", "dead", "swim"])
+@pytest.mark.parametrize("how", ["cast", "stun", "dead", "swim"])
 def test_jump_dropped_when_locked_or_swimming(cw, how):
     _, p = setup(cw)
     if how == "cast":
-        p.cast = (cw.tick_no + 50, DATA.abilities[DATA.classes["warrior"]["abilities"][0]], (3.0, 0.0))
+        p.cast = (cw.tick_no + 50, "shield_bash", DATA.abilities["shield_bash"], p.id, True)
     elif how == "stun":
         p.stun_until = cw.tick_no + 50
-    elif how == "dodge":
-        feed(cw, p, act="dodge", move=(1, 0))
     elif how == "dead":
         cw.combat._die(p)
     else:
@@ -152,12 +149,13 @@ def test_jump_gives_no_iframes(cw):
     assert p.hp < p.hp_max
 
 
-def test_dodge_in_the_air_does_not_cancel_the_jump(cw):
+def test_an_ability_cast_in_the_air_does_not_cancel_the_jump(cw):
     _, p = setup(cw)
+    m = mob(cw, 0, 1.5)
     feed(cw, p, jump=1)
     tick(cw, 2)
-    feed(cw, p, act="dodge", move=(1, 0))
-    assert p.state == "dodge" and p.jump_n
+    feed(cw, p, act="ab1", select=m.id)
+    assert p.cast is not None and p.jump_n
     before = p.jy
     tick(cw, 1)
     assert p.jy != before
@@ -201,44 +199,3 @@ def test_full_entry_of_a_jumping_player_has_jy(cw):
     assert jys(s, q.id)[0] > 0
 
 
-# --- dodge direction ------------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("cls", ["warrior", "ranger", "mage"])
-def test_dodge_dir_overrides_move_and_aim(cw, cls):
-    s, p = setup(cw, cls)
-    feed(cw, p, move=(1, 0), act="dodge", dodge_dir=(0.0, 1.0))
-    tick(cw, 8)
-    assert abs(p.x) < 1e-6 and p.z > 3.0
-    assert evs(s, "dodge")[0]["yaw"] == pytest.approx(0.0)
-
-
-def test_dodge_dir_is_normalised(cw):
-    _, p = setup(cw)
-    feed(cw, p, act="dodge", dodge_dir=(0.0, 7.0))
-    tick(cw, 8)
-    assert p.z == pytest.approx(DODGE["distance_m"])
-
-
-def test_zero_or_missing_dodge_dir_falls_back_to_move_then_aim(cw):
-    _, p = setup(cw)
-    feed(cw, p, move=(1, 0), act="dodge", dodge_dir=(0.0, 0.0))
-    tick(cw, 8)
-    assert p.x == pytest.approx(DODGE["distance_m"]) and abs(p.z) < 1e-6
-    tick(cw, 80)
-    place(cw, p, 0.0, 0.0)
-    feed(cw, p, act="dodge")
-    tick(cw, 8)
-    assert p.z == pytest.approx(DODGE["distance_m"]) and abs(p.x) < 1e-6  # aim (yaw 0) is +z
-
-
-def test_blink_with_dodge_dir_still_stops_at_a_wall(cw):
-    _, p = setup(cw, "mage")
-    cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((-5.0, 2.9, 5.0, 3.1),))
-    feed(cw, p, act="dodge", dodge_dir=(0.0, 1.0))
-    assert 0 < p.z <= 2.9 - p.radius + 1e-6 and math.isclose(p.x, 0.0, abs_tol=1e-6)
-
-
-def test_dodge_dir_ignored_for_other_acts(cw):
-    _, p = setup(cw)
-    feed(cw, p, move=(1, 0), act="attack", dodge_dir=(0.0, 1.0), target=(5.0, 0.0))
-    assert p.dodge is None and p.x > 0

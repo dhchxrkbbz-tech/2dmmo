@@ -1,4 +1,4 @@
-"""Playtest 2026-12-09 server fixes: sprint + stamina, uniform action root, per-class dodge, walkability (steep slope
+"""Playtest 2026-12-09 server fixes: sprint + stamina, the action slow window (S-054, S-063), walkability (steep slope
 raster, world edge)."""
 import dataclasses
 import math
@@ -11,12 +11,11 @@ from haelion_server.world.region import Region
 from haelion_server.world.snapshot import build_snapshot
 from haelion_server.world.terrain import Terrain, TerrainError, TerrainRules, WalkArea, _walk_bounds
 from haelion_server.world.world import World
-from test_combat import FixedRng, do, evs, place, setup, tick
+from test_combat import FixedRng, do, evs, mob, place, setup, tick
 from test_world import FakeSession, char, join
 
 STEP = 5.0 / 20
 ST = DATA.balance["stamina"]
-DODGE = DATA.balance["dodge"]
 
 
 @pytest.fixture
@@ -28,7 +27,7 @@ def cw():
 
 def walk(world, p, move, n, sprint=False, act=None):
     for _ in range(n):
-        world.queue_input(p, p.last_queued_seq + 1, move, 0.0, act, None, False, sprint)
+        world.queue_input(p, p.last_queued_seq + 1, move, 0.0, act, sprint)
         tick(world)
 
 
@@ -113,16 +112,6 @@ def test_snapshot_goes_out_for_a_stamina_change_alone(cw):
     assert snap is not None and snap["stamina"] == ST["max"] - 5 and snap["ents"] == []
 
 
-def test_dodge_costs_stamina_and_is_refused_without_it(cw):
-    _, p = setup(cw)
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.state == "dodge" and p.stamina == ST["max"] - DODGE["stamina_cost"]
-    tick(cw, 10)
-    p.stamina = DODGE["stamina_cost"] - 1
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.dodge is None and p.state != "dodge"
-
-
 def test_respawn_refills_stamina(cw):
     _, p = setup(cw)
     p.stamina, p.exhausted = 0.0, True
@@ -133,23 +122,40 @@ def test_respawn_refills_stamina(cw):
 
 # --- uniform action slow (S-054, replaces the PT-A2 root) -----------------------------------------------------------
 
-@pytest.mark.parametrize("cls,act", [("warrior", "attack"), ("ranger", "attack"), ("mage", "attack"),
-                                     ("ranger", "ab1"), ("mage", "ab1")])
-def test_every_class_and_action_slows_movement_briefly(cw, cls, act):
+INSTANT = {"shape": "target", "skill_pct": 1.0, "effects": [], "range": 3.0, "cast_time_s": 0}
+
+
+def instant_ability(cw, p, **extra):
+    """An instant (no cast time) ability on a mob next to the player; no ability of the data is instant."""
+    m = mob(cw, 0.0, 1.5)
+    cw.combat._begin(p, "x", {**INSTANT, **extra}, m, 0, True)
+    return m
+
+
+@pytest.mark.parametrize("cls", ["warrior", "ranger", "mage"])
+def test_an_instant_ability_slows_movement_briefly(cw, cls):
     _, p = setup(cw, cls)
-    do(cw, p, act, (5.0, 0.0))
+    instant_ability(cw, p)
     assert cw.action_root == round(DATA.balance["combat"]["action_root_ms"] / 50) > 0
     assert p.slow_until == cw.tick_no + cw.action_root + 1 and p.root_until == 0
-    if p.cast is not None:
-        return  # a cast-time ability still stops the player for the cast (`locked`)
     z0 = p.z
     walk(cw, p, (0, 1), 1)
     assert p.z - z0 == pytest.approx(STEP * DATA.balance["combat"]["attack_move_mult"])
 
 
-def test_no_sprint_and_no_sprint_drain_while_attacking(cw):
+def test_an_auto_attack_swing_does_not_slow(cw):
+    s, p = setup(cw)
+    m = mob(cw, 0.0, 1.5)
+    do(cw, p, target=m)
+    assert p.cast is not None and p.slow_until == 0
+    z0 = p.z
+    walk(cw, p, (0, 1), 1, sprint=True)
+    assert evs(s, "cast") and p.z - z0 > STEP
+
+
+def test_no_sprint_and_no_sprint_drain_while_slowed(cw):
     _, p = setup(cw)
-    do(cw, p, "attack", (5.0, 0.0))
+    instant_ability(cw, p)
     z0, st = p.z, p.stamina
     walk(cw, p, (0, 1), 1, sprint=True)
     assert p.z - z0 == pytest.approx(STEP * DATA.balance["combat"]["attack_move_mult"]) and p.stamina == st
@@ -157,7 +163,7 @@ def test_no_sprint_and_no_sprint_drain_while_attacking(cw):
 
 def test_full_speed_returns_after_the_window(cw):
     _, p = setup(cw)
-    do(cw, p, "attack", (5.0, 0.0))
+    instant_ability(cw, p)
     tick(cw, cw.action_root + 1)
     z0 = p.z
     walk(cw, p, (0, 1), 1)
@@ -166,77 +172,10 @@ def test_full_speed_returns_after_the_window(cw):
 
 def test_ability_move_mult_overrides_the_default(cw):
     _, p = setup(cw)
-    spec = dict(DATA.classes["warrior"]["basic_attack"], move_mult=0.2)
-    cw.combat._start(p, "attack", spec, (0.0, 5.0))
+    instant_ability(cw, p, move_mult=0.2)
     z0 = p.z
     walk(cw, p, (0, 1), 1)
     assert p.z - z0 == pytest.approx(STEP * 0.2)
-
-
-# --- per-class dodge --------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("cls,style", [("warrior", "leap"), ("ranger", "roll"), ("mage", "blink")])
-def test_dodge_style_per_class_is_broadcast(cw, cls, style):
-    s, p = setup(cw, cls)
-    do(cw, p, "dodge", None, (1, 0))
-    ev = evs(s, "dodge")[0]
-    assert ev["src"] == p.id and ev["style"] == style and DATA.classes[cls]["dodge_style"] == style
-    assert ("to" in ev) == (style == "blink")
-
-
-def test_leap_and_roll_travel_the_dodge_distance(cw):
-    _, p = setup(cw, "ranger")
-    do(cw, p, "dodge", None, (1, 0))
-    tick(cw, 8)
-    assert p.x == pytest.approx(DODGE["distance_m"]) and p.state == "idle"
-
-
-def test_blink_is_instant_and_longer(cw):
-    s, p = setup(cw, "mage")
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.x == pytest.approx(DODGE["blink_distance_m"]) and p.state == "dodge"
-    assert evs(s, "dodge")[0]["to"] == [round(p.x, 2), 0.0]
-    tick(cw, 8)
-    assert p.x == pytest.approx(DODGE["blink_distance_m"]) and p.state == "idle"
-
-
-def test_blink_never_passes_a_wall(cw):
-    _, p = setup(cw, "mage")
-    cw.region = dataclasses.replace(cw.region, boxes=cw.region.boxes + ((2.9, -5.0, 3.1, 5.0),))  # 0.2 m thin wall
-    do(cw, p, "dodge", None, (1, 0))
-    assert 0 < p.x <= 2.9 - p.radius + 1e-6
-
-
-def test_blink_stops_at_the_world_edge(cw):
-    _, p = setup(cw, "mage")
-    place(cw, p, 197.0, 0.0)
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.x <= cw.region.max_x - p.radius
-
-
-def test_blink_stops_before_steep_ground():
-    t = ramp_terrain()
-    reg = Region.from_data({"id": "ramp", "bounds": {"min": [0, 0], "max": [40, 40]}, "spawn": [5, 20],
-                            "respawn": [5, 20], "obstacles": [], "mob_spawns": []}, t)
-    w = World(DATA, rng=FixedRng())
-    w.region = reg
-    w.ai.tick = lambda tk: None
-    _, p = setup(w, "mage")
-    place(w, p, 12.0, 20.0)
-    do(w, p, "dodge", None, (1, 0))
-    assert 12.0 < p.x < 15.0 and t.slope_deg(p.x, p.z) <= 40
-
-
-def test_actions_are_dropped_during_the_dodge(cw):
-    s, p = setup(cw)
-    do(cw, p, "dodge", None, (1, 0))
-    for _ in range(3):
-        do(cw, p, "attack", (5.0, 0.0))
-        do(cw, p, "ab1", (5.0, 0.0))
-    assert p.next_attack == 0 and not p.cd and not evs(s, "cast") and not [d for t, d in s.sent if t == "error"]
-    tick(cw, 8)
-    do(cw, p, "attack", (9.0, 0.0))
-    assert evs(s, "cast")
 
 
 # --- walkability: steep slope raster --------------------------------------------------------------------------------

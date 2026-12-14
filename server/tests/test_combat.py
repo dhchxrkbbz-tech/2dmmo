@@ -6,14 +6,15 @@ import math
 import pytest
 from websockets.asyncio.client import connect
 
-from conftest import DATA, flat, join as ws_join, move_to, recv_until, rpc
+from conftest import DATA, flat, join as ws_join, move_to, recv_until
 from haelion_server.combat.damage import roll_damage
 from haelion_server.world.world import World
 from test_world import FakeSession, char
 
 CFG = DATA.balance["damage"]
-HIT = {"skill_pct": 1.0, "effects": []}
+HIT = {"shape": "target", "skill_pct": 1.0, "effects": []}
 HP = DATA.mobs["skeleton_warrior"]["hp"]
+WINDUP = 5  # ticks: balance.combat.windup_melee_s 0.25 s
 
 
 class FixedRng:
@@ -25,6 +26,19 @@ class FixedRng:
 
     def uniform(self, a, b):
         return self.variance
+
+
+class SeqRng:
+    """`random()` returns the given values in order (then 0.99: no miss, no crit); variance is 1."""
+
+    def __init__(self, *rolls):
+        self.rolls = list(rolls)
+
+    def random(self):
+        return self.rolls.pop(0) if self.rolls else 0.99
+
+    def uniform(self, a, b):
+        return 1.0
 
 
 @pytest.fixture
@@ -59,8 +73,13 @@ def tick(world, n=1):
         world.tick(world.tick_no + 1)
 
 
-def do(world, p, act=None, target=None, move=(0, 0)):
-    world.queue_input(p, p.last_queued_seq + 1, move, 0.0, act, target)
+def do(world, p, act=None, target=None, move=(0, 0), **kw):
+    """One input then one tick. `target` is an entity to select (sticky); the camera yaw faces the selection."""
+    sel = world.entities.get(target.id if target is not None else p.sel)
+    yaw = kw.pop("yaw", math.atan2(sel.x - p.x, sel.z - p.z) if sel is not None else 0.0)
+    if target is not None:
+        kw["select"] = target.id
+    world.queue_input(p, p.last_queued_seq + 1, move, yaw, act, **kw)
     tick(world)
 
 
@@ -79,81 +98,88 @@ def test_damage_formula_crit_and_floor():
     assert roll_damage(1, 0.1, 1000, 1, 0.0, CFG, FixedRng()) == (1, False)
 
 
-def test_basic_attack_hits_and_emits_events(cw):
+def test_selecting_a_foe_starts_the_auto_attack_cast_then_hit(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
-    do(cw, p, "attack", [2, 0])
-    assert m.hp == HP - 14 and p.state == "attack"
-    assert evs(s, "dmg") == [{"k": "dmg", "src": p.id, "dst": m.id, "amt": 14, "crit": False}]
-    assert evs(s, "cast")[0]["ab"] == "attack" and evs(s, "cast")[0]["target"] == [2.0, 0.0]
+    do(cw, p, target=m)
+    assert m.hp == HP and p.state == "attack"
+    assert evs(s, "cast") == [{"k": "cast", "src": p.id, "ab": "attack", "dst": m.id, "windup_ms": 250}]
+    tick(cw, WINDUP - 1)
+    assert m.hp == HP and not evs(s, "dmg")
+    tick(cw)
+    assert m.hp == HP - 14
+    assert evs(s, "dmg") == [{"k": "dmg", "src": p.id, "dst": m.id, "amt": 14, "crit": False, "ab": "attack"}]
 
 
-def test_crit_uses_derived_crit_chance(cw):
-    cw.combat.rng = FixedRng(roll=0.0)
+def test_crit_uses_derived_crit_chance_and_a_crit_never_misses_nothing(cw):
+    cw.combat.rng = SeqRng(0.99, 0.0)  # no miss, then crit
     s, p = setup(cw)
-    mob(cw, 1.5, 0)
-    do(cw, p, "attack", [2, 0])
+    m = mob(cw, 1.5, 0)
+    do(cw, p, target=m)
+    tick(cw, WINDUP)
     assert evs(s, "dmg")[0]["crit"] is True and evs(s, "dmg")[0]["amt"] == 21
 
 
 def test_attack_interval(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
-    do(cw, p, "attack", [2, 0])
-    for _ in range(15):
-        do(cw, p, "attack", [2, 0])
-    assert m.hp == HP - 14
-    do(cw, p, "attack", [2, 0])
-    assert m.hp == HP - 28
+    gap = max(1, round(cw.combat.ticks(0.8) / p.atk_speed))
+    do(cw, p, target=m)
+    tick(cw, gap * 2 + WINDUP)
+    assert len(evs(s, "cast")) == 3 and len(evs(s, "dmg")) == 3 and m.hp == HP - 14 * 3
 
 
-def test_range_clamp_melee_and_circle(cw):
+def test_auto_attack_is_toggled_by_auto_and_selection(cw):
     s, p = setup(cw)
-    near, far = mob(cw, 1.5, 0), mob(cw, 3.2, 0, 1)
-    do(cw, p, "attack", [50, 0])
-    assert near.hp < HP and far.hp == HP
-    assert evs(s, "cast")[0]["target"] == [2.5, 0.0]
-
-    s2, r = setup(cw, "ranger", 2)
-    inside, outside = mob(cw, 15, 0, 2), mob(cw, 20.0, 0, 3)
-    do(cw, r, "ab2", [30, 0])
-    assert evs(s2, "cast")[0]["target"] == [15.0, 0.0]
-    tick(cw, 12)
-    assert inside.hp < HP and outside.hp == HP
-
-
-def test_no_target_uses_facing(cw):
-    s, p = setup(cw)
-    m = mob(cw, 0, 1.5)
-    do(cw, p, "attack", None)
+    m = mob(cw, 1.5, 0)
+    do(cw, p, target=m, auto=False)
+    tick(cw, 30)
+    assert m.hp == HP and p.sel == m.id and not evs(s, "cast")
+    do(cw, p, auto=True)
+    tick(cw, WINDUP)
     assert m.hp < HP
+    do(cw, p, move=(0, 0), select=None)
+    n = len(evs(s, "cast"))
+    tick(cw, 40)
+    assert len(evs(s, "cast")) == n and p.sel == 0
 
 
-def test_cooldown_enforced_and_reported(cw):
+def test_out_of_reach_pauses_then_resumes(cw):
     s, p = setup(cw)
-    mob(cw, 1.5, 0)
-    do(cw, p, "ab1", [2, 0])
+    m = mob(cw, 4.0, 0)
+    do(cw, p, target=m)
+    assert p.pause == "range" and not evs(s, "cast")
+    place(cw, m, 1.5, 0)
+    tick(cw)
+    assert p.pause is None and evs(s, "cast")
+
+
+def test_cooldown_enforced_and_reported_with_a_deny(cw):
+    s, p = setup(cw)
+    m = mob(cw, 1.5, 0)
+    do(cw, p, "ab1", m, auto=False)
     cd = evs(s, "cd")
     assert cd == [{"k": "cd", "ab": "shield_bash", "ready_tick": cw.tick_no + 160}]
     tick(cw, 6)
     n = len(evs(s, "cast"))
-    do(cw, p, "ab1", [2, 0])
-    assert len(evs(s, "cast")) == n
+    do(cw, p, "ab1")
+    assert len(evs(s, "cast")) == n and evs(s, "deny") == [{"k": "deny", "ab": "shield_bash", "why": "cd"}]
     tick(cw, cd[0]["ready_tick"] - cw.tick_no - 1)
-    do(cw, p, "ab1", [2, 0])
+    do(cw, p, "ab1")
     assert len(evs(s, "cast")) == n + 1
 
 
 def test_unknown_slot_ignored(cw):
     s, p = setup(cw)
-    do(cw, p, "ab5", [2, 0])
-    assert not evs(s, "cast")
+    m = mob(cw, 1.5, 0)
+    do(cw, p, "ab6", m, auto=False)
+    assert not evs(s, "cast") and not evs(s, "deny")
 
 
 def test_cast_roots_then_resolves_and_stuns(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
-    do(cw, p, "ab1", [2, 0])
+    do(cw, p, "ab1", m, auto=False)
     assert p.state == "cast" and m.hp == HP
     for _ in range(3):
         do(cw, p, None, None, (0, 1))
@@ -164,115 +190,31 @@ def test_cast_roots_then_resolves_and_stuns(cw):
     assert p.z > 0
 
 
-def test_melee_arc_angle(cw):
+def test_cleave_hits_the_targets_neighbours_not_distant_mobs(cw):
     s, p = setup(cw)
-    front, side, behind = mob(cw, 2.0, 1.0), mob(cw, 0.0, 2.4, 1), mob(cw, -1.0, 0.0, 2)
-    do(cw, p, "ab2", [2, 0])
+    centre, near, far = mob(cw, 2.0, 0), mob(cw, 2.0, 2.0, 1), mob(cw, 2.0, 6.0, 2)
+    do(cw, p, "ab2", centre, auto=False)
     tick(cw, 6)
-    assert front.hp < HP and side.hp == HP and behind.hp == HP
+    assert centre.hp < HP and near.hp < HP and far.hp == HP
 
 
-def test_heal_circle_heals_players_only(cw):
+def test_heal_circle_with_no_friendly_selected_heals_the_caster_only(cw):
     s, p = setup(cw, "mage")
     p.hp = 10
     m = mob(cw, 1.0, 0)
-    do(cw, p, "ab2", [0.5, 0])
+    do(cw, p, "ab2", m, auto=False)
     tick(cw, 12)
     assert p.hp == 10 + round(p.hp_max * 0.25) and m.hp == HP
     assert evs(s, "heal")[0]["amt"] == round(p.hp_max * 0.25)
-
-
-def test_self_shape_heals_caster(cw):
-    s, p = setup(cw)
-    p.hp = 1
-    cw.combat._resolve(p, {"shape": "self", "heal_pct": 0.5, "effects": []}, (0, 0, 0, 1))
-    assert p.hp == 1 + round(p.hp_max * 0.5)
 
 
 def test_circle_knockback_displaces_with_collision(cw):
     s, r = setup(cw, "ranger")
     m = mob(cw, 10, 0)
     add_circle(cw, 11.0, 0, 0.3)
-    do(cw, r, "ab2", [10, 0])
-    tick(cw, 12)
+    do(cw, r, "ab2", m, auto=False)
+    tick(cw, 14)
     assert m.hp < HP and 10 < m.x < 10.6
-
-
-def test_projectile_hits_first_enemy_only(cw):
-    s, r = setup(cw, "ranger")
-    first, second = mob(cw, 10, 0), mob(cw, 12, 0, 1)
-    do(cw, r, "attack", [10, 0])
-    assert first.hp == HP and len(cw.combat.projectiles) == 1
-    tick(cw, 15)
-    assert first.hp < HP and second.hp == HP and not cw.combat.projectiles
-
-
-def test_projectile_range_and_miss(cw):
-    s, r = setup(cw, "ranger")
-    m = mob(cw, 25, 0)
-    do(cw, r, "attack", [25, 0])
-    tick(cw, 30)
-    assert m.hp == HP and not cw.combat.projectiles
-
-
-def test_projectile_blocked_by_obstacle(cw):
-    s, r = setup(cw, "ranger")
-    m = mob(cw, 10, 0)
-    add_circle(cw, 5, 0, 1.0)
-    do(cw, r, "attack", [10, 0])
-    tick(cw, 15)
-    assert m.hp == HP and not cw.combat.projectiles
-
-
-def test_dodge_moves_with_iframes_and_state(cw):
-    s, p = setup(cw)
-    attacker = mob(cw, 20, 20)
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.state == "dodge"
-    cw.combat._apply(attacker, p, HIT)
-    assert p.hp == p.hp_max
-    tick(cw, 4)
-    cw.combat._apply(attacker, p, HIT)
-    assert p.hp == p.hp_max
-    tick(cw, 3)
-    assert p.state == "idle" and p.x == pytest.approx(4.0)
-    cw.combat._apply(attacker, p, HIT)
-    assert p.hp < p.hp_max
-    assert evs(s, "cd")[0]["ab"] == "dodge" and evs(s, "cd")[0]["charges"] == 1
-
-
-def test_dodge_faces_when_no_move_and_collides(cw):
-    s, p = setup(cw)
-    add_circle(cw, 0, 3.0, 0.5)
-    do(cw, p, "dodge")
-    tick(cw, 8)
-    assert 0 < p.z < 2.2 and abs(p.x) < 1e-6
-
-
-def test_dodge_charges_and_recharge(cw):
-    s, p = setup(cw)
-    start = cw.tick_no + 1
-    for _ in range(2):
-        do(cw, p, "dodge", None, (1, 0))
-        assert p.state == "dodge"
-        tick(cw, 8)
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.state != "dodge"
-    tick(cw, start + 80 - cw.tick_no - 1)
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.state == "dodge"
-
-
-def test_dodge_not_allowed_while_casting_or_stunned(cw):
-    s, p = setup(cw)
-    mob(cw, 1.5, 0)
-    do(cw, p, "ab1", [2, 0])
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.state == "cast" and p.dodge is None
-    tick(cw, 4)
-    cw.combat._apply(mob(cw, 20, 20, 1), p, {"skill_pct": 0.1, "effects": [{"type": "stun", "duration_s": 1.5}]})
-    do(cw, p, "dodge", None, (1, 0))
-    assert p.dodge is None
 
 
 def test_stun_blocks_move_and_actions(cw):
@@ -280,21 +222,24 @@ def test_stun_blocks_move_and_actions(cw):
     m = mob(cw, 1.5, 0)
     cw.combat._apply(mob(cw, 20, 20, 1), p, {"skill_pct": 0.1, "effects": [{"type": "stun", "duration_s": 1.5}]})
     for _ in range(29):
-        do(cw, p, "attack", [2, 0], (0, 1))
-    assert m.hp == HP and (p.x, p.z) == (0.0, 0.0)
-    do(cw, p, "attack", [2, 0], (0, 1))
-    assert m.hp < HP and p.z > 0
+        do(cw, p, "ab1", m, (0, 1))
+    assert m.hp == HP and (p.x, p.z) == (0.0, 0.0) and p.sel == m.id
+    do(cw, p, "ab1", None, (0, 1))
+    assert p.z > 0
+    tick(cw, 10)
+    assert m.hp < HP
 
 
 def test_player_death_and_respawn_timing(cw):
     s, p = setup(cw)
     killer = mob(cw, 20, 20)
     p.hp = 1
+    p.sel = killer.id
     cw.combat._apply(killer, p, HIT)
     died = cw.tick_no
-    assert p.state == "dead" and p.hp == 0
+    assert p.state == "dead" and p.hp == 0 and p.sel == 0
     for _ in range(50):
-        do(cw, p, "attack", [2, 0], (1, 0))
+        do(cw, p, "ab1", None, (1, 0))
     assert p.x == 0.0 and p.state == "dead" and evs(s, "death") == [{"k": "death", "id": p.id}]
     tick(cw, died + 99 - cw.tick_no)
     assert p.state == "dead"
@@ -309,16 +254,15 @@ def test_mob_death_despawn_and_respawn(cw):
     s, p = setup(cw)
     m = mob(cw, 1.5, 0)
     m.hp = 1
-    do(cw, p, "attack", [2, 0])
+    do(cw, p, target=m)
+    tick(cw, WINDUP)
     died = cw.tick_no
-    assert m.state == "dead" and any(e["id"] == m.id for e in evs(s, "death"))
+    assert m.state == "dead" and any(e["id"] == m.id for e in evs(s, "death")) and p.sel == 0
     tick(cw, 39)
     assert m.id in cw.grid._where
     tick(cw)
     assert m.id not in cw.grid._where
     assert any(m.id in d["gone"] for t, d in s.sent if t == "snap")
-    do(cw, p, "attack", [2, 0])
-    assert m.state == "dead"
     tick(cw, died + 600 - cw.tick_no - 1)
     assert m.state == "dead"
     place(cw, p, *m.spawn["pos"])
@@ -332,16 +276,18 @@ def test_events_only_within_aoi(cw):
     far = FakeSession()
     q, _ = cw.enter(far, char(2))
     place(cw, q, 50, 50)
-    mob(cw, 1.5, 0)
-    do(cw, p, "attack", [2, 0])
+    m = mob(cw, 1.5, 0)
+    do(cw, p, target=m)
+    tick(cw, WINDUP)
     assert evs(s, "dmg") and not evs(far, "dmg")
 
 
-async def test_ws_invalid_act_rejected(ws):
+async def test_ws_invalid_input_rejected(ws):
     await ws_join(ws, "alice", "Hero")
-    for bad in ({"act": "nuke"}, {"act": 5}, {"target": [1]}, {"target": "x"}):
+    for bad in ({"act": "nuke"}, {"act": 5}, {"act": "attack"}, {"act": "dodge"}, {"act": "ab9"}, {"select": "x"},
+                {"select": True}, {"select": -1}, {"select": 1.5}, {"auto": 1}):
         await ws.send(json.dumps({"t": "input", "d": {"seq": 1, "move": [0, 0], "yaw": 0, **bad}}))
-        assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT"
+        assert (await recv_until(ws, lambda m: m["t"] == "error"))["d"]["code"] == "INVALID_INPUT", bad
 
 
 async def test_ws_player_kills_skeleton(url, realm):
@@ -357,8 +303,8 @@ async def test_ws_player_kills_skeleton(url, realm):
         async def attack():
             seq = 1
             while True:
-                await ws.send(json.dumps({"t": "input", "d": {"seq": seq, "move": [0, 0], "yaw": 0,
-                                                              "act": "attack", "target": [m.x, m.z]}}))
+                await ws.send(json.dumps({"t": "input", "d": {"seq": seq, "move": [0, 0], "yaw": math.pi / 2,
+                                                              "select": m.id}}))
                 seq += 1
                 await asyncio.sleep(0.05)
 

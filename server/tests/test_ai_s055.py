@@ -1,4 +1,4 @@
-"""S-055: enemy AI: slower chase, windup telegraph, ranged back-off, give-up, line-of-sight aggro, sound."""
+"""S-055: enemy AI: slower chase, swing windup, ranged back-off, give-up, line-of-sight aggro, sound."""
 import dataclasses
 
 import pytest
@@ -29,15 +29,15 @@ def test_chase_speed_is_scaled(aw):
     assert x0 - m.x == pytest.approx(MOB["move_speed_mps"] * AI["chase_speed_mult"], abs=0.15)
 
 
-def test_a_player_can_step_out_of_the_windup_cone(aw):
+def test_there_is_no_stepping_out_of_a_windup(aw):
     s, p = player(aw, 0, 0)
     mob(aw, 1.5, 0)
     tick(aw)
-    assert evs(s, "telegraph")[0]["ab"] == "attack"
+    assert evs(s, "cast")[0]["ab"] == "attack" and not evs(s, "telegraph")
     p.x = -6.0
     aw.grid.update(p.id, p.x, p.z)
     tick(aw, round(AI["attack_windup_s"] * aw.tick_rate))
-    assert p.hp == p.hp_max
+    assert p.hp < p.hp_max
 
 
 def test_zero_windup_override_keeps_the_instant_hit(aw):

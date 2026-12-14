@@ -159,13 +159,15 @@ class Client:
 
     # -- movement and combat -----------------------------------------------------------------------------------------
 
-    async def step(self, move=(0.0, 0.0), act=None, target=None) -> None:
+    async def step(self, move=(0.0, 0.0), act=None, foe=None) -> None:
+        """One input; with `foe` (an entity dict) it is selected and the camera yaw faces it."""
         self.seq += 1
         yaw = math.atan2(move[0], move[1]) if any(move) else 0.0
-        if target is not None and not any(move):
-            yaw = math.atan2(target[0] - self.pos[0], target[1] - self.pos[1])
-        await self.send("input", {"seq": self.seq, "move": list(move), "yaw": yaw, "act": act,
-                                  "target": list(target) if target else None})
+        d = {"seq": self.seq, "move": list(move), "act": act}
+        if foe is not None:
+            yaw = math.atan2(foe["pos"][0] - self.pos[0], foe["pos"][1] - self.pos[1])
+            d["select"] = foe["id"]
+        await self.send("input", {**d, "yaw": yaw})
         await asyncio.sleep(0.05)
 
     async def walk_to(self, pos, reach: float = 1.5, timeout: float = 10.0) -> None:
@@ -188,9 +190,9 @@ class Client:
             dx, dz = foe["pos"][0] - self.pos[0], foe["pos"][1] - self.pos[1]
             dist = math.hypot(dx, dz)
             if dist > 1.8:
-                await self.step((dx / dist, dz / dist))
+                await self.step((dx / dist, dz / dist), foe=foe)
             else:
-                await self.step(act="attack", target=foe["pos"])
+                await self.step(foe=foe)
         raise AssertionError(f"{self.name}: fight did not finish; errors={self.errors()}")
 
     def mobs(self, proto: str, near: tuple[float, float], radius: float = 15.0) -> list[dict]:
@@ -243,7 +245,7 @@ class Clients:
     async def new(self, name: str, user: str | None = None) -> Client:
         c = Client(await connect(self.url), name)
         self.clients.append(c)
-        await c.call("hello", {"proto": 1})
+        await c.call("hello", {"proto": 2})
         if user:
             await c.register(user)
         return c
@@ -272,8 +274,8 @@ async def player(group: Clients, name: str, cls: str, level: int = 20) -> Client
 async def test_account_and_three_characters(cheat_url):
     async with Clients(cheat_url) as g:
         c = await g.new("acct")
-        hello = await c.call("hello", {"proto": 1}, lambda m: m["t"] == "hello_ok")
-        assert hello["d"]["proto"] == 1 and hello["d"]["tick_rate"] == 20
+        hello = await c.call("hello", {"proto": 2}, lambda m: m["t"] == "hello_ok")
+        assert hello["d"]["proto"] == 2 and hello["d"]["tick_rate"] == 20
         await c.call("char_list", err="NOT_AUTHENTICATED")
         await c.register("acctuser")
         await c.call("register", {"user": "acctuser", "pass": PW}, err="NAME_TAKEN")

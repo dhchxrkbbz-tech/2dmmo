@@ -9,7 +9,7 @@ from conftest import join, recv_until, rpc
 async def send_inputs(ws, move, start_seq, n=6):
     for i in range(n):
         await ws.send(json.dumps({"t": "input", "d": {"seq": start_seq + i, "move": move, "yaw": 0.5,
-                                                       "act": None, "target": None}}))
+                                                       "act": None}}))
         await asyncio.sleep(0.05)
 
 
@@ -42,14 +42,14 @@ async def test_input_requires_world_and_validates(ws):
     assert (await rpc(ws, "input", {"seq": 1, "move": [0, 0], "yaw": 0}))["d"]["code"] == "NOT_IN_WORLD"
     await join(ws, "bob", "Hero")
     for bad in ({"seq": "1", "move": [0, 0]}, {"seq": 1, "move": [0]}, {"seq": 1, "move": [0, "x"]},
-                {"seq": 1, "move": [0, 1e999]}, {"seq": 1, "move": [0, 0], "strafe": "yes"},
-                {"seq": 1, "move": [0, 0], "strafe": 1}, {"seq": 1, "move": [0, 0], "sprint": "yes"},
+                {"seq": 1, "move": [0, 1e999]}, {"seq": 1, "move": [0, 0], "sprint": "yes"},
                 {"seq": 1, "move": [0, 0], "sprint": 1}, {"seq": 1, "move": [0, 0], "jump": True},
                 {"seq": 1, "move": [0, 0], "jump": -1}, {"seq": 1, "move": [0, 0], "jump": 1.5},
-                {"seq": 1, "move": [0, 0], "dodge_dir": [1]}, {"seq": 1, "move": [0, 0], "dodge_dir": [0, "x"]},
-                {"seq": 1, "move": [0, 0], "dodge_dir": "up"}, {"seq": 1, "move": [0, 0], "target": [1e7, 0]},
-                {"seq": 1, "move": [0, 0], "target": [0, -1e300]}, {"seq": 1, "move": [0, 0], "target": [1]}, {"seq": 1, "move": [0, 0], "act": "ab5"},
-                {"seq": 1, "move": [0, 0], "act": "attack3"}):
+                {"seq": 1, "move": [0, 0], "select": "up"}, {"seq": 1, "move": [0, 0], "select": 1.5},
+                {"seq": 1, "move": [0, 0], "select": -3}, {"seq": 1, "move": [0, 0], "select": True},
+                {"seq": 1, "move": [0, 0], "auto": 1}, {"seq": 1, "move": [0, 0], "act": "ab9"},
+                {"seq": 1, "move": [0, 0], "act": "attack"}, {"seq": 1, "move": [0, 0], "act": "attack2"},
+                {"seq": 1, "move": [0, 0], "act": "dodge"}):
         await ws.send(json.dumps({"t": "input", "d": bad}))
         err = await recv_until(ws, lambda m: m["t"] == "error")
         assert err["d"]["code"] == "INVALID_INPUT"

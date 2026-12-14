@@ -24,7 +24,6 @@ DEF = DATA.dungeons[A]
 BOSS = DEF["boss"]
 SPEC = DATA.bosses[BOSS]
 TPL = DATA.regions[A]
-SPREAD, STACK, FIXATE = SPEC["phases"][2]["mechanics"]
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc).timestamp()  # a Tuesday
 
 
@@ -72,10 +71,6 @@ def hp_of(ps):
     return {p.id: p.hp for p in ps}
 
 
-def aim(fight, *targets):
-    fight.mech.rng.sample = lambda pop, k: list(targets)[:k]
-
-
 def test_data_raid():
     assert DEF["max_players"] == 10 and DEF["min_players"] == 5 and DEF["raid"] and DEF["min_level"] == 20
     assert DATA.balance["raid"] == {"size": 10, "group_size": 5}
@@ -99,8 +94,6 @@ def test_data_raid():
     assert mob["rank"] == "boss" and mob["model"] == "boss_ashen_colossus" and mob["scale"] == 2.5 and mob["level"] == 20
     assert TPL["boss_spawn"]["boss"] == BOSS
     assert [ph["hp_pct"] for ph in SPEC["phases"]] == [100, 70, 35]
-    kinds = {m["kind"] for ph in SPEC["phases"] for m in ph.get("mechanics", ())}
-    assert kinds == {"spread", "stack", "fixate"}
     uniques = DATA.loot[mob["loot_table"]]["unique"]["bases"]
     assert 2 <= len(uniques) <= 3
     for u in uniques:
@@ -109,10 +102,7 @@ def test_data_raid():
 
 
 @pytest.mark.parametrize("name,fn,expect", [
-    ("bosses", lambda o: o[BOSS]["phases"][0]["mechanics"][0].__setitem__("kind", "zap"), "'kind' must be one of"),
-    ("bosses", lambda o: o[BOSS]["phases"][0]["mechanics"][0].pop("per_players"), "per_players"),
-    ("bosses", lambda o: o[BOSS]["phases"][1]["mechanics"][1].__setitem__("mob", BOSS), "known normal mob"),
-    ("bosses", lambda o: o[BOSS]["phases"][1]["mechanics"][0].__setitem__("radius", 0), "'radius' must be > 0"),
+    ("bosses", lambda o: o[BOSS]["phases"][0].__setitem__("mechanics", []), "'mechanics' were removed"),
     ("dungeons", lambda o: o[A].__setitem__("min_players", 11), "'min_players' must be"),
     ("dungeons", lambda o: o[A].pop("boss"), "a raid needs a boss"),
     ("balance", lambda o: o["raid"].__setitem__("size", 3), "raid.size must exceed"),
@@ -193,146 +183,26 @@ def test_ten_members_share_one_instance_and_outsiders_are_kept_out(realm):
     assert code(realm, other, A) == "NOT_IN_PARTY"
 
 
-def test_spread_hits_neighbours_but_not_the_far_or_the_marked(realm):
+def test_a_raid_boss_has_no_team_mechanics_only_abilities_on_its_target(realm):
     out, ps, w = in_arena(realm, 6)
     fight = pull(realm, w, ps)
-    a, b, c = ps[0], ps[1], ps[5]
-    place(w, a, 0.0, 78.0)
-    place(w, b, 3.0, 78.0)
-    place(w, c, 20.0, 78.0)
-    for q in ps[2:5]:
-        place(w, q, -20.0, 78.0 + 4 * (ps.index(q) - 2))
-    aim(fight, a)
-    before = hp_of(ps)
-    fight.mech._start(SPREAD, fight.mech._alive(), w.tick_no)
-    tick(realm)
-    mark = [e for e in evs(out[2][0], "mark")][-1]
-    assert mark["kind"] == "spread" and mark["targets"] == [a.id] and mark["radius"] == SPREAD["radius"]
-    assert mark["src"] == fight.boss.id and mark["resolve_tick"] > w.tick_no
-    tick(realm, round(SPREAD["delay_s"] * 20) + 1)
-    d = lost(ps, before)
-    assert d[b.id] > 0 and d[a.id] == 0 and d[c.id] == 0 and all(d[q.id] == 0 for q in ps[2:5])
+    fight.boss.stun_until = 0
+    assert not hasattr(fight, "mech") and not any("mechanics" in ph for ph in SPEC["phases"])
+    tick(realm, 300)
+    assert not any(e["k"] in ("mark", "telegraph") for s, _ in out for t, d in s.sent if t == "ev" for e in d["list"])
+    assert w.boss_fight.boss.state != "dead"
 
 
-def test_spread_marks_scale_with_the_group_size(realm):
-    out, ps, w = in_arena(realm, 10)
-    fight = pull(realm, w, ps)
-    fight.mech._start(SPREAD, fight.mech._alive(), w.tick_no)
-    tick(realm)
-    mark = [e for e in evs(out[0][0], "mark")][-1]
-    assert len(mark["targets"]) == 3 and len(set(mark["targets"])) == 3
-
-
-def test_stack_splits_the_damage_among_players_in_the_circle(realm):
-    out, ps, w = in_arena(realm, 6)
-    fight = pull(realm, w, ps)
-    a, b, c, far = ps[0], ps[1], ps[2], ps[5]
-    for q, x in zip((a, b, c), (0.0, 1.0, 2.0)):
-        place(w, q, x, 78.0)
-    place(w, ps[3], -20.0, 78.0)
-    place(w, ps[4], -20.0, 82.0)
-    place(w, far, 20.0, 78.0)
-    aim(fight, a)
-    before = hp_of(ps)
-    fight.mech._start(STACK, fight.mech._alive(), w.tick_no)
-    tick(realm)
-    mark = [e for e in evs(out[0][0], "mark")][-1]
-    assert mark["kind"] == "stack" and mark["targets"] == [a.id] and mark["radius"] == STACK["radius"]
-    tick(realm, round(STACK["delay_s"] * 20) + 1)
-    shared = lost(ps, before)
-    assert min(shared[a.id], shared[b.id], shared[c.id]) > 0 and shared[far.id] == 0
-    assert shared[ps[3].id] == shared[ps[4].id] == 0
-    place(w, a, 0.0, 78.0)
-    place(w, b, 12.0, 78.0)
-    place(w, c, -12.0, 78.0)
-    aim(fight, a)
-    before = hp_of(ps)
-    fight.mech._start(STACK, fight.mech._alive(), w.tick_no)
-    tick(realm, round(STACK["delay_s"] * 20) + 1)
-    alone = lost(ps, before)
-    assert alone[a.id] > 2 * max(shared[a.id], shared[b.id], shared[c.id]) and alone[b.id] == alone[c.id] == 0
-
-
-def adds_of(w, proto):
-    return [m for m in w.mobs if m.proto == proto]
-
-
-def test_fixate_add_pursues_its_target_and_explodes_on_contact(realm):
-    out, ps, w = in_arena(realm, 6)
-    fight = pull(realm, w, ps)
-    tgt, near, far = ps[0], ps[1], ps[5]
-    place(w, tgt, 0.0, 88.0)
-    place(w, near, 2.0, 88.0)
-    place(w, far, 20.0, 78.0)
-    for q in ps[2:5]:
-        place(w, q, -20.0, 78.0 + 4 * (ps.index(q) - 2))
-    aim(fight, tgt)
-    before = hp_of(ps)
-    fight.mech._start(FIXATE, fight.mech._alive(), w.tick_no)
-    [add] = adds_of(w, FIXATE["mob"])
-    t0 = w.tick_no
-    tick(realm)
-    mark = [e for e in evs(out[2][0], "mark")][-1]
-    assert mark["kind"] == "fixate" and mark["src"] == add.id and mark["targets"] == [tgt.id]
-    assert mark["radius"] == FIXATE["radius"] and mark["resolve_tick"] == t0 + round(FIXATE["max_s"] * 20)
-    d0 = ((add.x - tgt.x) ** 2 + (add.z - tgt.z) ** 2) ** 0.5
-    tick(realm, 10)
-    d1 = ((add.x - tgt.x) ** 2 + (add.z - tgt.z) ** 2) ** 0.5
-    assert d1 < d0 - 1.0 and add.state == "move"
-    tick(realm, 80)
-    assert not adds_of(w, FIXATE["mob"])
-    d = lost(ps, before)
-    assert d[tgt.id] > 0 and d[near.id] > 0 and d[far.id] == 0
-
-
-def test_fixate_follows_a_moving_target_and_a_killed_add_does_not_explode(realm):
+def test_a_wipe_resets_the_boss_and_removes_its_adds(realm):
     out, ps, w = in_arena(realm, 5)
     fight = pull(realm, w, ps)
-    aim(fight, ps[0])
-    fight.mech._start(FIXATE, fight.mech._alive(), w.tick_no)
-    [add] = adds_of(w, FIXATE["mob"])
-    before = hp_of(ps)
-    w.combat._die(add)
-    tick(realm, 5)
-    assert not adds_of(w, FIXATE["mob"]) and not fight.mech.fixates
-    assert all(v == 0 for v in lost(ps, before).values())
-
-
-def test_fixate_switches_target_when_the_chased_player_dies(realm):
-    out, ps, w = in_arena(realm, 5)
-    fight = pull(realm, w, ps)
-    aim(fight, ps[0])
-    fight.mech._start(FIXATE, fight.mech._alive(), w.tick_no)
-    ps[0].state = "dead"
-    tick(realm, 2)
-    [fx] = fight.mech.fixates
-    assert fx["target"] != ps[0].id
-
-
-def test_scheduled_mechanics_fire_in_their_phase(realm):
-    out, ps, w = in_arena(realm, 6)
-    fight = pull(realm, w, ps)
-    tick(realm, round(SPEC["phases"][0]["mechanics"][0]["first_s"] * 20) + 2)
-    marks = evs(out[0][0], "mark")
-    assert [m["kind"] for m in marks] == ["spread"]
     fight.boss.hp = round(fight.boss.hp_max * 0.6)
     tick(realm, 2)
-    assert fight.phase == 2 and fight.mech.next
-    tick(realm, round(SPEC["phases"][1]["mechanics"][1]["first_s"] * 20) + 2)
-    assert {"stack", "fixate"} <= {m["kind"] for m in evs(out[0][0], "mark")}
-
-
-def test_wipe_clears_pending_marks_and_fixate_adds(realm):
-    out, ps, w = in_arena(realm, 5)
-    fight = pull(realm, w, ps)
-    aim(fight, ps[0])
-    fight.mech._start(FIXATE, fight.mech._alive(), w.tick_no)
-    fight.mech._start(STACK, fight.mech._alive(), w.tick_no)
+    assert fight.phase == 2 and fight.adds
     for p in ps:
         p.state = "dead"
     tick(realm, 2)
-    assert fight.phase == 0 and not fight.mech.pending and not fight.mech.fixates
-    assert not adds_of(w, FIXATE["mob"])
+    assert fight.phase == 0 and not fight.adds
 
 
 @pytest.mark.parametrize("n", [5, 10])
@@ -446,14 +316,14 @@ def test_perf_two_raids_of_ten_bots(realm):
             p.hp = p.hp_max = 1500
         bots += [(w, p) for p in ps]
     assert len(r.instances) == 2
-    acts = (None, None, "attack", "ab1", "dodge")
+    acts = (None, None, "ab1", "ab2")
     start = time.perf_counter()
     n = 300
     for t in range(n):
         for w, p in bots:
             if p.state != "dead":
                 w.queue_input(p, t + 1, (rng.uniform(-1, 1), rng.uniform(-1, 1)), rng.uniform(-3, 3),
-                              rng.choice(acts), (rng.uniform(-9, 9), rng.uniform(-9, 9)))
+                              rng.choice(acts), select=w.boss_fight.boss.id)
         r.tick(r.tick_no + 1)
     per_tick_ms = (time.perf_counter() - start) / n * 1000
     print(f"\nperf: 2 raids x 10 bots, bosses active: {per_tick_ms:.2f} ms/tick")

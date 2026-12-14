@@ -53,11 +53,11 @@ async def test_malformed_ids_get_clean_errors(ws, caplog):
 async def test_per_type_rate_limit_then_disconnect(ws):
     codes = []
     for _ in range(8):
-        codes.append((await rpc(ws, "hello", {"proto": 1}))["t"])
+        codes.append((await rpc(ws, "hello", {"proto": 2}))["t"])
     assert codes[:5] == ["hello_ok"] * 5 and codes[5:] == ["error"] * 3
     async def flood():
         while True:
-            await ws.send(json.dumps({"t": "hello", "d": {"proto": 1}}))
+            await ws.send(json.dumps({"t": "hello", "d": {"proto": 2}}))
             await asyncio.sleep(0)
 
     flooder = asyncio.create_task(flood())
@@ -72,8 +72,8 @@ async def test_per_type_rate_limit_then_disconnect(ws):
 
 async def test_rate_limit_error_code(ws):
     for _ in range(5):
-        await rpc(ws, "hello", {"proto": 1})
-    assert (await rpc(ws, "hello", {"proto": 1}))["d"]["code"] == "RATE_LIMITED"
+        await rpc(ws, "hello", {"proto": 2})
+    assert (await rpc(ws, "hello", {"proto": 2}))["d"]["code"] == "RATE_LIMITED"
 
 
 async def test_unknown_types_share_the_default_bucket(ws):
@@ -92,13 +92,13 @@ async def tight_url(tmp_path, realm):
 async def test_connection_caps_per_ip_and_global(tight_url):
     a, b = await connect(tight_url), await connect(tight_url)
     for c in (a, b):
-        assert (await rpc(c, "hello", {"proto": 1}))["t"] == "hello_ok"
+        assert (await rpc(c, "hello", {"proto": 2}))["t"] == "hello_ok"
     third = await connect(tight_url)
     assert await closed_with(third) == 1013
     await b.close()
     await asyncio.sleep(0.2)
     again = await connect(tight_url)
-    assert (await rpc(again, "hello", {"proto": 1}))["t"] == "hello_ok"
+    assert (await rpc(again, "hello", {"proto": 2}))["t"] == "hello_ok"
     await a.close()
     await again.close()
 
@@ -106,7 +106,7 @@ async def test_connection_caps_per_ip_and_global(tight_url):
 async def test_loopback_is_exempt_from_the_ip_cap_by_default(url):
     conns = [await connect(url) for _ in range(12)]
     for c in conns:
-        assert (await rpc(c, "hello", {"proto": 1}))["t"] == "hello_ok"
+        assert (await rpc(c, "hello", {"proto": 2}))["t"] == "hello_ok"
     for c in conns:
         await c.close()
 
@@ -114,7 +114,7 @@ async def test_loopback_is_exempt_from_the_ip_cap_by_default(url):
 async def test_handshake_timeout(tight_url):
     silent = await connect(tight_url)
     greeted = await connect(tight_url)
-    assert (await rpc(greeted, "hello", {"proto": 1}))["t"] == "hello_ok"
+    assert (await rpc(greeted, "hello", {"proto": 2}))["t"] == "hello_ok"
     assert await closed_with(silent, 3) == 1008
     await asyncio.sleep(0.2)
     assert greeted.close_code is None

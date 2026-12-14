@@ -2,7 +2,7 @@
 
     python server/tools/bench_brawl.py [--players 50] [--mobs 30] [--ticks 600] [--profile] [--json]
 
-All players stand within 6 m of each other in Greenvale and attack / use abilities / dodge against the pack, a few of
+All players stand within 6 m of each other in Greenvale and auto-attack / use abilities against the pack, a few of
 them chat on `say`; the pack is topped up to --mobs living mobs every second. The fake sessions encode every outgoing
 message with the real JsonCodec (as Session.send_nowait does), so the tick cost includes snapshot building, delta
 diffing and JSON encoding; only the websocket send and the input decoding are left out (see bench_live.py).
@@ -84,15 +84,15 @@ def drive(world, ps, rng: random.Random, seq: int) -> None:
     alive = [m for m in world.mobs if m.state != "dead"]
     for p in ps:
         foe = min(alive, key=lambda m: (m.x - p.x) ** 2 + (m.z - p.z) ** 2, default=None)
-        move, act, target = (0.0, 0.0), None, None
+        move, act, select = (0.0, 0.0), None, None
         if foe is not None:
             dx, dz = foe.x - p.x, foe.z - p.z
             d = math.hypot(dx, dz) or 1.0
             move = (dx / d, dz / d) if d > 2.0 else (0.0, 0.0)
+            select = foe.id
             if rng.random() < 0.15:
-                act = rng.choice(("attack", "attack", "attack", "ab1", "ab2", "dodge"))
-                target = (foe.x, foe.z)
-        world.queue_input(p, seq, move, math.atan2(move[0], move[1]), act, target)
+                act = rng.choice(("ab1", "ab2", "ab3"))
+        world.queue_input(p, seq, move, math.atan2(move[0], move[1]), act, select=select)
 
 
 def run(players: int, mobs: int, ticks: int, seed: int = 1, profile: bool = False) -> dict:

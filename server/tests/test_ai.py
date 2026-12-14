@@ -89,9 +89,10 @@ def test_attack_interval_and_damage(aw):
     windup = round(AI["attack_windup_s"] * aw.tick_rate)
     interval = round(MOB["attack_interval_s"] * AI["attack_interval_mult"] * aw.tick_rate)
     tick(aw)
-    tele = evs(s, "telegraph")[0]
-    assert tele["src"] == m.id and tele["ab"] == "attack" and tele["shape"] == "cone" and p.hp == p.hp_max
-    assert tele["resolve_tick"] == aw.tick_no + windup
+    cast = evs(s, "cast")[0]
+    assert cast == {"k": "cast", "src": m.id, "ab": "attack", "dst": p.id,
+                    "windup_ms": round(AI["attack_windup_s"] * 1000)} and p.hp == p.hp_max
+    assert not evs(s, "telegraph")
     hit = roll_damage(MOB["attack"], 1.0, p.defense, MOB["level"], 0, DATA.balance["damage"], FixedRng())[0]
     tick(aw, windup)
     assert p.hp == p.hp_max - hit and m.state == "attack"

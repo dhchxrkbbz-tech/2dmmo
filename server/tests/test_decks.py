@@ -301,7 +301,7 @@ def test_the_minimum_gap_equals_the_player_diameter():
 # --- falling ----------------------------------------------------------------------------------------------------------
 
 def feed(w, p, move=(0, 0), jump=None):
-    w.queue_input(p, p.last_queued_seq + 1, move, 0.0, None, None, False, False, jump, None)
+    w.queue_input(p, p.last_queued_seq + 1, move, 0.0, None, False, jump)
     tick(w)
 
 
