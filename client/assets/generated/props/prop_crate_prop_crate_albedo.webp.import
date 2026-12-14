@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgtc5nnyrh4ev"
-path="res://.godot/imported/prop_crate_prop_crate_albedo.webp-3c46f0ad0476fcc410d91b0cbc0a51bc.ctex"
+path.bptc="res://.godot/imported/prop_crate_prop_crate_albedo.webp-3c46f0ad0476fcc410d91b0cbc0a51bc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "94e99b5c960450bcda715841cf92105a"
+"md5": "d5af029fe568fa6504b2db6b118d9ca1"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_crate_prop_crate_albedo.webp"
-dest_files=["res://.godot/imported/prop_crate_prop_crate_albedo.webp-3c46f0ad0476fcc410d91b0cbc0a51bc.ctex"]
+dest_files=["res://.godot/imported/prop_crate_prop_crate_albedo.webp-3c46f0ad0476fcc410d91b0cbc0a51bc.bptc.ctex"]
 
 [params]
 

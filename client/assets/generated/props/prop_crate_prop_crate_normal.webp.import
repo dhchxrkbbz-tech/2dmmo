@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gqyvrrf0m43a"
-path="res://.godot/imported/prop_crate_prop_crate_normal.webp-8d09b995936df91a7fc427d4cab5594d.ctex"
+path.bptc="res://.godot/imported/prop_crate_prop_crate_normal.webp-8d09b995936df91a7fc427d4cab5594d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "8bf6521263ba687853494ae24226ea67"
+"md5": "94fcc1bca8a7f7bf15396787cb9758bc"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_crate_prop_crate_normal.webp"
-dest_files=["res://.godot/imported/prop_crate_prop_crate_normal.webp-8d09b995936df91a7fc427d4cab5594d.ctex"]
+dest_files=["res://.godot/imported/prop_crate_prop_crate_normal.webp-8d09b995936df91a7fc427d4cab5594d.bptc.ctex"]
 
 [params]
 

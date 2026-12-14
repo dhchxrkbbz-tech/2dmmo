@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b70fy6hq4jwf2"
-path="res://.godot/imported/prop_ember_brazier_prop_ember_brazier_normal.webp-ae29ccd35c4b6a68118fa41f2d982344.ctex"
+path.bptc="res://.godot/imported/prop_ember_brazier_prop_ember_brazier_normal.webp-ae29ccd35c4b6a68118fa41f2d982344.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "a243ebcda75a11e175cf596d02bd7ac7"
+"md5": "d117a03386a346575f91b8a31a777055"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_ember_brazier_prop_ember_brazier_normal.webp"
-dest_files=["res://.godot/imported/prop_ember_brazier_prop_ember_brazier_normal.webp-ae29ccd35c4b6a68118fa41f2d982344.ctex"]
+dest_files=["res://.godot/imported/prop_ember_brazier_prop_ember_brazier_normal.webp-ae29ccd35c4b6a68118fa41f2d982344.bptc.ctex"]
 
 [params]
 

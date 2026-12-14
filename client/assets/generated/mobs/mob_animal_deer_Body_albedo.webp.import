@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beariw78j24rd"
-path="res://.godot/imported/mob_animal_deer_Body_albedo.webp-0bc442bb0d192900c25d24a69567cccb.ctex"
+path.bptc="res://.godot/imported/mob_animal_deer_Body_albedo.webp-0bc442bb0d192900c25d24a69567cccb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b993c9bcabed24b890f721482a83a3a1"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_animal_deer_Body_albedo.webp"
-dest_files=["res://.godot/imported/mob_animal_deer_Body_albedo.webp-0bc442bb0d192900c25d24a69567cccb.ctex"]
+dest_files=["res://.godot/imported/mob_animal_deer_Body_albedo.webp-0bc442bb0d192900c25d24a69567cccb.bptc.ctex"]
 
 [params]
 

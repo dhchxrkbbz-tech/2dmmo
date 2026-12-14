@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4uw8oec12h8b"
-path="res://.godot/imported/prop_crypt_sarcophagus_prop_crypt_sarcophagus_normal.webp-6ac8c8facd2478cbe7be01f8f55ebe77.ctex"
+path.bptc="res://.godot/imported/prop_crypt_sarcophagus_prop_crypt_sarcophagus_normal.webp-6ac8c8facd2478cbe7be01f8f55ebe77.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "31e25fb2237ee9dd4a08cd2e6f1cefea"
+"md5": "f999fc6db655b7e193b68d4bacf687a4"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_crypt_sarcophagus_prop_crypt_sarcophagus_normal.webp"
-dest_files=["res://.godot/imported/prop_crypt_sarcophagus_prop_crypt_sarcophagus_normal.webp-6ac8c8facd2478cbe7be01f8f55ebe77.ctex"]
+dest_files=["res://.godot/imported/prop_crypt_sarcophagus_prop_crypt_sarcophagus_normal.webp-6ac8c8facd2478cbe7be01f8f55ebe77.bptc.ctex"]
 
 [params]
 

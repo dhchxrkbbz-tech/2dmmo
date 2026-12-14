@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pxwjstt87vqy"
-path="res://.godot/imported/prop_ember_gate_prop_ember_gate_albedo.webp-01bc126db7a000f49539bb54dcc9db26.ctex"
+path.bptc="res://.godot/imported/prop_ember_gate_prop_ember_gate_albedo.webp-01bc126db7a000f49539bb54dcc9db26.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "c17c8cdcd5068a43bf37650d0508cbb3"
+"md5": "ce9fa9d3d78a852d2606379fa0f5c6c9"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_ember_gate_prop_ember_gate_albedo.webp"
-dest_files=["res://.godot/imported/prop_ember_gate_prop_ember_gate_albedo.webp-01bc126db7a000f49539bb54dcc9db26.ctex"]
+dest_files=["res://.godot/imported/prop_ember_gate_prop_ember_gate_albedo.webp-01bc126db7a000f49539bb54dcc9db26.bptc.ctex"]
 
 [params]
 

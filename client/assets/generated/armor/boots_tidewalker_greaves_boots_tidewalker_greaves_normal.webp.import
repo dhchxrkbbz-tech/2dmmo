@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://colsw4xav32im"
-path="res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_normal.webp-c4a9c2b556de262cd5d96c562db090a3.ctex"
+path.bptc="res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_normal.webp-c4a9c2b556de262cd5d96c562db090a3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "7a573c442374ac47a43c7e334118f36c"
+"md5": "9c635a81f5647dc0ceef469a3178d083"
 }
 
 [deps]
 
 source_file="res://assets/generated/armor/boots_tidewalker_greaves_boots_tidewalker_greaves_normal.webp"
-dest_files=["res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_normal.webp-c4a9c2b556de262cd5d96c562db090a3.ctex"]
+dest_files=["res://.godot/imported/boots_tidewalker_greaves_boots_tidewalker_greaves_normal.webp-c4a9c2b556de262cd5d96c562db090a3.bptc.ctex"]
 
 [params]
 

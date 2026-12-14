@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bts2aobey3hdb"
-path="res://.godot/imported/prop_dock_pier_prop_dock_pier_orm.webp-2e89a408b2affee919b5334fb61e9d7d.ctex"
+path.bptc="res://.godot/imported/prop_dock_pier_prop_dock_pier_orm.webp-2e89a408b2affee919b5334fb61e9d7d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "812d8eeafc25b53e379a303e526b371b"
+"md5": "34cf212f53cc47619a6f2503a2f6cb37"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_dock_pier_prop_dock_pier_orm.webp"
-dest_files=["res://.godot/imported/prop_dock_pier_prop_dock_pier_orm.webp-2e89a408b2affee919b5334fb61e9d7d.ctex"]
+dest_files=["res://.godot/imported/prop_dock_pier_prop_dock_pier_orm.webp-2e89a408b2affee919b5334fb61e9d7d.bptc.ctex"]
 
 [params]
 

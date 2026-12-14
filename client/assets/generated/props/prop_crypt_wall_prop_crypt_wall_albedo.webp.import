@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvcearh7hel6r"
-path="res://.godot/imported/prop_crypt_wall_prop_crypt_wall_albedo.webp-481a384a8bd01adedb1c391741533743.ctex"
+path.bptc="res://.godot/imported/prop_crypt_wall_prop_crypt_wall_albedo.webp-481a384a8bd01adedb1c391741533743.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "06d5665d5a0cb35ba60b0a70c051114a"
+"md5": "35c2168b7900a4b6c4dc6634cb70844e"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_crypt_wall_prop_crypt_wall_albedo.webp"
-dest_files=["res://.godot/imported/prop_crypt_wall_prop_crypt_wall_albedo.webp-481a384a8bd01adedb1c391741533743.ctex"]
+dest_files=["res://.godot/imported/prop_crypt_wall_prop_crypt_wall_albedo.webp-481a384a8bd01adedb1c391741533743.bptc.ctex"]
 
 [params]
 

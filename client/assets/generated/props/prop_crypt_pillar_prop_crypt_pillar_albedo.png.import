@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb4exjpy8tpkb"
-path="res://.godot/imported/prop_crypt_pillar_prop_crypt_pillar_albedo.png-694d1660d217b6e79e535ddc44990e52.ctex"
+path.bptc="res://.godot/imported/prop_crypt_pillar_prop_crypt_pillar_albedo.png-694d1660d217b6e79e535ddc44990e52.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a7c8b6dfd86327717ca00c2d51b8baaf"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_crypt_pillar_prop_crypt_pillar_albedo.png"
-dest_files=["res://.godot/imported/prop_crypt_pillar_prop_crypt_pillar_albedo.png-694d1660d217b6e79e535ddc44990e52.ctex"]
+dest_files=["res://.godot/imported/prop_crypt_pillar_prop_crypt_pillar_albedo.png-694d1660d217b6e79e535ddc44990e52.bptc.ctex"]
 
 [params]
 

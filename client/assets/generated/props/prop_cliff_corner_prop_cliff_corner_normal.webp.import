@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1fs1tow8ro2b"
-path="res://.godot/imported/prop_cliff_corner_prop_cliff_corner_normal.webp-45c5bc785f492a666921f50e383cec8a.ctex"
+path.bptc="res://.godot/imported/prop_cliff_corner_prop_cliff_corner_normal.webp-45c5bc785f492a666921f50e383cec8a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "0c25cb87bf0dfebec9f60a416e68b4ef"
+"md5": "0893c8d0eeff5ca36d6e5caee797fb86"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_cliff_corner_prop_cliff_corner_normal.webp"
-dest_files=["res://.godot/imported/prop_cliff_corner_prop_cliff_corner_normal.webp-45c5bc785f492a666921f50e383cec8a.ctex"]
+dest_files=["res://.godot/imported/prop_cliff_corner_prop_cliff_corner_normal.webp-45c5bc785f492a666921f50e383cec8a.bptc.ctex"]
 
 [params]
 

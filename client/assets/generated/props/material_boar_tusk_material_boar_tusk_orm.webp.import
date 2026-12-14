@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://scb3jrom0dqk"
-path="res://.godot/imported/material_boar_tusk_material_boar_tusk_orm.webp-22aaa5368ca527715d7c168aaec5bc38.ctex"
+path.bptc="res://.godot/imported/material_boar_tusk_material_boar_tusk_orm.webp-22aaa5368ca527715d7c168aaec5bc38.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "3ce40a3a3ab510b89882aefb865c02aa"
+"md5": "7d626424753e5ed79bcb447a410bdeeb"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/material_boar_tusk_material_boar_tusk_orm.webp"
-dest_files=["res://.godot/imported/material_boar_tusk_material_boar_tusk_orm.webp-22aaa5368ca527715d7c168aaec5bc38.ctex"]
+dest_files=["res://.godot/imported/material_boar_tusk_material_boar_tusk_orm.webp-22aaa5368ca527715d7c168aaec5bc38.bptc.ctex"]
 
 [params]
 

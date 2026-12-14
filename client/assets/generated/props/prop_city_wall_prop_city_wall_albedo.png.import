@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di46ga2lfd6vc"
-path="res://.godot/imported/prop_city_wall_prop_city_wall_albedo.png-e87d38138e67d4900f0d2c8ecb9fbb7c.ctex"
+path.bptc="res://.godot/imported/prop_city_wall_prop_city_wall_albedo.png-e87d38138e67d4900f0d2c8ecb9fbb7c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "59e0eddf5cf51a9e1003b966867ebd0c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_city_wall_prop_city_wall_albedo.png"
-dest_files=["res://.godot/imported/prop_city_wall_prop_city_wall_albedo.png-e87d38138e67d4900f0d2c8ecb9fbb7c.ctex"]
+dest_files=["res://.godot/imported/prop_city_wall_prop_city_wall_albedo.png-e87d38138e67d4900f0d2c8ecb9fbb7c.bptc.ctex"]
 
 [params]
 

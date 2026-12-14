@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bakamaxedw01v"
-path="res://.godot/imported/prop_crate_prop_crate_albedo.png-a4143499530f237e99fdce78f7f93fcf.ctex"
+path.bptc="res://.godot/imported/prop_crate_prop_crate_albedo.png-a4143499530f237e99fdce78f7f93fcf.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88fa3b2a841330d1a971e2ff5b2a88ef"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_crate_prop_crate_albedo.png"
-dest_files=["res://.godot/imported/prop_crate_prop_crate_albedo.png-a4143499530f237e99fdce78f7f93fcf.ctex"]
+dest_files=["res://.godot/imported/prop_crate_prop_crate_albedo.png-a4143499530f237e99fdce78f7f93fcf.bptc.ctex"]
 
 [params]
 

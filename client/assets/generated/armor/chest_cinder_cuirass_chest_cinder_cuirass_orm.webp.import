@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d20o8evvh0unn"
-path="res://.godot/imported/chest_cinder_cuirass_chest_cinder_cuirass_orm.webp-64339304d545b23506d3ee38b0b338e2.ctex"
+path.bptc="res://.godot/imported/chest_cinder_cuirass_chest_cinder_cuirass_orm.webp-64339304d545b23506d3ee38b0b338e2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "f2b86d32b126f2474bf53c95b19b667d"
+"md5": "1d864b08c66f22bb6a59c3580a854ded"
 }
 
 [deps]
 
 source_file="res://assets/generated/armor/chest_cinder_cuirass_chest_cinder_cuirass_orm.webp"
-dest_files=["res://.godot/imported/chest_cinder_cuirass_chest_cinder_cuirass_orm.webp-64339304d545b23506d3ee38b0b338e2.ctex"]
+dest_files=["res://.godot/imported/chest_cinder_cuirass_chest_cinder_cuirass_orm.webp-64339304d545b23506d3ee38b0b338e2.bptc.ctex"]
 
 [params]
 

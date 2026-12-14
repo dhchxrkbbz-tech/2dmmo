@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4a2iqmhmetx0"
-path="res://.godot/imported/mob_animal_deer_Body_normal.webp-a3da86e514c335e670d77462448408cc.ctex"
+path.bptc="res://.godot/imported/mob_animal_deer_Body_normal.webp-a3da86e514c335e670d77462448408cc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6338e3966f61b04e216e9bbd9673b797"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_animal_deer_Body_normal.webp"
-dest_files=["res://.godot/imported/mob_animal_deer_Body_normal.webp-a3da86e514c335e670d77462448408cc.ctex"]
+dest_files=["res://.godot/imported/mob_animal_deer_Body_normal.webp-a3da86e514c335e670d77462448408cc.bptc.ctex"]
 
 [params]
 

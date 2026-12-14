@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://07yqxaf6texh"
-path="res://.godot/imported/prop_bush_flowering_mat_prop_bush_flowering_leaves_orm.webp-dfa3c0b1b2afd8080ddd1e773809ad5a.ctex"
+path.bptc="res://.godot/imported/prop_bush_flowering_mat_prop_bush_flowering_leaves_orm.webp-dfa3c0b1b2afd8080ddd1e773809ad5a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7380818ce58912b39fa33bc692e3fa2c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_flowering_mat_prop_bush_flowering_leaves_orm.webp"
-dest_files=["res://.godot/imported/prop_bush_flowering_mat_prop_bush_flowering_leaves_orm.webp-dfa3c0b1b2afd8080ddd1e773809ad5a.ctex"]
+dest_files=["res://.godot/imported/prop_bush_flowering_mat_prop_bush_flowering_leaves_orm.webp-dfa3c0b1b2afd8080ddd1e773809ad5a.bptc.ctex"]
 
 [params]
 

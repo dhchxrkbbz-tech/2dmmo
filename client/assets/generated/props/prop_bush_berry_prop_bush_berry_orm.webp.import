@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcp46a0b3tpaa"
-path="res://.godot/imported/prop_bush_berry_prop_bush_berry_orm.webp-39d4dbc04ea3205d07fe3c0437e6f8a7.ctex"
+path.bptc="res://.godot/imported/prop_bush_berry_prop_bush_berry_orm.webp-39d4dbc04ea3205d07fe3c0437e6f8a7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "9568b72f41471ffd1ae28f8d0147e576"
+"md5": "98e7120ce57e2f085d8f7536967b9e38"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_berry_prop_bush_berry_orm.webp"
-dest_files=["res://.godot/imported/prop_bush_berry_prop_bush_berry_orm.webp-39d4dbc04ea3205d07fe3c0437e6f8a7.ctex"]
+dest_files=["res://.godot/imported/prop_bush_berry_prop_bush_berry_orm.webp-39d4dbc04ea3205d07fe3c0437e6f8a7.bptc.ctex"]
 
 [params]
 

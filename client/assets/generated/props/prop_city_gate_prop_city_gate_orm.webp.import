@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3cqtu825rew6"
-path="res://.godot/imported/prop_city_gate_prop_city_gate_orm.webp-62e1214d97148cd60c6640001a9c898f.ctex"
+path.bptc="res://.godot/imported/prop_city_gate_prop_city_gate_orm.webp-62e1214d97148cd60c6640001a9c898f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "53e09b7a52a5a05bc828fda1fc56102b"
+"md5": "0abd43c9d4728f6239923479a5c84c7b"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_city_gate_prop_city_gate_orm.webp"
-dest_files=["res://.godot/imported/prop_city_gate_prop_city_gate_orm.webp-62e1214d97148cd60c6640001a9c898f.ctex"]
+dest_files=["res://.godot/imported/prop_city_gate_prop_city_gate_orm.webp-62e1214d97148cd60c6640001a9c898f.bptc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8kp7xu12gdl6"
-path="res://.godot/imported/prop_bush_berry_prop_bush_berry_albedo.png-c564591c196ff9314c3303978e1aa8d7.ctex"
+path.bptc="res://.godot/imported/prop_bush_berry_prop_bush_berry_albedo.png-c564591c196ff9314c3303978e1aa8d7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff43c78396a42c73024544b1eeb131cc"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_berry_prop_bush_berry_albedo.png"
-dest_files=["res://.godot/imported/prop_bush_berry_prop_bush_berry_albedo.png-c564591c196ff9314c3303978e1aa8d7.ctex"]
+dest_files=["res://.godot/imported/prop_bush_berry_prop_bush_berry_albedo.png-c564591c196ff9314c3303978e1aa8d7.bptc.ctex"]
 
 [params]
 

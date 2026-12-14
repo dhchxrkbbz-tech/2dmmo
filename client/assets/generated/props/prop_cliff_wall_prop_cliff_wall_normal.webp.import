@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dks03rwmb4xwc"
-path="res://.godot/imported/prop_cliff_wall_prop_cliff_wall_normal.webp-3844891a8c48f63d2903d06a2278fce6.ctex"
+path.bptc="res://.godot/imported/prop_cliff_wall_prop_cliff_wall_normal.webp-3844891a8c48f63d2903d06a2278fce6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "84990a507f997e4f19e969661b9d3320"
+"md5": "233db9e14389b80afff9e360912b711b"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_cliff_wall_prop_cliff_wall_normal.webp"
-dest_files=["res://.godot/imported/prop_cliff_wall_prop_cliff_wall_normal.webp-3844891a8c48f63d2903d06a2278fce6.ctex"]
+dest_files=["res://.godot/imported/prop_cliff_wall_prop_cliff_wall_normal.webp-3844891a8c48f63d2903d06a2278fce6.bptc.ctex"]
 
 [params]
 

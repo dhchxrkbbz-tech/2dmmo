@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d16d4m7ws5qbq"
-path="res://.godot/imported/prop_bush_flowering_prop_bush_flowering_albedo.webp-4fb5839db8affc51f09142fe19571f52.ctex"
+path.bptc="res://.godot/imported/prop_bush_flowering_prop_bush_flowering_albedo.webp-4fb5839db8affc51f09142fe19571f52.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "4724e35ed1743434f8c14041cd05a309"
+"md5": "802d268d2226607d7e3b5aec85f268ef"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_bush_flowering_prop_bush_flowering_albedo.webp"
-dest_files=["res://.godot/imported/prop_bush_flowering_prop_bush_flowering_albedo.webp-4fb5839db8affc51f09142fe19571f52.ctex"]
+dest_files=["res://.godot/imported/prop_bush_flowering_prop_bush_flowering_albedo.webp-4fb5839db8affc51f09142fe19571f52.bptc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ca4ac4aepm182"
-path="res://.godot/imported/mob_animal_rabbit_Body_normal.webp-5a2c3a3983f5777b50e96368006a1ea1.ctex"
+path.bptc="res://.godot/imported/mob_animal_rabbit_Body_normal.webp-5a2c3a3983f5777b50e96368006a1ea1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d4ac8355450eda9735a5a76a77b228ab"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_animal_rabbit_Body_normal.webp"
-dest_files=["res://.godot/imported/mob_animal_rabbit_Body_normal.webp-5a2c3a3983f5777b50e96368006a1ea1.ctex"]
+dest_files=["res://.godot/imported/mob_animal_rabbit_Body_normal.webp-5a2c3a3983f5777b50e96368006a1ea1.bptc.ctex"]
 
 [params]
 

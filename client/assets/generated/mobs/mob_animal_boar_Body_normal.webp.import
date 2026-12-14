@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b21j03qnwyfry"
-path="res://.godot/imported/mob_animal_boar_Body_normal.webp-a8abebc4a39773303b694e8399a4ff3c.ctex"
+path.bptc="res://.godot/imported/mob_animal_boar_Body_normal.webp-a8abebc4a39773303b694e8399a4ff3c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "03d516b247fb227230e0035931200f04"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/generated/mobs/mob_animal_boar_Body_normal.webp"
-dest_files=["res://.godot/imported/mob_animal_boar_Body_normal.webp-a8abebc4a39773303b694e8399a4ff3c.ctex"]
+dest_files=["res://.godot/imported/mob_animal_boar_Body_normal.webp-a8abebc4a39773303b694e8399a4ff3c.bptc.ctex"]
 
 [params]
 

@@ -3,18 +3,19 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dykyu5pwmuytx"
-path="res://.godot/imported/prop_crypt_brazier_prop_crypt_brazier_normal.webp-8735b221f0cd87a39bc55a137dbaeae8.ctex"
+path.bptc="res://.godot/imported/prop_crypt_brazier_prop_crypt_brazier_normal.webp-8735b221f0cd87a39bc55a137dbaeae8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "53e2b14d69bf4e9a6c20036e8bcfdaaa"
+"md5": "b91fbacc83d0d6156e08047002b2bca6"
 }
 
 [deps]
 
 source_file="res://assets/generated/props/prop_crypt_brazier_prop_crypt_brazier_normal.webp"
-dest_files=["res://.godot/imported/prop_crypt_brazier_prop_crypt_brazier_normal.webp-8735b221f0cd87a39bc55a137dbaeae8.ctex"]
+dest_files=["res://.godot/imported/prop_crypt_brazier_prop_crypt_brazier_normal.webp-8735b221f0cd87a39bc55a137dbaeae8.bptc.ctex"]
 
 [params]
 
