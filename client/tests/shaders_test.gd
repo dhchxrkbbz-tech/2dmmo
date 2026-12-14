@@ -83,7 +83,6 @@ func _run() -> void:
 	_check(applied != null and applied.get_shader_parameter("use_orm_tex") == true and applied.get_shader_parameter("albedo_tex") == src.albedo_texture, "foliage keeps textures")
 	FoliageMaterial.apply(holder)
 	_check(fm.get_surface_override_material(0) == applied, "foliage material cached")
-	FoliageMaterial.shake(holder, 1.0, 0.1)
 
 	var wm := WaterMaterial.make(Vector2(0, 1))
 	_check(wm.get_shader_parameter("normal_a") is NoiseTexture2D and wm.get_shader_parameter("flow_dir") == Vector2(0, 1), "water material")

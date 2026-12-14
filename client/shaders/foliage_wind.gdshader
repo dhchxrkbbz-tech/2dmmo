@@ -4,14 +4,12 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // Trees / bushes / ferns (GLB kit, ART_GUIDE 4e). Vertex colour (COLOR_0): R = sway weight (trunk bend, 0 root .. 1 crown),
 // G = flutter phase, B = leaf mask (flutter only where B > 0). Textures: albedo, tangent normal (OpenGL +Y), ORM (R=AO, G=rough, B=metal).
 // Global uniforms (project.godot [shader_globals]): wind_dir (vec2), wind_strength (float), fx_quality (int).
-// Per-instance: shake (float 0..1) = impulse when a bush is touched/hit; decays to 0 (FoliageMaterial.shake drives it).
 // Apply to imported GLBs with FoliageMaterial.apply(node).
 
 global uniform vec2 wind_dir;
 global uniform float wind_strength;
 global uniform int fx_quality;
 
-instance uniform float shake : hint_range(0.0, 1.0) = 0.0;
 
 group_uniforms textures;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -29,8 +27,6 @@ uniform float trunk_sway = 0.06;
 uniform float trunk_speed = 0.9;
 uniform float flutter_amount = 0.04;
 uniform float flutter_speed = 5.0;
-uniform float shake_amount = 0.12;
-uniform float shake_speed = 28.0;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -45,8 +41,6 @@ void vertex() {
 		float f = sin(TIME * flutter_speed + phase) * cos(TIME * flutter_speed * 0.63 + phase * 1.7);
 		off += vec3(f, f * 0.6, -f) * flutter_amount * COLOR.b * (0.2 + wind_strength);
 	}
-	float sk = sin(TIME * shake_speed + phase) * shake * shake_amount * (0.3 + w);
-	off += vec3(sk, 0.0, sk * 0.7);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * off;
 }
 

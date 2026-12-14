@@ -3,7 +3,7 @@ extends Node3D
 ## Pooled interaction effects: footprint decals, dust puffs, water splash, falling leaves.
 ## API (world positions): footprint(pos, yaw, left), step(pos, yaw, surface), dust(pos, tint), splash(pos), leaves(pos).
 ## Hooks for V-009: EntityView footsteps -> step() every ~0.45 s while moving (surface "water" -> splash), dodge/land -> dust(),
-## bush contact -> leaves() + FoliageMaterial.shake(bush).
+## bush contact -> leaves().
 
 const DECALS := 24
 const POOL := 6

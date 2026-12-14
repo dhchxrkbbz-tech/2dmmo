@@ -16,19 +16,6 @@ static func apply(root: Node) -> int:
 	return n
 
 
-static func shake(root: Node, strength: float = 1.0, duration: float = 0.7) -> void:
-	var meshes := _meshes(root)
-	if meshes.is_empty():
-		return
-	for m in meshes:
-		m.set_instance_shader_parameter("shake", strength)
-	var tw := root.create_tween()
-	tw.tween_method(func(v: float) -> void:
-		for m in meshes:
-			if is_instance_valid(m):
-				m.set_instance_shader_parameter("shake", v), strength, 0.0, duration)
-
-
 static func material_for(src: BaseMaterial3D) -> ShaderMaterial:
 	if _cache.has(src):
 		return _cache[src]
@@ -61,12 +48,3 @@ static func _apply_mesh(mi: MeshInstance3D) -> int:
 			mi.set_surface_override_material(s, material_for(src))
 			n += 1
 	return n
-
-
-static func _meshes(root: Node) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	if root is MeshInstance3D:
-		out.append(root)
-	for c in root.get_children():
-		out.append_array(_meshes(c))
-	return out
