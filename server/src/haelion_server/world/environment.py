@@ -7,6 +7,7 @@ from typing import Any
 
 KINDS = ("clear", "cloudy", "rain", "storm", "fog", "snow")
 SEASONS = ("spring", "summer", "autumn", "winter")
+FROZEN_DAY_S = 1_000_000_000  # reported day length while `balance.world.fixed_time` freezes the clock
 
 
 def time_of_day(now_s: float, day_s: float) -> float:
@@ -70,18 +71,26 @@ class Environment:
         self.clock = clock or (lambda: realm.utc())
         w = realm.data.balance["world"]
         self.day_s, self.sync_s, self.phases = w["day_s"], w["time_sync_s"], w["phases"]
+        self.fixed_time: float | None = w.get("fixed_time")
+        self.weather_on: bool = w.get("weather_enabled", True)
         now_ms = round(self.clock() * 1000)
-        self.zones = {z: Weather(z, realm.data.weather, now_ms, seed) for z in realm.data.weather["zones"]}
+        self.zones = ({z: Weather(z, realm.data.weather, now_ms, seed) for z in realm.data.weather["zones"]}
+                      if self.weather_on else {})
         self.next_sync = 0.0
         self.offset_s = 0.0  # only dev_time moves it; the day is otherwise the wall clock
 
+    def _t(self, now: float) -> float:
+        return self.fixed_time if self.fixed_time is not None else time_of_day(now + self.offset_s, self.day_s)
+
     def time_msg(self, now: float) -> dict[str, Any]:
-        return {"t": round(time_of_day(now + self.offset_s, self.day_s), 6), "day_s": self.day_s,
+        """With `fixed_time` the clock is frozen: the day length is reported as `FROZEN_DAY_S`, so the client's
+        interpolation `t + (now - server_ms) / day_s` stays at the fixed time."""
+        return {"t": round(self._t(now), 6), "day_s": FROZEN_DAY_S if self.fixed_time is not None else self.day_s,
                 "server_ms": round(now * 1000)}
 
     def phase(self, now: float | None = None) -> str:
         now = self.clock() if now is None else now
-        return phase(time_of_day(now + self.offset_s, self.day_s), self.phases)
+        return phase(self._t(now), self.phases)
 
     def set_time(self, t: float) -> None:
         """Dev: jump the time of day to `t` (0..1) for everyone."""
@@ -93,7 +102,7 @@ class Environment:
 
     def zone_for(self, region_id: str, spot: Any) -> str | None:
         """Weather zone at a spot: that of its smallest area that has one, else the region's default."""
-        cfg = self.realm.data.weather.get("regions", {}).get(region_id)
+        cfg = self.realm.data.weather.get("regions", {}).get(region_id) if self.weather_on else None
         if cfg is None:
             return None
         return next((cfg["areas"][a] for a in spot.areas if a in cfg["areas"]), cfg["default"])

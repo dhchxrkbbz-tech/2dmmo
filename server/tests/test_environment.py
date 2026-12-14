@@ -159,6 +159,48 @@ def test_world_time_is_repeated_every_minute(clocked):
     assert second["server_ms"] == round(clock.now * 1000) and second["t"] == round(time_of_day(clock.now, DAY), 6)
 
 
+def frozen_realm(clock, **world):
+    import dataclasses
+    from types import MappingProxyType
+    bal = MappingProxyType({**DATA.balance, "world": MappingProxyType({**DATA.balance["world"], **world})})
+    realm = Realm(dataclasses.replace(DATA, balance=bal))
+    realm.utc = clock
+    realm.env = Environment(realm, clock, "test")
+    return realm
+
+
+def test_fixed_time_freezes_the_clock_at_dusk():
+    clock = Clock(1_700_000_000.0)
+    realm = frozen_realm(clock, fixed_time=0.85)
+    s, p, _ = enter(realm)
+    realm.env.enter(p)
+    [t] = of_type(s, "world_time")
+    assert t["t"] == 0.85 and t["day_s"] > 10 ** 8 and realm.env.phase() == "dusk"
+    interpolated = t["t"] + (clock.now + 3600 - t["server_ms"] / 1000) / t["day_s"]
+    assert interpolated == pytest.approx(0.85, abs=1e-5)
+    clock.now += 5000
+    assert realm.env.time_msg(clock.now)["t"] == 0.85 and realm.env.phase() == "dusk"
+
+
+def test_weather_can_be_switched_off():
+    clock = Clock(1_700_000_000.0)
+    realm = frozen_realm(clock, weather_enabled=False)
+    s, p, _ = enter(realm)
+    realm.env.enter(p)
+    move_to(realm, p, "haelion", *poi("greenvale_crossroads"))
+    s.sent.clear()
+    tick(realm)
+    clock.now += 10 ** 6
+    tick(realm)
+    assert not realm.env.zones and not of_type(s, "weather") and p.wzone == ""
+    assert of_type(s, "world_time")
+
+
+def test_default_keeps_the_day_cycle_and_weather(clocked):
+    realm, _ = clocked
+    assert realm.env.fixed_time is None and realm.env.weather_on and realm.env.zones
+
+
 def test_weather_data_validation(tmp_path):
     from haelion_server.data import DataError, load_game_data
     import json

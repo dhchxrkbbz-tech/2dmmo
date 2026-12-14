@@ -191,6 +191,10 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("world.phases must have exactly dawn, day, dusk, night")
     if not 0 < c.num(ph, "dawn", min_=0) < c.num(ph, "day", min_=0) < c.num(ph, "dusk", min_=0) < c.num(ph, "night") < 1:
         c.fail("world.phases must satisfy 0 < dawn < day < dusk < night < 1 (night wraps midnight)")
+    if "fixed_time" in wd and not 0 <= c.num(wd, "fixed_time") < 1:
+        c.fail("world.fixed_time must be in [0, 1)")
+    if "weather_enabled" in wd and not isinstance(wd["weather_enabled"], bool):
+        c.fail("world.weather_enabled must be true or false")
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)

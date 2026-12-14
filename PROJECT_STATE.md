@@ -6,7 +6,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** C-070 koncept-renderek (2026-12-14).
+**Folyamatban:** S-060 terv, a B jóváhagyására vár (2026-12-14).
 
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
 - [ ] C-070 Koncept-renderek (0. lépés): 6 kép egyszerűsített formákkal, végleges méretekkel (madártávlat, fővárosi fa kívülről, platform-utcaszint függőhidakkal, erdőtalaj a gyökerek között, előőrs, fa-tábor) → `docs/art_review/forest_concept/`. A felhasználó jóváhagyása előtt semmi nem kerül a játékba.
@@ -17,7 +17,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62):**
 - [ ] S-060 Többszintű járás (decks): adatformátum (`shared/world/<térkép>/decks.json`, a B jóváhagyásával), mozgás a felületek és a talaj között, peremek és leesés, közelharc, lövedék és látás szintek között, új EntState-mező; tesztfelületekkel, a B exportja előtt.
-- [ ] S-061 Állandó félhomály, időjárás nélkül: a napszak-váltás és az időjárás adatból kikapcsolható (a kezdő szigeten ki), a `world_time` fix félhomályt jelez.
+- [x] S-061 Állandó félhomály, időjárás nélkül: új, opcionális `balance.world.fixed_time` (0..1; beállítva a `world_time` mindig ezt az időt és a hozzá tartozó fázist jelzi, `day_s` 1e9, így a kliens változtatás nélkül áll) és `balance.world.weather_enabled` (hamis → nincs `weather` üzenet). Az alapértelmezés változatlan; a kulcsokat a kezdő sziget adatai állítják be (S-062), mert ma szerverszintűek, nem régiónkéntiek. Tesztek: `test_environment.py` (+3), `test_data.py` (+2); teljes szerver-készlet 988 sikeres, 1 kihagyott.
 - [ ] S-062 A kezdő sziget tartalma (a B elrendezése után): 3 zóna (1–4, 4–7, 7–10), zónánként előőrs (biztonságos zóna, újraéledés, kereskedő), a meglévő erdőbe illő mobok, táborok és elitek, egy boss a 7–10-es zónában 10. szintre hangolva, a kimaradó tartalom (vulkáni PvP-zóna, havas rész) kikapcsolva; pacing: a 10. szint questek nélkül is kb. 1,5 óra.
 
 **Lezárt backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
