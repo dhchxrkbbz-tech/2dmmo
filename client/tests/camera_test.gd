@@ -49,9 +49,12 @@ func _run() -> void:
 	var low_fwd := ThirdCamera.forward_of(0.0, deg_to_rad(-30.0))
 	var arm := ThirdCamera.arm_length(pivot, low_fwd, 6.0, flat, Callable())
 	_check(arm < 6.0 and arm >= ThirdCamera.ARM_MIN, "arm shortens before the camera enters the ground")
-	var wall := func(p: Vector2) -> bool: return p.y < -2.0
+	var wall := func(p: Vector3) -> bool: return p.z < -2.0
 	var arm_w := ThirdCamera.arm_length(pivot, ThirdCamera.forward_of(0.0, 0.0), 6.0, flat, wall)
 	_check(arm_w < 3.0 and arm_w > 1.0, "arm shortens in front of a solid prop (%.2f)" % arm_w)
+	var cut := func(_a: Vector3, b: Vector3) -> bool: return b.z < -2.0
+	var arm_c := ThirdCamera.arm_length(pivot, ThirdCamera.forward_of(0.0, 0.0), 6.0, flat, Callable(), cut)
+	_check(arm_c < 3.0 and arm_c > 1.0, "arm shortens before a deck cuts it (%.2f)" % arm_c)
 	var hit := ThirdCamera.aim_target(Vector3(0, 5, 0), Vector3(0, -1, 1).normalized(), flat)
 	_check(absf(hit.y) < 0.05 and absf(hit.z - 5.0) < 0.1, "aim ray hits flat ground")
 	var far_hit := ThirdCamera.aim_target(Vector3(0, 5, 0), Vector3(0, 0.2, 1).normalized(), flat)

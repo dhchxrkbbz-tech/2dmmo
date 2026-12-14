@@ -6,6 +6,7 @@ rem Generated terrain maps (shared/world/<map>) used by regions with a "terrain"
 rem Binary rasters (*.r16, *.r8) are what the client reads; the PNG rasters are only copied for sample (tests, fallback).
 for %%m in (sample haelion) do (
   if not exist "%~dp0data\world\%%m" mkdir "%~dp0data\world\%%m"
+  if exist "%~dp0..\shared\world\%%m\decks.json" copy /y "%~dp0..\shared\world\%%m\decks.json" "%~dp0data\world\%%m\decks.json" >nul
   for %%f in (meta.json water.json splat.png splat2.png objects.json objects_chunks.json features.json height.r16 water.r16 slope.r8 grass.r8) do copy /y "%~dp0..\shared\world\%%m\%%f" "%~dp0data\world\%%m\%%f" >nul
 )
 rem Top-down map images (W-008): world map for both maps, minimap detail image for haelion; keep the .import settings (VRAM compressed, mipmaps).

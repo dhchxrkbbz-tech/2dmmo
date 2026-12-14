@@ -12,6 +12,11 @@ const ABILITY_KEYS := [KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9]  
 const NO_PICK := -2
 const CHEST_H := 1.1  ## height above the feet where a homing projectile aims
 const FAR_ANIM_DIST := 16.0
+const FLOOR_EASE := 25.0  ## 1 / s, how fast the drawn floor follows a step
+const FLOOR_SNAP := 1.5  ## m, a bigger difference is shown at once
+const FLOOR_DONE := 0.01
+const NEAR_Y := 3.0  ## arrows stick in an entity this close to the end point vertically
+const TARGET_DECK_CLEAR := 0.1  ## a deck this close to the pick ray (above or below) hides the entity behind it
 
 var enter_data: Dictionary = {}
 var predictor: Predictor
@@ -26,7 +31,13 @@ var target := TargetState.new()  ## own selection and auto-attack switch (server
 var _jump_count := 0  ## key presses of Space, a new value per press, repeated on every input
 var _projs := {}  ## proj id -> ProjectileFx
 var _proj_src := {}  ## proj id -> caster entity id
-var jump_arc := JumpArc.new()  ## predicted own jump height above the terrain
+var jump_arc := JumpArc.new()  ## predicted own jump height above the floor
+var _server_fy: Variant = null  ## authoritative floor y of the own character on a deck or in a fall (null: terrain)
+var _cur_floor := 0.0  ## floor y under the own character as drawn: deck, fall or terrain
+var _floor_easing := false  ## the drawn floor is still easing toward a changed floor (a step up or down)
+var _combat_until := 0.0  ## clock until which the own character counts as in combat (dealt / took damage, was cast on)
+var _out_combat_s := 5.0  ## balance.hp_regen.out_combat_delay_s
+var _ent_fy := {}  ## entity id -> floor y on a deck or in a fall (absent: terrain)
 var sky: SkyRig
 var occluders := OccluderFade.new()
 var prop_physics := PropPhysics.new()
@@ -146,11 +157,13 @@ func _ready() -> void:
 	camera = ThirdCamera.new()
 	add_child(camera)
 	camera.current = true
-	camera.ground_fn = func(p: Vector2) -> float: return float(EntityView.ground_fn.call(p)) if EntityView.ground_fn.is_valid() else 0.0
+	camera.ground_fn = func(p: Vector2) -> float: return _floor_at(p, _cur_floor)
 	_set_region(region, start)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(combat)
+	hud.set_player(str(me.get("name", "")), int(me.get("level", 1)))
+	_out_combat_s = float(GameData.balance().get("hp_regen", {}).get("out_combat_delay_s", 5.0))
 	crosshair = Crosshair.new()
 	hud.add_child(crosshair)
 	char_panel = CharacterPanel.new()
@@ -357,7 +370,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## holds the character still and refuses the jump; stamina never refuses it).
 func _press_jump() -> void:
 	_jump_count += 1
-	if _my_state in ["dead", "swim", "fall"] or _lock_inputs > 0 or not jump_arc.ready(_clock):
+	if _my_state in ["dead", "swim", "fall"] or predictor.falling() or _lock_inputs > 0 or not jump_arc.ready(_clock):
 		return
 	jump_arc.begin(_clock)
 	stamina.spend_jump(jump_arc.stamina_cost)
@@ -365,7 +378,7 @@ func _press_jump() -> void:
 
 ## Buffers an ability key for the next input unless it is certain to be refused (dead, on cooldown, no target, range).
 func press_act(act: String) -> void:
-	if _my_state != "dead" and combat.act_ready(act, now_tick()) and _ability_block(act) in ["", "facing"]:
+	if _my_state != "dead" and not predictor.falling() and combat.act_ready(act, now_tick()) and _ability_block(act) in ["", "facing"]:
 		actions.press(act)
 
 
@@ -389,7 +402,16 @@ func _target_sel(yaw: float) -> Dictionary:
 	var v: EntityView = views[target.id]
 	var at := Vector2(v.position.x, v.position.z)
 	return {"friend": not is_hostile(target.id), "player": _players.has(target.id),
-		"reach": predictor.pos.distance_to(at) - v.body_radius(), "front": _facing.in_front(predictor.pos, at, yaw)}
+		"reach": _reach_to(target.id, at) - v.body_radius(), "front": _facing.in_front(predictor.pos, at, yaw)}
+
+
+## Distance to an entity at ground position `at`, with the floor height difference when a deck or a fall is involved.
+func _reach_to(id: int, at: Vector2) -> float:
+	var flat := predictor.pos.distance_to(at)
+	if _terrain == null or _terrain.decks == null or (predictor.deck == "" and not predictor.falling() and not _ent_fy.has(id)):
+		return flat
+	var dy := _cur_floor - (float(_ent_fy[id]) if _ent_fy.has(id) else _gy(at.x, at.y))
+	return sqrt(flat * flat + dy * dy)
 
 
 ## True for entities the own character may attack: mobs, and players the PvP rules mark as foes.
@@ -443,7 +465,12 @@ func pick_along(origin: Vector3, dir: Vector3) -> int:
 		if id != my_id and not loots.has(id) and views[id].state != "dead":
 			var v: EntityView = views[id]
 			ents[id] = {"feet": v.position, "radius": v.body_radius(), "height": v.body_height()}
-	return TargetPick.pick(origin, dir, ents, camera.ground_fn if camera != null else Callable(), camera.blocked_fn if camera != null else Callable())
+	var ground := camera.ground_fn if camera != null else Callable()
+	var blocked := camera.blocked_fn if camera != null else Callable()
+	var decks: DeckMap = null if _terrain == null else _terrain.decks
+	var cut := Callable() if decks == null else func(a: Vector3, b: Vector3) -> bool:
+		return decks.segment_blocked(a.x, a.z, a.y, b.x, b.z, b.y, TARGET_DECK_CLEAR, TARGET_DECK_CLEAR)
+	return TargetPick.pick(origin, dir, ents, ground, blocked, cut)
 
 
 ## Esc closes the top-most open panel; with nothing open it opens the settings menu.
@@ -554,11 +581,12 @@ func _process(delta: float) -> void:
 		if sent < MAX_CATCHUP:
 			_send_input()
 			sent += 1
-	weather_fx.follow(Vector3(_vis_pos.x, float(EntityView.ground_fn.call(_vis_pos)) if EntityView.ground_fn.is_valid() else 0.0, _vis_pos.y))
+	weather_fx.follow(Vector3(_vis_pos.x, _cur_floor, _vis_pos.y))
 	_update_views(delta)
 	_refresh_marks()
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
 	hud.set_stamina(stamina.fraction(), _sprinting, delta)
+	hud.set_in_combat(_clock < _combat_until)
 	_update_target_ui()
 	_update_boss()
 	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, party, raid_state, Time.get_unix_time_from_system())
@@ -638,9 +666,9 @@ func _send_input() -> void:
 		act = ""
 	var instant := act != "" and combat.lock_ticks(act) == 0
 	var wants_sprint := (sprint_override or (Input.is_physical_key_pressed(KEY_SHIFT) and not get_viewport().gui_get_focus_owner() is LineEdit)) and m.length() > 0.01
-	_sprinting = wants_sprint and not locked and _my_state != "swim" and _facing.sprint_allowed(m, _yaw, locked_on) and stamina.can_sprint()
+	_sprinting = wants_sprint and not locked and _my_state != "swim" and _facing.sprint_allowed(m, _yaw, locked_on) and stamina.can_sprint() and not predictor.falling()
 	var mult := _facing.speed_mult(_my_state) * _facing.move_mult(m, _yaw, locked_on) * (stamina.sprint_mult if _sprinting else 1.0)
-	var r := predictor.input(m.x, m.y, not locked, mult)
+	var r := predictor.input(m.x, m.y, not locked, mult, jump_arc.height(_clock))
 	_last_move = Vector2(r.mx, r.mz)
 	stamina.tick(INPUT_DT, _sprinting)
 	_facing.step(Vector2(r.mx, r.mz), _yaw, locked_on, locked, instant, _act_move_mult(act) if instant else -1.0)
@@ -653,7 +681,7 @@ func _send_input() -> void:
 
 ## The server drops abilities while swimming and in safe places.
 func _can_act() -> bool:
-	return _my_state != "swim" and zone_state.kind != "safe" and not (zone_state.kind == "pvp" and not zone_state.pvp_on)
+	return _my_state != "swim" and not predictor.falling() and zone_state.kind != "safe" and not (zone_state.kind == "pvp" and not zone_state.pvp_on)
 
 
 ## Movement factor of the slow window an instant ability opens: its `move_mult`, else -1 (balance default).
@@ -732,11 +760,19 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	_terrain_world = _level.get_node_or_null("Terrain") as TerrainWorld
 	_terrain = _terrain_world.data if _terrain_world != null else null
 	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.ground(p.x, p.y)
-	camera.blocked_fn = Callable() if _terrain == null else func(p: Vector2) -> bool:
-		for sh in _terrain.colliders.near(p.x, p.y):
-			if TerrainColliders.push(sh, p.x, p.y, ThirdCamera.ARM_MARGIN)[2]:
+	EntityView.floor_fn = Callable() if _terrain == null else func(p: Vector2, ref_y: float) -> float: return _floor_at(p, ref_y)
+	camera.blocked_fn = Callable() if _terrain == null else func(p: Vector3) -> bool:
+		var floor_y := _floor_at(Vector2(p.x, p.z), _cur_floor)
+		for sh in _terrain.colliders.near(p.x, p.z):
+			var shape := [] if TerrainColliders.is_rail(sh) else TerrainColliders.for_body(sh, floor_y)
+			if not shape.is_empty() and TerrainColliders.push(shape, p.x, p.z, ThirdCamera.ARM_MARGIN)[2]:
 				return true
 		return false
+	var decks: DeckMap = null if _terrain == null else _terrain.decks
+	camera.cut_fn = Callable() if decks == null else func(a: Vector3, b: Vector3) -> bool:
+		return decks.segment_blocked(a.x, a.z, a.y, b.x, b.z, b.y, ThirdCamera.GROUND_CLEAR, ThirdCamera.GROUND_CLEAR)
+	_ent_fy.clear()
+	_server_fy = null
 	occluders.bind(_level)
 	prop_physics.bind(_level)
 	if _terrain_world != null:
@@ -825,7 +861,7 @@ func _apply_snap(d: Dictionary) -> void:
 		_apply_ent(e)
 	for g in d.get("gone", []):
 		_remove(int(g))
-	predictor.reconcile(int(d.get("ack", 0)), _server_pos)
+	predictor.reconcile(int(d.get("ack", 0)), _server_pos, _server_fy, _my_state == "fall")
 
 
 func _apply_ent(e: Dictionary) -> void:
@@ -836,9 +872,10 @@ func _apply_ent(e: Dictionary) -> void:
 		_char_ids[id] = int(e.char_id)
 	if e.has("pvp"):
 		_pvp[id] = bool(e.pvp)
+	_note_fy(id, e)
 	if loots.has(id):
 		if e.has("pos"):
-			loots[id].position = Vector3(e.pos[0], _gy(e.pos[0], e.pos[1]), e.pos[1])
+			loots[id].position = Vector3(e.pos[0], _floor_of(id, e.pos[0], e.pos[1]), e.pos[1])
 			_loot_pos[id] = Vector2(e.pos[0], e.pos[1])
 		return
 	if _npc_pos.has(id):
@@ -884,12 +921,17 @@ func _apply_ent(e: Dictionary) -> void:
 	if id == my_id:
 		if pos != null:
 			_server_pos = pos
+		if e.has("fy"):
+			_server_fy = e.fy
 		if e.has("state"):
 			_my_state = str(e.state)
 			if _my_state == "dead":
 				_drop_projs(id)
 		return
-	_interp[id].add(_clock, null if pos == null else Vector2(pos[0], pos[1]), yaw, float(e.jy) if e.has("jy") else null)
+	var fy: Variant = null
+	if e.has("fy"):
+		fy = NAN if e.fy == null else float(e.fy)
+	_interp[id].add(_clock, null if pos == null else Vector2(pos[0], pos[1]), yaw, float(e.jy) if e.has("jy") else null, fy)
 	if e.has("state"):
 		views[id].set_state(str(e.state))
 		if str(e.state) == "dead":
@@ -904,7 +946,8 @@ func _add_loot(id: int, e: Dictionary) -> void:
 	var v := LootView.new()
 	add_child(v)
 	v.setup(info.proto, info.rarity)
-	v.position = Vector3(info.pos.x, _gy(info.pos.x, info.pos.y), info.pos.y)
+	_note_fy(id, e)
+	v.position = Vector3(info.pos.x, _floor_of(id, info.pos.x, info.pos.y), info.pos.y)
 	loots[id] = v
 	_loot_pos[id] = info.pos
 
@@ -915,7 +958,7 @@ func _add_npc(id: int, e: Dictionary) -> void:
 	var v := EntityView.new()
 	add_child(v)
 	v.setup("npc", str(e.get("proto", "")))
-	v.position = Vector3(e.pos[0], _gy(e.pos[0], e.pos[1]), e.pos[1])
+	v.position = Vector3(e.pos[0], _floor_of(id, e.pos[0], e.pos[1]), e.pos[1])
 	v.rotation.y = float(e.get("yaw", 0.0))
 	views[id] = v
 	_npc_pos[id] = Vector2(e.pos[0], e.pos[1])
@@ -982,6 +1025,18 @@ func _on_jump(ev: Dictionary) -> void:
 		views[src].play_jump()
 
 
+## `fall`: a fall ended on a surface; damage shows as a number and a hit reaction.
+func _on_fall(ev: Dictionary) -> void:
+	var src := int(ev.get("src", -1))
+	if not views.has(src):
+		return
+	var v: EntityView = views[src]
+	var dmg := int(ev.get("dmg", 0))
+	if dmg > 0:
+		v.hit()
+		Vfx.number(self, v.position + Vector3(0, 2.2, 0), "-%d" % dmg if src == my_id else "%d" % dmg, Vfx.Num.TAKEN if src == my_id else Vfx.Num.OTHER)
+
+
 func _on_ev(d: Dictionary) -> void:
 	for ev in d.get("list", []):
 		_audio_ev(ev)
@@ -992,9 +1047,11 @@ func _on_ev(d: Dictionary) -> void:
 					tip_card.trigger("first_combat")
 			"heal":
 				if views.has(int(ev.dst)):
-					Vfx.floating_text(self, views[int(ev.dst)].position + Vector3(0, 2.2, 0), "+%d" % int(ev.amt), Vfx.COLOR_HEAL, false)
+					Vfx.number(self, views[int(ev.dst)].position + Vector3(0, 2.2, 0), "+%d" % int(ev.amt), Vfx.Num.HEAL)
 			"jump":
 				_on_jump(ev)
+			"fall":
+				_on_fall(ev)
 			"proj":
 				_on_proj(ev)
 			"proj_end":
@@ -1037,6 +1094,7 @@ func _on_ev(d: Dictionary) -> void:
 					_lock_inputs = 0
 					if ev.has("pos"):
 						_server_pos = [float(ev.pos[0]), float(ev.pos[1])]
+						_server_fy = null
 						predictor.pending.clear()
 						predictor.reconcile(predictor.ack, _server_pos)
 						_vis_pos = predictor.pos
@@ -1121,6 +1179,8 @@ func _on_level_changed(level: int) -> void:
 
 func _on_hit(ev: Dictionary) -> void:
 	var dst := int(ev.dst)
+	var src := int(ev.get("src", -1))
+	_note_combat(src, dst)
 	if not views.has(dst):
 		return
 	var v: EntityView = views[dst]
@@ -1128,8 +1188,18 @@ func _on_hit(ev: Dictionary) -> void:
 	v.hit()
 	prop_physics.push(Vector2(v.position.x, v.position.z), 1.8, 2.5 + minf(float(ev.get("amt", 0)), 200.0) / 100.0)
 	var crit := bool(ev.get("crit", false))
-	var color := Vfx.COLOR_CRIT if crit else (Vfx.COLOR_HURT if dst == my_id else Vfx.COLOR_DAMAGE)
-	Vfx.floating_text(self, v.position + Vector3(0, 2.2, 0), "%d%s" % [int(ev.amt), "!" if crit else ""], color, crit)
+	var kind := Vfx.Num.OTHER
+	if dst == my_id:
+		kind = Vfx.Num.TAKEN_CRIT if crit else Vfx.Num.TAKEN
+	elif src == my_id:
+		kind = Vfx.Num.CRIT if crit else Vfx.Num.DEALT
+	Vfx.number(self, v.position + Vector3(0, 2.2, 0), "%s%d%s" % ["-" if dst == my_id else "", int(ev.amt), "!" if crit else ""], kind)
+
+
+## Combat flag for the player frame: the own character dealt or took damage (a dodged hit counts too).
+func _note_combat(src: int, dst: int) -> void:
+	if src == my_id or dst == my_id:
+		_combat_until = _clock + _out_combat_s
 
 
 ## `cast` event (own and others', player and mob): the swing / cast clip starts now so the impact falls on the end of the
@@ -1140,6 +1210,8 @@ func _on_cast(ev: Dictionary) -> void:
 		return
 	var v: EntityView = views[src]
 	var key := str(ev.ab)
+	if int(ev.get("dst", -1)) == my_id and src != my_id and is_hostile(src):
+		_note_combat(src, my_id)
 	var windup := float(ev.get("windup_ms", 0)) / 1000.0
 	if src == my_id:
 		_busy_until = _clock + windup
@@ -1181,8 +1253,9 @@ func _on_miss(ev: Dictionary) -> void:
 		return
 	if not views.has(dst):
 		return
+	_note_combat(src, dst)
 	var v: EntityView = views[dst]
-	Vfx.floating_text(self, v.position + Vector3(0, 2.2, 0), "Dodge" if dst == my_id else "Miss", Vfx.COLOR_MISS, false)
+	Vfx.number(self, v.position + Vector3(0, 2.2, 0), "Dodge" if dst == my_id else "Miss", Vfx.Num.DODGE if dst == my_id else Vfx.Num.MISS)
 	v.sidestep(views[src].position if views.has(src) else v.position + Vector3(0, 0, 1))
 
 
@@ -1199,7 +1272,7 @@ func _view_near(p: Vector3, skip: int) -> Node3D:
 	var best: Node3D = null
 	var best_d := 2.25
 	for id in views:
-		if id == skip or not is_instance_valid(views[id]):
+		if id == skip or not is_instance_valid(views[id]) or absf(views[id].position.y - p.y) > NEAR_Y:
 			continue
 		var d := Vector2(views[id].position.x - p.x, views[id].position.z - p.z).length_squared()
 		if d < best_d:
@@ -1294,6 +1367,7 @@ func _remove(id: int) -> void:
 	_drop_projs(id)
 	target.forget(id)
 	_levels.erase(id)
+	_ent_fy.erase(id)
 	if loots.has(id):
 		loots[id].queue_free()
 		loots.erase(id)
@@ -1327,6 +1401,10 @@ func _on_proj(ev: Dictionary) -> void:
 	var dst := int(ev.get("dst", -1))
 	var p: Array = ev.pos
 	var from := Vector3(p[0], _gy(p[0], p[1]), p[1])
+	if src == my_id:
+		from.y = _cur_floor
+	elif _ent_fy.has(src):
+		from.y = float(_ent_fy[src])
 	var proto: String = views[src].proto if views.has(src) else ""
 	var last := [from + Vector3(0, CHEST_H, 0)]
 	var goal := func() -> Vector3:
@@ -1358,11 +1436,49 @@ func _update_loot_labels() -> void:
 		loots[id].set_label_visible(all or id == _hover_loot)
 
 
+## Remembers the floor y of an entity from an EntState (`fy` only comes with changes; null means back on the terrain).
+func _note_fy(id: int, e: Dictionary) -> void:
+	if e.has("fy"):
+		if e.fy == null:
+			_ent_fy.erase(id)
+		else:
+			_ent_fy[id] = float(e.fy)
+
+
+## Floor y of an entity at (x, z): its deck or fall height, else the terrain.
+func _floor_of(id: int, x: float, z: float) -> float:
+	return float(_ent_fy[id]) if _ent_fy.has(id) else _gy(x, z)
+
+
+## Floor under (x, z) for a body whose floor is at `ref_y`: the deck rule on a map with decks, else the terrain.
+func _floor_at(p: Vector2, ref_y: float) -> float:
+	if _terrain == null:
+		return 0.0
+	var g := _terrain.ground(p.x, p.y)
+	if _terrain.decks == null or not _terrain.decks.near(p.x, p.y):
+		return g
+	var f := _terrain.decks.floor_at(p.x, p.y, ref_y, _terrain.height(p.x, p.y))
+	if f.is_empty():
+		return ref_y
+	return g if f[1] == "" else f[0]
+
+
 ## Entity Y: the terrain under (x, z); a swimming body floats on the water surface.
 func _gy(x: float, z: float) -> float:
 	if _terrain == null:
 		return 0.0
 	return _terrain.ground(x, z) + maxf(_terrain.depth(x, z) - 1.0, 0.0)
+
+
+## Own floor y as drawn: the predicted deck or fall height, else the terrain; a change of floor eases in, a fall does not.
+func _update_own_floor(delta: float) -> void:
+	var aloft := not is_nan(predictor.floor_y())
+	var goal := predictor.floor_y() if aloft else _gy(_vis_pos.x, _vis_pos.y)
+	_floor_easing = aloft or (_floor_easing and absf(goal - _cur_floor) > FLOOR_DONE)
+	if predictor.falling() or not _floor_easing or absf(goal - _cur_floor) > FLOOR_SNAP:
+		_cur_floor = goal
+	else:
+		_cur_floor = lerpf(_cur_floor, goal, 1.0 - exp(-FLOOR_EASE * delta))
 
 
 func _update_views(delta: float) -> void:
@@ -1382,7 +1498,9 @@ func _update_views(delta: float) -> void:
 		else:
 			_vis_pos = _vis_pos.lerp(target, 1.0 - exp(-SMOOTH_RATE * delta))
 		var v: EntityView = views[my_id]
-		v.position = Vector3(_vis_pos.x, _gy(_vis_pos.x, _vis_pos.y) + jump_arc.height(_clock), _vis_pos.y)
+		_update_own_floor(delta)
+		v.floor_y = NAN if is_nan(predictor.floor_y()) else _cur_floor
+		v.position = Vector3(_vis_pos.x, _cur_floor + (0.0 if predictor.falling() else jump_arc.height(_clock)), _vis_pos.y)
 		v.rotation.y = lerp_angle(v.rotation.y, _facing.body_yaw, 1.0 - exp(-BODY_TURN_RATE * delta))
 		v.set_state(_own_anim_state())
 		if not cam_free:
@@ -1390,11 +1508,14 @@ func _update_views(delta: float) -> void:
 		sky.follow(v.position)
 		occluders.tick(delta, camera.global_position, v.position)
 	var focus := Vector3(_vis_pos.x, 0, _vis_pos.y)
+	var ground_at := func(p: Vector2) -> float: return _gy(p.x, p.y)
 	var movers := {my_id: _vis_pos}
 	for id in _interp:
-		var s: Array = _interp[id].sample(_clock)
+		var s: Array = _interp[id].sample(_clock, ground_at)
 		var ev: EntityView = views[id]
-		ev.position = Vector3(s[0].x, _gy(s[0].x, s[0].y) + float(s[2]), s[0].y)
+		var fy: float = s[3]
+		ev.floor_y = fy
+		ev.position = Vector3(s[0].x, (_gy(s[0].x, s[0].y) if is_nan(fy) else fy) + float(s[2]), s[0].y)
 		ev.rotation.y = s[1]
 		movers[id] = s[0]
 		ev.set_far(ev.position.distance_squared_to(focus) > FAR_ANIM_DIST * FAR_ANIM_DIST)
@@ -1404,6 +1525,8 @@ func _update_views(delta: float) -> void:
 func _own_anim_state() -> String:
 	if _my_state in ["dead", "swim"]:
 		return _my_state
+	if predictor.falling():
+		return "fall"
 	return "move" if _last_move != Vector2.ZERO else "idle"
 
 

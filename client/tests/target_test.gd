@@ -39,8 +39,8 @@ func _pick() -> void:
 	_check(TargetPick.pick(origin, fwd, {3: _ent(5, 0, 6)}) == -1, "empty space picks nothing")
 	var hill := func(p: Vector2) -> float: return 6.0 if p.y > 5.0 and p.y < 8.0 else 0.0
 	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 10)}, hill) == -1, "terrain between camera and entity hides it")
-	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 10)}, Callable(), func(p: Vector2) -> bool: return p.y > 4.0 and p.y < 5.0) == -1, "a solid prop footprint hides it")
-	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 10)}, func(_p: Vector2) -> float: return 0.0, func(_p: Vector2) -> bool: return false) == 1, "open ground does not hide")
+	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 10)}, Callable(), func(p: Vector3) -> bool: return p.z > 4.0 and p.z < 5.0) == -1, "a solid prop footprint hides it")
+	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 10)}, func(_p: Vector2) -> float: return 0.0, func(_p: Vector3) -> bool: return false) == 1, "open ground does not hide")
 	_check(TargetPick.pick(origin, fwd, {1: _ent(0, 0, 90)}) == -1, "beyond the pick range nothing")
 
 

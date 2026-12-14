@@ -3,6 +3,10 @@ extends PanelContainer
 ## Bottom-left chat: coloured log + input line. Enter focuses the input; `/s /p /g /w /r` commands.
 
 const SIZE := Vector2(420, 190)
+const ACTIVE_MS := 8000  ## the panel stays visible this long after a line arrives or the mouse leaves
+const IDLE_ALPHA := 0.12  ## nearly invisible while nothing was said
+const OLD_ALPHA := 0.4  ## fading old lines
+const FADE_RATE := 5.0
 
 var chat := ChatState.new()
 var name_click: Callable  ## (name: String, char_id: int, screen_pos: Vector2) -> void, for clicks on player names
@@ -12,6 +16,8 @@ var _log: RichTextLabel
 var _input: LineEdit
 var _channel: Label
 var _toast: Callable  ## (text) -> void; defaults to a system line
+var _last_active_ms := -ACTIVE_MS
+var _lines := 0
 
 
 func setup(state: PlayerState, net: Node, toast: Callable = Callable()) -> void:
@@ -57,6 +63,20 @@ func _exit_tree() -> void:
 	chat.detach()
 
 
+## Fades the panel out when idle: invisible with an empty log, dim with old lines, full while typing, hovered or fresh.
+func _process(delta: float) -> void:
+	var hovered := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_global_rect().has_point(get_viewport().get_mouse_position())
+	if is_typing() or hovered:
+		_last_active_ms = Time.get_ticks_msec()
+	modulate.a = lerpf(modulate.a, alpha_goal(), 1.0 - exp(-FADE_RATE * delta))
+
+
+## Opacity the panel is heading for: 1 while active, dim with old lines, nearly invisible when the log is empty.
+func alpha_goal() -> float:
+	var now := Time.get_ticks_msec()
+	return 1.0 if now - _last_active_ms < ACTIVE_MS else (OLD_ALPHA if _lines > 0 else IDLE_ALPHA)
+
+
 func set_identity(char_name: String, char_id: int) -> void:
 	chat.my_name = char_name
 	chat.my_char_id = char_id
@@ -99,6 +119,8 @@ func _notify(text: String) -> void:
 
 
 func _on_line(line: Dictionary) -> void:
+	_last_active_ms = Time.get_ticks_msec()
+	_lines += 1
 	_log.append_text(ChatState.format_line(line) + "\n")
 	while _log.get_paragraph_count() > ChatState.MAX_LINES:
 		_log.remove_paragraph(0)

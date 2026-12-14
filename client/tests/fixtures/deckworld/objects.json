@@ -1,0 +1,123 @@
+{
+ "objects": [
+  {
+   "id": "wall",
+   "kind": "building",
+   "pos": [
+    70,
+    67.15
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     0.2,
+     2.3
+    ],
+    "y0": 6.0,
+    "y1": 9.0
+   }
+  },
+  {
+   "id": "wall",
+   "kind": "building",
+   "pos": [
+    70,
+    70.85
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     0.2,
+     2.3
+    ],
+    "y0": 6.0,
+    "y1": 9.0
+   }
+  },
+  {
+   "id": "wall",
+   "kind": "building",
+   "pos": [
+    73,
+    72
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.0,
+     0.2
+    ],
+    "y0": 6.0,
+    "y1": 9.0
+   }
+  },
+  {
+   "id": "wall",
+   "kind": "building",
+   "pos": [
+    73,
+    66
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.0,
+     0.2
+    ],
+    "y0": 6.0,
+    "y1": 9.0
+   }
+  },
+  {
+   "id": "wall",
+   "kind": "building",
+   "pos": [
+    76,
+    69
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     0.2,
+     6.0
+    ],
+    "y0": 6.0,
+    "y1": 9.0
+   }
+  },
+  {
+   "id": "trunk",
+   "kind": "tree",
+   "pos": [
+    50,
+    45
+   ],
+   "yaw": 0.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.5,
+    "y0": 0.0,
+    "y1": 12.0,
+    "profile": [
+     [
+      0,
+      1.5
+     ],
+     [
+      3,
+      1.0
+     ],
+     [
+      6,
+      0.4
+     ]
+    ]
+   }
+  }
+ ]
+}

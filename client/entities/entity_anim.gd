@@ -152,7 +152,7 @@ static func shot_slot(kind: String, moving: bool) -> String:
 
 ## IK feet run only for visible, near, living views that are not mid-roll and have a ground sampler.
 static func ik_active(far: bool, on_screen: bool, state: String, has_ground: bool) -> bool:
-	return has_ground and on_screen and not far and state != "dead" and state != "swim"
+	return has_ground and on_screen and not far and state != "dead" and state != "swim" and state != "fall"
 
 
 ## Body lean in degrees: x = pitch into acceleration, z = roll into turns (turn_rate rad/s, speed m/s).

@@ -53,6 +53,8 @@ func setup(d: TerrainData) -> void:
 	grass.name = "Grass"
 	grass.setup(d)
 	add_child(grass)
+	if d.decks != null:
+		add_child(DeckView.build(d.decks))
 	_add_sea_skirt(d)
 
 

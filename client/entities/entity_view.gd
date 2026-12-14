@@ -143,6 +143,8 @@ var run_speed := EntityAnim.RUN_SPEED
 var swim_mult := 0.7  ## balance.terrain.swim_mult: the blend reaches full run at this fraction of the speed
 
 static var ground_fn := Callable()  ## (Vector2 world xz) -> float world y; set by the world for IK feet
+static var floor_fn := Callable()  ## (Vector2 world xz, float reference y) -> float world y: the floor of a body at that height (decks)
+var floor_y := NAN  ## floor under the feet while on a deck or falling (set by the world), NAN on the terrain
 
 static var _scenes := {}
 static var _model_types := {}
@@ -333,7 +335,7 @@ func _update_motion(dt: float) -> void:
 		_pose.local_velocity = _local_vel
 		_pose.base_y = global_position.y
 		_pose.forward = global_basis * Vector3(0, 0, 1)
-		_pose.ground = ground_fn
+		_pose.ground = floor_fn.bind(floor_y) if (not is_nan(floor_y) and floor_fn.is_valid()) else ground_fn
 		_pose.ik_on = EntityAnim.ik_active(_far, _on_screen, state, ground_fn.is_valid())
 
 
@@ -357,6 +359,7 @@ func _update_transition(prev_speed: float, vel: Vector3) -> void:
 
 
 func set_state(s: String) -> void:
+	var was := state
 	state = s
 	run_speed = EntityAnim.RUN_SPEED * (swim_mult if s == "swim" else 1.0)
 	if s in HIT_BLOCKED:
@@ -366,6 +369,8 @@ func set_state(s: String) -> void:
 	if s == "dead":
 		_show_arrow(false)
 	_set_windup(s == "cast" and rank != "")
+	if s == "fall" and was != "fall":
+		play_jump()
 	for slot: String in ["weapon", "offhand"]:
 		if _gear.has(slot):
 			(_gear[slot].node as Node3D).visible = s != "swim"

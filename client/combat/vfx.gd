@@ -2,16 +2,68 @@ class_name Vfx
 extends RefCounted
 ## Combat effects facade: floating numbers, projectiles, ground areas, hit flash, swing trails (see projectile_fx.gd, ground_fx.gd, swing_trail.gd).
 
-const COLOR_DAMAGE := Color(1, 1, 1)
 const COLOR_CRIT := Color(1.0, 0.82, 0.2)
 const COLOR_HURT := Color(1.0, 0.35, 0.3)
-const COLOR_HEAL := Color(0.4, 1.0, 0.5)
-const COLOR_MISS := Color(0.8, 0.85, 0.9)
-const COLOR_CAST := Color(1.0, 0.7, 0.25)
 const AREA_COLORS := {"frost_nova": GroundFx.BLUE, "arcane_blast": Color(0.75, 0.5, 1.0), "caltrop_burst": Color(0.75, 0.65, 0.4),
 	"whirlwind": Color(0.9, 0.9, 0.95), "earthshatter": Color(0.7, 0.5, 0.3)}
 
 
+## Combat numbers: own damage dealt, own crits, damage taken, others' damage, heals, misses and dodges look clearly different.
+enum Num {DEALT, CRIT, TAKEN, TAKEN_CRIT, OTHER, HEAL, MISS, DODGE}
+
+const NUM_STYLE := {
+	Num.DEALT: {"color": Color(1, 1, 1), "pixel": 0.0052, "rise": 0.9, "life": 0.85},
+	Num.CRIT: {"color": Color(1.0, 0.82, 0.2), "pixel": 0.0088, "rise": 1.1, "life": 1.0, "pop": 1.7},
+	Num.TAKEN: {"color": Color(1.0, 0.3, 0.26), "pixel": 0.0062, "rise": 0.7, "life": 0.95},
+	Num.TAKEN_CRIT: {"color": Color(1.0, 0.2, 0.2), "pixel": 0.0086, "rise": 0.8, "life": 1.05, "pop": 1.6},
+	Num.OTHER: {"color": Color(0.78, 0.8, 0.85), "pixel": 0.0040, "rise": 0.7, "life": 0.7},
+	Num.HEAL: {"color": Color(0.4, 1.0, 0.5), "pixel": 0.0056, "rise": 1.2, "life": 1.1},
+	Num.MISS: {"color": Color(0.7, 0.8, 0.95), "pixel": 0.0040, "rise": 0.5, "life": 0.7},
+	Num.DODGE: {"color": Color(0.55, 0.95, 1.0), "pixel": 0.0050, "rise": 0.6, "life": 0.85},
+}
+const NUM_SPREAD := 0.45  ## m, random sideways offset
+const NUM_STACK := 0.3  ## m, extra height per number shown at the same spot within NUM_STACK_S
+const NUM_STACK_S := 0.7
+const NUM_STACK_NEAR := 1.6
+
+static var _recent: Array = []  ## [msec, Vector3] of the latest numbers
+
+
+static func number(parent: Node3D, at: Vector3, text: String, kind: Num) -> void:
+	var st: Dictionary = NUM_STYLE[kind]
+	var now := Time.get_ticks_msec()
+	_recent = _recent.filter(func(r: Array) -> bool: return now - int(r[0]) < int(NUM_STACK_S * 1000.0))
+	var stacked := 0
+	for r in _recent:
+		if Vector2(r[1].x - at.x, r[1].z - at.z).length() < NUM_STACK_NEAR:
+			stacked += 1
+	var cam := parent.get_viewport().get_camera_3d() if parent.is_inside_tree() else null
+	var right := cam.global_basis.x if cam != null else Vector3.RIGHT
+	var spot := at + right * randf_range(-NUM_SPREAD, NUM_SPREAD) + Vector3(0, stacked * NUM_STACK, 0)
+	_recent.append([now, at])
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.pixel_size = float(st.pixel)
+	l.font_size = 64
+	l.outline_size = 12
+	l.modulate = st.color
+	l.position = spot
+	parent.add_child(l)
+	var life := float(st.life)
+	var t := l.create_tween().set_parallel(true)
+	if st.has("pop"):
+		l.scale = Vector3.ONE * float(st.pop)
+		t.tween_property(l, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(l, "position:y", spot.y + float(st.rise), life).set_ease(Tween.EASE_OUT)
+	if kind == Num.DEALT or kind == Num.OTHER:
+		t.tween_property(l, "position", spot + right * randf_range(-0.2, 0.2) + Vector3(0, float(st.rise), 0), life)
+	t.tween_property(l, "modulate:a", 0.0, life * 0.5).set_delay(life * 0.5)
+	t.chain().tween_callback(l.queue_free)
+
+
+## Generic floating label (level-up banner, enhance result).
 static func floating_text(parent: Node3D, at: Vector3, text: String, color: Color, big: bool) -> void:
 	var l := Label3D.new()
 	l.text = text
@@ -65,12 +117,7 @@ static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, a
 			else:
 				GroundFx.pulse(parent, to, r, AREA_COLORS.get(ab, GroundFx.GOLD))
 		_:
-			var o := _orb(parent, COLOR_CAST, 0.5)
-			o.position = from.lerp(to, 0.6) + Vector3(0, 1.0, 0)
-			var t := o.create_tween().set_parallel(true)
-			t.tween_property(o, "scale", Vector3.ONE * 1.8, 0.18)
-			t.tween_property(o.material_override, "albedo_color:a", 0.0, 0.18)
-			t.chain().tween_callback(o.queue_free)
+			SlashFx.play(parent, from, to)
 
 
 ## Kind of a projectile from its caster: mobs throw dark orbs, rangers shoot arrows, everyone else holy bolts.
@@ -123,18 +170,6 @@ static func swing_trail(weapon: Node3D, duration: float, strong: bool) -> void:
 	if weapon == null or not is_instance_valid(weapon):
 		return
 	SwingTrail.start(weapon, duration, strong)
-
-
-static func _orb(parent: Node3D, color: Color, radius: float) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = radius
-	s.height = radius * 2.0
-	mi.mesh = s
-	mi.material_override = _glow(color, 0.9)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
-	return mi
 
 
 static func _glow(color: Color, alpha: float) -> StandardMaterial3D:

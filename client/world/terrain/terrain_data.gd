@@ -26,6 +26,7 @@ var objects: Array = []
 var water: Dictionary = {}
 var features: Dictionary = {}
 var colliders: TerrainColliders
+var decks: DeckMap  ## multi-level surfaces (decks.json), null on a map without them
 var obj_chunk_m := 64.0
 var obj_chunks: Dictionary = {}  ## "cx,cz" -> Array of indices into `objects` (objects_chunks.json)
 var max_slope_deg := 40.0
@@ -66,7 +67,8 @@ static func load_map(id: String) -> TerrainData:
 	var t := TerrainData.new()
 	t._init_from(id, meta_d, rasters.height, rasters.water, rasters.slope,
 		RegionData.read_json(dir + "objects.json").get("objects", []), RegionData.read_json(dir + "water.json"),
-		RegionData.read_json(dir + "features.json"), RegionData.read_json("res://data/balance.json").get("terrain", {}))
+		RegionData.read_json(dir + "features.json"), RegionData.read_json("res://data/balance.json").get("terrain", {}),
+		DeckMap.load_map(id))
 	if not rasters.grass.is_empty():
 		t._grass = Image.create_from_data(w, h, false, Image.FORMAT_L8, rasters.grass)
 	t._index_objects(RegionData.read_json(dir + "objects_chunks.json"))
@@ -105,7 +107,7 @@ func _index_objects(idx: Dictionary) -> void:
 
 
 func _init_from(id: String, meta_d: Dictionary, height: PackedByteArray, water_r: PackedByteArray, slope: PackedByteArray,
-		objs: Array, water_d: Dictionary, feat: Dictionary, rules: Dictionary) -> void:
+		objs: Array, water_d: Dictionary, feat: Dictionary, rules: Dictionary, deck_map: DeckMap = null) -> void:
 	map_id = id
 	meta = meta_d
 	res = float(meta_d.resolution_m)
@@ -131,7 +133,8 @@ func _init_from(id: String, meta_d: Dictionary, height: PackedByteArray, water_r
 	swim_mult = float(rules.get("swim_mult", swim_mult))
 	for b in water_d.get("bridges", []):
 		_decks.append(_deck_of(b))
-	colliders = TerrainColliders.build(objs)
+	decks = deck_map
+	colliders = TerrainColliders.build(objs, deck_map.rail_boxes() if deck_map != null else [])
 
 
 ## Deck rectangle of a bridge: the a-b abutment segment and `width` when present (generator >= W-007a), else the scaled model.

@@ -35,7 +35,8 @@ var yaw := DEFAULT_YAW
 var pitch := DEFAULT_PITCH
 var distance := DEFAULT_DIST
 var ground_fn := Callable()  ## (Vector2 world xz) -> float world y; optional
-var blocked_fn := Callable()  ## (Vector2 world xz) -> bool, true inside a solid prop footprint; optional
+var blocked_fn := Callable()  ## (Vector3 world point) -> bool, true inside a solid prop footprint (a tapered trunk at that height); optional
+var cut_fn := Callable()  ## (Vector3 from, Vector3 to) -> bool, true when a deck floor or underside cuts the segment; optional
 var _focus_y := 0.0
 var _y_ready := false
 var _arm := DEFAULT_DIST
@@ -69,7 +70,7 @@ func follow(target: Vector3, dt: float = 0.0) -> void:
 		_focus_y = smooth_y(_focus_y, goal, dt)
 	var pivot := Vector3(target.x, _focus_y + PIVOT_H, target.z)
 	var fwd := forward_of(yaw, pitch)
-	var goal_arm := arm_length(pivot, fwd, distance, ground_fn, blocked_fn)
+	var goal_arm := arm_length(pivot, fwd, distance, ground_fn, blocked_fn, cut_fn)
 	if first or goal_arm < _arm:
 		_arm = goal_arm
 	else:
@@ -87,15 +88,19 @@ static func right_of(h: float) -> Vector3:
 
 
 ## Spring-arm length: the free distance from the pivot back along -fwd, at most `want`.
-static func arm_length(pivot: Vector3, fwd: Vector3, want: float, ground: Callable, blocked: Callable) -> float:
+static func arm_length(pivot: Vector3, fwd: Vector3, want: float, ground: Callable, blocked: Callable, cut: Callable = Callable()) -> float:
 	var t := ARM_STEP
+	var prev := pivot
 	while t <= want:
 		var p := pivot + right_of(atan2(fwd.x, fwd.z)) * SHOULDER - fwd * t
+		if cut.is_valid() and bool(cut.call(prev, p)):
+			return maxf(t - ARM_STEP - ARM_MARGIN, ARM_MIN)
+		prev = p
 		var xz := Vector2(p.x, p.z)
 		var g := float(ground.call(xz)) if ground.is_valid() else -INF
 		if p.y < g + GROUND_CLEAR:
 			return maxf(t - ARM_MARGIN, ARM_MIN)
-		if blocked.is_valid() and p.y < g + PROP_CLEAR_H and bool(blocked.call(xz)):
+		if blocked.is_valid() and p.y < g + PROP_CLEAR_H and bool(blocked.call(p)):
 			return maxf(t - ARM_MARGIN, ARM_MIN)
 		t += ARM_STEP
 	return want
