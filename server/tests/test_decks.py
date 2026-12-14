@@ -412,3 +412,22 @@ def test_spawn_and_respawn_on_a_deck_follow_the_spawn_height(fw):
     sp2.pop("y")
     g = fw.spawn_mob(sp2)
     assert g.deck is None and g.home_fy is None
+
+
+def _spiral(turn_deg, r=8.0, width=2.5, rise_per_turn=12.0, step_deg=15):
+    pts = [[round(r * math.cos(math.radians(a)), 3), round(rise_per_turn * a / 360, 3), round(r * math.sin(math.radians(a)), 3)]
+           for a in range(0, turn_deg + 1, step_deg)]
+    return {"version": 1, "surfaces": [{"id": "ramp", "kind": "strip", "pts": pts, "width": width,
+                                         "sides": ["rail", "rail"], "ends": ["open", "open"]}]}
+
+
+def test_a_strip_that_passes_over_itself_is_rejected():
+    with pytest.raises(DeckError, match="overlaps itself"):
+        DeckMap.from_dict(_spiral(420))
+
+
+def test_a_spiral_split_below_one_turn_and_a_tight_bend_load():
+    DeckMap.from_dict(_spiral(300))
+    hairpin = [[0, 0, 0], [6, 0, 0], [8, 0, 2], [6, 0, 4], [0, 0, 4]]  # U-turn 4 m wide, width 3: sides do not touch
+    DeckMap.from_dict({"version": 1, "surfaces": [{"id": "u", "kind": "strip", "pts": hairpin, "width": 3,
+                                                   "sides": ["open", "open"], "ends": ["open", "open"]}]})

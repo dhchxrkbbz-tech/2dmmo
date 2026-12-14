@@ -40,6 +40,30 @@ def _seg_d2(px: float, pz: float, ax: float, az: float, bx: float, bz: float) ->
     return ex * ex + ez * ez
 
 
+def _segs_d2(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float], d: tuple[float, float]) -> float:
+    """Squared distance of two segments in x/z (0 when they cross)."""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    if side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0:
+        return 0.0
+    return min(_seg_d2(*a, *c, *d), _seg_d2(*b, *c, *d), _seg_d2(*c, *a, *b), _seg_d2(*d, *a, *b))
+
+
+def _strip_overlaps_itself(pts: list[tuple[float, float, float]], width: float) -> bool:
+    """A strip whose centreline comes back within `width` of itself in x/z (a spiral passing over itself): the height
+    lookup would hide one of the two layers. Neighbours closer than 2 widths along the line are a bend, not an overlap."""
+    xz = [(p[0], p[2]) for p in pts]
+    arc = [0.0]
+    for i in range(1, len(xz)):
+        arc.append(arc[-1] + math.dist(xz[i - 1], xz[i]))
+    w2 = width * width
+    for i in range(len(xz) - 1):
+        for j in range(i + 2, len(xz) - 1):
+            if arc[j] - arc[i + 1] >= 2 * width and _segs_d2(xz[i], xz[i + 1], xz[j], xz[j + 1]) < w2:
+                return True
+    return False
+
+
 def _inside(px: float, pz: float, xz: list[tuple[float, float]]) -> bool:
     """Inside the polygon or within EPS of its boundary."""
     inside, j = False, len(xz) - 1
@@ -192,6 +216,8 @@ class Surface:
             raise DeckError(f"{where}: 'sides' and 'ends' must have two entries")
         sk = [self._link(v, where, ids) for v in sides]
         ek = [self._link(v, where, ids) for v in ends]
+        if _strip_overlaps_itself(pts, float(w)):
+            raise DeckError(f"{where}: strip overlaps itself in x/z; split it into linked strips (each turn < 360 deg)")
         left, right = strip_quads(pts, float(w))
         for i in range(len(pts) - 1):
             a, b = pts[i], pts[i + 1]
