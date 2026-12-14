@@ -73,36 +73,54 @@ class Environment:
         self.day_s, self.sync_s, self.phases = w["day_s"], w["time_sync_s"], w["phases"]
         self.fixed_time: float | None = w.get("fixed_time")
         self.weather_on: bool = w.get("weather_enabled", True)
+        # a region's `environment` object overrides the global `balance.world` values
+        self._region: dict[str, tuple[float | None, bool]] = {}
+        for rid, reg in realm.data.regions.items():
+            ov = reg.get("environment", {})
+            self._region[rid] = (ov.get("fixed_time", self.fixed_time), ov.get("weather_enabled", self.weather_on))
         now_ms = round(self.clock() * 1000)
         self.zones = ({z: Weather(z, realm.data.weather, now_ms, seed) for z in realm.data.weather["zones"]}
-                      if self.weather_on else {})
+                      if any(on for _, on in self._region.values()) else {})
         self.next_sync = 0.0
         self.offset_s = 0.0  # only dev_time moves it; the day is otherwise the wall clock
 
-    def _t(self, now: float) -> float:
-        return self.fixed_time if self.fixed_time is not None else time_of_day(now + self.offset_s, self.day_s)
+    def fixed_in(self, region_id: str | None) -> float | None:
+        return self._region[region_id][0] if region_id in self._region else self.fixed_time
 
-    def time_msg(self, now: float) -> dict[str, Any]:
-        """With `fixed_time` the clock is frozen: the day length is reported as `FROZEN_DAY_S`, so the client's
+    def weather_in(self, region_id: str | None) -> bool:
+        return self._region[region_id][1] if region_id in self._region else self.weather_on
+
+    def _t(self, now: float, region_id: str | None = None) -> float:
+        fixed = self.fixed_in(region_id)
+        return fixed if fixed is not None else time_of_day(now + self.offset_s, self.day_s)
+
+    def time_msg(self, now: float, region_id: str | None = None) -> dict[str, Any]:
+        """With a fixed time the clock is frozen: the day length is reported as `FROZEN_DAY_S`, so the client's
         interpolation `t + (now - server_ms) / day_s` stays at the fixed time."""
-        return {"t": round(self._t(now), 6), "day_s": FROZEN_DAY_S if self.fixed_time is not None else self.day_s,
+        frozen = self.fixed_in(region_id) is not None
+        return {"t": round(self._t(now, region_id), 6), "day_s": FROZEN_DAY_S if frozen else self.day_s,
                 "server_ms": round(now * 1000)}
 
-    def phase(self, now: float | None = None) -> str:
+    def phase(self, now: float | None = None, region_id: str | None = None) -> str:
         now = self.clock() if now is None else now
-        return phase(self._t(now), self.phases)
+        return phase(self._t(now, region_id), self.phases)
+
+    def _send_time(self, now: float) -> None:
+        msgs: dict[str, dict[str, Any]] = {}
+        for p in self.realm.all_players():
+            if p.region not in msgs:
+                msgs[p.region] = self.time_msg(now, p.region)
+            p.session.send_nowait("world_time", msgs[p.region])
 
     def set_time(self, t: float) -> None:
         """Dev: jump the time of day to `t` (0..1) for everyone."""
         now = self.clock()
         self.offset_s = t * self.day_s - now % self.day_s
-        msg = self.time_msg(now)
-        for p in self.realm.all_players():
-            p.session.send_nowait("world_time", msg)
+        self._send_time(now)
 
     def zone_for(self, region_id: str, spot: Any) -> str | None:
         """Weather zone at a spot: that of its smallest area that has one, else the region's default."""
-        cfg = self.realm.data.weather.get("regions", {}).get(region_id) if self.weather_on else None
+        cfg = self.realm.data.weather.get("regions", {}).get(region_id) if self.weather_in(region_id) else None
         if cfg is None:
             return None
         return next((cfg["areas"][a] for a in spot.areas if a in cfg["areas"]), cfg["default"])
@@ -135,7 +153,7 @@ class Environment:
     def enter(self, p: Any) -> None:
         """Right after `world_enter` / `region_change`: the clock, and the weather where the player stands (none in an
         instance)."""
-        p.session.send_nowait("world_time", self.time_msg(self.clock()))
+        p.session.send_nowait("world_time", self.time_msg(self.clock(), p.region))
         p.wzone = ""
         if p.instance is None and (spot := self.realm.of(p).region.spot(p.x, p.z)) is not None:
             self.on_move(p, p.region, spot)
@@ -144,9 +162,7 @@ class Environment:
         now = self.clock()
         if now >= self.next_sync:
             self.next_sync = now + self.sync_s
-            msg = self.time_msg(now)
-            for p in self.realm.all_players():
-                p.session.send_nowait("world_time", msg)
+            self._send_time(now)
         now_ms = round(now * 1000)
         for zone, wz in self.zones.items():
             if wz.advance(now_ms):

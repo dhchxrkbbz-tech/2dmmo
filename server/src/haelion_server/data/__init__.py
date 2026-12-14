@@ -99,6 +99,20 @@ class _Checker:
         return m
 
 
+def _check_parked(c: "_Checker", d: dict[str, Any]) -> None:
+    """`parked: true` keeps content in the data but out of the game (not on the current map)."""
+    if not isinstance(d.get("parked", False), bool):
+        c.fail("'parked' must be true or false")
+
+
+def _check_environment(c: "_Checker", d: dict[str, Any], where: str) -> None:
+    """`fixed_time` / `weather_enabled` of `balance.world` and of a region's `environment` object."""
+    if "fixed_time" in d and not 0 <= c.num(d, "fixed_time") < 1:
+        c.fail(f"{where}.fixed_time must be in [0, 1)")
+    if "weather_enabled" in d and not isinstance(d["weather_enabled"], bool):
+        c.fail(f"{where}.weather_enabled must be true or false")
+
+
 def _check_balance(b: dict[str, Any]) -> None:
     c = _Checker("balance.json", "")
     dmg = c.obj(b, "damage")
@@ -196,7 +210,10 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("world.phases must have exactly dawn, day, dusk, night")
     if not 0 < c.num(ph, "dawn", min_=0) < c.num(ph, "day", min_=0) < c.num(ph, "dusk", min_=0) < c.num(ph, "night") < 1:
         c.fail("world.phases must satisfy 0 < dawn < day < dusk < night < 1 (night wraps midnight)")
-    c.num(c.obj(b, "deck"), "level_band_m", positive=True)
+    dk = c.obj(b, "deck")
+    c.num(dk, "level_band_m", positive=True)
+    if not 0 < c.num(dk, "max_slope_deg") < 90:
+        c.fail("deck.max_slope_deg must be in (0, 90)")
     fl = c.obj(b, "fall")
     for k in ("safe_m", "gravity", "terminal_mps"):
         c.num(fl, k, positive=True)
@@ -208,10 +225,7 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("fall.min_hp must be an integer")
     if not 0 < c.num(fl, "air_control") <= 1:
         c.fail("fall.air_control must be in (0, 1]")
-    if "fixed_time" in wd and not 0 <= c.num(wd, "fixed_time") < 1:
-        c.fail("world.fixed_time must be in [0, 1)")
-    if "weather_enabled" in wd and not isinstance(wd["weather_enabled"], bool):
-        c.fail("world.weather_enabled must be true or false")
+    _check_environment(c, wd, "world")
     lc = c.obj(b, "loot")
     c.num(lc, "despawn_s", positive=True)
     c.num(lc, "pickup_range_m", positive=True)
@@ -716,6 +730,7 @@ def _check_quests(quests: dict[str, Any], npcs: dict[str, Any], mobs: dict[str, 
         if not isinstance(q, dict):
             c.fail("must be an object")
         c.text(q, "name")
+        _check_parked(c, q)
         if q.get("type") not in QUEST_TYPES:
             c.fail(f"'type' must be one of {list(QUEST_TYPES)}")
         for key in ("giver", "turn_in"):
@@ -910,6 +925,10 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
                 dcc.fail("'pos' must be inside bounds")
         if not isinstance(reg.get("dev", False), bool):
             c.fail("'dev' must be true or false")
+        env = reg.get("environment", {})
+        if not isinstance(env, dict) or set(env) - {"fixed_time", "weather_enabled"}:
+            c.fail("'environment' must be an object with only fixed_time / weather_enabled")
+        _check_environment(c, env, "environment")
         if "terrain" in reg and (not isinstance(reg["terrain"], str) or not re.fullmatch(r"[a-z0-9_]+", reg["terrain"])):
             c.fail("'terrain' must name a folder under shared/world/")
         if "terrain" in reg and reg.get("instance"):
@@ -948,6 +967,7 @@ def _check_regions(regions: dict[str, Any], mobs: dict[str, Any]) -> None:
             if sc.num(sp, "count", positive=True) != int(sp["count"]):
                 sc.fail("'count' must be an integer")
             sc.num(sp, "radius", min_=0)
+            _check_parked(sc, sp)
         if "boss_spawn" in reg:
             bs = c.obj(reg, "boss_spawn")
             c.text(bs, "boss")
@@ -1061,6 +1081,9 @@ def _load_terrains(root: Path, regions: dict[str, Any], balance: dict[str, Any])
             out[name] = Terrain.load(folder, rules)
         except TerrainError as e:
             raise DataError(f"regions: {rid}: {e}") from None
+        decks, cap = out[name].decks, balance["deck"]["max_slope_deg"]
+        if decks is not None and (steep := decks.steepest_deg()) > cap + 1e-6:
+            raise DataError(f"regions: {rid}: decks.json has a surface of {steep:.1f} deg, above deck.max_slope_deg {cap}")
         b = reg["bounds"]
         if b["min"][0] < 0 or b["min"][1] < 0 or b["max"][0] > out[name].w * out[name].res                 or b["max"][1] > out[name].h * out[name].res:
             raise DataError(f"regions: {rid}: bounds exceed the terrain map")
@@ -1102,6 +1125,7 @@ def _check_camps(camps: dict[str, Any], regions: dict[str, Any], mobs: dict[str,
     tpls = c.obj(camps, "templates")
     for tid, t in tpls.items():
         tc = _Checker("camps.json", tid)
+        _check_parked(tc, t)
         if t.get("kind") not in ("camp", "wildlife"):
             tc.fail("'kind' must be 'camp' or 'wildlife'")
         if not t.get("biomes") or not set(t["biomes"]) <= set(BIOMES):
@@ -1187,6 +1211,7 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
         if not isinstance(d, dict):
             c.fail("must be an object")
         c.text(d, "name")
+        _check_parked(c, d)
         tpl = regions.get(c.text(d, "region"))
         if tpl is None or not tpl.get("instance"):
             c.fail(f"'region' must name an instance template region (got '{d['region']}')")

@@ -49,7 +49,7 @@ class _Spots:
                 self._roads.setdefault((math.floor(x / ROAD_CELL_M), math.floor(z / ROAD_CELL_M)), []).append((x, z, half))
         self._pois = [(*p["pos"], p["radius"] + (pl["mob_spawn_buffer_m"] if p["type"] == "mob_spawn" else pl["poi_buffer_m"]))
                       for p in terrain.pois]
-        self._pois += [(*sp["pos"], sp["radius"] + pl["mob_spawn_buffer_m"]) for sp in region.mob_spawns]
+        self._pois += [(*sp["pos"], sp["radius"] + pl["mob_spawn_buffer_m"]) for sp in region.mob_spawns if not sp.get("parked")]
         self.min_x, self.min_z, self.max_x, self.max_z = region.min_x + 12, region.min_z + 12, region.max_x - 12, region.max_z - 12
 
     def road_gap(self, x: float, z: float) -> float:
@@ -97,7 +97,7 @@ def _pick(rng: random.Random, cfg: Any, mobs: Any, spots: _Spots, x: float, z: f
     biome = spots.t.biome_at(x, z)
     options: list[tuple[float, str, int]] = []
     for tid, t in cfg["templates"].items():
-        if t["kind"] != kind or bool(t.get("night_only")) != night_only:
+        if t["kind"] != kind or bool(t.get("night_only")) != night_only or t.get("parked"):
             continue
         aw = max((t.get("area_weight", {}).get(a, 0) for a in spot.areas), default=0)
         if biome not in t["biomes"] and not aw:
@@ -210,7 +210,7 @@ class CampSystem:
     def is_night(self) -> bool:
         if self.phase_fn is not None:
             return self.phase_fn() == "night"
-        return self.w.realm is not None and self.w.realm.env.phase() == "night"
+        return self.w.realm is not None and self.w.realm.env.phase(region_id=self.w.region.id) == "night"
 
     def _ticks(self, seconds: float) -> int:
         return round(seconds * self.w.tick_rate)

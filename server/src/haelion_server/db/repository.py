@@ -163,7 +163,7 @@ def save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> Non
 
 def _save_characters(conn: sqlite3.Connection, rows: list[dict[str, Any]]) -> None:
     conn.executemany(
-        "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, "
+        "UPDATE characters SET level=:level, xp=:xp, region=:region, pos_x=:pos_x, pos_z=:pos_z, pos_fy=:pos_fy, "
         "yaw=:yaw, hp=:hp, last_city=:last_city, free_points=:free_points, gold=:gold, waypoints=:waypoints, alloc_str=:alloc_str, "
         "alloc_dex=:alloc_dex, alloc_int=:alloc_int, alloc_vit=:alloc_vit, pvp_kills=:pvp_kills, "
         "arena_1v1=:arena_1v1, arena_3v3=:arena_3v3, entered=1 WHERE id=:char_id",
