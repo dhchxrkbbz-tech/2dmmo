@@ -4,11 +4,10 @@ extends VBoxContainer
 ## shows its two groups as two columns of compact frames. Right-click a frame as leader for Kick / Promote.
 
 const CLASS_COLORS := {
-	"warrior": Color("#d9a066"), "ranger": Color("#9ad45a"), "cleric": Color("#f2f2f2"),
+	"warrior": Color("#d9a066"), "ranger": Color("#9ad45a"), "mage": Color("#f2f2f2"),
 }
 const ALIVE_COLOR := Color(0.3, 0.75, 0.3)
 const DEAD_COLOR := Color(0.35, 0.35, 0.38)
-const MARK_COLORS := {"spread": Color("#FF9A2E"), "stack": Color("#4FC3FF"), "fixate": Color("#E0409A")}
 const DEFAULT_COLOR := Color("#cccccc")
 const CROWN_COLOR := Color("#ffd24a")
 const BAR_W := 150.0
@@ -33,7 +32,6 @@ var _title: Label
 var _raid_btn: Button
 var _body: BoxContainer
 var _frames := {}  ## char_id -> {panel, name, fill: ColorRect, hp: Label}
-var _marks := {}  ## char_id -> raid mark kind ("spread", "stack", "fixate")
 
 
 func setup(party: PartyState, net: Node) -> void:
@@ -127,27 +125,6 @@ func refresh() -> void:
 		f.fill.color = DEAD_COLOR if dead else ALIVE_COLOR
 		f.hp.text = "%d/%d" % [int(m.hp), int(m.hp_max)] if f.hp.visible else ""
 		f.name.text = f.label + (" (dead)" if dead else "")
-
-
-## Highlights the frames of raid-marked members (`marks`: char id -> mark kind).
-func set_marks(marks: Dictionary) -> void:
-	if marks == _marks:
-		return
-	_marks = marks.duplicate()
-	for cid in _frames:
-		var panel: PanelContainer = _frames[cid].panel
-		if _marks.has(cid):
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0, 0, 0, 0.35)
-			sb.border_color = MARK_COLORS.get(str(_marks[cid]), Color.WHITE)
-			sb.set_border_width_all(2)
-			panel.add_theme_stylebox_override("panel", sb)
-		else:
-			panel.remove_theme_stylebox_override("panel")
-
-
-func marked_kind(char_id: int) -> String:
-	return str(_marks.get(char_id, ""))
 
 
 func frame_text(char_id: int) -> String:

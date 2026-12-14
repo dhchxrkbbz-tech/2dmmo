@@ -25,21 +25,6 @@ func _party(n: int, raid: bool) -> PartyState:
 
 func _run() -> void:
 	var m := RaidState.new()
-	m.apply_mark({"src": 9, "kind": "spread", "targets": [1, 2], "radius": 6.0, "resolve_tick": 180}, 100.0)
-	m.apply_mark({"src": 9, "kind": "stack", "targets": [2], "radius": 5.0, "resolve_tick": 160}, 100.0)
-	_check(m.marks.size() == 2 and m.mark_of(2).kind == "stack" and m.mark_of(1).kind == "spread" and m.mark_of(3).is_empty(), "marks per target, earliest wins")
-	_check(is_equal_approx(RaidState.mark_left(m.marks[0], 120.0), 3.0) and RaidState.mark_left(m.marks[0], 500.0) == 0.0, "mark countdown")
-	m.expire(165.0)
-	_check(m.marks.size() == 1, "stack expired after resolve")
-	m.apply_mark({"src": 5, "kind": "fixate", "targets": [1], "radius": 4.0, "resolve_tick": 400}, 200.0)
-	m.apply_mark({"src": 5, "kind": "fixate", "targets": [2], "radius": 4.0, "resolve_tick": 420}, 210.0)
-	var fix := m.marks.filter(func(x: Dictionary) -> bool: return x.kind == "fixate")
-	_check(fix.size() == 1 and fix[0].targets == [2], "fixate retarget replaces the old mark")
-	m.apply_mark({"src": 1, "kind": "bogus", "targets": [1]}, 0.0)
-	_check(m.marks.size() == 2, "unknown kind ignored")
-	m.clear_marks()
-	_check(m.marks.is_empty(), "marks cleared")
-
 	var now := 1_700_000_000.0
 	var until := int(now) + 2 * 86400 + 5 * 3600
 	var txt := RaidState.lockout_text(until, now)
@@ -60,8 +45,6 @@ func _run() -> void:
 	ps.members[1]["hp"] = 0
 	f.setup(ps, null)
 	ps.changed.emit()
-	f.set_marks({101: "spread", 102: "stack"})
-	_check(f.marked_kind(101) == "spread" and f.marked_kind(100) == "", "frame mark border state")
 	_check(f.frame_text(101) == "P1 (dead)" and f.frame_text(100) == "P0", "dead frame text")
 	f.free()
 	quit(1 if _fails > 0 else 0)

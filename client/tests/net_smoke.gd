@@ -49,7 +49,7 @@ func _run() -> void:
 	var snaps := []
 	_net.on("snap", func(d: Dictionary) -> void: snaps.append(d))
 	for i in 6:
-		_net.send("input", {"seq": i + 1, "move": [1, 0], "yaw": 0.0, "act": null, "target": null})
+		_net.send("input", {"seq": i + 1, "move": [1, 0], "yaw": 0.0, "act": null})
 		await create_timer(0.05).timeout
 	await create_timer(0.3).timeout
 	_check(not snaps.is_empty(), "received snap (%d)" % snaps.size())

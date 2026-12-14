@@ -1,9 +1,9 @@
 class_name ProjectileFx
 extends Node3D
-## One flying projectile: arrow model or magic orb, particle trail, impact effect. `spawn` flies to a point in a fixed
-## time (the arc is visual only); `launch` (S-053) flies straight along a direction at a speed for `range` metres
-## until `finish` is called with the server's end point. Arrows stay stuck in the target (or the ground) for a few
-## seconds, then shrink away.
+## One flying projectile (protocol 2): arrow model or magic orb with a particle trail and an impact effect. The server
+## projectile homes on its target entity: `launch` flies toward the live goal point at the server's speed until `finish`
+## is called with the end point of `proj_end`. Arrows stay stuck in the target (or the ground) for a few seconds, then
+## shrink away.
 
 enum Kind { ARROW, HOLY, DARK }
 
@@ -16,85 +16,63 @@ const DARK_RIM := Color(0.1, 0.02, 0.2)
 
 var kind := Kind.ARROW
 var strong := false
-var _from := Vector3.ZERO
-var _to := Vector3.ZERO
-var _arc := 0.0
+var goal := Callable()  ## () -> Vector3 current aim point of the target (chest height); empty = fly on to the last one
 var _body: Node3D
 var _trail: GPUParticles3D
 var _target: Node3D
-var _last := Vector3.ZERO
-var _dir := Vector3.ZERO
 var _speed := 0.0
-var _range := 0.0
-var _flown := 0.0
+var _goal := Vector3.ZERO
 var _ended := false
 
 
-static func spawn(parent: Node3D, k: Kind, from: Vector3, to: Vector3, dur: float, is_strong: bool, target: Node3D) -> ProjectileFx:
+## Homing server projectile from `from` toward `goal_fn()` at `speed` m/s.
+static func launch(parent: Node3D, k: Kind, from: Vector3, goal_fn: Callable, speed: float, is_strong: bool) -> ProjectileFx:
 	var fx := ProjectileFx.new()
 	fx.kind = k
 	fx.strong = is_strong
-	fx._from = from
-	fx._to = to
-	fx._target = target
-	fx._arc = clampf(from.distance_to(to) * 0.035, 0.08, 0.8) if k == Kind.ARROW else 0.0
-	parent.add_child(fx)
-	fx.position = from
-	fx._build()
-	var t := fx.create_tween()
-	t.tween_method(fx._step, 0.0, 1.0, dur)
-	t.tween_callback(fx._arrive)
-	return fx
-
-
-## Server projectile: straight flight from `from` along the horizontal `dir`; no homing, no stop at the cast target.
-static func launch(parent: Node3D, k: Kind, from: Vector3, dir: Vector3, speed: float, range_m: float, is_strong: bool) -> ProjectileFx:
-	var fx := ProjectileFx.new()
-	fx.kind = k
-	fx.strong = is_strong
-	fx._from = from
-	fx._to = from + dir * range_m
-	fx._dir = dir
+	fx.goal = goal_fn
 	fx._speed = speed
-	fx._range = range_m
+	fx._goal = goal_fn.call() if goal_fn.is_valid() else from
 	parent.add_child(fx)
 	fx.position = from
 	fx._build()
-	if k == Kind.ARROW:
-		fx.global_transform.basis = Basis.looking_at(dir, Vector3.UP)
+	fx._aim(fx._goal - from)
 	return fx
 
 
 func _process(delta: float) -> void:
 	if _speed <= 0.0 or _ended:
 		return
-	_flown = minf(_flown + _speed * delta, _range)
-	position = _from + _dir * _flown
-	if _flown >= _range and not has_meta("waiting"):
-		set_meta("waiting", true)
-		get_tree().create_timer(1.5).timeout.connect(_expire)
+	if goal.is_valid():
+		_goal = goal.call()
+	var d := _goal - position
+	var step := _speed * delta
+	if d.length() > step:
+		position += d.normalized() * step
+		_aim(d)
+	else:
+		position = _goal
 
 
-func _expire() -> void:
-	if is_instance_valid(self) and not _ended:
-		finish(position, "range", null)
+func _aim(d: Vector3) -> void:
+	if kind == Kind.ARROW and d.length_squared() > 0.000001:
+		global_transform.basis = Basis.looking_at(d.normalized(), Vector3.UP)
 
 
-## Ends a server projectile at `at` (`why`: hit / blocked / range); `target` is the node hit.
+## Ends a server projectile at `at` (`why`: hit / lost / range); `target` is the node hit.
 func finish(at: Vector3, why: String, target: Node3D) -> void:
 	if _ended:
 		return
 	_ended = true
 	position = at
-	_to = at
-	if why == "range":
+	if why != "hit":
 		if _trail != null:
 			_trail.emitting = false
 		var t := create_tween()
 		t.tween_property(_body, "scale", Vector3.ONE * 0.001, 0.25)
 		t.tween_callback(queue_free)
 		return
-	_target = target if why == "hit" else null
+	_target = target
 	_arrive()
 
 
@@ -119,7 +97,6 @@ func _build() -> void:
 	else:
 		_trail.free()
 		_trail = null
-	_last = _from
 
 
 func _trail_params() -> Dictionary:
@@ -152,20 +129,8 @@ static func _orb(core: Color, rim: Color, radius: float) -> MeshInstance3D:
 	return mi
 
 
-func _pos_at(f: float) -> Vector3:
-	return _from.lerp(_to, f) + Vector3(0, sin(PI * f) * _arc, 0)
-
-
-func _step(f: float) -> void:
-	var p := _pos_at(f)
-	position = p
-	var d := _pos_at(minf(f + 0.02, 1.0)) - p
-	if kind == Kind.ARROW and d.length_squared() > 0.000001:
-		global_transform.basis = Basis.looking_at(d.normalized(), Vector3.UP)
-
-
 func _arrive() -> void:
-	var at := _to
+	var at := position
 	if _trail != null:
 		_trail.emitting = false
 	match kind:

@@ -45,7 +45,7 @@ func _run() -> void:
 	net.connect_to_server()
 	await _until(func() -> bool: return net.is_ready())
 	await _req(net, "register", {"user": "ui%d" % (randi() % 100000000), "pass": "secret123"})
-	var r: Array = await _req(net, "char_create", {"name": "Ui%d" % (randi() % 1000000), "class": "cleric"})
+	var r: Array = await _req(net, "char_create", {"name": "Ui%d" % (randi() % 1000000), "class": "mage"})
 	r = await _req(net, "enter_world", {"char_id": int(r[1].char.id)})
 	var world := preload("res://world/world.tscn").instantiate() as World
 	world.setup(r[1])

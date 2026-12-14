@@ -50,8 +50,8 @@ func _init() -> void:
 	card.trigger("first_loot")
 	_check(not card.visible and card.queued() == 0, "don't-show-tips clears and blocks")
 
-	_check(Hud.slot_tooltip("Cleave", "Q", {"cooldown_s": 6.0}) == "Cleave [Q]\nCooldown: 6.0 s", "slot tooltip with cooldown")
-	_check(Hud.slot_tooltip("Attack", "LMB", {}) == "Attack [LMB]", "slot tooltip without cooldown")
+	_check(Hud.slot_tooltip("Cleave", "3", {"cooldown_s": 6.0}) == "Cleave [3]\nCooldown: 6.0 s", "slot tooltip with cooldown")
+	_check(Hud.slot_tooltip("Auto", "1", {}) == "Auto [1]", "slot tooltip without cooldown")
 	var help := HelpPanel.new()
 	root.add_child(help)
 	help.setup()

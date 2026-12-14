@@ -61,7 +61,7 @@ func _run() -> void:
 	_check(am.current_music == "menu", "menu music at startup")
 	_check(am.play_sfx("hit") and not am.play_sfx("hit"), "sfx plays, immediate repeat throttled")
 	_check(not am.play_sfx("no_such_event"), "unknown sfx ignored")
-	_check(Sfx.for_cast("warrior", {"shape": "melee_arc"}) == "swing" and Sfx.for_cast("ranger", {"shape": "projectile"}) == "bow_shot" and Sfx.for_cast("cleric", {"shape": "projectile"}) == "cast", "cast sound by class and shape")
+	_check(Sfx.for_cast("warrior", {"shape": "target"}) == "swing" and Sfx.for_cast("warrior", {"shape": "circle"}) == "swing" and Sfx.for_cast("ranger", {"shape": "projectile"}) == "bow_shot" and Sfx.for_cast("mage", {"shape": "projectile"}) == "cast" and Sfx.for_cast("mage", {"shape": "circle"}) == "cast", "cast sound by class and shape")
 	_check(am.play_music("greenvale") and not am.play_music("greenvale") and not am.play_music("nope"), "music switch, repeat and unknown ignored")
 	var playing := 0
 	for c in am.get_children():

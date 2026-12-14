@@ -24,10 +24,10 @@ func _init() -> void:
 	var bag := []
 	bag.resize(30)
 	bag.fill(null)
-	bag[2] = {"uid": "b2", "base": "mace_t1"}
+	bag[2] = {"uid": "b2", "base": "wand_t1"}
 	s.apply_inventory({"gold": 55, "bag": bag, "equip": {"weapon": item}})
 	_check(s.gold == 55 and s.bag.size() == 30 and s.bag[2].uid == "b2" and s.equip.weapon.uid == "a1", "inventory message")
-	_check(s.find_item("a1").base == "sword_t1" and s.find_item("b2").base == "mace_t1" and s.find_item("zz").is_empty(), "find_item")
+	_check(s.find_item("a1").base == "sword_t1" and s.find_item("b2").base == "wand_t1" and s.find_item("zz").is_empty(), "find_item")
 
 	s.apply_event({"k": "inv", "bag": {"2": null, "5": {"uid": "c3", "base": "bow_t1"}}, "equip": {"weapon": null, "offhand": {"uid": "d4"}}})
 	_check(s.bag[2] == null and s.bag[5].uid == "c3" and not s.equip.has("weapon") and s.equip.offhand.uid == "d4", "inv delta incl. clears")

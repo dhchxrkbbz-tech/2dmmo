@@ -50,7 +50,7 @@ func _walk_to(walker: Node, enter: Dictionary, target: Vector2) -> void:
 			break
 		d = d.normalized()
 		var inp := shadow.input(d.x, d.y)
-		walker.send("input", {"seq": inp.seq, "move": [inp.mx, inp.mz], "yaw": 0.0, "act": null, "target": null})
+		walker.send("input", {"seq": inp.seq, "move": [inp.mx, inp.mz], "yaw": 0.0, "act": null})
 		await create_timer(0.05).timeout
 
 
@@ -133,9 +133,10 @@ func _run() -> void:
 	var mv: EntityView = world.views[merchant]
 	_check(mv.get_child_count() >= 2 and mv.proto == "merchant_brenna", "merchant view has model and name label")
 	_check(st.gold == 5000, "seeded gold %d" % st.gold)
-	world.set_aim(world._npc_pos[merchant])
-	_check(world.hovered_npc() == merchant, "mouse hover picks the merchant")
-	_check(world.click_npc(), "LMB on the NPC is consumed (no attack)")
+	world.pick_override = merchant
+	_check(world.click_target() and world.target.id == merchant, "LMB on the NPC selects it (no auto-attack, no dialog)")
+	world.pick_override = World.NO_PICK
+	world.talk(merchant)
 	await _wait(0.5)
 	_check(panel.is_open() and panel.services() == ["buy", "sell"] and panel._stock_rows.get_child_count() == 13, "merchant dialog opens with stock")
 	panel.close()
@@ -170,8 +171,7 @@ func _run() -> void:
 	st = world.state
 	panel = world.npc_panel
 	var smith := _npc_id(world, "blacksmith_doran")
-	world.set_aim(world._npc_pos[smith])
-	world.click_npc()
+	world.talk(smith)
 	await _wait(0.5)
 	_check(panel.is_open() and panel.services() == ["enhance", "salvage"], "blacksmith offers enhance and salvage")
 	var sword_idx := _first_bag_index(st, "sword_t1")
@@ -197,8 +197,7 @@ func _run() -> void:
 	world = await _visit("trainer_selene", 1.5)
 	panel = world.npc_panel
 	var trainer := _npc_id(world, "trainer_selene")
-	world.set_aim(world._npc_pos[trainer])
-	world.click_npc()
+	world.talk(trainer)
 	await _wait(0.5)
 	_check(panel.is_open() and panel.services() == ["respec"], "trainer offers respec")
 	var stats_evs: Array = []

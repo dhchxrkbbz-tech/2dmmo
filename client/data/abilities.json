@@ -1,100 +1,146 @@
 {
+  "_note": "S-063 target-lock combat. Shapes: 'target' (one hit on the selected target), 'projectile' (homing, one target, optional 'splash' radius around the impact), 'circle' ('centre': 'target' = around the selected target, 'self' = around the caster; optional 'max_targets', default balance.combat.circle_max_targets). 'range' = how far the target may be (metres from the body edge; a self-centred circle uses 0 or its radius). Player abilities (class set) stand on the class loadout.bar (classes.json), cast_time_s is the movement-locking cast (0 = instant with the S-054 slow window). Mob abilities ('owner': 'mob') wind up for windup_s and then resolve on their target; there are no telegraphs.",
   "shield_bash": {
-    "class": "warrior", "slot_hint": "ab1", "cooldown_s": 8.0, "cast_time_s": 0.2,
-    "range": 2.5, "shape": "melee_arc", "angle_deg": 90, "max_targets": 3, "skill_pct": 1.2,
+    "class": "warrior", "cooldown_s": 8.0, "cast_time_s": 0.2,
+    "range": 2.5, "shape": "target", "skill_pct": 1.2,
     "effects": [{ "type": "stun", "duration_s": 1.5 }]
   },
   "cleave": {
-    "class": "warrior", "slot_hint": "ab2", "cooldown_s": 6.0, "cast_time_s": 0.3,
-    "range": 3.0, "shape": "melee_arc", "angle_deg": 160, "max_targets": 5, "skill_pct": 1.6,
+    "class": "warrior", "cooldown_s": 6.0, "cast_time_s": 0.3,
+    "range": 3.0, "shape": "circle", "centre": "target", "radius": 2.5, "max_targets": 5, "skill_pct": 1.6,
     "effects": []
   },
   "piercing_shot": {
-    "class": "ranger", "slot_hint": "ab1", "cooldown_s": 7.0, "cast_time_s": 0.4,
-    "range": 22, "shape": "projectile", "speed": 30, "pierce": 3, "skill_pct": 2.0,
+    "class": "ranger", "cooldown_s": 7.0, "cast_time_s": 0.4,
+    "range": 22, "shape": "projectile", "speed": 30, "skill_pct": 2.5,
     "effects": []
   },
   "arrow_rain": {
-    "class": "ranger", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
-    "range": 15, "shape": "circle", "radius": 4.0, "skill_pct": 1.8,
+    "class": "ranger", "cooldown_s": 12.0, "cast_time_s": 0.6,
+    "range": 15, "shape": "circle", "centre": "target", "radius": 4.0, "skill_pct": 1.8,
     "effects": [{ "type": "knockback", "distance_m": 1.5 }]
   },
   "smite": {
-    "class": "cleric", "slot_hint": "ab1", "cooldown_s": 5.0, "cast_time_s": 0.4,
+    "class": "mage", "cooldown_s": 5.0, "cast_time_s": 0.4,
     "range": 14, "shape": "projectile", "speed": 25, "skill_pct": 1.5,
     "effects": []
   },
   "heal_circle": {
-    "class": "cleric", "slot_hint": "ab2", "cooldown_s": 12.0, "cast_time_s": 0.6,
-    "range": 10, "shape": "circle", "radius": 5.0, "heal_pct": 0.25,
+    "class": "mage", "cooldown_s": 12.0, "cast_time_s": 0.6,
+    "range": 10, "shape": "circle", "centre": "target", "radius": 5.0, "heal_pct": 0.25,
     "effects": []
   },
+  "heavy_strike": {
+    "class": "warrior", "cooldown_s": 6.0, "cast_time_s": 0.5,
+    "range": 2.8, "shape": "target", "skill_pct": 1.4,
+    "effects": [{ "type": "knockback", "distance_m": 1.5 }]
+  },
+  "whirlwind": {
+    "class": "warrior", "cooldown_s": 10.0, "cast_time_s": 0.4,
+    "range": 0, "shape": "circle", "centre": "self", "radius": 3.5, "skill_pct": 0.8,
+    "effects": []
+  },
+  "earthshatter": {
+    "class": "warrior", "cooldown_s": 14.0, "cast_time_s": 0.6,
+    "range": 4, "shape": "circle", "centre": "target", "radius": 3.0, "skill_pct": 0.65,
+    "effects": [{ "type": "stun", "duration_s": 1.2 }]
+  },
+  "quick_shot": {
+    "class": "ranger", "cooldown_s": 4.0, "cast_time_s": 0.15,
+    "range": 18, "shape": "projectile", "speed": 34, "skill_pct": 1.0,
+    "effects": []
+  },
+  "concussive_shot": {
+    "class": "ranger", "cooldown_s": 12.0, "cast_time_s": 0.3,
+    "range": 20, "shape": "projectile", "speed": 30, "skill_pct": 0.65,
+    "effects": [{ "type": "stun", "duration_s": 1.0 }]
+  },
+  "caltrop_burst": {
+    "class": "ranger", "cooldown_s": 10.0, "cast_time_s": 0.2,
+    "range": 0, "shape": "circle", "centre": "self", "radius": 3.0, "skill_pct": 0.7,
+    "effects": [{ "type": "knockback", "distance_m": 3.0 }]
+  },
+  "arcane_blast": {
+    "class": "mage", "cooldown_s": 4.0, "cast_time_s": 0.3,
+    "range": 8, "shape": "circle", "centre": "target", "radius": 2.0, "skill_pct": 1.6,
+    "effects": []
+  },
+  "frost_nova": {
+    "class": "mage", "cooldown_s": 14.0, "cast_time_s": 0.4,
+    "range": 0, "shape": "circle", "centre": "self", "radius": 4.0, "skill_pct": 0.8,
+    "effects": [{ "type": "stun", "duration_s": 1.5 }]
+  },
+  "fireball": {
+    "class": "mage", "cooldown_s": 10.0, "cast_time_s": 0.7,
+    "range": 16, "shape": "projectile", "speed": 24, "splash": 3.0, "skill_pct": 2.4,
+    "effects": [{ "type": "knockback", "distance_m": 1.0 }]
+  },
   "cutthroat_slash": {
-    "owner": "mob", "cooldown_s": 7.0, "range": 3.0, "shape": "cone", "angle_deg": 100,
-    "telegraph_s": 0.8, "skill_pct": 1.8, "effects": []
+    "owner": "mob", "cooldown_s": 7.0, "range": 3.0, "shape": "target",
+    "windup_s": 0.5, "skill_pct": 1.8, "effects": []
   },
   "wolf_pounce": {
-    "owner": "mob", "cooldown_s": 8.0, "range": 6.0, "shape": "line", "width": 1.6,
-    "telegraph_s": 0.7, "skill_pct": 1.6, "effects": [{ "type": "knockback", "distance_m": 1.5 }]
+    "owner": "mob", "cooldown_s": 8.0, "range": 3.5, "shape": "target",
+    "windup_s": 0.45, "skill_pct": 1.6, "effects": [{ "type": "knockback", "distance_m": 1.5 }]
   },
   "acolyte_bolt": {
     "owner": "mob", "cooldown_s": 3.5, "range": 14, "shape": "projectile", "speed": 18,
-    "cast_time_s": 0.5, "skill_pct": 1.3, "effects": []
+    "windup_s": 0.5, "skill_pct": 1.3, "effects": []
   },
   "profane_circle": {
-    "owner": "mob", "cooldown_s": 9.0, "range": 12, "shape": "circle", "center": "target", "radius": 3.5,
-    "telegraph_s": 1.4, "skill_pct": 2.2, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
+    "owner": "mob", "cooldown_s": 9.0, "range": 12, "shape": "circle", "centre": "target", "radius": 3.5,
+    "windup_s": 0.85, "skill_pct": 2.2, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
   },
   "knight_cleave": {
-    "owner": "mob", "cooldown_s": 6.0, "range": 3.5, "shape": "cone", "angle_deg": 120,
-    "telegraph_s": 0.9, "skill_pct": 1.8, "effects": []
+    "owner": "mob", "cooldown_s": 6.0, "range": 3.5, "shape": "target",
+    "windup_s": 0.55, "skill_pct": 1.8, "effects": []
   },
   "grave_slam": {
-    "owner": "mob", "cooldown_s": 11.0, "range": 4.0, "shape": "circle", "center": "self", "radius": 4.5,
-    "telegraph_s": 1.2, "skill_pct": 2.5, "effects": [{ "type": "stun", "duration_s": 1.0 }]
+    "owner": "mob", "cooldown_s": 11.0, "range": 4.5, "shape": "circle", "centre": "self", "radius": 4.5,
+    "windup_s": 0.7, "skill_pct": 2.5, "effects": [{ "type": "stun", "duration_s": 1.0 }]
   },
   "chieftain_charge": {
-    "owner": "mob", "cooldown_s": 9.0, "range": 9.0, "shape": "line", "width": 2.0,
-    "telegraph_s": 1.0, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 3.0 }]
+    "owner": "mob", "cooldown_s": 9.0, "range": 4.0, "shape": "target",
+    "windup_s": 0.6, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 3.0 }]
   },
   "chieftain_cleave": {
-    "owner": "mob", "cooldown_s": 5.0, "range": 3.5, "shape": "cone", "angle_deg": 140,
-    "telegraph_s": 0.8, "skill_pct": 1.8, "effects": []
+    "owner": "mob", "cooldown_s": 5.0, "range": 3.5, "shape": "circle", "centre": "target", "radius": 2.5,
+    "windup_s": 0.5, "skill_pct": 1.8, "effects": []
   },
   "lich_cone": {
-    "owner": "mob", "cooldown_s": 5.0, "range": 8.0, "shape": "cone", "angle_deg": 80,
-    "telegraph_s": 1.2, "skill_pct": 2.0, "effects": []
+    "owner": "mob", "cooldown_s": 5.0, "range": 8.0, "shape": "target",
+    "windup_s": 0.7, "skill_pct": 2.0, "effects": []
   },
   "lich_circle": {
-    "owner": "mob", "cooldown_s": 8.0, "range": 14, "shape": "circle", "center": "target", "radius": 4.0,
-    "telegraph_s": 1.5, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
+    "owner": "mob", "cooldown_s": 8.0, "range": 14, "shape": "circle", "centre": "target", "radius": 4.0,
+    "windup_s": 0.9, "skill_pct": 2.4, "effects": [{ "type": "knockback", "distance_m": 2.0 }]
   },
   "lich_beam": {
-    "owner": "mob", "cooldown_s": 9.0, "range": 14.0, "shape": "line", "width": 2.5,
-    "telegraph_s": 1.4, "skill_pct": 2.6, "effects": []
+    "owner": "mob", "cooldown_s": 9.0, "range": 14.0, "shape": "target",
+    "windup_s": 0.8, "skill_pct": 2.6, "effects": []
   },
   "warlord_sweep": {
-    "owner": "mob", "cooldown_s": 5.0, "range": 7.0, "shape": "cone", "angle_deg": 110,
-    "telegraph_s": 1.1, "skill_pct": 2.1, "effects": []
+    "owner": "mob", "cooldown_s": 10.0, "range": 5.0, "shape": "circle", "centre": "target", "radius": 2.5,
+    "windup_s": 0.65, "skill_pct": 1.5, "effects": []
   },
   "warlord_tide": {
-    "owner": "mob", "cooldown_s": 8.5, "range": 14, "shape": "circle", "center": "target", "radius": 4.5,
-    "telegraph_s": 1.5, "skill_pct": 2.5, "effects": [{ "type": "knockback", "distance_m": 2.5 }]
+    "owner": "mob", "cooldown_s": 17.0, "range": 14, "shape": "circle", "centre": "target", "radius": 4.5,
+    "windup_s": 0.9, "skill_pct": 1.75, "effects": [{ "type": "knockback", "distance_m": 2.5 }]
   },
   "warlord_harpoon": {
-    "owner": "mob", "cooldown_s": 9.0, "range": 16.0, "shape": "line", "width": 2.5,
-    "telegraph_s": 1.4, "skill_pct": 2.7, "effects": []
+    "owner": "mob", "cooldown_s": 18.0, "range": 16.0, "shape": "target",
+    "windup_s": 0.8, "skill_pct": 1.9, "effects": []
   },
   "colossus_cleave": {
-    "owner": "mob", "cooldown_s": 5.5, "range": 8.0, "shape": "cone", "angle_deg": 120,
-    "telegraph_s": 1.2, "skill_pct": 2.4, "effects": []
+    "owner": "mob", "cooldown_s": 11.0, "range": 5.5, "shape": "circle", "centre": "target", "radius": 2.5,
+    "windup_s": 0.7, "skill_pct": 1.7, "effects": []
   },
   "colossus_slam": {
-    "owner": "mob", "cooldown_s": 9.0, "range": 16, "shape": "circle", "center": "target", "radius": 5.0,
-    "telegraph_s": 1.6, "skill_pct": 2.8, "effects": [{ "type": "knockback", "distance_m": 3.0 }]
+    "owner": "mob", "cooldown_s": 18.0, "range": 5.0, "shape": "circle", "centre": "self", "radius": 5.0,
+    "windup_s": 1.0, "skill_pct": 2.0, "effects": [{ "type": "knockback", "distance_m": 3.0 }]
   },
   "colossus_beam": {
-    "owner": "mob", "cooldown_s": 11.0, "range": 20.0, "shape": "line", "width": 3.0,
-    "telegraph_s": 1.5, "skill_pct": 3.0, "effects": []
+    "owner": "mob", "cooldown_s": 22.0, "range": 20.0, "shape": "target",
+    "windup_s": 0.9, "skill_pct": 2.1, "effects": []
   }
 }

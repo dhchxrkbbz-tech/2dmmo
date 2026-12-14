@@ -76,7 +76,7 @@ func _run() -> void:
 	for i in 160:
 		var r := shadow.input(dx if i < 140 else 0.0, dz if i < 140 else 0.0)
 		seq = r.seq
-		b_net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": 0.0, "act": null, "target": null})
+		b_net.send("input", {"seq": r.seq, "move": [r.mx, r.mz], "yaw": 0.0, "act": null})
 		await _wait(0.05)
 	await _wait(0.5)
 	var moved := shadow.pos.distance_to(start)

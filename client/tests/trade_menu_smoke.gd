@@ -57,8 +57,7 @@ func _run() -> void:
 	var bid: int = world._players.keys()[0]
 	_check(await _until(func() -> bool: return world._char_ids.get(bid, -1) == jb.char_id), "EntState.char_id tracked")
 	_check(world.friends_panel.friends.find_by_name("Tb%d" % tag).is_empty() and world._char_id_of("Tb%d" % tag) == -1, "B is unknown to the friend list and chat log")
-	var bp: Vector3 = world.views[bid].position
-	world.set_aim(Vector2(bp.x + 0.3, bp.z))
+	world.pick_override = bid
 	_check(world.click_player(Vector2(100, 100)) and world.player_menu._char_id == jb.char_id, "menu opens with the char id from the entity")
 	world._menu_trade(bid, "Tb%d" % tag, world.player_menu._char_id)
 	_check(await _until(func() -> bool: return b_req.size() == 1 and int(b_req[0].from_id) == ja.char_id), "B received the trade request")

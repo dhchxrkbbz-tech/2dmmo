@@ -2,7 +2,7 @@ extends SceneTree
 ## Integration test against a running server started with HAELION_DEV_CHEATS=1:
 ## godot --headless --path client -s res://tests/raid_smoke.gd
 ## Five clients form a party, convert it to a raid, enter the Ashen Sanctum and check raid frames,
-## the portal prompt, mark markers and the lockout line.
+## the portal prompt, the boss engagement and the lockout line.
 
 const NetClient := preload("res://net/net_client.gd")
 
@@ -129,36 +129,32 @@ func _run() -> void:
 	await _wait(2.0)
 	_check(world.party_frames.shown_names().size() == 5, "frames kept inside the instance")
 
-	var seen := {"marks": 0, "fx": 0}
+	var seen := {"boss": false}
 	var t0 := Time.get_ticks_msec()
 	var run_ms := int(maxf(0.0, 92.0 - 25.0 - world.predictor.pos.y) / RegionData.player_speed() * 1000.0)
 	var bot_seq := 0
 	var bot_next := 0
 	var deadline := t0 + 90000
-	while Time.get_ticks_msec() < deadline and seen.marks == 0 and world._my_state != "dead":
+	while Time.get_ticks_msec() < deadline and not seen.boss and world._my_state != "dead":
 		if Time.get_ticks_msec() - t0 < run_ms and Time.get_ticks_msec() >= bot_next:
 			bot_next = Time.get_ticks_msec() + 50
 			bot_seq += 1
 			for b in _bots:
-				b.send("input", {"seq": bot_seq, "move": [0.0, 1.0], "yaw": 0.0, "act": null, "target": null})
+				b.send("input", {"seq": bot_seq, "move": [0.0, 1.0], "yaw": 0.0, "act": null})
 		var to := Vector2(0, 92) - world.predictor.pos
 		_steer(to.normalized() if to.length() > 2.0 else Vector2.ZERO)
 		for id in world.views:
 			if world.views[id].rank == "boss":
-				world.set_aim(Vector2(world.views[id].position.x, world.views[id].position.z))
-				world.press_act("attack")
-		seen.marks = world.raid_state.marks.size()
-		seen.fx = maxi(seen.fx, world._mark_fx.size())
+				var at := Vector2(world.views[id].position.x, world.views[id].position.z)
+				world.camera.yaw = atan2(at.x - world.predictor.pos.x, at.y - world.predictor.pos.y)
+				if world.target.id != id:
+					world.target.select(id)
+		seen.boss = world.boss_bar.shown
 		await process_frame
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:
 		_key(k, false)
-	print("reached ", world.predictor.pos, " state ", world._my_state, " marks ", seen.marks)
-	_check(seen.marks > 0, "a mark event reached the raid state")
-	await process_frame
-	seen.fx = maxi(seen.fx, world._mark_fx.size())
-	var framed := world.party.members.filter(func(m: Dictionary) -> bool: return world.party_frames.marked_kind(int(m.char_id)) != "")
-	_check(not framed.is_empty(), "marked member frames highlighted: %d" % framed.size())
-	_check(seen.fx > 0 and world._mark_fx[0].label_text() != "", "mark fx with timer label: " + (world._mark_fx[0].label_text() if seen.fx > 0 else "none"))
+	print("reached ", world.predictor.pos, " state ", world._my_state, " boss bar ", seen.boss)
+	_check(seen.boss, "the raid boss engaged and its bar is shown")
 
 	world.dungeon_panel.press()
 	_check(await _wait_for(func() -> bool: return not world.dungeon_state.in_dungeon() and not world.hud.is_loading(), 5.0), "left the instance")

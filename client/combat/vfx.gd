@@ -6,7 +6,10 @@ const COLOR_DAMAGE := Color(1, 1, 1)
 const COLOR_CRIT := Color(1.0, 0.82, 0.2)
 const COLOR_HURT := Color(1.0, 0.35, 0.3)
 const COLOR_HEAL := Color(0.4, 1.0, 0.5)
+const COLOR_MISS := Color(0.8, 0.85, 0.9)
 const COLOR_CAST := Color(1.0, 0.7, 0.25)
+const AREA_COLORS := {"frost_nova": GroundFx.BLUE, "arcane_blast": Color(0.75, 0.5, 1.0), "caltrop_burst": Color(0.75, 0.65, 0.4),
+	"whirlwind": Color(0.9, 0.9, 0.95), "earthshatter": Color(0.7, 0.5, 0.3)}
 
 
 static func floating_text(parent: Node3D, at: Vector3, text: String, color: Color, big: bool) -> void:
@@ -47,12 +50,10 @@ static func level_up(parent: Node3D, at: Vector3) -> void:
 	floating_text(parent, at + Vector3(0, 2.6, 0), "LEVEL UP!", COLOR_CRIT, true)
 
 
-## Projectiles are not drawn here: the server `proj` / `proj_end` events drive them (see `projectile`, `projectile_end`).
-## `spec` is the ability or basic_attack dict; `from`/`to` are world points; `ab` the ability key ("attack" for basics);
-## `proto` the caster's class/mob id; `target` the node hit at `to` (arrows stick in it).
-static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, ab: String = "", proto: String = "", target: Node3D = null) -> void:
-	var mob := str(spec.get("owner", "")) == "mob"
-	match str(spec.get("shape", "melee_arc")):
+## Windup end of a non-projectile action: ground areas and the melee flash (projectiles are drawn from `proj` events).
+## `spec` is the ability dict; `from`/`to` are world points (caster, target or area centre); `ab` the ability key.
+static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, ab: String = "") -> void:
+	match str(spec.get("shape", "target")):
 		"projectile":
 			return
 		"circle":
@@ -61,6 +62,8 @@ static func cast(parent: Node3D, from: Vector3, to: Vector3, spec: Dictionary, a
 				GroundFx.heal_circle(parent, to, r)
 			elif ab == "arrow_rain":
 				GroundFx.arrow_rain(parent, to, r)
+			else:
+				GroundFx.pulse(parent, to, r, AREA_COLORS.get(ab, GroundFx.GOLD))
 		_:
 			var o := _orb(parent, COLOR_CAST, 0.5)
 			o.position = from.lerp(to, 0.6) + Vector3(0, 1.0, 0)
@@ -75,10 +78,9 @@ static func projectile_kind(mob: bool, proto: String) -> ProjectileFx.Kind:
 	return ProjectileFx.Kind.DARK if mob else (ProjectileFx.Kind.ARROW if proto == "ranger" else ProjectileFx.Kind.HOLY)
 
 
-## `proj` event: straight flight from `from` (feet) along `dir` (x, z) at chest height.
-static func projectile(parent: Node3D, from: Vector3, dir: Vector2, speed: float, range_m: float, kind: ProjectileFx.Kind, strong: bool) -> ProjectileFx:
-	var d := Vector3(dir.x, 0.0, dir.y).normalized()
-	return ProjectileFx.launch(parent, kind, from + Vector3(0, 1.1, 0), d, maxf(speed, 1.0), range_m, strong)
+## `proj` event: a homing projectile from `from` (feet of the caster) toward `goal_fn()`.
+static func projectile(parent: Node3D, from: Vector3, goal_fn: Callable, speed: float, kind: ProjectileFx.Kind, strong: bool) -> ProjectileFx:
+	return ProjectileFx.launch(parent, kind, from + Vector3(0, 1.1, 0), goal_fn, maxf(speed, 1.0), strong)
 
 
 ## `proj_end` event: `at` is the end point (feet height), `target` the node hit.

@@ -10,14 +10,14 @@ const COLORS := {
 	"legendary": Color("#E08A1E"),
 }
 const GLYPHS := {
-	"sword": "Swd", "bow": "Bow", "mace": "Mce", "staff": "Stf", "shield": "Shd", "quiver": "Qvr",
+	"sword": "Swd", "bow": "Bow", "wand": "Wnd", "staff": "Stf", "shield": "Shd", "quiver": "Qvr",
 	"tome": "Tme", "helmet": "Hlm", "chest": "Cst", "gloves": "Glv", "boots": "Bts", "ring": "Rng",
 }
 const STAT_NAMES := {
 	"attack": "Attack", "defense": "Defense", "crit": "Crit chance", "atk_speed": "Attack speed",
-	"hp": "Health", "resist": "Resist", "str": "Strength", "dex": "Dexterity", "int": "Intellect", "vit": "Vitality",
+	"hp": "Health", "resist": "Resist", "dodge": "Dodge", "str": "Strength", "dex": "Dexterity", "int": "Intellect", "vit": "Vitality",
 }
-const PERCENT_STATS := ["crit", "atk_speed"]
+const PERCENT_STATS := ["crit", "atk_speed", "dodge"]
 const ENHANCE_BONUS := 0.05
 const BONUS_COLOR := "7FB5FF"
 const SET_ACTIVE := "6FD16F"
