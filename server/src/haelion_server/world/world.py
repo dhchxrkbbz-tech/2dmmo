@@ -12,7 +12,7 @@ from ..data import ATTRS, GameData
 from .boss import BossFight
 from .camps import CampSystem
 from .entities import PLAYER_RADIUS, Entity, Player
-from .region import Region
+from .region import BODY_LO, Region
 from .snapshot import build_snapshot, save_sig
 from .spatial import SpatialGrid
 from . import inventory, loot, npcs, quests, raid
@@ -51,6 +51,7 @@ class World:
         self.jump_ticks = max(2, round(jc["duration_s"] * tick_rate))
         self.jump_ready_ticks = round(jc["cooldown_s"] * tick_rate)
         self.jump_height, self.jump_cost = float(jc["height_m"]), float(jc["stamina_cost"])
+        self.fall_cfg = data.balance["fall"]
         self.sprint_mult = float(data.balance["player"]["sprint_mult"])
         self.aoi = float(data.balance["aoi_radius_m"])
         self.grid = SpatialGrid(self.aoi)
@@ -100,6 +101,8 @@ class World:
                    hp, hp, level=mob["level"], atk=mob["attack"] * el.get("dmg_mult", 1),
                    defense=mob["defense"], spawn=sp, home=(x, z), boss=mob["rank"] == "boss",
                    body_r=self.data.balance["body"]["mob_radius_m"] * mob.get("scale", 1))
+        m.deck, m.fy = self.region.stand(x, z, sp.get("y"))
+        m.home_fy = m.fy if m.deck is not None else None
         self._add(m)
         self.mobs.append(m)
         return m
@@ -219,6 +222,7 @@ class World:
         p.known, p.loot = {}, {}
         p.cast = p.dodge = None
         p.jump_n, p.jy, p.jump_ready, p.jump_seen, p.slow_until = 0, 0.0, 0, None, 0
+        p.deck, p.fy, p.fall, p.fall_immune_until = None, 0.0, None, 0
         p.state, p.stun_until, p.iframe_until, p.sent_ack, p.stamina_sent = "idle", 0, 0, None, None
         p.stamina_spent = -10 ** 9  # tick numbers are per region
         p.pvp, p.spot = self.arena is not None, None
@@ -230,6 +234,7 @@ class World:
         p.inputs.clear()
         p.cast = p.dodge = None
         p.jump_n, p.jy = 0, 0.0
+        p.deck, p.fy, p.fall = None, 0.0, None
         p.state = "idle"
         self.grid.update(p.id, x, z)
         p.refresh_sig()
@@ -305,20 +310,25 @@ class World:
         if p.dodge is None:
             slowed = self.tick_no < p.slow_until
             if length > 0:
-                k = self.region.speed_mult(p.x, p.z)
+                aloft = p.deck is not None or p.fall is not None  # no water, bushes or terrain slowing up in the trees
+                k = 1.0 if aloft else self.region.speed_mult(p.x, p.z)
                 if slowed:
                     k *= p.slow_mult
+                elif p.fall is not None:
+                    k *= self.fall_cfg["air_control"]
                 elif sprint and self._sprint(p, dt):
                     k *= self.sprint_mult
-                p.x, p.z = self.region.move(p.x, p.z, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt,
-                                            PLAYER_RADIUS)
+                if self.region.move3(p, p.x + mx * p.speed * k * dt, p.z + mz * p.speed * k * dt):
+                    self._fall_start(p)
                 self.grid.update(p.id, p.x, p.z)
             if strafe:
                 p.yaw = aim
             elif length > 0 and not slowed:
                 p.yaw = math.atan2(mx, mz)
-            swim = self.region.swim_at(p.x, p.z)
-            if swim or not slowed:  # the `attack` state holds through the slowed window
+            swim = p.deck is None and p.fall is None and self.region.swim_at(p.x, p.z)
+            if p.fall is not None:
+                p.state = "fall"
+            elif swim or not slowed:  # the `attack` state holds through the slowed window
                 p.state = "swim" if swim else "move" if length > 0 else "idle"
             if act and act != "dodge":
                 self.combat.act(p, act, target, (mx, mz), aim)
@@ -327,7 +337,7 @@ class World:
     def _jump(self, p: Player) -> None:
         """Start a jump (always available, also in combat): grounded, past the landing cooldown, not swimming. It costs
         a little stamina but is never refused for lack of it, and it never lifts the walking rules (`Region.move`)."""
-        if p.jump_n or self.tick_no < p.jump_ready or p.state == "swim":
+        if p.jump_n or self.tick_no < p.jump_ready or p.state == "swim" or p.fall is not None:
             return
         p.stamina = max(0.0, p.stamina - self.jump_cost)
         p.stamina_spent = self.tick_no
@@ -348,9 +358,49 @@ class World:
             p.jy = self._jump_y(p.jump_n)
         p.refresh_sig()
 
+    def _fall_start(self, p: Player) -> None:
+        """The player just stepped off an open deck edge (`Region.move3` set `p.fall`): the jump arc and any cast end."""
+        p.jump_n, p.cast, p.state = 0, None, "fall"
+        p.refresh_sig()
+
+    def _fall(self, p: Player) -> None:
+        """Advance a fall one tick; on touching a surface land: a `fall` event, and damage past `fall.safe_m` that never
+        kills (HP stays >= `fall.min_hp`) and cannot repeat within `fall.immune_s`."""
+        cfg, dt = self.fall_cfg, 1.0 / self.tick_rate
+        y, vy, top = p.fall
+        t = self.region.terrain
+        vy = min(vy + cfg["gravity"] * dt, cfg["terminal_mps"])
+        ny = y - vy * dt
+        h, sid = self.region.decks.land(p.x, p.z, y, t.height(p.x, p.z))
+        if h < ny:
+            p.fall[0], p.fall[1], p.fy = ny, vy, ny
+            p.refresh_sig()
+            return
+        p.fall, p.deck, p.fy = None, sid, (h if sid is not None else 0.0)
+        dmg = 0
+        drop = top - h
+        wet = sid is None and t.depth(p.x, p.z) >= t.rules.wade_depth
+        if p.state != "dead":
+            p.state = "idle"
+            if drop > cfg["safe_m"] and not wet and self.tick_no >= p.fall_immune_until:
+                want = round(p.hp_max * min(cfg["cap_pct"], cfg["per_m_pct"] * (drop - cfg["safe_m"])))
+                dmg = max(0, min(want, p.hp - int(cfg["min_hp"])))
+                p.hp -= dmg
+                p.fall_immune_until = self.tick_no + round(cfg["immune_s"] * self.tick_rate)
+        self.combat._emit(p.x, p.z, {"k": "fall", "src": p.id, "from_y": round(top, 2), "to_y": round(h, 2), "dmg": dmg})
+        p.refresh_sig()
+
+    def dist3(self, a: Entity, b: Entity) -> float:
+        """Distance between two entities including the floor height difference. Two entities on the terrain are 2D
+        (the terrain is not a level), so only decks and falls add a vertical part."""
+        d2 = (a.x - b.x) ** 2 + (a.z - b.z) ** 2
+        if self.region.decks is not None and (a.deck is not None or b.deck is not None or a.fall is not None or b.fall is not None):
+            d2 += (self.region.y_of(a) - self.region.y_of(b)) ** 2
+        return math.sqrt(d2)
+
     def _sprint(self, p: Player, dt: float) -> bool:
         """Spend sprint stamina for one moving step; False (walk) while swimming or exhausted."""
-        if p.exhausted or self.region.swim_at(p.x, p.z):
+        if p.exhausted or (p.deck is None and self.region.swim_at(p.x, p.z)):
             return False
         p.stamina = max(0.0, p.stamina - self.stamina_cfg["sprint_drain_per_s"] * dt)
         p.stamina_spent = self.tick_no
@@ -384,7 +434,7 @@ class World:
                         dx, dz = p.x - o.x, p.z - o.z
                         gap = p.body + o.body
                         d2 = dx * dx + dz * dz
-                        if d2 >= gap * gap:
+                        if d2 >= gap * gap or self.apart(p, o):
                             continue
                         d = math.sqrt(d2)
                         nx, nz = (dx / d, dz / d) if d > 1e-6 else (1.0, 0.0) if p.id > o.id else (-1.0, 0.0)
@@ -394,15 +444,25 @@ class World:
                         o.x, o.z = o.x - nx * push * share_o, o.z - nz * push * share_o
                         moved[p.id], moved[o.id] = p, o
         for e in moved.values():
-            e.x, e.z = self.region.resolve(e.x, e.z, e.radius)
+            e.x, e.z = self.region.resolve(e.x, e.z, e.radius, self.region.y_of(e))
+            if e.kind == "player" and self.region.settle(e):
+                self._fall_start(e)
             self.grid.update(e.id, e.x, e.z)
             e.refresh_sig()
+
+    def apart(self, a: Entity, b: Entity) -> bool:
+        """On different levels (a floor height gap of body height or more, with a deck or a fall involved): no body contact."""
+        d = self.region
+        return d.decks is not None and (a.deck is not None or b.deck is not None or a.fall is not None or b.fall is not None) \
+            and abs(d.y_of(a) - d.y_of(b)) > BODY_LO + 1.2
 
     def tick(self, tick: int) -> None:
         self.tick_no = tick
         for p in self.players.values():
             if p.jump_n:
                 self._air(p)
+            if p.fall is not None:
+                self._fall(p)
             self._step(p)
         for p in self.players.values():
             loot.expire(self, p)

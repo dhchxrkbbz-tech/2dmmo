@@ -106,7 +106,7 @@ class MobAI:
 
     def _sees(self, m: Entity, p: Entity, dist: float) -> bool:
         """Line of sight: walls and obstacles between a mob and a player block it."""
-        return dist < 1e-6 or self.w.combat._clear_line(m, (p.x - m.x) / dist, (p.z - m.z) / dist, dist)
+        return dist < 1e-6 or self.w.combat._clear_line(m, (p.x - m.x) / dist, (p.z - m.z) / dist, dist, p)
 
     def _listen(self, m: Entity, tick: int) -> None:
         """A mob without a target hears a fight within `ai.noise_radius_m` and joins it `ai.noise_delay_s` later."""
@@ -216,17 +216,18 @@ class MobAI:
             return 0.0
         step = min(speed * self.w.region.speed_mult(m.x, m.z) / self.w.tick_rate, d)
         best = None
+        reg, band = self.w.region, self.w.data.balance["deck"]["level_band_m"]
         for a in STEER_ANGLES if steer else STEER_ANGLES[:1]:
             c, s = math.cos(a), math.sin(a)
-            nx, nz = self.w.region.move(m.x, m.z, m.x + (dx * c - dz * s) / d * step, m.z + (dx * s + dz * c) / d * step,
-                                        m.radius, False)
+            nx, nz, deck, fy, _ = reg.walk3(m, m.x + (dx * c - dz * s) / d * step, m.z + (dx * s + dz * c) / d * step,
+                                            False, True, band)
             score = math.hypot(tx - nx, tz - nz)
             if best is None or score < best[0] - 1e-9:
-                best = (score, nx, nz)
+                best = (score, nx, nz, deck, fy)
             if score <= d - 0.7 * step:
                 break
         ox, oz = m.x, m.z
-        m.x, m.z = best[1], best[2]
+        m.x, m.z, m.deck, m.fy = best[1], best[2], best[3], best[4]
         moved = math.hypot(m.x - ox, m.z - oz)
         if moved > 1e-6:
             m.yaw = math.atan2(m.x - ox, m.z - oz)
@@ -237,7 +238,7 @@ class MobAI:
         px = pz = 0.0
         for eid in self.w.grid.candidates(m.x, m.z, MIN_GAP):
             o = self.w.entities[eid]
-            if o is m or o.kind != "mob" or o.state == "dead":
+            if o is m or o.kind != "mob" or o.state == "dead" or self.w.apart(m, o):
                 continue
             ex, ez = m.x - o.x, m.z - o.z
             d = math.hypot(ex, ez)
@@ -246,5 +247,5 @@ class MobAI:
             ex, ez = (ex / d, ez / d) if d > 1e-6 else ((1.0, 0.0) if m.id > o.id else (-1.0, 0.0))
             px, pz = px + ex * (MIN_GAP - d) / 2, pz + ez * (MIN_GAP - d) / 2
         if px or pz:
-            m.x, m.z = self.w.region.resolve(m.x + px, m.z + pz, m.radius)
+            m.x, m.z = self.w.region.resolve(m.x + px, m.z + pz, m.radius, self.w.region.y_of(m))
         self.w.grid.update(m.id, m.x, m.z)

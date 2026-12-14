@@ -7,7 +7,7 @@ PLAYER_RADIUS = 0.4
 MOB_RADIUS = 0.5
 INPUT_QUEUE_MAX = 3
 
-Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool, float]
+Sig = tuple[tuple[float, float], float, int, int, str, tuple[tuple[str, str], ...], bool, float, float | None]
 
 
 @dataclass
@@ -21,7 +21,7 @@ class Entity:
     hp: int
     hp_max: int
     state: str = "idle"
-    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False, 0.0)
+    sig: Sig = ((0.0, 0.0), 0.0, 0, 0, "idle", (), False, 0.0, None)
     eq: tuple[tuple[str, str], ...] = ()
     level: int = 1
     atk: float = 0.0
@@ -29,7 +29,11 @@ class Entity:
     crit: float = 0.0
     stun_until: int = 0
     iframe_until: int = 0
-    jy: float = 0.0  # height above the terrain while jumping (players only)
+    jy: float = 0.0  # height above the floor while jumping (players only)
+    deck: str | None = None  # decks.json surface the entity stands on (None: the terrain)
+    fy: float = 0.0  # floor height: valid on a deck and while falling, else the terrain decides
+    fall: Any = None  # [y, downward speed, from_y] while falling off a deck edge (players only)
+    home_fy: float | None = None  # mobs: floor height of the spawn when it is on a deck (None: ground mob)
     cast: Any = None
     dodge: Any = None
     spawn: Any = None
@@ -72,7 +76,7 @@ class Entity:
     def refresh_sig(self) -> None:
         """An unchanged signature keeps its identity: snapshots skip entities by `is` instead of comparing fields."""
         sig = ((round(self.x, 2), round(self.z, 2)), round(self.yaw, 3), self.hp, self.hp_max, self.state, self.eq, self.pvp,
-               round(self.jy, 2))
+               round(self.jy, 2), round(self.fy, 2) if self.deck is not None or self.fall is not None else None)
         if sig != self.sig:
             self.sig = sig
 
@@ -114,6 +118,7 @@ class Player(Entity):
     jump_n: int = 0  # ticks since the jump started; 0 = on the ground
     jump_ready: int = 0  # first tick a new jump may start
     jump_seen: int | None = None  # last `jump` press counter the client sent
+    fall_immune_until: int = 0  # no fall damage before this tick (a damaging landing starts `balance.fall.immune_s`)
     stamina: float = 100.0
     stamina_max: float = 100.0
     stamina_spent: int = -10 ** 9  # tick of the last sprint or dodge spending; regen waits `stamina.regen_delay_s` after it

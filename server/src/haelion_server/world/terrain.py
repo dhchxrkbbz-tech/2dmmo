@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .decks import DeckError, DeckMap
 from .zones import ZoneMap
 
 
@@ -226,6 +227,7 @@ class Terrain:
         self.w_max = float(meta["water_depth_max"])
         self._height, self._water, self._slope = height, water, slope
         self.objects = objects
+        self.decks: Any = None  # decks.DeckMap of the optional decks.json (multi-level surfaces, S-060)
         self.colliders: Any = None  # spatial hash of `objects`, built once by the first Region that uses this terrain
         self.rules = rules
         self.zones = zones
@@ -273,6 +275,11 @@ class Terrain:
         t = cls(meta, rasters["height"][3], rasters["water"][3], rasters["slope"][3], objects, bridges, rules,
                 ZoneMap(features.get("zones", [])), features.get("pois", []), features.get("walk_bounds"))
         t.roads = features.get("roads", [])
+        if (folder / "decks.json").is_file():
+            try:
+                t.decks = DeckMap.load(folder / "decks.json")
+            except DeckError as e:
+                raise TerrainError(f"{folder}: {e}") from None
         biome = folder / "biome.png"
         if biome.is_file() and meta.get("biomes"):
             w, h, d, samples = decode_png(biome.read_bytes())

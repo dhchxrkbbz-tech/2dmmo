@@ -9,6 +9,7 @@ from ..world import loot, progression, pvp, quests
 from ..world.entities import Entity, Player
 from .damage import Rng, roll_damage
 
+EYE_M = 1.5  # eye height above the floor for deck sight lines
 STEP_M = 0.25
 PROJECTILE_RADIUS = 0.3
 DESPAWN_S = 2.0
@@ -198,18 +199,28 @@ class Combat:
             self._resolve(p, spec, aim)
         self._touch(p)
 
-    def _clear_aim(self, p: Entity, dx: float, dz: float, dist: float) -> float:
-        """Line of fire: the distance up to the last step before an obstacle or the world edge."""
+    def _clear_aim(self, p: Entity, dx: float, dz: float, dist: float, y1: float | None = None) -> float:
+        """Line of fire: the distance up to the last step before an obstacle or the world edge. Colliders with a height
+        range are tested at the shooter's floor height (`y1`: the target's, the height varies linearly along the line)."""
         reg, clear = self.w.region, 0.0
+        y0 = reg.y_of(p)
         for i in range(1, math.ceil(dist / STEP_M) + 1):
             s = min(i * STEP_M, dist)
-            if reg.blocked(p.x + dx * s, p.z + dz * s, 0.05):
+            y = y0 if y0 is None or y1 is None or dist < 1e-9 else y0 + (y1 - y0) * s / dist
+            if reg.blocked(p.x + dx * s, p.z + dz * s, 0.05, y):
                 break
             clear = s
         return clear
 
-    def _clear_line(self, p: Entity, dx: float, dz: float, dist: float) -> bool:
-        return self._clear_aim(p, dx, dz, max(0.0, dist)) >= max(0.0, dist) - 1e-6
+    def _clear_line(self, p: Entity, dx: float, dz: float, dist: float, to: Entity | None = None) -> bool:
+        """Is the line free of obstacles? With the target `to`, and only when one of the two is on a deck or falling, also of
+        deck floors and undersides between the eyes; terrain to terrain stays 2D."""
+        reg, d = self.w.region, max(0.0, dist)
+        if to is None or reg.decks is None or (p.deck is None and to.deck is None and p.fall is None and to.fall is None):
+            return self._clear_aim(p, dx, dz, d) >= d - 1e-6
+        y0, y1 = reg.y_of(p), reg.y_of(to)
+        return self._clear_aim(p, dx, dz, d, y1) >= d - 1e-6 and not reg.decks.sight_blocked(
+            p.x, p.z, y0 + EYE_M, p.x + dx * d, p.z + dz * d, y1 + EYE_M)
 
     def _dodge(self, p: Player, move: tuple[float, float], aim: float | None = None) -> None:
         cfg = self.w.data.balance["dodge"]
@@ -248,18 +259,21 @@ class Combat:
         n = max(1, math.ceil(dist / STEP_M))
         for _ in range(n):
             nx, nz = x + dx * dist / n, z + dz * dist / n
-            if reg.blocked(nx, nz, p.radius) or (reg.terrain is not None and not reg.terrain.can_step(x, z, nx, nz, True)):
+            if reg.blocked(nx, nz, p.radius, reg.y_of(p)) or (reg.terrain is not None and not reg.terrain.can_step(x, z, nx, nz, True)):
                 break
             x, z = nx, nz
         p.x, p.z = x, z
+        if reg.settle(p):
+            self.w._fall_start(p)
         self.w.grid.update(p.id, x, z)
         self._touch(p)
 
     def _move(self, e: Entity, dx: float, dz: float, dist: float) -> None:
         n = max(1, math.ceil(dist / STEP_M))
+        player, band = e.kind == "player", self.w.data.balance["deck"]["level_band_m"]
         for _ in range(n):
-            e.x, e.z = self.w.region.move(e.x, e.z, e.x + dx * dist / n, e.z + dz * dist / n, e.radius,
-                                          e.kind == "player")
+            if self.w.region.move3(e, e.x + dx * dist / n, e.z + dz * dist / n, player, not player, band):
+                self.w._fall_start(e)
         self.w.grid.update(e.id, e.x, e.z)
         self._touch(e)
 
@@ -302,7 +316,7 @@ class Combat:
                     continue
                 if shape == "melee_arc" and d > 1e-6 and math.acos(max(-1.0, min(1.0, (ex * dx + ez * dz) / d))) > half:
                     continue
-                if shape == "melee_arc" and d > 1e-6 and not self._clear_line(p, ex / d, ez / d, d - e.radius):
+                if shape == "melee_arc" and d > 1e-6 and not self._clear_line(p, ex / d, ez / d, d - e.radius, e):
                     continue
                 hits.append(e)
             if shape == "melee_arc":
@@ -411,7 +425,7 @@ class Combat:
             for _ in range(n):
                 pr.x += pr.dx * length / n
                 pr.z += pr.dz * length / n
-                if self.w.region.blocked(pr.x, pr.z, 0.05):
+                if self.w.region.blocked(pr.x, pr.z, 0.05, self.w.region.y_of(pr.owner)):
                     why = "blocked"
                     break
                 near = []
@@ -460,6 +474,9 @@ class Combat:
         del self.dead[e.id]
         self._despawned.discard(e.id)
         e.x, e.z, e.hp, e.state = x, z, e.hp_max, "idle"
+        e.fall = None
+        e.deck, e.fy = self.w.region.stand(x, z, e.spawn.get("y") if e.kind == "mob" and e.spawn is not None else None)
+        e.home_fy = e.fy if e.kind == "mob" and e.deck is not None else None
         e.stun_until = e.iframe_until = 0
         if e.kind == "mob":
             e.cd.clear()

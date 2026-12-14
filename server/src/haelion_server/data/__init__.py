@@ -191,6 +191,18 @@ def _check_balance(b: dict[str, Any]) -> None:
         c.fail("world.phases must have exactly dawn, day, dusk, night")
     if not 0 < c.num(ph, "dawn", min_=0) < c.num(ph, "day", min_=0) < c.num(ph, "dusk", min_=0) < c.num(ph, "night") < 1:
         c.fail("world.phases must satisfy 0 < dawn < day < dusk < night < 1 (night wraps midnight)")
+    c.num(c.obj(b, "deck"), "level_band_m", positive=True)
+    fl = c.obj(b, "fall")
+    for k in ("safe_m", "gravity", "terminal_mps"):
+        c.num(fl, k, positive=True)
+    for k in ("per_m_pct", "immune_s"):
+        c.num(fl, k, min_=0)
+    if not 0 <= c.num(fl, "cap_pct") <= 1:
+        c.fail("fall.cap_pct must be in [0, 1]")
+    if c.num(fl, "min_hp", min_=1) != int(fl["min_hp"]):
+        c.fail("fall.min_hp must be an integer")
+    if not 0 < c.num(fl, "air_control") <= 1:
+        c.fail("fall.air_control must be in (0, 1]")
     if "fixed_time" in wd and not 0 <= c.num(wd, "fixed_time") < 1:
         c.fail("world.fixed_time must be in [0, 1)")
     if "weather_enabled" in wd and not isinstance(wd["weather_enabled"], bool):
