@@ -240,6 +240,8 @@ class Combat:
         mob action) holds the caster still; an instant player ability slows for `action_root_ms` (S-054); an
         auto-attack swing neither slows nor locks."""
         tick = self.w.tick_no
+        if dst is not None and dst is not src and (src.kind != dst.kind or self.hostile(src, dst)):
+            src.fight_tick = dst.fight_tick = tick
         if dst is not None and dst is not src and src.kind == "mob":
             src.yaw = math.atan2(dst.x - src.x, dst.z - src.z)
         if src.kind == "mob":
@@ -359,7 +361,7 @@ class Combat:
         if self.w.region.in_safe_zone(src.x, src.z) or self.w.region.in_safe_zone(dst.x, dst.z):
             return
         extra = {} if ab is None else {"ab": ab}
-        src.combat_tick = dst.combat_tick = tick
+        src.combat_tick = dst.combat_tick = src.fight_tick = dst.fight_tick = tick
         if (chance := self.dodge_of(dst)) > 0 and self.rng.random() < chance:
             self._emit(dst.x, dst.z, {"k": "miss", "src": src.id, "dst": dst.id, "why": "dodge", **extra})
             if dst.kind == "mob" and src.kind == "player":

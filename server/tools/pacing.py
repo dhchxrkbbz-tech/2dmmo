@@ -27,6 +27,7 @@ QUEST_OVERHEAD_S = 90.0
 DUNGEON_OVERHEAD_S = 150.0
 DAILY_PERIOD_S = 3 * 3600
 STEP_S = 30.0
+REST_ABOVE_PCT = 40.0  # a player rests only when a kill took more than this share of its max hp
 OFFHAND = {"sword": "shield", "bow": "quiver", "wand": "tome"}
 
 
@@ -131,7 +132,16 @@ def hp_lost_pct(data: GameData, class_id: str, level: int, mob_id: str) -> float
         dps += atk * ab["skill_pct"] * mit / ab["cooldown_s"]
     interval = m["attack_interval_s"] * (1.0 if m["rank"] == "boss" else data.balance["ai"]["attack_interval_mult"])
     dps += atk * mit / interval  # S-055: non-boss mobs attack `attack_interval_mult` x less often
-    return 100 * dps * (1 - st["dodge"]) * ttk(data, class_id, level, mob_id) / st["hp"]
+    t = ttk(data, class_id, level, mob_id)
+    return max(0.0, 100 * dps * (1 - st["dodge"]) * t / st["hp"] - data.balance["hp_regen"]["in_combat_pct_per_s"] * t)
+
+
+def rest_s(data: GameData, class_id: str, level: int, mob_id: str) -> float:
+    """Downtime after a kill (S-065): only the hp lost beyond REST_ABOVE_PCT is waited out, at the out-of-combat regen rate
+    after its delay; smaller losses regenerate while the player walks on."""
+    cfg = data.balance["hp_regen"]
+    over = hp_lost_pct(data, class_id, level, mob_id) - REST_ABOVE_PCT
+    return cfg["out_combat_delay_s"] + over / cfg["out_combat_pct_per_s"] if over > 0 else 0.0
 
 
 def xp_factor(data: GameData, player_lvl: int, mob_lvl: int) -> float:
@@ -194,7 +204,7 @@ def _options(data: GameData, class_id: str, level: int,
         m = data.mobs[mid]
         if m["level"] > level + MAX_OVER:
             continue
-        cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]] + hop_s
+        cycle = ttk(data, class_id, level, mid) + OVERHEAD_S[m["rank"]] + hop_s + rest_s(data, class_id, level, mid)
         share = min(1.0, count / respawn * cycle)
         opts.append((mob_xp(data, mid, level) * data.regions[region_id].get("xp_mult", 1) / cycle, share, {mid: 1 / cycle}))
     for did, d in data.dungeons.items():

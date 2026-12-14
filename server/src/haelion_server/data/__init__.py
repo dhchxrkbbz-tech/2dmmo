@@ -160,6 +160,12 @@ def _check_balance(b: dict[str, Any]) -> None:
     c.num(pl, "move_speed_mps", positive=True)
     if c.num(pl, "sprint_mult", positive=True) < 1:
         c.fail("player.sprint_mult must be >= 1")
+    hr = c.obj(b, "hp_regen")
+    for k in ("in_combat_pct_per_s", "out_combat_pct_per_s"):
+        c.num(hr, k, min_=0)
+    c.num(hr, "out_combat_delay_s", min_=0)
+    if hr["in_combat_pct_per_s"] > hr["out_combat_pct_per_s"]:
+        c.fail("hp_regen.in_combat_pct_per_s must be <= out_combat_pct_per_s")
     st = c.obj(b, "stamina")
     for k in ("max", "regen_per_s", "sprint_drain_per_s"):
         c.num(st, k, positive=True)

@@ -51,6 +51,7 @@ class World:
         self.backpedal_rad = math.radians(BACKPEDAL_DEG)
         self.tick_rate = tick_rate
         self.stamina_cfg = data.balance["stamina"]
+        self.hp_regen = data.balance["hp_regen"]
         jc = data.balance["jump"]
         self.jump_ticks = max(2, round(jc["duration_s"] * tick_rate))
         self.jump_ready_ticks = round(jc["cooldown_s"] * tick_rate)
@@ -440,6 +441,21 @@ class World:
         if p.stamina < p.stamina_max and self.tick_no - p.stamina_spent >= round(cfg["regen_delay_s"] * self.tick_rate):
             p.stamina = min(p.stamina_max, p.stamina + cfg["regen_per_s"] / self.tick_rate)
 
+    def _regen_hp(self, p: Player) -> None:
+        """Slow constant regeneration in percent of `hp_max` per second, faster once `out_combat_delay_s` has passed since the
+        player last dealt or took damage or was targeted by a hostile cast. Not while falling, and not in an arena duel."""
+        if p.hp >= p.hp_max or p.fall is not None or self.arena is not None:
+            p.hp_frac = 0.0
+            return
+        cfg = self.hp_regen
+        out = self.tick_no - p.fight_tick >= round(cfg["out_combat_delay_s"] * self.tick_rate)
+        p.hp_frac += p.hp_max * cfg["out_combat_pct_per_s" if out else "in_combat_pct_per_s"] / 100 / self.tick_rate
+        gain = int(p.hp_frac)
+        if gain:
+            p.hp_frac -= gain
+            p.hp = min(p.hp_max, p.hp + gain)
+            self.combat._touch(p)
+
     def _push_bodies(self) -> None:
         """Bodies do not overlap (D-44): every pair with a player closer than the sum of the body radii is pushed apart
         (half each; a boss does not budge), then back out of the obstacles. A hash of cell = 2 m keeps it O(n)."""
@@ -494,6 +510,7 @@ class World:
             loot.expire(self, p)
             if p.state != "dead":
                 self._regen_stamina(p)
+                self._regen_hp(p)
                 self._zone(p)
                 self._travel(p)
                 if p.quests:

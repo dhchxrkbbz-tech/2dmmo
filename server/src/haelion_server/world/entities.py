@@ -45,6 +45,7 @@ class Entity:
     wander_to: tuple[float, float] | None = None
     wait_until: int = 0
     combat_tick: int = -10 ** 9
+    fight_tick: int = -10 ** 9  # last tick the entity dealt or took damage or was targeted by a hostile cast (hp regen)
     cd: dict[str, int] = field(default_factory=dict)
     boss: bool = False
     abilities: tuple[str, ...] | None = None  # overrides the mob's ability list (boss phases)
@@ -116,6 +117,7 @@ class Player(Entity):
     pause: str | None = None  # why the auto-attack is not swinging: range | los | facing | target
     combat_sent: tuple | None = None  # (sel, auto, pause) in the last snapshot
     deny_at: dict[str, int] = field(default_factory=dict)  # reason -> tick of the last `deny` event
+    hp_frac: float = 0.0  # fractional hp the regeneration has not paid out yet
     queued: tuple[str, int] | None = None  # (act, tick of the press): the one ability key waiting for the windup to end
     slow_until: int = 0  # attacking: movement is slowed (no sprint, facing held) until this tick
     slow_mult: float = 1.0  # the movement factor of that window

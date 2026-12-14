@@ -25,6 +25,13 @@ POIS = {p["id"]: p for p in FEATURES["pois"]}
 
 
 @pytest.fixture(autouse=True)
+def no_hp_regen(request, monkeypatch):
+    """Exact-hp assertions stay exact: the regeneration (S-065) only runs in test_hp_regen.py."""
+    if request.module.__name__ != "test_hp_regen":
+        monkeypatch.setattr(World, "_regen_hp", lambda self, p: None)
+
+
+@pytest.fixture(autouse=True)
 def seeded_combat_rng(monkeypatch):
     """Dodge and crit rolls are random in production; seeding them keeps a 3% miss from flaking a test."""
     init = Combat.__init__

@@ -117,7 +117,7 @@ def boss_fight(data: GameData, boss_id: str, party: tuple[str, ...], level: int)
         mit = 1 - tank["defense"] / (tank["defense"] + data.balance["damage"]["k"] * boss["level"])
         max_hit = max(max_hit, max(a * data.abilities[x]["skill_pct"] * mit for x in ph["abilities"]))
     return {"hp": hp, "dps": dps, "ttk": ttk + add_s, "add_s": add_s, "enrage_s": spec["enrage_s"],
-            "tank_hp": tank["hp"], "tank_in_dps": worst_in, "heal_dps": n_heal * heal_pct * tank["hp"],
+            "tank_hp": tank["hp"], "tank_in_dps": worst_in, "heal_dps": (n_heal * heal_pct + data.balance["hp_regen"]["in_combat_pct_per_s"] / 100) * tank["hp"],
             "max_hit": max_hit}
 
 
@@ -137,7 +137,8 @@ def pull(data: GameData, dungeon_id: str, mobs: list[str], party: tuple[str, ...
     HP loss: all mobs hit the tank while they live, the mages' heal_circle counters it."""
     tank = geared_stats(data, "warrior", level)
     mult = data.dungeons[dungeon_id].get("trash_hp_mult", {})
-    heal = party.count("mage") * data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"]
+    heal = party.count("mage") * data.abilities["heal_circle"]["heal_pct"] / data.abilities["heal_circle"]["cooldown_s"] \
+        + data.balance["hp_regen"]["in_combat_pct_per_s"] / 100  # the mages' heal_circle plus the tank's own regeneration
     t, lost = 0.0, 0.0
     for m in mobs:
         md = data.mobs[m]
