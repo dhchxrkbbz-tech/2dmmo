@@ -181,7 +181,7 @@ class Realm:
         """Move `p` into its own instance of dungeon `did` (a fresh one, or its still-running uncleared one); group
         dungeons use the party's instance instead and need a party (NOT_IN_PARTY)."""
         d = self.data.dungeons.get(did) if isinstance(did, str) else None
-        if d is None:
+        if d is None or d.get("parked"):
             raise TravelError("INVALID_INPUT", "unknown dungeon")
         if p.state == "dead" or p.instance is not None:
             raise TravelError("INVALID_INPUT", "dead characters and characters inside a dungeon cannot enter one")

@@ -6,7 +6,7 @@ from .db import Database
 from .db import repository as repo
 from .world.entities import Player
 from .world.realm import Realm
-from .world.snapshot import save_at, save_sig
+from .world.snapshot import save_at, save_fy, save_sig
 from .world.world import World
 
 log = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ def char_row(p: Player, sig: tuple) -> dict:
     """The `characters` row to persist for `p`, given its current save signature."""
     _, x, z, yaw, hp = save_at(p, p.region)
     return {"char_id": p.char_id, "level": p.level, "xp": p.xp, "region": sig[0], "pos_x": x,
-            "pos_z": z, "yaw": yaw, "hp": hp, "last_city": p.last_city,
+            "pos_z": z, "pos_fy": save_fy(p), "yaw": yaw, "hp": hp, "last_city": p.last_city,
             "free_points": p.free_points, "gold": p.gold, "waypoints": json.dumps(sig[-1]),
             "pvp_kills": p.pvp_kills, "arena_1v1": p.arena_rating["1v1"],
             "arena_3v3": p.arena_rating["3v3"],
