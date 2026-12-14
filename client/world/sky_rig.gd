@@ -21,12 +21,15 @@ const AERIAL_MAX := 0.92
 const SKY_SHADER := preload("res://shaders/sky.gdshader")
 const CLEAR_COVER := 0.42
 const CLOUD_SPEED := 0.012  ## cloud plane units per second at wind strength 1
+const FOREST_SKY_SUN := -0.24  ## sine of the sun elevation the sky shader sees in the forest look
+const FOREST_SKY_MOON := 0.55
 const SUN_SWITCH := -0.2  ## sun elevation (sine) below which the moon takes over the directional light
 const MIN_LIGHT_ELEV := 4.0  ## degrees: the directional light never shines from below this
 
 var clock := DayCycle.new()
 var weather := WeatherState.new()
 var fixed := false
+var forest := false  ## permanent dusk without fog (DayCycle.FOREST), fixed look and no weather like `fixed`
 var phases: Dictionary = DayCycle.PHASES
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
@@ -91,6 +94,20 @@ func set_fixed(on: bool) -> void:
 	_acc = REFRESH_S
 
 
+func is_fixed() -> bool:
+	return fixed or forest
+
+
+## The forest look: fixed, no weather, no aerial fade.
+func set_forest(on: bool) -> void:
+	forest = on
+	env.fog_enabled = not on
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if on else Environment.AMBIENT_SOURCE_SKY
+	if on:
+		weather.reset()
+	_acc = REFRESH_S
+
+
 func apply_quality(q: Dictionary) -> void:
 	quality = q
 	env.ssao_enabled = bool(q.ssao)
@@ -142,8 +159,8 @@ static func compose(base: Dictionary, w: WeatherState, allow_weather: bool) -> D
 
 
 func refresh(now_ms: int) -> void:
-	var base: Dictionary = DayCycle.FIXED if fixed else DayCycle.sample(clock.now(now_ms), phases)
-	look = compose(base, weather, not fixed)
+	var base: Dictionary = DayCycle.FOREST if forest else (DayCycle.FIXED if fixed else DayCycle.sample(clock.now(now_ms), phases))
+	look = compose(base, weather, not is_fixed())
 	_place_bodies(now_ms)
 	sun.light_color = look.sun_color
 	sun.light_energy = look.sun_energy
@@ -164,7 +181,7 @@ func refresh(now_ms: int) -> void:
 func _place_bodies(now_ms: int) -> void:
 	var sun_d: Vector3
 	var moon_d: Vector3
-	if fixed:
+	if is_fixed():
 		var e := deg_to_rad(float(look.pitch))
 		sun_d = Vector3(cos(e) * cos(deg_to_rad(DayCycle.SUN_YAW)), sin(e), cos(e) * sin(deg_to_rad(DayCycle.SUN_YAW)))
 		moon_d = -sun_d
@@ -173,6 +190,9 @@ func _place_bodies(now_ms: int) -> void:
 		sun_d = b.sun
 		moon_d = b.moon
 	var to := sun_d if sun_d.y > SUN_SWITCH else moon_d
+	if forest:  # the key light keeps its angle, the sky sits in the afterglow just below the horizon
+		sun_d = (Vector3(sun_d.x, 0.0, sun_d.z).normalized() + Vector3(0.0, FOREST_SKY_SUN, 0.0)).normalized()
+		moon_d = (Vector3(moon_d.x, 0.0, moon_d.z).normalized() + Vector3(0.0, FOREST_SKY_MOON, 0.0)).normalized()
 	to = clamp_light(to)
 	sun.global_transform = Transform3D(Basis.looking_at(-to, Vector3.UP), Vector3.ZERO)
 	var w := weather.cur
@@ -181,7 +201,7 @@ func _place_bodies(now_ms: int) -> void:
 	sky_mat.set_shader_parameter("moon_dir", moon_d)
 	sky_mat.set_shader_parameter("night", clampf(float(look.get("night", 0.0)), 0.0, 1.0))
 	sky_mat.set_shader_parameter("cover", cloud_cover(w))
-	sky_mat.set_shader_parameter("storm", clampf((dim - 0.3) / 0.4, 0.0, 1.0) if not fixed else 0.0)
+	sky_mat.set_shader_parameter("storm", clampf((dim - 0.3) / 0.4, 0.0, 1.0) if not is_fixed() else 0.0)
 	sky_mat.set_shader_parameter("flash", weather.flash)
 
 

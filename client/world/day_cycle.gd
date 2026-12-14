@@ -36,6 +36,11 @@ const MOON_MAX_ELEV := 52.0
 const FIXED := {"pitch": 55.0, "sun_color": Color(1.0, 0.94, 0.82), "sun_energy": 1.0, "amb_color": Color(0.75, 0.72, 0.68), "amb_energy": 0.6,
 	"sky": Color(0.45, 0.6, 0.72), "fog": Color(0.45, 0.6, 0.72), "fog_density": 0.0, "brightness": 1.0, "contrast": 1.0, "saturation": 1.0, "night": 0.0}
 
+## Permanent dusk under the giant canopy (forest_isle, D-58): cool dim ambient, a soft violet key low in the sky, no fog;
+## `night` 0.75 lights the lanterns and glowing things.
+const FOREST := {"pitch": 24.0, "sun_color": Color(0.62, 0.6, 0.95), "sun_energy": 0.7, "amb_color": Color(0.3, 0.4, 0.56), "amb_energy": 2.1,
+	"sky": Color(0.05, 0.07, 0.17), "fog": Color(0.05, 0.07, 0.17), "fog_density": 0.0, "brightness": 1.0, "contrast": 1.06, "saturation": 0.95, "night": 0.75}
+
 ## Look tuning table (client/demo/look.json via LookTuning); empty = the built-in KEYS unchanged.
 static var tuning := {}
 

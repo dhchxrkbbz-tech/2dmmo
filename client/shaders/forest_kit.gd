@@ -110,28 +110,71 @@ static func _set_range(n: Node, begin: float, end: float, fade: bool) -> void:
 		_set_range(c, begin, end, fade)
 
 
-static func _ranged(n: Node, trunk: Vector2, canopy: Vector2, bark_fade: bool) -> void:
+const DECOR_PREFIXES := ["forest_root_", "forest_log_", "forest_shroom_giant_"]
+const DECOR_RANGE := 380.0  ## roots, logs and giant mushrooms are big: visible far, beyond the 64 m chunk spread
+
+static var _tree_parts := {}
+
+
+## 1..4 for the map object ids giant_tree_01..04, else 0.
+static func tree_index(id: String) -> int:
+	return int(id.trim_prefix("giant_tree_")) if id.begins_with("giant_tree_") else 0
+
+
+## Roots, fallen logs and giant mushrooms of the forest kit (batched, forest materials, long view range).
+static func is_decor(id: String) -> bool:
+	for p in DECOR_PREFIXES:
+		if id.begins_with(p):
+			return true
+	return false
+
+
+## Mesh parts of one tree LOD: {mesh, xf, mats, bark} per MeshInstance3D of the GLB (cached; the GLB is instanced once).
+static func tree_parts(idx: int, lod: int) -> Array:
+	var key := idx * 10 + lod
+	if _tree_parts.has(key):
+		return _tree_parts[key]
+	var f := "prop_giant_tree_0%d%s.glb" % [idx, "" if lod == 0 else "_lod%d" % lod]
+	var n := load_glb(f, lod >= bark_fade_lod)
+	var out: Array = []
+	_collect(n, Transform3D.IDENTITY, out)
+	n.free()
+	_tree_parts[key] = out
+	return out
+
+
+static func _collect(n: Node, xf: Transform3D, out: Array) -> void:
+	if n is Node3D:
+		xf = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var mi := n as MeshInstance3D
+		var mats: Array = []
+		for s in mi.mesh.get_surface_count():
+			mats.append(mi.get_surface_override_material(s))
+		out.append({"mesh": mi.mesh, "xf": xf, "mats": mats, "bark": String(mi.name).contains("bark")})
 	for c in n.get_children():
-		if c is GeometryInstance3D:
-			var is_bark := String(c.name).contains("bark")
-			var r := trunk if is_bark else canopy
-			_set_range(c, r.x, r.y, bark_fade or not is_bark)
-		else:
-			_ranged(c, trunk, canopy, bark_fade)
+		_collect(c, xf, out)
 
 
 ## One giant tree (1..4): trunk and canopy have separate LOD ranges; a box occluder stands in for the trunk
-## (needs Viewport.use_occlusion_culling = true).
-static func add_tree(parent: Node, idx: int, pos: Vector3, yaw := 0.0, occluder := true) -> Node3D:
+## (needs Viewport.use_occlusion_culling = true). Parts are built straight from the cached LOD meshes.
+static func add_tree(parent: Node, idx: int, pos: Vector3, yaw := 0.0, occluder := true, scale := 1.0) -> Node3D:
 	var holder := Node3D.new()
 	holder.position = pos
 	holder.rotation.y = yaw
+	holder.scale = Vector3.ONE * scale
 	for lod in 3:
-		var f := "prop_giant_tree_0%d%s.glb" % [idx, "" if lod == 0 else "_lod%d" % lod]
-		var n := load_glb(f, lod >= bark_fade_lod)
 		var r: Array = LOD_RANGES[lod]
-		_ranged(n, Vector2(r[0], r[1]), Vector2(r[2], r[3]), lod >= bark_fade_lod)
-		holder.add_child(n)
+		for part: Dictionary in tree_parts(idx, lod):
+			var mi := MeshInstance3D.new()
+			mi.mesh = part.mesh
+			mi.transform = part.xf
+			for s in part.mats.size():
+				if part.mats[s] != null:
+					mi.set_surface_override_material(s, part.mats[s])
+			var rng: Vector2 = Vector2(r[0], r[1]) if part.bark else Vector2(r[2], r[3])
+			_set_range(mi, rng.x, rng.y, lod >= bark_fade_lod or not part.bark)
+			holder.add_child(mi)
 	if occluder:
 		var oc := OccluderInstance3D.new()
 		var b := BoxOccluder3D.new()

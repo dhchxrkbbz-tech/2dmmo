@@ -40,6 +40,7 @@ func _start(n_players: int, n_mobs: int) -> void:
 	var rig := SkyRig.new()
 	root.add_child(rig)
 	rig.set_fixed(true)
+	rig.set_forest(region.get("environment", {}).has("fixed_time"))
 	var qi := int(OS.get_cmdline_user_args()[7]) if OS.get_cmdline_user_args().size() > 7 else Quality.DEFAULT
 	rig.apply_quality(Quality.preset(qi))
 	root.mesh_lod_threshold = LevelBuilder.MESH_LOD_THRESHOLD
@@ -50,7 +51,10 @@ func _start(n_players: int, n_mobs: int) -> void:
 	var level: Node = LevelBuilder.build(region)
 	root.add_child(level)
 	_terrain = level.get_node_or_null("Terrain") as TerrainWorld
-	_spawn = Vector2(region.spawn[0], region.spawn[1])
+	if _terrain != null:
+		_terrain.apply_quality(Quality.preset(qi))
+	if region.spawn is Array:
+		_spawn = Vector2(region.spawn[0], region.spawn[1])
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 5:
 		_spawn = Vector2(float(args[4]), float(args[5]))

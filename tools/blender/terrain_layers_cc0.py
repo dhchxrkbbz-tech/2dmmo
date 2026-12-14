@@ -1,11 +1,12 @@
 """Terrain layer arrays from CC0 photo-scanned materials (ambientCG), graded to the nature_v2 palette.
 
-    python tools/blender/terrain_layers_cc0.py <src_dir> [out_dir]
+    python tools/blender/terrain_layers_cc0.py <src_dir> [out_dir] [set]
 
 <src_dir> holds the ambientCG 2K-JPG maps named <Asset>_2K-JPG_{Color,NormalGL,Roughness,AmbientOcclusion,Displacement}.jpg
 (download + unzip outside the repo; sources and licence: docs/art_review/terrain/SOURCES.md). Needs numpy + Pillow
 (system Python, not Blender). Writes layers_{albedo,normal,orm}.webp (6 slices side by side, 12288 x 2048) for
-client/shaders/terrain_layers.gd, plus terrain_macro.png (tileable noise, macro_tex); order 0 grass, 1 dirt, 2 rock, 3 path, 4 sand, 5 snow. ORM: R = AO, G = roughness,
+client/shaders/terrain_layers.gd, plus terrain_macro.png (tileable noise, macro_tex); order 0 grass, 1 dirt, 2 rock, 3 path, 4 sand, 5 snow. A set other than the default ("forest") writes
+<set>_layers_*.webp and no macro texture; forest order: 0 moss, 1 leaf litter, 2 rock, 3 dirt road, 4 wet gravel, 5 root soil. ORM: R = AO, G = roughness,
 B = height (terrain.gdshader height blend). Albedo: per-channel gain to the layer's target mean (nature_v2 tones),
 mild desaturation, low-frequency flattening (removes the photo's large light gradients so the tile repeats calmly).
 """
@@ -18,6 +19,14 @@ from PIL import Image
 SIZE = 2048
 ROOT = Path(__file__).resolve().parents[2]
 # layer -> (ambientCG asset, target mean sRGB, saturation, height contrast, height bias, roughness range)
+FOREST_LAYERS = [
+    ("moss", "Moss001", "#40592C", 0.9, 1.0, 0.0, (0.85, 0.98)),
+    ("litter", "ScatteredLeaves009", "#5E4430", 0.95, 1.0, 0.0, (0.82, 0.98)),
+    ("rock", "Rock051", "#625F5C", 0.75, 1.2, 0.05, (0.65, 0.92)),
+    ("road", "Ground086", "#5C4A3A", 0.85, 1.0, 0.0, (0.8, 0.96)),
+    ("gravel", "Ground078", "#5A554A", 0.8, 0.9, 0.0, (0.5, 0.8)),
+    ("roots", "Ground076", "#463628", 0.9, 1.0, 0.0, (0.82, 0.97)),
+]
 LAYERS = [
     ("grass", "Grass004", "#4F6634", 0.88, 1.0, 0.0, (0.82, 0.98)),
     ("dirt", "Ground112", "#5E4C3A", 0.85, 1.0, 0.0, (0.8, 0.97)),
@@ -83,9 +92,9 @@ def macro(size=1024, seed=7):
     return np.clip(out, 0, 1)
 
 
-def build(src, out):
+def build(src, out, set_name="default"):
     alb, nrm, orm = [], [], []
-    for name, asset, target, sat, hc, hb, rm in LAYERS:
+    for name, asset, target, sat, hc, hb, rm in FOREST_LAYERS if set_name == "forest" else LAYERS:
         a = grade(load(src, asset, "Color"), target, sat)
         n = load(src, asset, "NormalGL")
         r = load(src, asset, "Roughness", "L")
@@ -102,11 +111,12 @@ def build(src, out):
     out.mkdir(parents=True, exist_ok=True)
     for key, arrs, q in (("albedo", alb, 90), ("normal", nrm, 94), ("orm", orm, 92)):
         img = Image.fromarray((np.clip(np.concatenate(arrs, axis=1), 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
-        path = out / f"layers_{key}.webp"
+        path = out / (f"layers_{key}.webp" if set_name == "default" else f"{set_name}_layers_{key}.webp")
         img.save(path, "WEBP", quality=q, method=6)
         print(f"[terrain] {path.name} {img.size} {path.stat().st_size // 1024} KiB")
-    Image.fromarray((macro() * 255 + 0.5).astype(np.uint8), "L").save(out / "terrain_macro.png", optimize=True)
+    if set_name == "default":
+        Image.fromarray((macro() * 255 + 0.5).astype(np.uint8), "L").save(out / "terrain_macro.png", optimize=True)
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "client/assets/generated/terrain")
+    build(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "client/assets/generated/terrain", sys.argv[3] if len(sys.argv) > 3 else "default")

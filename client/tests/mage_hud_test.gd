@@ -25,7 +25,8 @@ func _run() -> void:
 func _mage_data() -> void:
 	var cls := GameData.classes()
 	_check(cls.has("mage") and not cls.has("cleric"), "class id mage, no cleric")
-	_check(CharSelect.CLASSES.has("mage") and not CharSelect.CLASSES.has("cleric") and CharSelect.CLASSES.mage == "Mage", "character creation offers the Mage")
+	var classes: Dictionary = load("res://ui/char_select.gd").CLASSES
+	_check(classes.has("mage") and not classes.has("cleric") and classes.mage == "Mage", "character creation offers the Mage")
 	_check(FriendsPanel.CLASSES.has("mage") and PartyFrames.class_color("mage") != PartyFrames.DEFAULT_COLOR, "friends list and party frames know the mage")
 	var types: Dictionary = GameData.items().types
 	_check(types.wand.slot == "weapon" and types.staff.get("two_handed", false) and types.tome.slot == "offhand" and not types.has("mace"), "item types: wand, two-handed staff, tome; no mace")

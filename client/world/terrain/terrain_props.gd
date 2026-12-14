@@ -76,7 +76,11 @@ func _load_prop(id: String, wind: bool) -> void:
 	if _warm_done.has(id):
 		return
 	_warm_done[id] = true
-	if not OccluderFade.is_occluder(id) and PropPhysics.kind_of(id) == "" and id != "mill":
+	var tree := ForestKit.tree_index(id)
+	if tree > 0:
+		for lod in 3:
+			ForestKit.tree_parts(tree, lod)
+	elif not OccluderFade.is_occluder(id) and PropPhysics.kind_of(id) == "" and id != "mill":
 		_parts_of(id, wind)
 	else:
 		LevelBuilder._scene(LevelBuilder.PROP_DIR % id)
@@ -122,6 +126,13 @@ func _pump_one(job: Dictionary) -> void:
 
 func _place(job: Dictionary, ob: Dictionary) -> void:
 	var id: String = ob.id
+	var tree := ForestKit.tree_index(id)
+	if tree > 0:
+		var t := placement(ob)
+		ForestKit.add_tree(job.node, tree, t.origin, float(ob.get("yaw", 0.0)), true, t.basis.get_scale().x)
+		job.individual += 1
+		individual_count += 1
+		return
 	var tagged := OccluderFade.is_occluder(id) or PropPhysics.kind_of(id) != ""
 	if not tagged and id != "mill" and _parts_of(id, is_wind(ob)) != null:
 		if not job.groups.has(id):
@@ -150,6 +161,9 @@ func _flush(job: Dictionary) -> void:
 			if job.small.has(id):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.visibility_range_end = LevelBuilder.SMALL_VISIBLE_RANGE + ring.chunk_m
+			elif ForestKit.is_decor(id):
+				mmi.visibility_range_end = ForestKit.DECOR_RANGE
+				mmi.visibility_range_end_margin = ring.chunk_m
 			job.node.add_child(mmi)
 			job.multimeshes += 1
 			multimesh_count += 1
@@ -252,14 +266,17 @@ func _parts_of(id: String, wind: bool) -> Variant:
 		return null
 	var root := scene.instantiate() as Node3D
 	decorate(root, id, wind)
+	if ForestKit.is_decor(id):
+		ForestKit.apply(root)
 	var out: Array = []
-	_collect(root, Transform3D.IDENTITY, out)
+	collect_parts(root, Transform3D.IDENTITY, out)
 	root.free()
 	_parts[id] = out
 	return out
 
 
-static func _collect(n: Node, xf: Transform3D, out: Array) -> void:
+## {mesh, xf} of every MeshInstance3D below `n` (mesh duplicated, surface override materials baked in).
+static func collect_parts(n: Node, xf: Transform3D, out: Array) -> void:
 	if n is Node3D:
 		xf = xf * (n as Node3D).transform
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
@@ -271,4 +288,4 @@ static func _collect(n: Node, xf: Transform3D, out: Array) -> void:
 				mesh.surface_set_material(s, mat)
 		out.append({"mesh": mesh, "xf": xf})
 	for c in n.get_children():
-		_collect(c, xf, out)
+		collect_parts(c, xf, out)

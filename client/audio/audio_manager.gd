@@ -1,6 +1,7 @@
 extends Node
 ## Autoload `AudioManager`: sfx by event name and crossfaded music, both from
-## res://assets/audio/manifest.json. Menu music until world_enter, then the region's track.
+## res://assets/audio/manifest.json (its `ambience` section is read by Ambience). Menu music until world_enter, then the
+## region's track; a track with a `variant_of` twin (forest_isle_action) takes over in combat at the same playback position.
 
 const MANIFEST := "res://assets/audio/manifest.json"
 const ASSET_DIR := "res://assets/audio/"
@@ -10,8 +11,11 @@ const CROSSFADE_S := 1.5
 const SILENT_DB := -60.0
 const ARENA_TRACK := "arena_ring"
 
-var manifest := {"sfx": {}, "music": {}}
+var manifest := {"sfx": {}, "music": {}, "ambience": {}}
 var current_music := ""
+
+var _base_music := ""  ## the region / zone track; `current_music` is its combat variant while fighting
+var _combat := false
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
@@ -45,7 +49,7 @@ func _ready() -> void:
 
 
 static func load_manifest(path: String) -> Dictionary:
-	var out := {"sfx": {}, "music": {}}
+	var out := {"sfx": {}, "music": {}, "ambience": {}}
 	if not FileAccess.file_exists(path):
 		push_warning("AudioManager: %s missing" % path)
 		return out
@@ -53,6 +57,7 @@ static func load_manifest(path: String) -> Dictionary:
 	if parsed is Dictionary:
 		out["sfx"] = parsed.get("sfx", {})
 		out["music"] = parsed.get("music", {})
+		out["ambience"] = parsed.get("ambience", {})
 	return out
 
 
@@ -91,8 +96,31 @@ func play_sfx(event: String) -> bool:
 	return true
 
 
-## Crossfades to the track `id` over CROSSFADE_S. Empty / unknown ids and the current track are ignored.
+## Crossfades to the region / zone track `id` (its combat variant while fighting). Empty / unknown ids and the current track are ignored.
 func play_music(id: String) -> bool:
+	if id == "" or not manifest.music.has(id):
+		return false
+	_base_music = id
+	return _switch(_target_track(), false)
+
+
+## Combat on / off: crossfades to the variant of the current track (and back) at the same playback position.
+func set_combat(on: bool) -> void:
+	if on == _combat:
+		return
+	_combat = on
+	_switch(_target_track(), true)
+
+
+func _target_track() -> String:
+	if _combat:
+		for id: String in manifest.music:
+			if manifest.music[id].get("variant_of", "") == _base_music:
+				return id
+	return _base_music
+
+
+func _switch(id: String, keep_position: bool) -> bool:
 	var spec: Dictionary = manifest.music.get(id, {})
 	if id == "" or id == current_music or spec.is_empty():
 		return false
@@ -105,7 +133,7 @@ func play_music(id: String) -> bool:
 	_music = [incoming, outgoing]
 	incoming.stream = stream
 	incoming.volume_db = SILENT_DB
-	incoming.play()
+	incoming.play(outgoing.get_playback_position() if keep_position and outgoing.playing else 0.0)
 	if _fade != null:
 		_fade.kill()
 	_fade = create_tween().set_parallel(true)
