@@ -275,6 +275,7 @@
  ],
  "wildlife": [
   {
+   "id": "wild_rootway_1",
    "zone": "rootway",
    "pos": [
     900,
@@ -287,6 +288,7 @@
    ]
   },
   {
+   "id": "wild_rootway_2",
    "zone": "rootway",
    "pos": [
     1130,
@@ -298,6 +300,7 @@
    ]
   },
   {
+   "id": "wild_rootway_3",
    "zone": "rootway",
    "pos": [
     430,
@@ -310,6 +313,7 @@
    ]
   },
   {
+   "id": "wild_ravine_1",
    "zone": "ravine_shade",
    "pos": [
     1250,
@@ -321,6 +325,7 @@
    ]
   },
   {
+   "id": "wild_ravine_2",
    "zone": "ravine_shade",
    "pos": [
     1030,
@@ -333,6 +338,7 @@
    ]
   },
   {
+   "id": "wild_deepwood_1",
    "zone": "deepwood",
    "pos": [
     600,
@@ -344,6 +350,7 @@
    ]
   },
   {
+   "id": "wild_deepwood_2",
    "zone": "deepwood",
    "pos": [
     200,
@@ -596,5 +603,30 @@
     ]
    ]
   }
+ ],
+ "required_poi_ids": [
+  "player_spawn",
+  "respawn_capital",
+  "outpost_rootway",
+  "outpost_ravine",
+  "outpost_deepwood",
+  "goblin_hollow",
+  "bone_mound",
+  "goblin_logworks",
+  "raider_ford",
+  "cutthroat_ledge",
+  "bandit_treecamp",
+  "brute_stumps",
+  "cultist_grove",
+  "cultist_treecamp",
+  "hollow_giant",
+  "crypt_entrance",
+  "wild_rootway_1",
+  "wild_rootway_2",
+  "wild_rootway_3",
+  "wild_ravine_1",
+  "wild_ravine_2",
+  "wild_deepwood_1",
+  "wild_deepwood_2"
  ]
 }
