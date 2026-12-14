@@ -167,7 +167,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
 - [ ] C-070 Koncept-renderek (0. lépés): 6 kép egyszerűsített formákkal, végleges méretekkel (madártávlat, fővárosi fa kívülről, platform-utcaszint függőhidakkal, erdőtalaj a gyökerek között, előőrs, fa-tábor) → `docs/art_review/forest_concept/`. A felhasználó jóváhagyása előtt semmi nem kerül a játékba.
 - [ ] C-074 Mágus kliensoldal (az S-057 törő változása, `b7e3fd5`): osztály- és tárgy-id-k, választható fegyver, képességsáv, adat-szinkron. A C-071 előtt.
-- [ ] C-071 A város és környéke mintaterület (1. lépés), a járható felületek (`decks.json`, S-060) exportjával. A C-070 jóváhagyása és az S-060 formátum elfogadása után.
+- [ ] C-071 A város és környéke mintaterület (1. lépés), a járható felületek (`decks.json`, S-060) exportjával. A C-070 jóváhagyása és az S-060 formátum elfogadása után. Felhasználói kérés (2026-12-14): nyílt terű közösségi terek (piactér, gyülekezőhely) fedett házak nélkül; egy nagy, zárt tetejű csarnok (már a C-070 látványtervben is); a városi házak bejárhatók, nyitott ajtóval, valódi belső térrel (a részletes belsők később).
 - [ ] C-072 A sziget többi része (2. lépés).
 - [ ] C-073 A régi assetek raktárba helyezése (a repóban maradnak). A C-057-et ez a terv váltja fel.
 
