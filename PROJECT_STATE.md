@@ -6,9 +6,14 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 - –
 
 ## A — szerver (main ág)
-**Folyamatban:** – (2026-12-10: a felhasználó kérésére megállítva; következő: C-055 maradék, majd C-054 lények, C-057 sziget, C-058 harc-mélység)
+**Folyamatban:** S-061, S-060 terv (2026-12-14).
 
-**Backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
+**Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62):**
+- [ ] S-060 Többszintű járás (decks): adatformátum (`shared/world/<térkép>/decks.json`, a B jóváhagyásával), mozgás a felületek és a talaj között, peremek és leesés, közelharc, lövedék és látás szintek között, új EntState-mező; tesztfelületekkel, a B exportja előtt.
+- [ ] S-061 Állandó félhomály, időjárás nélkül: a napszak-váltás és az időjárás adatból kikapcsolható (a kezdő szigeten ki), a `world_time` fix félhomályt jelez.
+- [ ] S-062 A kezdő sziget tartalma (a B elrendezése után): 3 zóna (1–4, 4–7, 7–10), zónánként előőrs (biztonságos zóna, újraéledés, kereskedő), a meglévő erdőbe illő mobok, táborok és elitek, egy boss a 7–10-es zónában 10. szintre hangolva, a kimaradó tartalom (vulkáni PvP-zóna, havas rész) kikapcsolva; pacing: a 10. szint questek nélkül is kb. 1,5 óra.
+
+**Lezárt backlog (3rd person + mozgó harc; terv: `docs/TERV_2026-12-09.md`, döntések: `docs/HANDOFF_2026-12-09.md`):**
 - [x] S-050 Ugrás és kitérés (6b616f5): `input.jump` nyomásszámláló (új érték = új ugrás; talajon, a földetérési cooldown után, nem úszva), `input.dodge_dir` (prioritás: `dodge_dir` > `move` > `yaw`); az ív csak látvány (EntState `jy` = talaj feletti magasság, a vízszintes mozgás továbbra is `Region.move`-on megy át); AOI esemény `jump {src,t}`; `balance.jump` (1,2 m, 0,6 s, cooldown 0,15 s, 6 stamina, sosem utasít el). `docs/PROTOCOL.md` frissítve; tesztek: `server/tests/test_jump.py` (26), teljes szerver-készlet 908 sikeres, 1 kihagyott.
 - [x] S-051 Kamerairányú célzás: új mező nélkül; a `target` a célkereszt talajpontja (vagy a célzott entitás pozíciója), a `yaw` a kamera iránya (tartalék, ha a `target` hiányzik vagy `combat.aim_min_dist_m`, 0,75 m alatt van); a talajra célzott kör a hatótávon túl az első falnál, akadálynál vagy peremnél megáll (`Combat._clear_aim`); `|target| > 1e6` → `INVALID_INPUT`; a pitch az S-053-ra marad. Tesztek: `server/tests/test_aim.py` (16), teljes szerver-készlet 924 sikeres, 1 kihagyott.
 - [x] S-052 Közelharci ív: a célzás irányába mért ív (`range`, `angle_deg` a `classes.json` alaptámadásában és az `abilities.json`-ban), a legközelebbiek elöl, legfeljebb `max_targets` célpont (alap `balance.combat.melee_max_targets` 5; harcos alaptámadás és `shield_bash` 3, `cleave` 5); a falon túli célpont nem található (`Combat._clear_line`); a 2.–n. célpont sebzése ×0,75 (`melee_extra_target_mult`). Protokoll: új mező nincs, ütésenként egy `cast` és célpontonként egy `dmg`. Tesztek: `server/tests/test_melee_arc.py` (11), teljes szerver-készlet 935 sikeres, 1 kihagyott.

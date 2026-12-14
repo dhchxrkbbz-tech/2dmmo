@@ -89,6 +89,20 @@ Izometrikus, high fantasy, szerver-hitelesített MMORPG. A v0.1 alapterv (felhas
 | D-51 | A minitérkép a kör végén, a valódi terep felülnézeti renderjéből készül újra. |
 | D-52 | Folyamat: előbb egy ~200 × 200 m-es mintaterület készül teljes minőségben: folyó híddal és gázlóval, domb sziklás lejtővel és szerpentinnel, városfal-részlet kapuval, fű, szél, fény, napszak, időjárás és animációk. A felhasználó jóváhagyása után ezzel a színvonallal készül a teljes térkép. A 0.1.0 ennek a körnek a végén jelenik meg (addig `v0.1.0-rc1`). |
 
+### Kezdő sziget: óriáserdő (2026-12-14, a felhasználó 40 kérdéses körének döntései; részletek és munkamegosztás: `docs/TERV_2026-12-14.md`)
+| ID | Döntés |
+|---|---|
+| D-53 | A ~1,5 × 1,5 km-es térkép a kezdő sziget (1–10. szint); később további szigetek követik. A D-35-öt felülírja: a főváros, a Greenvale és az Ember Wastes nem része a kezdő szigetnek. |
+| D-54 | A szigeten egyetlen biom van: mérsékelt övi óriáserdő, 3 zónával (1–4, 4–7, 7–10. szint), zónánként egy kis előőrssel. Ami nem illik bele (vulkáni PvP-zóna, havas csúcsok, a hozzájuk tartozó mobok, bosszok és questek), az adatokban megmarad egy későbbi szigetnek. A D-50-et felülírja. |
+| D-55 | A főváros egy 80–120 m magas fő fára épített házakból, platformokból és függőhidakból áll: talajszint és több platformszint, valódi többszintű járással (spirális rámpa, hidak egymás fölött). A kőfalas város és a házai lekerülnek a szigetről, de a repóban maradnak. A D-37-et felülírja. |
+| D-56 | Erdőkép: 60–100 m-es óriásfák 6–15 m-es törzzsel, 40–80 m-enként, többnyire záródó lombbal, tisztásokkal. Kisebb fák nincsenek; a középszintet kiálló gyökerek és kidőlt rönkök adják, amelyek hídként és rámpaként járhatók. Néhány más óriásfán is van platform (őrhely, tábor, kilátó). Az óriásfák miatt a fő fa nem látszik mindenhonnan. |
+| D-57 | Az aljnövényzet bokától térdig ér, nem takarja a játékost a mobok elől, és semmi sem lassít. Mértékkel világító fantasy-elemek: gombák a gyökereknél, világító virágok, néhány óriásgomba. Szélmozgás nincs. A D-43-at felülírja. |
+| D-58 | Hangulat: sötétebb stílus, állandó félhomály a lombok alatt. Nincs napszak-váltás, nincs időjárás, nincs fénysugár és talajpára. Fáklyák és lámpások a városban, az utak mentén és a táborokban; a vadonban csak a világító növények adnak fényt. A D-45-öt felülírja. |
+| D-59 | Új domborzat: hullámzó erdőtalaj néhány szakadékkal, sziklafalakkal és 1–2 magaslattal; patakok, egy tó és egy vízesés; körben meredek sziklafal a sziget pereme; kanyargós földutak útjelzőkkel és lámpásokkal. |
+| D-60 | Tartalom: csak a meglévő állatok (megölhetők maradnak) és a meglévő, erdőbe illő mobok zónánként, táborokkal és elitekkel; egy boss a 7–10-es zónában, 10. szintre hangolva. A questek újraosztása és a környezeti hangok egy későbbi körben jönnek. |
+| D-61 | Folyamat: előbb 5–6 koncept-render egyszerűsített várossal és fákkal, jóváhagyás után a város és környéke mint mintaterület, majd jóváhagyás után a sziget többi része. A látvány az első, az optimalizálás utána. A D-52-t felülírja. |
+| D-62 | Eredetiség: a WoW csak általános stílusirány (nagyléptékű, stilizált természet). Meglévő játék helyszínei, épületei és látványa nem másolhatók. |
+
 ## 3. MVP tartalom
 - Egy főváros (kereskedők, crafting, respec, teleport).
 - Egy kezdő régió (1–20. szint), amely később több régióra bővül 60-ig.
