@@ -11,6 +11,8 @@ const SHELL := preload("res://shaders/forest_shell.gdshader")
 const BARK_FAR := preload("res://shaders/forest_bark_far.gdshader")
 
 static var _mats := {}
+## Trunk LODs from this index on fade (dithered) in and out; the near bark shader is too heavy for the discard path.
+static var bark_fade_lod := 2
 
 
 static func _tex(n: String) -> Texture2D:
@@ -33,13 +35,19 @@ static func material(mat_name: String, far := false) -> Material:
 		m.set_shader_parameter("moss_orm", _tex("forest_moss_orm.webp"))
 		m.set_shader_parameter("moss_only", 1.0 if mat_name == "forest_moss" else 0.0)
 		if kind == "plate":
-			m.set_shader_parameter("tint", Color(0.8, 0.78, 0.78))
+			m.set_shader_parameter("tint", Color(1.05, 1.0, 0.98))
 	elif mat_name == "forest_leaf":
 		m.shader = LEAF
 		m.set_shader_parameter("atlas", _tex("forest_leaf_atlas.webp"))
+		m.set_shader_parameter("tint", Color(0.76, 0.88, 0.8))
+		m.set_shader_parameter("tint2", Color(0.92, 0.9, 0.68))
+		m.set_shader_parameter("floor_light", 0.2)
 	elif mat_name == "forest_shell":
 		m.shader = SHELL
 		m.set_shader_parameter("atlas", _tex("forest_leaf_atlas.webp"))
+		m.set_shader_parameter("tint", Color(0.76, 0.88, 0.8))
+		m.set_shader_parameter("tint2", Color(0.92, 0.9, 0.68))
+		m.set_shader_parameter("floor_light", 0.2)
 	elif mat_name == "forest_plant":
 		m.shader = LEAF
 		m.set_shader_parameter("atlas", _tex("forest_plants_atlas.webp"))
@@ -56,6 +64,10 @@ static func material(mat_name: String, far := false) -> Material:
 	return m
 
 
+## Ground plants (ferns, cover, flowers, ivy, litter) fade out per instance (dithered) between these distances.
+const PLANT_FADE := [70.0, 90.0]
+
+
 static func apply(root: Node, far := false) -> void:
 	if root is MeshInstance3D:
 		var mi: MeshInstance3D = root
@@ -66,6 +78,10 @@ static func apply(root: Node, far := false) -> void:
 				var m := material(nm, far)
 				if m:
 					mi.set_surface_override_material(i, m)
+					if nm == "forest_plant" or nm == "forest_moss":
+						mi.visibility_range_end = PLANT_FADE[1]
+						mi.visibility_range_end_margin = PLANT_FADE[1] - PLANT_FADE[0]
+						mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for c in root.get_children():
 		apply(c, far)
 
@@ -82,26 +98,26 @@ static func load_glb(file: String, far := false) -> Node3D:
 const LOD_RANGES := [[0.0, 50.0, 0.0, 45.0], [50.0, 200.0, 45.0, 240.0], [200.0, 800.0, 240.0, 800.0]]
 
 
-static func _set_range(n: Node, begin: float, end: float) -> void:
+static func _set_range(n: Node, begin: float, end: float, fade: bool) -> void:
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D
 		g.visibility_range_begin = begin
-		g.visibility_range_begin_margin = 8.0 if begin > 0.0 else 0.0
+		g.visibility_range_begin_margin = 12.0 if begin > 0.0 else 0.0
 		g.visibility_range_end = end
-		g.visibility_range_end_margin = 8.0
-		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		g.visibility_range_end_margin = 12.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF if fade else GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for c in n.get_children():
-		_set_range(c, begin, end)
+		_set_range(c, begin, end, fade)
 
 
-static func _ranged(n: Node, trunk: Vector2, canopy: Vector2) -> void:
+static func _ranged(n: Node, trunk: Vector2, canopy: Vector2, bark_fade: bool) -> void:
 	for c in n.get_children():
 		if c is GeometryInstance3D:
 			var is_bark := String(c.name).contains("bark")
 			var r := trunk if is_bark else canopy
-			_set_range(c, r.x, r.y)
+			_set_range(c, r.x, r.y, bark_fade or not is_bark)
 		else:
-			_ranged(c, trunk, canopy)
+			_ranged(c, trunk, canopy, bark_fade)
 
 
 ## One giant tree (1..4): trunk and canopy have separate LOD ranges; a box occluder stands in for the trunk
@@ -112,9 +128,9 @@ static func add_tree(parent: Node, idx: int, pos: Vector3, yaw := 0.0, occluder 
 	holder.rotation.y = yaw
 	for lod in 3:
 		var f := "prop_giant_tree_0%d%s.glb" % [idx, "" if lod == 0 else "_lod%d" % lod]
-		var n := load_glb(f, lod > 0)
+		var n := load_glb(f, lod >= bark_fade_lod)
 		var r: Array = LOD_RANGES[lod]
-		_ranged(n, Vector2(r[0], r[1]), Vector2(r[2], r[3]))
+		_ranged(n, Vector2(r[0], r[1]), Vector2(r[2], r[3]), lod >= bark_fade_lod)
 		holder.add_child(n)
 	if occluder:
 		var oc := OccluderInstance3D.new()

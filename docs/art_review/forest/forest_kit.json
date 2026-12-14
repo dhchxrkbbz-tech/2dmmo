@@ -6,7 +6,7 @@
   {
    "name": "prop_giant_tree_01",
    "height": 92,
-   "crown_radius": 35.1,
+   "crown_radius": 50.7,
    "crown_base": 38,
    "trunk_diameter_mid": 11.0,
    "profile": [
@@ -77,15 +77,15 @@
    ],
    "bark": "furrow",
    "tris": [
-    92561,
-    60565,
-    17334
+    123383,
+    70035,
+    25774
    ]
   },
   {
    "name": "prop_giant_tree_02",
    "height": 78,
-   "crown_radius": 33.0,
+   "crown_radius": 35.3,
    "crown_base": 31,
    "trunk_diameter_mid": 8.0,
    "profile": [
@@ -156,15 +156,15 @@
    ],
    "bark": "plate",
    "tris": [
-    79790,
-    55830,
-    15818
+    89584,
+    48624,
+    19240
    ]
   },
   {
    "name": "prop_giant_tree_03",
    "height": 88,
-   "crown_radius": 33.1,
+   "crown_radius": 42.8,
    "crown_base": 35,
    "trunk_diameter_mid": 12.5,
    "profile": [
@@ -235,16 +235,16 @@
    ],
    "bark": "furrow",
    "tris": [
-    100493,
-    67732,
-    19422
+    115349,
+    61762,
+    24634
    ]
   },
   {
    "name": "prop_giant_tree_04",
    "height": 62,
-   "crown_radius": 27.5,
-   "crown_base": 24,
+   "crown_radius": 8.6,
+   "crown_base": 20,
    "trunk_diameter_mid": 6.5,
    "profile": [
     [
@@ -289,15 +289,15 @@
     ],
     [
      16,
-     3.76
+     3.8
     ],
     [
      20,
-     3.44
+     3.62
     ],
     [
      26,
-     3.07
+     2.97
     ],
     [
      32,
@@ -314,9 +314,9 @@
    ],
    "bark": "plate",
    "tris": [
-    68810,
-    47119,
-    13590
+    140600,
+    81181,
+    33536
    ]
   }
  ],
@@ -601,7 +601,7 @@
      1.9
     ]
    ],
-   "tris": 4554
+   "tris": 5888
   },
   {
    "name": "prop_forest_log_b",
@@ -2139,7 +2139,7 @@
      ]
     ]
    },
-   "tris": 7080
+   "tris": 11304
   },
   {
    "name": "prop_forest_shroom_giant_b",
@@ -2164,7 +2164,7 @@
      ]
     ]
    },
-   "tris": 7080
+   "tris": 11304
   }
  ],
  "undergrowth": [
@@ -2173,42 +2173,63 @@
    "kind": "undergrowth",
    "radius": 1.0,
    "height": 0.9,
-   "tris": 110
+   "tris": 288
+  },
+  {
+   "name": "prop_forest_cover_a",
+   "kind": "undergrowth",
+   "radius": 1.35,
+   "height": 0.15,
+   "tris": 68
+  },
+  {
+   "name": "prop_forest_cover_b",
+   "kind": "undergrowth",
+   "radius": 1.35,
+   "height": 0.3,
+   "tris": 52
+  },
+  {
+   "name": "prop_forest_cover_c",
+   "kind": "undergrowth",
+   "radius": 1.35,
+   "height": 0.15,
+   "tris": 68
   },
   {
    "name": "prop_forest_fern_a",
    "kind": "undergrowth",
-   "radius": 1.0,
-   "height": 0.9,
-   "tris": 220
+   "radius": 1.35,
+   "height": 1.22,
+   "tris": 672
   },
   {
    "name": "prop_forest_fern_b",
    "kind": "undergrowth",
-   "radius": 1.0,
-   "height": 0.9,
-   "tris": 130
+   "radius": 1.1,
+   "height": 0.99,
+   "tris": 384
   },
   {
    "name": "prop_forest_fern_c",
    "kind": "undergrowth",
-   "radius": 1.0,
-   "height": 0.9,
-   "tris": 160
+   "radius": 0.85,
+   "height": 0.77,
+   "tris": 480
   },
   {
    "name": "prop_forest_fern_d",
    "kind": "undergrowth",
-   "radius": 1.0,
-   "height": 0.9,
-   "tris": 200
+   "radius": 0.6,
+   "height": 0.54,
+   "tris": 576
   },
   {
    "name": "prop_forest_flowers",
    "kind": "undergrowth_glow",
    "radius": 0.5,
    "height": 0.7,
-   "tris": 50
+   "tris": 120
   },
   {
    "name": "prop_forest_ivy",
@@ -2250,21 +2271,21 @@
    "kind": "glow_mushroom",
    "radius": 0.4,
    "height": 0.4,
-   "tris": 4000
+   "tris": 4680
   },
   {
    "name": "prop_forest_shroom_b",
    "kind": "glow_mushroom",
    "radius": 0.4,
    "height": 0.4,
-   "tris": 4800
+   "tris": 5616
   },
   {
    "name": "prop_forest_shroom_c",
    "kind": "glow_mushroom",
    "radius": 0.4,
    "height": 0.4,
-   "tris": 5600
+   "tris": 6552
   }
  ]
 }

@@ -1,0 +1,7 @@
+{
+ "name": "prop_forest_cover_b",
+ "kind": "undergrowth",
+ "radius": 1.35,
+ "height": 0.3,
+ "tris": 52
+}

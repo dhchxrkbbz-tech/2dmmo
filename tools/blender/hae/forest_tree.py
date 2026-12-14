@@ -9,18 +9,20 @@ from hae import forest_core as fc
 from hae.forest_core import Soup, card, nz, sstep, tube, wrap
 
 SPECS = {
-    1: dict(name="prop_giant_tree_01", H=92, D=11.0, cb=38, seed=3, bark="furrow", roots=7, n_limbs=9, hollow=[(1.0, 1.2, 8.5, 0.5)],
+    # 1 broad dome, 2 forked / storm-broken, 3 tall irregular with stacked layers, 4 slender
+    1: dict(name="prop_giant_tree_01", H=92, D=11.0, cb=38, seed=3, bark="furrow", roots=7, n_limbs=11, hollow=[(1.0, 1.2, 8.5, 0.5)],
             burls=7, stubs=5, lean=0.0, fork_z=0, low_limb=None, wet=2.2,
-            reach=26, el=(26, 60), taper=0.45, sector=None, irr=0.2),
+            reach=36, el=(12, 48), taper=0.55, sector=None, irr=0.12, asz=1.1, squash=0.6),
     2: dict(name="prop_giant_tree_02", H=78, D=8.0, cb=31, seed=7, bark="plate", roots=6, n_limbs=7, hollow=[],
             burls=4, stubs=6, lean=3.5, fork_z=43, low_limb=None, wet=0.4,
-            reach=33, el=(22, 48), taper=0.3, sector=(0.9, 1.25), irr=0.35),
+            reach=34, el=(18, 40), taper=0.1, sector=(0.9, 1.1), irr=0.35, asz=0.95, squash=0.7),
     3: dict(name="prop_giant_tree_03", H=88, D=12.5, cb=35, seed=11, bark="furrow", roots=8, n_limbs=10,
             hollow=[(4.2, 1.5, 7.0, 0.42), (2.0, 13.0, 19.0, 0.3)], burls=11, stubs=5, lean=-1.5, fork_z=0, low_limb=None, wet=5.0,
-            reach=29, el=(42, 72), taper=0.25, sector=None, irr=0.5),
-    4: dict(name="prop_giant_tree_04", H=62, D=6.5, cb=24, seed=17, bark="plate", roots=5, n_limbs=7,
+            reach=30, el=(30, 36), taper=0.0, sector=None, irr=0.4, asz=0.85, squash=0.38,
+            tiers=[(34, 1.0, 20), (51, 0.78, 28), (67, 0.5, 36)]),
+    4: dict(name="prop_giant_tree_04", H=62, D=6.5, cb=20, seed=17, bark="plate", roots=5, n_limbs=14,
             hollow=[], burls=3, stubs=4, lean=1.0, fork_z=0, low_limb=None, wet=3.5,
-            reach=32, el=(52, 76), taper=0.6, sector=None, irr=0.15),
+            reach=10, el=(66, 82), taper=0.8, sector=None, irr=0.12, asz=0.6, squash=1.0),
 }
 
 
@@ -76,7 +78,7 @@ def skeleton(spec):
         k -= 0.62 * dent
         return max(k, 0.25), dent
 
-    sk = dict(spec=spec, ax=ax, rt=rt, lobe_k=lobe_k, rang=rang, hf=hf, wetang=wetang, limbs=[], anchors=[], strands=[],
+    sk = dict(trunk_top=(spec["fork_z"] + 2.0) if spec["fork_z"] else H * 0.94, spec=spec, ax=ax, rt=rt, lobe_k=lobe_k, rang=rang, hf=hf, wetang=wetang, limbs=[], anchors=[], strands=[],
               stubs=[], rng=rng)
     limbs, anchors = sk["limbs"], sk["anchors"]
 
@@ -99,7 +101,7 @@ def skeleton(spec):
         return lb
 
     def anchor(p, s, kind="tip"):
-        anchors.append((Vector(p), s, kind))
+        anchors.append((Vector(p), s * spec.get("asz", 1.0), kind))
 
     def azim(d, ang_off, el):
         a = math.atan2(d.y, d.x) + ang_off
@@ -123,19 +125,25 @@ def skeleton(spec):
     n_l = spec["n_limbs"]
     a0 = rng.uniform(0, math.tau)
     top = H * 0.95
+    tiers = spec.get("tiers")
     for i in range(n_l):
         f = i / max(n_l - 1, 1)
         z0 = cb + (top - cb) * (f ** 0.9) * 0.78
         ang = a0 + i * a_gold
+        tier_k, tier_el = 1.0, None
+        if tiers:
+            tz, tier_k, tier_el = tiers[i % len(tiers)]
+            z0 = tz + rng.uniform(-1.5, 1.5)
+            f = (i % len(tiers)) / max(len(tiers) - 1, 1)
         if spec["sector"]:
             c0, hw = spec["sector"]
             ang = c0 + (((i * 0.618) % 1.0) * 2 - 1) * hw
         base = ax(z0)
         d = Vector((math.cos(ang), math.sin(ang), 0))
-        L = spec["reach"] * (1 - spec["taper"] * f) * rng.uniform(1 - spec["irr"], 1 + spec["irr"] * 0.5) * 1.15
+        L = spec["reach"] * tier_k * (1 - spec["taper"] * f) * rng.uniform(1 - spec["irr"], 1 + spec["irr"] * 0.5) * 1.15
         rs = rt(z0) * (0.40 - 0.1 * f)
         p0 = base + d * (rt(z0) * 0.5)
-        el = math.radians(spec["el"][0] + (spec["el"][1] - spec["el"][0]) * f + rng.uniform(-6, 6))
+        el = math.radians((tier_el if tier_el is not None else spec["el"][0] + (spec["el"][1] - spec["el"][0]) * f) + rng.uniform(-6, 6))
         dd = d * math.cos(el) + Vector((0, 0, math.sin(el)))
         pr = grow(p0, dd, L, rs, rs * 0.38, 0, 20, up=0.9, tag=i * 11)
         sec = list(children(pr, 1, 4, (0.28, 0.8), 0.5, 0.62, (0.5, 1.0), 22, 12, i * 11))
@@ -198,8 +206,9 @@ def skeleton(spec):
     return sk
 
 
-def blob(soup, c, r, squash, nu, nv, rng, val, hue):
-    """Opaque lumpy leaf mass (ellipsoid, outward soft normals, mass-atlas UVs) with the vertical squash on z."""
+def shell_blob(soup, c, r, squash, nu, nv, rng, shade, hue, amp=0.3):
+    """Opaque inner leaf mass: lumpy ellipsoid with smooth outward normals (tilted up), fine leaf texture.
+    shade(z, d_up) -> value per vertex."""
     cell = rng.choice(fc.LEAF_CELLS["mass"])
     u0, v0, u1, v1 = fc.cell_uv(cell)
     seed = rng.random() * 50
@@ -208,16 +217,99 @@ def blob(soup, c, r, squash, nu, nv, rng, val, hue):
         el = math.pi * j / nv - math.pi / 2
         ring = []
         for i in range(nu + 1):
-            az = math.tau * i / nu
+            az = math.tau * (i % nu) / nu
             d = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)))
-            rr = r * (1 + 0.34 * nz(d.x * 1.7 + seed, d.y * 1.7, d.z * 1.7))
+            rr = r * (1 + amp * nz(d.x * 1.3 + seed, d.y * 1.3, d.z * 1.3) + 0.5 * amp * nz(d.x * 3.1 + seed, d.y * 3.1, d.z * 3.1))
             p = c + Vector((d.x * rr, d.y * rr, d.z * rr * squash))
-            shade = val * (0.55 + 0.45 * (d.z * 0.5 + 0.5))
-            ring.append(soup.vert(p, (u0 + (0.25 + 0.5 * i / nu) * (u1 - u0), v0 + (0.25 + 0.5 * j / nv) * (v1 - v0)), (shade, hue, 0.5, 1.0), tuple(d)))
+            nn = (d * 0.8 + Vector((0, 0, 0.35))).normalized()
+            ring.append(soup.vert(p, (u0 + (0.1 + 0.8 * i / nu) * (u1 - u0), v0 + (0.1 + 0.8 * j / nv) * (v1 - v0)),
+                                  (shade(p.z, d.z), hue, 0.5, 1.0), tuple(nn)))
         rows.append(ring)
-    for a, b in zip(rows, rows[1:]):
+    for a_, b_ in zip(rows, rows[1:]):
         for i in range(nu):
-            soup.face(a[i], a[i + 1], b[i + 1], b[i])
+            soup.face(a_[i], a_[i + 1], b_[i + 1], b_[i])
+
+
+def fringe(soup, centre, n, size, cell, rng, val, hue, clump, grid=2, bulge=0.16, upb=0.3):
+    """Leaf-cluster card (alpha-scissor) bulged outwards; normals bent away from the cluster centre."""
+    n = Vector(n).normalized()
+    ref = Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))
+    a = n.cross(ref).normalized()
+    b = n.cross(a)
+    sp = rng.uniform(0, math.tau)
+    a, b = a * math.cos(sp) + b * math.sin(sp), b * math.cos(sp) - a * math.sin(sp)
+    u0, v0, u1, v1 = fc.cell_uv(cell)
+    flip = rng.random() < 0.5
+    ids = []
+    for iy in range(grid + 1):
+        for ix in range(grid + 1):
+            x, y = ix / grid * 2 - 1, iy / grid * 2 - 1
+            p = centre + a * x * size * 0.5 + b * y * size * 0.5 + n * bulge * size * (1 - 0.5 * (x * x + y * y))
+            nn = ((p - clump).normalized() + Vector((0, 0, upb))).normalized()
+            uu = u0 + ((1 - x) if flip else (1 + x)) * 0.5 * (u1 - u0)
+            vv = v0 + (1 + y) * 0.5 * (v1 - v0)
+            ids.append(soup.vert(p, (uu, vv), (val, hue, 0.5, 1.0), tuple(nn)))
+    w = grid + 1
+    for iy in range(grid):
+        for ix in range(grid):
+            i0 = iy * w + ix
+            soup.face(ids[i0], ids[i0 + 1], ids[i0 + w + 1], ids[i0 + w])
+
+
+def crown(sk, lod, leaf, shell, rng):
+    """Canopy for all LODs: dark opaque shell blobs wrapped in ragged fringe cards (LOD1 / LOD2); LOD0 keeps the
+    detailed twig cards and adds the shell underneath."""
+    spec = sk["spec"]
+    anchors = sk["anchors"]
+    sq = spec.get("squash", 0.65)
+    zlo = min(p.z for p, _, _ in anchors) - 4
+    zhi = max(p.z for p, _, _ in anchors) + 6
+
+    def grad(z):
+        return 0.5 + 0.5 * min(1.0, max(0.0, (z - zlo) / (zhi - zlo))) ** 0.8
+
+    for (p, s, kind) in anchors:
+        hue = min(1.0, max(0.0, 0.5 + 0.5 * nz(p.x * 0.045, p.y * 0.045, p.z * 0.035, 1.0) + rng.uniform(-0.2, 0.2)))
+        val = 0.8 + 0.3 * rng.random()
+        if lod == 0:
+            if kind == "tip":
+                shell_blob(shell, p, s * 0.95, sq, 9, 5, rng, lambda z, dz: val * 0.74 * grad(z) * (0.8 + 0.2 * dz), hue)
+            cnt = int(30 * (1.0 if kind == "tip" else 0.8))
+            for q in range(cnt):
+                v = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1) * 0.55))
+                if v.length > 2.0:
+                    v *= 2.0 / v.length
+                cp = p + v * s * 0.62
+                nrm = (Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * 0.7 + Vector((0, 0, 1.0 if rng.random() < 0.7 else -1.0))).normalized()
+                dist = (cp - p).length / max(s * 0.6, 0.1)
+                sh = max(0.35, min(1.0, 0.55 + 0.35 * min(dist, 1.2) + 0.15 * (cp.z - p.z) / s)) * val * grad(cp.z)
+                size = rng.uniform(4.0, 6.4) * (s / 4.4)
+                cell = rng.choice(fc.LEAF_CELLS["cluster"] + fc.LEAF_CELLS["dense"] * 4)
+                fc.card(leaf, cp, nrm, size, cell, rng, (sh, min(1.0, hue * 0.8 + rng.random() * 0.2), 0.5, 1.0), clump=p + Vector((0, 0, s * 0.1)))
+            continue
+        if lod == 1:
+            if kind == "mid" and rng.random() < 0.8:
+                continue
+            nv_, nu_, ncards, csz, grid = 7, 11, (6 if kind == "tip" else 4), (1.55, 2.1), 2
+            rs = s * 1.0
+        else:
+            if kind == "mid" and rng.random() < 0.7:
+                continue
+            nv_, nu_, ncards, csz, grid = 5, 8, 3, (2.0, 2.7), 1
+            rs = s * 1.15
+        shell_blob(shell, p, rs, sq, nu_, nv_, rng, lambda z, dz: val * 0.85 * grad(z) * (0.8 + 0.2 * dz), hue)
+        for q in range(ncards):
+            if q < 2:
+                a_ = rng.uniform(0, math.tau)
+                d = Vector((math.cos(a_) * 0.55, math.sin(a_) * 0.55, -0.85)).normalized()
+            else:
+                a_ = rng.uniform(0, math.tau)
+                el = rng.uniform(-0.7, 1.0)
+                d = Vector((math.cos(a_) * math.cos(el), math.sin(a_) * math.cos(el), math.sin(el)))
+            cp = p + Vector((d.x, d.y, d.z * sq)) * rs * 0.82
+            n = (d + Vector((rng.gauss(0, 0.35), rng.gauss(0, 0.35), rng.gauss(0, 0.35)))).normalized()
+            val_c = val * grad(cp.z) * (0.88 + 0.12 * d.z)
+            fringe(leaf, cp, n, rs * rng.uniform(*csz), rng.choice(fc.LEAF_CELLS["fringe"]), rng, val_c, hue, p, grid=grid)
 
 
 def emit(sk, lod):
@@ -233,10 +325,11 @@ def emit(sk, lod):
 
     zs, z = [], -3.0
     step0, step1 = [(0.45, 0.028), (0.9, 0.055), (3.0, 0.12)][lod]
-    while z < H:
+    ttop = sk["trunk_top"]
+    while z < ttop:
         zs.append(z)
         z += step0 + step1 * max(z, 0)
-    zs.append(H)
+    zs.append(ttop)
     n_tr = [128 if D >= 10 else 96, 56, 18][lod]
     cache = {}
 
@@ -339,39 +432,9 @@ def emit(sk, lod):
     # leaves
     anchors = sk["anchors"]
     lrng = rng
-    crown_pts = []
+    crown_pts = [p for p, _, _ in anchors]
     shell = Soup("forest_shell")
-    for (p, s, kind) in anchors:
-        crown_pts.append(p)
-        hue = lrng.random()
-        val = 0.75 + 0.35 * lrng.random()
-        if lod == 0:
-            cnt = int(32 * (1.0 if kind == "tip" else 0.8))
-            rad_c = s
-            for q in range(cnt):
-                v = Vector((lrng.gauss(0, 1), lrng.gauss(0, 1), lrng.gauss(0, 1) * 0.55))
-                if v.length > 2.0:
-                    v *= 2.0 / v.length
-                cp = p + v * rad_c * 0.62
-                nrm = (Vector((lrng.gauss(0, 1), lrng.gauss(0, 1), lrng.gauss(0, 1))) * 0.7 + Vector((0, 0, 1.0 if lrng.random() < 0.7 else -1.0))).normalized()
-                dist = (cp - p).length / max(rad_c * 0.6, 0.1)
-                shade = max(0.3, min(1.0, 0.5 + 0.38 * min(dist, 1.2) + 0.2 * (cp.z - p.z) / rad_c)) * val
-                size = lrng.uniform(4.0, 6.4) * (s / 4.4)
-                cell = lrng.choice(fc.LEAF_CELLS["cluster"] + fc.LEAF_CELLS["dense"] * 4)
-                card(leaf, cp, nrm, size, cell, lrng, (shade, min(1.0, hue * 0.8 + lrng.random() * 0.2), 0.5, 1.0), clump=p + Vector((0, 0, rad_c * 0.1)))
-        elif lod == 1:
-            if kind == "mid" and lrng.random() < 0.85:
-                continue
-            blob(shell, p, s * 1.0, 0.62, 14, 8, lrng, val, hue)
-            for q in range(3):
-                a_ = lrng.uniform(0, math.tau)
-                el = lrng.uniform(-0.9, 0.3)
-                d = Vector((math.cos(a_) * math.cos(el), math.sin(a_) * math.cos(el), math.sin(el) * 0.7))
-                cp = p + d * s * 0.85
-                size = lrng.uniform(6.5, 9.0) * (s / 5.5)
-                card(leaf, cp, d + Vector((0, 0, -0.3)), size, lrng.choice(fc.LEAF_CELLS["dense"]), lrng, (val * 0.9, hue, 0.5, 1.0), clump=p)
-        elif kind == "tip" and lrng.random() < 0.55:
-            blob(shell, p, s * 1.3, 0.6, 12, 7, lrng, val, hue)
+    crown(sk, lod, leaf, shell, lrng)
     # hanging strands
     if lod == 0:
         stride = 1

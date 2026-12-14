@@ -6,6 +6,7 @@ uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 tint : source_color = vec3(0.7, 0.84, 0.72);
 uniform vec3 tint2 : source_color = vec3(0.95, 0.85, 0.55);
 uniform float backlight : hint_range(0.0, 1.0) = 0.3;
+uniform float floor_light : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec3 t = texture(atlas, UV).rgb;
@@ -13,4 +14,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	BACKLIGHT = c * backlight;
+	EMISSION = c * floor_light;
 }

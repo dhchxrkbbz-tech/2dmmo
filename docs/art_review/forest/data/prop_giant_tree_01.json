@@ -1,7 +1,7 @@
 {
  "name": "prop_giant_tree_01",
  "height": 92,
- "crown_radius": 35.1,
+ "crown_radius": 50.7,
  "crown_base": 38,
  "trunk_diameter_mid": 11.0,
  "profile": [
@@ -72,8 +72,8 @@
  ],
  "bark": "furrow",
  "tris": [
-  92561,
-  60565,
-  17334
+  123383,
+  70035,
+  25774
  ]
 }

@@ -189,17 +189,35 @@ def log_piece(name, kind, seed):
         top.append(Vector((x, y, zc + rr * 0.97)))
     col = bark_col(0.55, 0.1, 0.5, seed)
     rings = flat_tube(soup, C, RW, RH, n=28, col=col, cap_start=(kind != "hollow"), cap_end=(kind == "solid"), flat=0.62)
-    # root ball at the start of the solid log: roots grow out of the log end and taper into the ground
+    # root ball at the start of the solid log: a few thin roots that fork, some snapped off, the rest sinking into the ground
     if kind == "solid":
-        for q in range(9):
-            a = TAU * q / 9 + rng.uniform(-0.2, 0.2)
-            d = Vector((-0.8, math.cos(a), math.sin(a) * 0.7 + 0.15)).normalized()
-            p0 = C[0] + Vector((2.2, math.cos(a) * r * 0.35, math.sin(a) * r * 0.3))
-            ln = rng.uniform(5.0, 9.0) + 2.2
-            pts = [p0 + d * ln * t + Vector((0, 0, -0.5 * ln * t ** 2.2)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
-            pts = [Vector((p.x, p.y, max(p.z, 0.2 - 0.5 * j))) for j, p in enumerate(pts)]
-            fc.tube(soup, pts, [0.9 - 0.06 * (q % 3), 0.75, 0.5, 0.28, 0.05], 10, col=col,
-                    lobe=lambda i, th, q=q: 1 + 0.2 * math.cos(2 * th + q) + 0.07 * math.cos(3 * th))
+        def root_run(p0, d, ln, r0, depth):
+            pts = [p0 + d * ln * t + Vector((0, 0, -0.45 * ln * t ** 2.2 + 0.25 * nz(t * 3, q_ + depth, seed))) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+            pts = [Vector((p.x, p.y, max(p.z, 0.15 - 0.4 * j))) for j, p in enumerate(pts)]
+            broken = depth > 0 and rng.random() < 0.6 or depth == 0 and rng.random() < 0.35
+            rads = [r0, r0 * 0.82, r0 * 0.66, r0 * 0.52, r0 * 0.4, r0 * (0.34 if broken else 0.06)]
+            fc.tube(soup, pts, rads, 8 if depth else 10, col=col,
+                    lobe=lambda i, th, q=q_: 1 + 0.18 * math.cos(2 * th + q) + 0.06 * math.cos(3 * th), cap="round" if broken else "none")
+            if broken:
+                dd = (pts[-1] - pts[-2]).normalized()
+                for k in range(2):
+                    t0 = pts[-1] + Vector((math.cos(k * 3.1 + q_) * r0 * 0.12, math.sin(k * 3.1 + q_) * r0 * 0.12, 0))
+                    fc.tube(soup, [t0, t0 + dd * 0.35 + Vector((0, 0, 0.15)), t0 + dd * 0.6 + Vector((0, 0, 0.3))], [r0 * 0.2, r0 * 0.12, 0.02], 5, col=col)
+            return pts
+
+        for q_ in range(6):
+            a = TAU * q_ / 6 + rng.uniform(-0.25, 0.25)
+            d = Vector((-0.85, math.cos(a), math.sin(a) * 0.55 + 0.1)).normalized()
+            p0 = C[0] + Vector((2.0, math.cos(a) * r * 0.35, math.sin(a) * r * 0.3))
+            ln = rng.uniform(4.5, 7.5)
+            r0 = 0.62 - 0.05 * (q_ % 3)
+            pts = root_run(p0, d, ln, r0, 0)
+            for bi in range(2):
+                k = 2 + bi
+                dd = (pts[k + 1] - pts[k]).normalized()
+                side = Vector((-dd.y, dd.x, 0)).normalized() * (1 if (q_ + bi) % 2 == 0 else -1)
+                nd = (dd * 0.7 + side * 0.55 + Vector((0, 0, -0.1))).normalized()
+                root_run(pts[k], nd, ln * rng.uniform(0.35, 0.55), r0 * 0.42, 1)
     # branch stubs
     for q in range(3):
         i = rng.randint(6, n - 8)
@@ -271,43 +289,88 @@ def log_piece(name, kind, seed):
 PLANT_CELLS = {  # atlas cells (x, y, w, h) of forest_plants_atlas.webp
     "sword": (0, 0, 512, 1024), "bracken": (512, 0, 512, 1024), "strap": (1024, 0, 512, 1024), "broad": (1536, 0, 512, 1024),
     "small": (0, 1024, 512, 1024), "flower": (512, 1024, 512, 1024), "litter": (1024, 1024, 512, 512), "ivy": (1536, 1024, 512, 1024),
+    "clover": (1024, 1536, 512, 512),
 }
 
 
-def frond(soup, base, ang, L, width, cell, e0, droop, rng, col, segs=5, twist=0.0, glow=0.0):
-    """Arching ribbon: starts at e0 elevation, bends down by droop (radians) along its length."""
+def frond(soup, base, ang, L, width, cell, e0, droop, rng, col, segs=6, twist=0.0, glow=0.0, yaw=0.0, fold=0.3):
+    """Arching ribbon with a V-shaped cross section: starts at e0 elevation, bends down by droop (radians) along its length
+    and curls sideways by yaw; the midrib is lifted by fold * half width."""
     u0, v0, u1, v1 = fc.cell_uv(PLANT_CELLS[cell])
-    d = Vector((math.cos(ang), math.sin(ang), 0))
-    side = Vector((-math.sin(ang), math.cos(ang), 0))
     p = Vector(base)
     rows = []
     for i in range(segs + 1):
         t = i / segs
-        w = width * 0.5
+        a_t = ang + yaw * t
+        d = Vector((math.cos(a_t), math.sin(a_t), 0))
+        side = Vector((-math.sin(a_t), math.cos(a_t), 0))
+        w = width * 0.5 * (1.0 - 0.15 * t)
         ct = math.cos(twist * t)
-        nrm = (d * -math.sin(e0 - droop * t) + Vector((0, 0, math.cos(e0 - droop * t)))).normalized()
-        a = soup.vert(p - side * w * ct, (u0, v0 + (v1 - v0) * t), (col[0] * (0.55 + 0.45 * t), col[1], 0.5, glow), tuple(nrm * 0.4 + Vector((0, 0, 0.8))))
-        b = soup.vert(p + side * w * ct, (u1, v0 + (v1 - v0) * t), (col[0] * (0.55 + 0.45 * t), col[1], 0.5, glow), tuple(nrm * 0.4 + Vector((0, 0, 0.8))))
-        rows.append((a, b))
+        el = e0 - droop * t
+        nrm = (d * -math.sin(el) + Vector((0, 0, math.cos(el)))).normalized()
+        up = (Vector((0, 0, 1)) * math.cos(el) - d * math.sin(el)).normalized()
+        sh = col[0] * (0.55 + 0.45 * t)
+        nl = tuple(nrm * 0.4 + Vector((0, 0, 0.8)))
+        a = soup.vert(p - side * w * ct, (u0, v0 + (v1 - v0) * t), (sh, col[1], 0.5, glow), nl)
+        m = soup.vert(p + up * w * fold, ((u0 + u1) * 0.5, v0 + (v1 - v0) * t), (sh, col[1], 0.5, glow), tuple(nrm * 0.4 + Vector((0, 0, 0.8))))
+        b = soup.vert(p + side * w * ct, (u1, v0 + (v1 - v0) * t), (sh, col[1], 0.5, glow), nl)
+        rows.append((a, m, b))
         e = e0 - droop * (t + 0.5 / segs)
-        p = p + (d * math.cos(e) + Vector((0, 0, math.sin(e)))) * (L / segs)
-    for (a0, b0), (a1, b1) in zip(rows, rows[1:]):
-        soup.face(a0, b0, b1, a1)
+        d2 = Vector((math.cos(a_t + yaw * 0.5 / segs), math.sin(a_t + yaw * 0.5 / segs), 0))
+        p = p + (d2 * math.cos(e) + Vector((0, 0, math.sin(e)))) * (L / segs)
+    for (a0, m0, b0), (a1, m1, b1) in zip(rows, rows[1:]):
+        soup.face(a0, m0, m1, a1)
+        soup.face(m0, b0, b1, m1)
 
 
-def fern_plant(name, kind, seed):
+def fern_plant(name, kind, seed, scale=1.0):
     rng = random.Random(seed)
     soup = Soup("forest_plant")
-    spec = {"sword": (22, (0.8, 1.3), 0.46, 1.0), "bracken": (13, (0.8, 1.15), 0.62, 1.2), "strap": (16, (0.5, 0.9), 0.3, 0.5),
-            "small": (20, (0.4, 0.7), 0.46, 1.0), "broad": (11, (0.5, 0.85), 0.7, 0.4)}[kind]
+    spec = {"sword": (28, (0.8, 1.3), 0.46, 1.1), "bracken": (16, (0.8, 1.15), 0.62, 1.2), "strap": (20, (0.5, 0.9), 0.3, 0.6),
+            "small": (24, (0.4, 0.7), 0.46, 1.0), "broad": (12, (0.5, 0.85), 0.7, 0.45)}[kind]
     n, (l0, l1), wf, droop = spec
     for q in range(n):
         a = TAU * q / n + rng.uniform(-0.25, 0.25)
-        L = rng.uniform(l0, l1)
-        e0 = math.radians(rng.uniform(42, 70) if kind != "broad" else rng.uniform(55, 75))
+        L = rng.uniform(l0, l1) * scale
+        e0 = math.radians(rng.uniform(40, 72) if kind != "broad" else rng.uniform(55, 75))
         base = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), 0.02))
-        frond(soup, base, a, L, L * wf, kind, e0, droop * rng.uniform(0.9, 1.5) + 0.2, rng, (1.0, rng.random()), twist=rng.uniform(-0.4, 0.4))
-    return [soup.build(name)], dict(name=name, kind="undergrowth", radius=1.0, height=0.9)
+        frond(soup, base, a, L, L * wf, kind, e0, droop * rng.uniform(0.9, 1.5) + 0.3, rng, (1.0, rng.random()), twist=rng.uniform(-0.4, 0.4),
+              yaw=rng.uniform(-0.5, 0.5))
+    return [soup.build(name)], dict(name=name, kind="undergrowth", radius=round(1.0 * scale, 2), height=round(0.9 * scale, 2))
+
+
+def cover_patch(name, seed, kind):
+    """Dense low ground cover (clover-like trifoliates, round leaves, litter): flat overlapping cards on a disc, 4-30 cm high."""
+    rng = random.Random(seed)
+    soup = Soup("forest_plant")
+    mix = {"clover": [("clover", 0.8), ("litter", 0.2)], "tall": [("clover", 1.0)], "leafy": [("broad", 0.45), ("litter", 0.35), ("clover", 0.2)]}[kind]
+    n = 34 if kind != "tall" else 26
+    R = 1.35
+    for q in range(n):
+        r = R * math.sqrt((q + 0.5) / n) * rng.uniform(0.85, 1.0)
+        a = q * 2.399963 + rng.uniform(-0.3, 0.3)
+        pick, acc, x = mix[-1][0], 0.0, rng.random()
+        for nm, w in mix:
+            acc += w
+            if x < acc:
+                pick = nm
+                break
+        size = rng.uniform(0.55, 0.85) if pick != "broad" else rng.uniform(0.3, 0.45)
+        h = (0.05 + 0.1 * rng.random()) * (2.0 if kind == "tall" else 1.0) + (0.02 * (q % 3))
+        yaw = rng.uniform(0, TAU)
+        tilt = rng.uniform(0.0, 0.4 if pick != "litter" else 0.12)
+        u0, v0, u1, v1 = fc.cell_uv(PLANT_CELLS[pick])
+        ysz = 2.0 if pick == "broad" else 1.0
+        c = Vector((math.cos(a) * r, math.sin(a) * r, h))
+        ax_ = Vector((math.cos(yaw), math.sin(yaw), 0))
+        ay_ = Vector((-math.sin(yaw), math.cos(yaw), 0))
+        idx = []
+        for x_, y_, uu, vv in [(-1, -1, u0, v0), (1, -1, u1, v0), (1, 1, u1, v1), (-1, 1, u0, v1)]:
+            pz = (x_ * 0.5 * math.sin(tilt) if x_ > 0 else 0.0) * size
+            pos = c + ax_ * x_ * size * 0.5 + ay_ * y_ * size * 0.5 * ysz + Vector((0, 0, pz))
+            idx.append(soup.vert(pos, (uu, vv), (0.6 + 0.4 * rng.random(), rng.random(), 0.5, 0.0), (0.0, 0.0, 1.0)))
+        soup.face(*idx)
+    return [soup.build(name)], dict(name=name, kind="undergrowth", radius=R, height=0.3 if kind == "tall" else 0.15)
 
 
 def flowers(name, seed):
@@ -402,9 +465,10 @@ def lathe(soup, profile, n, colf, cx=0.0, cy=0.0, z0=0.0, tilt=(0.0, 0.0), uvs=1
 
 
 def mushroom(soup, rng, cx, cy, h, cr, kind, giant=False, glow_col=(0.2, 0.95, 0.85)):
-    """One closed lathe surface: stem -> gill underside -> rounded rim -> smooth cap top. The stem ends at the cap
-    underside. Glow only from the gills, spots and rim; the cap body is dark and opaque."""
-    n = 16 if not giant else 44
+    """One closed lathe surface: stem -> gill underside -> thin rim -> smooth cap top. The stem ends at the cap underside.
+    Vertex alpha flags the part for forest_glow.gdshader: stem 0, cap 0.06 (dark matte, spots from the planar cap UV),
+    gills 0.5, rim 1.0. The cap UV is a top-down projection so the spots stay round."""
+    n = 18 if not giant else 72
     hb = h * (0.78 if kind != "tall" else 0.7)
     sr = h * (0.07 if not giant else 0.09)
     cap_h = cr * {"bell": 0.62, "flat": 0.34, "tall": 0.8}[kind]
@@ -418,15 +482,23 @@ def mushroom(soup, rng, cx, cy, h, cr, kind, giant=False, glow_col=(0.2, 0.95, 0
     for i in range(1, ng + 1):
         u = i / ng
         prof.append((sr * 1.15 + (cr * 0.97 - sr * 1.15) * u, hb - cr * 0.05 * math.sin(math.pi * u) + cr * 0.03 * u, "gill"))
-    nr_ = 4
+    nr_ = 5 if not giant else 7
     for i in range(1, nr_ + 1):
-        a = -0.6 + (math.pi / 2 + 0.6) * 0.25 * i / nr_
-        prof.append((cr * math.cos(a) * 1.0, hb + cr * 0.03 + cap_h * 0.12 * (math.sin(a) + 0.6), "rim"))
-    nt = 9 if not giant else 14
+        a = -0.5 + (math.pi / 2 + 0.5) * 0.2 * i / nr_
+        prof.append((cr * math.cos(a) * 1.0, hb + cr * 0.03 + cap_h * 0.1 * (math.sin(a) + 0.6), "rim"))
+    nt = 9 if not giant else 22
     for i in range(1, nt + 1):
-        a = 0.25 * math.pi / 2 + (math.pi / 2 - 0.25 * math.pi / 2) * i / nt
-        prof.append((max(cr * math.cos(a) * 0.98, 0.0), hb + cr * 0.03 + cap_h * (0.12 * 0.6 + 0.88 * math.sin(a) ** 0.85), "top"))
+        a = 0.2 * math.pi / 2 + (math.pi / 2 - 0.2 * math.pi / 2) * i / nt
+        prof.append((max(cr * math.cos(a) * 0.98, 0.0), hb + cr * 0.03 + cap_h * (0.1 * 0.6 + 0.9 * math.sin(a) ** 0.85), "top"))
     seed = rng.random() * 50
+    seam = set()
+    p2 = []
+    for e in prof:
+        if p2 and p2[-1][2] != e[2]:
+            p2.append((p2[-1][0], p2[-1][1], e[2]))
+            seam.add(len(p2) - 1)
+        p2.append(e)
+    prof = p2
     rows = []
     for i, (r, z, tag) in enumerate(prof):
         ring = []
@@ -434,24 +506,24 @@ def mushroom(soup, rng, cx, cy, h, cr, kind, giant=False, glow_col=(0.2, 0.95, 0
             th = TAU * j / n
             x = cx + r * math.cos(th) + tilt[0] * z
             y = cy + r * math.sin(th) + tilt[1] * z
+            uv = (j / n, i / (len(prof) - 1))
             if tag == "stem":
                 fib = 0.85 + 0.15 * math.sin(th * 12 + z * 2)
                 col = (0.5 * fib, 0.44 * fib, 0.36 * fib, 0.0)
             elif tag == "gill":
-                gl = 0.55 + 0.45 * abs(math.sin(th * (36 if giant else 20)))
-                col = (glow_col[0] * 0.55 * gl, glow_col[1] * 0.55 * gl, glow_col[2] * 0.6 * gl, 0.55 + 0.4 * gl)
+                col = (glow_col[0] * 0.55, glow_col[1] * 0.55, glow_col[2] * 0.6, 0.5)
             elif tag == "rim":
-                col = (glow_col[0] * 0.7, glow_col[1] * 0.7, glow_col[2] * 0.7, 0.8)
+                col = (glow_col[0] * 0.8, glow_col[1] * 0.8, glow_col[2] * 0.8, 1.0)
             else:
-                sp = nz(math.cos(th) * r * 5 / cr + seed, math.sin(th) * r * 5 / cr, z * 0.5)
                 mott = 0.8 + 0.4 * nz(math.cos(th) * r * 14 / cr, math.sin(th) * r * 14 / cr, seed)
-                if sp > 0.24 and r < cr * 0.9:
-                    col = (min(1, glow_col[0] * 1.1), min(1, glow_col[1] * 1.1), min(1, glow_col[2] * 1.1), 1.0)
-                else:
-                    col = (glow_col[0] * 0.28 * mott, glow_col[1] * 0.2 * mott, glow_col[2] * 0.3 * mott, 0.06)
-            ring.append(soup.vert((x, y, z), (j / n, i / (len(prof) - 1)), col))
+                col = (glow_col[0] * 0.07 * mott, glow_col[1] * 0.06 * mott, glow_col[2] * 0.09 * mott, 0.06)
+                rr = r / cr
+                uv = (0.5 + 0.5 * rr * math.cos(th), 0.5 + 0.5 * rr * math.sin(th))
+            ring.append(soup.vert((x, y, z), uv, col))
         rows.append(ring)
-    for a_, b_ in zip(rows, rows[1:]):
+    for i, (a_, b_) in enumerate(zip(rows, rows[1:])):
+        if i + 1 in seam:
+            continue
         for j in range(n):
             soup.face(a_[j], a_[j + 1], b_[j + 1], b_[j])
 

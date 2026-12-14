@@ -1,7 +1,7 @@
 {
  "name": "prop_forest_fern_c",
  "kind": "undergrowth",
- "radius": 1.0,
- "height": 0.9,
- "tris": 160
+ "radius": 0.85,
+ "height": 0.77,
+ "tris": 480
 }

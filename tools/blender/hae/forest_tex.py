@@ -180,27 +180,32 @@ def bark_furrow(size=2048):
 
 
 def bark_plate(size=2048):
-    """Tall flaking plates (pine-like): elongated cells, narrow warm grooves, fibre inside each plate."""
-    f1, f2, cid = voronoi(size, 8, 2, 21, 0.8)
-    edge = f2 - f1
-    r = RNG(22)
-    cell_h = r.random(256).astype(np.float32)
-    cell_t = r.random(256).astype(np.float32)
-    ch = cell_h[cid]
-    ct = cell_t[cid]
-    wob = (pnoise(size, 24, 4, 23, mn=4) - 0.5) * 0.14
-    plate = sstep(edge + wob, 0.04, 0.22)
-    fiber = pnoise(size, 60, 1.6, 24, beta=1.8, mn=20)
-    cross = sstep(np.abs(pnoise(size, 4, 30, 25, beta=2.0, mn=8) - 0.5) * 2, 0.0, 0.05)
-    h = plate ** 0.7 * (0.5 + 0.25 * ch + 0.25 * fiber) * (0.55 + 0.45 * sstep(edge, 0.0, 0.7)) * (0.85 + 0.15 * cross)
-    h = blur(h, 0.4)
-    h = np.clip(h + (h - blur(h, 2.0)) * 1.4, 0, 1.4)
+    """Deep irregular oak-like fissures that run along the trunk, branch and merge; broad rounded ridges, rare cross cracks."""
+    wx = (pnoise(size, 3, 1.5, 61) - 0.5) * size * 0.07
+    wy = (pnoise(size, 5, 2.5, 62) - 0.5) * size * 0.10
+    sa = (warp(pnoise(size, 6.5, 0.8, 63, beta=3.0, mn=2), wx, wy) - 0.5) * 2
+    sb = (warp(pnoise(size, 12, 1.2, 64, beta=3.0, mn=4), wx * 1.4, wy * 1.2) - 0.5) * 2
+    sc = (warp(pnoise(size, 4, 0.6, 65, beta=3.0, mn=1.5), wx * 0.7, wy * 0.8) - 0.5) * 2
+    ha = sstep(np.abs(sa), 0.0, 0.2) ** 0.6
+    mb = sstep(pnoise(size, 3, 2, 66), 0.4, 0.6)
+    hb = 1 - (1 - sstep(np.abs(sb), 0.0, 0.2) ** 0.7) * mb
+    mc = sstep(pnoise(size, 2, 2, 67), 0.45, 0.65)
+    hc = 1 - (1 - sstep(np.abs(sc), 0.0, 0.26) ** 0.7) * mc
+    h = np.minimum(np.minimum(ha, hb), hc)
+    crk = sstep(np.abs(pnoise(size, 3, 30, 68, beta=2.0, mn=12) - 0.5) * 2, 0.0, 0.05)
+    crk = 1 - (1 - crk) * sstep(pnoise(size, 5, 5, 69), 0.66, 0.8)
+    h = np.minimum(h, 0.35 + 0.65 * crk)
+    lump = 0.8 + 0.2 * pnoise(size, 6, 3, 70)
+    fiber = pnoise(size, 140, 6, 71, beta=1.4, mn=40)
+    flake = pnoise(size, 40, 10, 74, beta=1.6, mn=14)
+    h = h * lump * (0.78 + 0.12 * fiber + 0.2 * flake)
+    h = np.clip(h + (h - blur(h, 3.0)) * 0.8, 0, 1.4)
     h = (h - h.min()) / (h.max() - h.min())
-    tone = pnoise(size, 3, 3, 26)
-    lich = sstep(pnoise(size, 10, 10, 27), 0.64, 0.72) * sstep(h, 0.4, 0.9)
-    col = ramp(h, [(0.0, "#2a1b13"), (0.3, "#4a3022"), (0.7, "#7a5236"), (1.0, "#9a7048")])
-    col *= (0.82 + 0.28 * ct[..., None] + 0.2 * tone[..., None]) * (0.9 + 0.2 * fiber[..., None])
-    col = col * (1 - lich[..., None] * 0.4) + hexc("#7f8668") * (lich[..., None] * 0.4) * (0.5 + 0.5 * h[..., None])
+    tone = pnoise(size, 2.0, 1.5, 72)
+    lich = sstep(pnoise(size, 8, 6, 73, beta=2.4), 0.7, 0.78) * sstep(h, 0.6, 0.9)
+    col = ramp(h ** 0.9, [(0.0, "#0c0907"), (0.2, "#261b15"), (0.55, "#54433a"), (1.0, "#8a7459")])
+    col *= (0.84 + 0.32 * tone)[..., None] * (0.93 + 0.14 * fiber[..., None])
+    col = col * (1 - lich[..., None] * 0.4) + hexc("#6c7260") * (lich[..., None] * 0.4) * (0.5 + 0.5 * h[..., None])
     return col, h
 
 
@@ -340,15 +345,15 @@ def leaf_pts(L, W, curl=0.0, n=14, tip=0.8):
     return up + dn[::-1]
 
 
-def paint_leaf(cell, x, y, ang, L, W, base, rng, curl=0.0, veins=True, depth=1.0):
+def paint_leaf(cell, x, y, ang, L, W, base, rng, curl=0.0, veins=True, depth=1.0, edge_k=0.55, rib_k=1.35):
     ca, sa = math.cos(ang), math.sin(ang)
     pts = leaf_pts(L, W, curl)
     P = [(x + px * ca - py * sa, y + px * sa + py * ca) for px, py in pts]
     k = depth * rng.uniform(0.85, 1.15)
     col = shade(base, k)
-    cell.poly(P, col, edge=shade(base, k * 0.55))
+    cell.poly(P, col, edge=shade(base, k * edge_k) if edge_k else None)
     mid = [(x + t * L * ca - (curl * t * t * L) * sa, y + t * L * sa + (curl * t * t * L) * ca) for t in np.linspace(0, 0.95, 6)]
-    cell.line(mid, shade(base, k * 1.35), max(0.6, W * 0.06))
+    cell.line(mid, shade(base, k * rib_k), max(0.6, W * 0.06))
     if veins and L > 14:
         for t in (0.25, 0.42, 0.6, 0.78):
             for s in (-1, 1):
@@ -360,13 +365,13 @@ def paint_leaf(cell, x, y, ang, L, W, base, rng, curl=0.0, veins=True, depth=1.0
                 cell.line([(bx, by), (ex, ey)], shade(base, k * 1.12), max(0.5, W * 0.03))
 
 
-LEAF_BASES = [(52, 86, 36), (44, 78, 40), (64, 92, 34), (38, 70, 46), (76, 98, 40), (58, 82, 30)]
+LEAF_BASES = [(44, 72, 36), (38, 66, 40), (54, 78, 34), (34, 62, 42), (62, 82, 38), (48, 68, 30)]
 
 
 def leaf_cluster(seed, S=512, dense=False, n=None):
     """A twig spray: leaves radiate from a branchlet. The background is the mean leaf colour to avoid halos."""
     rng = RNG(seed)
-    bg = (46, 76, 38)
+    bg = (40, 66, 34)
     cell = Cell(S, S, bg)
     pal = LEAF_BASES
     cx, cy = S * 0.5, S * 0.5
@@ -396,19 +401,45 @@ def leaf_cluster(seed, S=512, dense=False, n=None):
     return rgb, a
 
 
-def leaf_mass(seed, S=512):
-    """Dense leaf mass: many small leaves over the whole cell, ragged outline; for the far LOD."""
+def leaf_fine(seed, S=512):
+    """Opaque fine leaf texture for the inner canopy shell: many small, low-contrast leaves, no outlines."""
     rng = RNG(seed)
-    cell = Cell(S, S, (40, 68, 34))
+    cell = Cell(S, S, (30, 50, 28))
     items = []
-    for i in range(380):
-        r = math.sqrt(rng.random()) * S * 0.46
-        a = rng.uniform(0, math.tau)
-        items.append((rng.random() * 0.7 + (1 - r / (S * 0.46)) * 0.3, S * 0.5 + math.cos(a) * r, S * 0.5 + math.sin(a) * r * 0.9, rng.uniform(0, math.tau)))
+    for i in range(1100):
+        items.append((rng.random(), rng.uniform(-20, S + 20), rng.uniform(-20, S + 20), rng.uniform(0, math.tau)))
     items.sort()
     for depth, x, y, rot in items:
-        ll = S * rng.uniform(0.06, 0.1)
-        paint_leaf(cell, x, y, rot, ll, ll * 0.55, LEAF_BASES[rng.integers(len(LEAF_BASES))], rng, veins=False, depth=0.6 + 0.6 * depth)
+        ll = S * rng.uniform(0.035, 0.06)
+        paint_leaf(cell, x, y, rot, ll, ll * 0.55, LEAF_BASES[rng.integers(len(LEAF_BASES))], rng, veins=False,
+                   depth=0.7 + 0.45 * depth, edge_k=0.0, rib_k=1.1)
+    return cell.out()
+
+
+def leaf_fringe(seed, S=512):
+    """Ragged leafy mass card: several sub-clumps of small leaves pointing outwards, gaps near the rim,
+    inner leaves darker so the card reads as a volume."""
+    rng = RNG(seed)
+    cell = Cell(S, S, (38, 62, 32))
+    nc = int(rng.integers(5, 8))
+    clumps = []
+    for i in range(nc):
+        a = rng.uniform(0, math.tau)
+        r = S * rng.uniform(0.08, 0.27) if i else 0.0
+        clumps.append((S * 0.5 + math.cos(a) * r, S * 0.5 + math.sin(a) * r * 0.85, S * rng.uniform(0.15, 0.22)))
+    items = []
+    for cx, cy, cr in clumps:
+        for j in range(95):
+            ang = rng.uniform(0, math.tau)
+            rr = cr * math.sqrt(rng.random())
+            x, y = cx + math.cos(ang) * rr, cy + math.sin(ang) * rr
+            d = rr / cr
+            items.append((d + rng.uniform(-0.15, 0.15), x, y, ang + rng.uniform(-0.5, 0.5), d))
+    items.sort(key=lambda t: t[0])
+    for _, x, y, rot, d in items:
+        ll = S * rng.uniform(0.05, 0.085)
+        paint_leaf(cell, x, y, rot, ll, ll * rng.uniform(0.45, 0.6), LEAF_BASES[rng.integers(len(LEAF_BASES))], rng, veins=False,
+                   depth=0.62 + 0.5 * d, edge_k=0.8, rib_k=1.15)
     return cell.out()
 
 
@@ -529,6 +560,21 @@ def litter_cell(seed, S=512):
     return cell.out()
 
 
+def clover_cell(seed, S=512):
+    """Dense low cover: clover-like trifoliate leaves on short stalks, plus a few round leaves."""
+    rng = RNG(seed)
+    cell = Cell(S, S, (30, 54, 28))
+    pal = [(40, 78, 38), (34, 70, 40), (48, 86, 36), (30, 62, 36), (56, 88, 40)]
+    items = sorted((rng.random(), rng.uniform(30, S - 30), rng.uniform(30, S - 30), rng.uniform(0, math.tau)) for _ in range(46))
+    for depth, x, y, rot in items:
+        L = rng.uniform(26, 40)
+        base = pal[rng.integers(len(pal))]
+        for k in range(3):
+            a = rot + k * math.tau / 3
+            paint_leaf(cell, x, y, a, L, L * 0.95, base, rng, veins=False, depth=0.65 + 0.5 * depth, edge_k=0.7, rib_k=1.25)
+    return cell.out()
+
+
 def dilate_fill(rgb, a, passes=6):
     """Smear opaque colour into the transparent area (mipmap / filter halos stay leaf coloured)."""
     out = rgb.copy()
@@ -554,7 +600,8 @@ def place(atlas, cell_rgb, cell_a, x, y):
 
 
 def build_leaf_atlas():
-    """2048x2048: row 0 four leaf clusters, row 1 two dense masses + four strands (256 wide)."""
+    """2048x2048: row 0 four leaf clusters, row 1 two dense masses + strands, row 2 two fine opaque shell cells,
+    row 3 dense mass + three ragged fringe cards."""
     A = np.zeros((2048, 2048, 4), np.float32)
     for i in range(4):
         rgb, a = leaf_cluster(100 + i, 512, dense=False)
@@ -563,8 +610,12 @@ def build_leaf_atlas():
         rgb, a = leaf_cluster(120 + i, 512, dense=True, n=140)
         place(A, rgb, a, i * 512, 512)
     for i in range(2):
-        rgb, a = leaf_mass(130 + i, 512)
+        rgb, a = leaf_fine(130 + i, 512)
+        a = np.ones_like(a)
         place(A, rgb, a, i * 512, 1024)
+    for i in range(3):
+        rgb, a = leaf_fringe(160 + i, 512)
+        place(A, rgb, a, 512 + i * 512, 1536)
     for i in range(8):
         rgb, a = strand_cell(140 + i, 256, 512)
         place(A, rgb, a, 1024 + (i % 4) * 256, 512 + (i // 4) * 512)
@@ -589,6 +640,8 @@ def build_plants_atlas():
     place(A, rgb, a, 2 * 512, 1024)
     rgb, a = strand_cell(212, 512, 1024)
     place(A, rgb, a, 3 * 512, 1024)
+    rgb, a = clover_cell(213, 512)
+    place(A, rgb, a, 2 * 512, 1536)
     return A
 
 

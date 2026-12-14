@@ -10,6 +10,7 @@ uniform vec3 tint2 : source_color = vec3(1.0, 0.9, 0.58);
 uniform float backlight : hint_range(0.0, 1.0) = 0.35;
 uniform float emit : hint_range(0.0, 8.0) = 0.0;
 uniform float shade_lo : hint_range(0.0, 1.0) = 0.4;
+uniform float floor_light : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
@@ -20,7 +21,7 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	BACKLIGHT = c * backlight;
-	EMISSION = t.rgb * COLOR.a * emit;
+	EMISSION = t.rgb * COLOR.a * emit + c * floor_light;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
