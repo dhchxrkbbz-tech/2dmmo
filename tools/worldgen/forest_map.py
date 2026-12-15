@@ -38,17 +38,18 @@ def render_to(folder, size=2048):
     w /= np.maximum(w.sum(-1, keepdims=True), 1.0)
     img = w @ FOREST_GROUND
     del w, s1, s2
-    gz, gx = np.gradient(blur(h, 0.8), 1536.0 / n, 1536.0 / n)
-    steep = np.clip((np.hypot(gx, gz) - 0.9) / 1.4, 0, 1)  # cliff faces
-    gx, gz = gx * 2.4, gz * 2.4  # D-64: stronger hillshade so mountains and cliff bands read on the map
+    gz, gx = np.gradient(blur(h, 1.2), 1536.0 / n, 1536.0 / n)
+    steep = np.clip((np.hypot(gx, gz) - 1.8) / 1.2, 0, 1)  # real cliff faces only
+    gz, gx = np.gradient(blur(h, 14.0), 1536.0 / n, 1536.0 / n)  # smooth shading: terrace steps do not show as rings
+    gx, gz = gx * 4.0, gz * 4.0
     nrm = np.stack([-gx, np.ones_like(h), -gz])
     nrm /= np.linalg.norm(nrm, axis=0)
     light = np.array([-0.55, 0.7, -0.45], dtype=np.float32)
     light /= np.linalg.norm(light)
     img *= (0.42 + 0.85 * np.clip((nrm * light[:, None, None]).sum(0), 0, 1))[..., None]
-    img = img * (1 - 0.35 * steep[..., None]) + np.array((150, 146, 138), np.float32) * 0.35 * steep[..., None]
-    contour = (np.abs(np.sin(np.pi * h / 8.0)) < 0.07) & (h > 72) & (steep < 0.5)
-    img[contour] *= 0.84
+    img = img * (1 - 0.2 * steep[..., None]) + np.array((150, 146, 138), np.float32) * 0.2 * steep[..., None]
+    hatch = (steep > 0.6) & (((np.arange(n)[:, None] + np.arange(n)[None, :]) % 6) < 1)  # faint hatching on real cliff bands only
+    img[hatch] *= 0.9
     wet = blur((wd > 0.02).astype(np.float32), 0.8)
     deep = np.clip(wd / 3.0, 0, 1)[..., None]
     wcol = mr.WATER_SHALLOW * (1 - deep) + SEA * deep

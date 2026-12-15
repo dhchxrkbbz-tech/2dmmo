@@ -11,13 +11,14 @@ import forest_relief as fr
 from util import dist_to_polyline
 
 ROCK = {"rock_large": (1.4, 3.0), "rock_medium": (0.76, 1.8), "rock_small": (0.55, 1.0), "rock_mossy_cluster": (1.73, 2.2),
-        "boulder_river": (0.77, 1.3), "lake_shore_rocks": (1.0, 1.0), "rock_spire": (0.8, 4.0)}
+        "boulder_river": (0.77, 1.3), "lake_shore_rocks": (1.0, 1.0), "rock_spire": (0.9, 4.0)}
 BUSH = ["bush_green", "bush_green_02", "bush_berry", "bush_flowering"]
 BUSH_P = [0.35, 0.25, 0.25, 0.15]
 # collider radius and height at scale 1 from docs/art_review/forest/data/prop_<id>.json (client session)
 CRYSTAL = {"crystal_cluster_a": (0.2, 1.0), "crystal_cluster_b": (0.4, 2.0), "crystal_cluster_c": (0.52, 3.0)}
 SNAG = {"snag_stump_a": (0.38, 2.8), "snag_stump_b": (0.54, 1.5)}
-CLIFF_BOX = [7.0, 3.0]
+# wall footprints (size, centre offset) from the client GLBs: cliff_wall x -2.96..2.94 z -1.47..1.63, cliff_wall_b x -2.64..2.84 z -1.39..1.55
+CLIFF_BOX = {"cliff_wall": ([5.9, 3.1], [-0.01, 0.08]), "cliff_wall_b": ([5.48, 2.94], [0.1, 0.08])}
 CLIFF_SLOPE = 52.0
 
 
@@ -163,9 +164,10 @@ def cliffs(P):
             P.out.append({"id": "cliff_corner", "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.4), "yaw": r2(yaw),
                           "scale": 1.0, "collision": {"shape": "circle", "r": 2.0, "solid": True}, "src": "cliff"})
         else:
-            P.out.append({"id": "cliff_wall" if rng.random() < 0.5 else "cliff_wall_b", "kind": "rock", "pos": [r2(px), r2(pz)],
-                          "y": r2(gy - 0.4), "yaw": r2(yaw), "scale": 1.0,
-                          "collision": {"shape": "box", "size": CLIFF_BOX, "offset": [0, 0], "solid": True}, "src": "cliff"})
+            wid = "cliff_wall" if rng.random() < 0.5 else "cliff_wall_b"
+            P.out.append({"id": wid, "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.4), "yaw": r2(yaw), "scale": 1.0,
+                          "collision": {"shape": "box", "size": CLIFF_BOX[wid][0], "offset": CLIFF_BOX[wid][1], "solid": True},
+                          "src": "cliff"})
     return placed
 
 
