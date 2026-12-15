@@ -12,7 +12,7 @@ from .party import Parties
 from .region import Waypoint
 from .stats import char_state
 from .trade import Trades
-from .world import CITY, World
+from .world import World
 
 COMBAT_LOCK_S = 5.0
 
@@ -83,7 +83,7 @@ class Realm:
     def _enter(self, session: Any, char: dict[str, Any]) -> tuple[Player, dict[str, Any]]:
         """Unknown or missing regions fall back to the world; a dead character wakes up at the world's respawn spot.
         A character saved inside a dungeon rejoins its instance if it still exists, else stands at the portal."""
-        rid = CITY
+        rid = self.data.start_region
         if char.get("entered"):
             region = char["region"]
             did = self._dungeon_of.get(region)

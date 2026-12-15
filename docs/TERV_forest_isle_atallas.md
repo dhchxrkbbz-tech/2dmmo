@@ -47,3 +47,10 @@ Migrációs igény A változatnál: nincs. B/C változatnál: `016_*.sql`, a `01
 1. A kliens-munkamenet jóváhagyja a várost (felhasználói döntés).
 2. A `start_region` kulcs és a `Realm._enter` módosítása, tesztekkel: új karakter a `forest_isle` `spawn` pontján jelenik meg, `haelion`-ban mentett karakter változatlanul `haelion`-ba lép be, `start_region` `haelion`-ra állítva a régi viselkedés tér vissza.
 3. Teljes tesztsorozat, majd élesítés; az A változat miatt adatmigráció nincs.
+
+## Implementáció (2026-12-15)
+
+- A kulcs: `shared/data/balance.json` `world.start_region` (alapérték és jelenlegi érték: `haelion`). `GameData.start_region` olvassa; `Realm._enter` az `entered = 0` ágon és az ismeretlen régióra való visszaesésnél ezt használja a `CITY` helyett. A `World.enter`, a `Region.respawn` és a pihenőpont-felfedezés változatlan: ezek régiónként a régió saját adatából dolgoznak.
+- Betöltéskor ellenőrzött (`_check_start_region`): a régió betöltött, nem példány és nem `dev`, van `spawn` / `respawn` értéke. Ha a `requires_world` kapu miatt kimaradt (hiányzó `shared/world/<terrain>`), a betöltés `DataError`-ral áll meg, nincs csendes visszaesés.
+- Bekapcsolás: `"start_region": "forest_isle"`; visszagörgetés: `"haelion"`. Adatmigráció nincs, a meglévő karakterek mentett régiója marad (A változat). Tesztek: `server/tests/test_start_region.py`.
+- Nyitott pontok, megállapítások: (1) mind a 21 küldetés `haelion`-beli NPC-nél (`elder_maren`, `scout_tavian`, `warden_corvin`, `sister_aldara`) kezdődik, a szigeten nincs `quest_giver` NPC: a szigeti kezdőnek nincs küldetése, amíg a szigetre nem készül tartalom. (2) A `shared/data/tips.json` tippjei régiófüggetlenek, a kezdő tippek a kezelést írják le, nem a várost. (3) Oktató van a szigeten (`isle_trainer_capital`), kereskedő és kovács is. (4) A két sziget között nincs utazás: a pihenőpont-teleport csak felfedezett pontra működik, a szigeti starter haelion pontot nem ismer, és fordítva. (5) A `last_city` továbbra is konstans `haelion`, semmire nem hat.

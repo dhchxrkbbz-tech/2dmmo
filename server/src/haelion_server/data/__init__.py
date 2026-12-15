@@ -44,6 +44,11 @@ class GameData:
     weather: Mapping[str, Any] = field(default_factory=dict)
     camps: Mapping[str, Any] = field(default_factory=dict)
 
+    @property
+    def start_region(self) -> str:
+        """Where a new character starts (`balance.world.start_region`, validated at load)."""
+        return self.balance["world"].get("start_region", "haelion")
+
     def xp_to_next(self, level: int) -> int:
         """XP needed to advance from `level` to `level + 1` (D-29)."""
         xp = self.balance["xp"]
@@ -1301,6 +1306,17 @@ def _check_dungeons(dungeons: dict[str, Any], regions: dict[str, Any], mobs: dic
         raise DataError(f"regions: instance template(s) {sorted(unused)} are not used by any dungeon")
 
 
+def _check_start_region(balance: dict[str, Any], regions: dict[str, Any], skipped: set[str]) -> None:
+    rid = balance["world"].get("start_region", "haelion")
+    if rid in skipped:
+        raise DataError(f"balance.json: world.start_region '{rid}' has no map yet (its shared/world files are missing)")
+    reg = regions.get(rid)
+    if reg is None or reg.get("instance") or reg.get("dev"):
+        raise DataError(f"balance.json: world.start_region '{rid}' must name a loaded, playable (non-instance) region")
+    if "spawn" not in reg or "respawn" not in reg:
+        raise DataError(f"balance.json: world.start_region '{rid}' needs a spawn and a respawn")
+
+
 def load_game_data(data_dir: str | Path) -> GameData:
     from .sites import finish_sites, resolve_sites  # sites.py raises DataError, so it cannot be imported above its definition
     root = Path(data_dir)
@@ -1327,6 +1343,7 @@ def load_game_data(data_dir: str | Path) -> GameData:
     _check_npcs(npcs, regions, items)
     terrains = _load_terrains(root, regions, balance)
     finish_sites(regions, terrains, mobs)
+    _check_start_region(balance, regions, skipped)
     areas_of ={name: t.zones.area_ids for name, t in terrains.items()}
     for rid, reg in regions.items():
         if bad := set(reg.get("zone_names", ())) - areas_of.get(reg.get("terrain"), frozenset()):
