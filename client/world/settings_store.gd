@@ -8,7 +8,7 @@ const WINDOW_MODES := ["Windowed", "Fullscreen", "Exclusive fullscreen"]
 const MSAA_MODES := ["Off", "2x", "4x"]
 const SCALE_MIN := 0.5
 const DEFAULTS := {
-	"graphics": {"window_mode": 0, "resolution": 1, "vsync": true, "shadows": true, "msaa": 1, "render_scale": 1.0, "quality": 2},
+	"graphics": {"window_mode": 0, "resolution": 1, "vsync": true, "shadows": true, "msaa": 1, "render_scale": 1.0, "fsr": false, "quality": 2},
 	"audio": {"master": 0.8, "music": 0.7, "sfx": 0.9},
 }
 
@@ -49,6 +49,7 @@ static func sanitize(v: Dictionary) -> Dictionary:
 	out.shadows = bool(g.get("shadows", out.shadows))
 	out.msaa = clampi(int(g.get("msaa", out.msaa)), 0, MSAA_MODES.size() - 1)
 	out.quality = clampi(int(g.get("quality", out.quality)), 0, Quality.NAMES.size() - 1)
+	out.fsr = bool(g.get("fsr", out.fsr))
 	out.render_scale = clampf(float(g.get("render_scale", out.render_scale)), SCALE_MIN, 1.0)
 	var snd: Dictionary = d.audio
 	for k in snd:

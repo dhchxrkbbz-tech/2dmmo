@@ -34,6 +34,7 @@ var _mode: OptionButton
 var _res: OptionButton
 var _vsync: CheckBox
 var _shadows: CheckBox
+var _fsr: CheckBox
 var _msaa: OptionButton
 var _quality: OptionButton
 var _scale: HSlider
@@ -154,6 +155,7 @@ func _graphics_tab() -> Control:
 	sc.add_child(_scale)
 	sc.add_child(_scale_label)
 	_row(t, "Render scale", sc)
+	_fsr = _check(t, "FSR 2 upscaling (render scale below 100%)", "fsr")
 	return t
 
 
@@ -200,6 +202,7 @@ func _load_controls() -> void:
 	_res.disabled = v.graphics.window_mode != 0
 	_vsync.set_pressed_no_signal(v.graphics.vsync)
 	_shadows.set_pressed_no_signal(v.graphics.shadows)
+	_fsr.set_pressed_no_signal(v.graphics.fsr)
 	_msaa.select(v.graphics.msaa)
 	_quality.select(v.graphics.quality)
 	_scale.set_value_no_signal(v.graphics.render_scale)

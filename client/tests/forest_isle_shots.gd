@@ -1,6 +1,7 @@
 extends SceneTree
 ## Player-camera review shots on forest_isle (permanent forest dusk, offline: no server).
 ## python tests/godot_bg.py -s res://tests/forest_isle_shots.gd -- <out dir> <w> <h> <quality 0-3> <name:x,z,heading,distance,pitch[,y]> ...
+## Env HAELION_OLD_LOOK=1 restores the pre-C-084 soft-decor shadows, shadow atlas and SSAO quality for before/after shots.
 ## Heading in degrees = the hero's facing (0 = +z, 90 = +x); the camera looks the opposite way, so face away from the subject. Distance / pitch of the third-person camera (pitch in degrees above the horizon).
 
 const GEAR := {"helmet": "helmet_t1_a", "chest": "chest_t1_a", "gloves": "gloves_t1_a", "boots": "boots_t1_a", "weapon": "weapon_sword_t2", "offhand": "offhand_shield_t2"}
@@ -33,6 +34,11 @@ func _run() -> void:
 	root.add_child(level)
 	_terrain = level.get_node("Terrain") as TerrainWorld
 	_terrain.apply_quality(q)
+	if OS.get_environment("HAELION_OLD_LOOK") != "":
+		LevelBuilder.soft_shadows = true
+		LevelBuilder.soft_range = 0.0
+		RenderingServer.directional_shadow_atlas_set_size(4096, true)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
 	cam.ground_fn = func(p: Vector2) -> float: return _terrain.data.ground(p.x, p.y)
 	EntityView.ground_fn = cam.ground_fn
 	var hero := EntityView.new()

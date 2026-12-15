@@ -1,7 +1,7 @@
 extends SceneTree
 ## Render benchmark (windowed, vsync off):
 ## godot --path client --rendering-method forward_plus -s res://tests/perf_bench.gd -- greenvale 30 20
-## Args: region id, players, mobs, entity radius, [spawn x, spawn z, camera heading deg, quality 0-3 (default High), flags]; flags (substring list): nomsaa noglow noshadow nossao oldshadow (distance 60, own-LOD tree shadows) flatsky nosky and nochunks noprops noundergrowth nolights noseaskirt to hide one terrain subsystem; High preset, terrain streamed around the spawn. Prints one RESULT line (frame ms, draw calls, objects, primitives, memory, nodes).
+## Args: region id, players, mobs, entity radius, [spawn x, spawn z, camera heading deg, quality 0-3 (default High), flags]; flags (substring list): nomsaa noglow noshadow nossao oldssao oldsoft oldshadow (distance 60, own-LOD tree shadows) flatsky nosky and nochunks noprops noundergrowth nolights noseaskirt to hide one terrain subsystem; High preset, terrain streamed around the spawn. Prints one RESULT line (frame ms, draw calls, objects, primitives, memory, nodes).
 
 const WARMUP := 420
 const FRAMES := 300
@@ -92,6 +92,12 @@ func _start(n_players: int, n_mobs: int) -> void:
 	if ua.size() > 8 and ua[8].contains("oldshadow"):
 		rig.sun.directional_shadow_max_distance = LevelBuilder.SHADOW_DISTANCE
 		ForestKit.shadow_proxy_lod = 0
+	if ua.size() > 8 and ua[8].contains("oldssao"):
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
+	if ua.size() > 8 and ua[8].contains("oldsoft"):
+		LevelBuilder.soft_shadows = true
+		LevelBuilder.soft_range = 0.0
+		RenderingServer.directional_shadow_atlas_set_size(4096, true)
 	if ua.size() > 8 and ua[8].contains("nossao"):
 		rig.env.ssao_enabled = false
 	if _terrain != null and ua.size() > 8:

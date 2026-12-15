@@ -20,6 +20,9 @@ const MESH_LOD_THRESHOLD := 4.0  ## screen-space error in px before an imported 
 const SHADOW_DISTANCE := 60.0
 const SMALL_DECOR := ["fern", "flowers_purple", "flowers_white", "flowers_yellow", "mushroom_brown", "mushroom_red", "rock_small"]
 const SMALL_VISIBLE_RANGE := 60.0
+const SOFT_DECOR_PREFIXES := ["bush_", "reeds_", "cattail_", "crystal_cluster", "forest_moss_mat", "lily", "forest_shroom_c"]  ## low plants: no sun shadow and a view range on lower presets
+static var soft_shadows := true  ## quality: soft decor casts a sun shadow
+static var soft_range := 0.0  ## quality: soft decor view range in m (0 = unlimited)
 const TREE_VISIBLE_RANGE := 520.0  ## view distance (C-052); the sun shadow ends at SHADOW_DISTANCE
 
 ## Props that glow at night: id -> [light height m, energy, range m, colour]. Joined to SkyRig's "night_light" group.
@@ -34,6 +37,13 @@ static var _scenes: Dictionary = {}
 
 
 ## Camera sits 12-30 m from the target, so two cascades over 60 m cover everything visible.
+static func is_soft_decor(id: String) -> bool:
+	for p: String in SOFT_DECOR_PREFIXES:
+		if id.begins_with(p):
+			return true
+	return false
+
+
 static func tune_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = SHADOW_DISTANCE

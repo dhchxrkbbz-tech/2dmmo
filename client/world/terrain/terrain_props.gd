@@ -171,6 +171,11 @@ func _flush(job: Dictionary) -> void:
 			if job.small.has(id):
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mmi.visibility_range_end = LevelBuilder.SMALL_VISIBLE_RANGE + ring.chunk_m
+			elif LevelBuilder.is_soft_decor(id):
+				if not LevelBuilder.soft_shadows:
+					mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if LevelBuilder.soft_range > 0.0:
+					mmi.visibility_range_end = LevelBuilder.soft_range + ring.chunk_m
 			elif ForestKit.is_decor(id):
 				mmi.visibility_range_end = ForestKit.DECOR_RANGE
 				mmi.visibility_range_end_margin = ring.chunk_m

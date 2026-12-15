@@ -148,6 +148,8 @@ func _emit_props_changed() -> void:
 func apply_quality(q: Dictionary) -> void:
 	undergrowth.set_density_scale(float(q.under))
 	ForestKit.shadow_proxy_lod = int(q.get("tree_shadow_lod", 0))
+	LevelBuilder.soft_shadows = bool(q.get("soft_shadows", true))
+	LevelBuilder.soft_range = float(q.get("soft_range", 0.0))
 	lights.set_count(int(q.lights) if data.map_id in FOREST_MAPS else 0)
 
 

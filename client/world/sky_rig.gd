@@ -111,10 +111,13 @@ func set_forest(on: bool) -> void:
 func apply_quality(q: Dictionary) -> void:
 	quality = q
 	env.ssao_enabled = bool(q.ssao)
+	var sq := int(q.get("ssao_q", 2))
+	RenderingServer.environment_set_ssao_quality(sq as RenderingServer.EnvironmentSSAOQuality, true, 0.5, 1 if sq < 2 else 2, 20.0 if sq < 2 else 50.0, 80.0 if sq < 2 else 300.0)
 	env.glow_enabled = bool(q.glow)
 	env.glow_intensity = 0.6
 	env.sdfgi_enabled = bool(q.sdfgi)
 	env.sdfgi_use_occlusion = true
+	RenderingServer.directional_shadow_atlas_set_size(int(q.get("dir_atlas", 4096)), true)
 	sun.directional_shadow_max_distance = float(q.get("shadow_m", LevelBuilder.SHADOW_DISTANCE))
 	_light_acc = LIGHT_REFRESH_S
 

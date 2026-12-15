@@ -49,6 +49,7 @@ func _apply_graphics(window: bool = true) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if g.vsync else DisplayServer.VSYNC_DISABLED)
 	var vp := get_tree().root
 	vp.msaa_3d = SettingsStore.msaa_enum(g.msaa)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if g.fsr and g.render_scale < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = g.render_scale
 	Wind.set_quality(Quality.preset(g.quality).fx)
 	_apply_shadows(get_tree().root)
