@@ -92,8 +92,8 @@ def make_plan(lay):
             pts[-1] = [float(v) for v in pos["outpost_ravine"]]
         elif r["id"] == "capital_rootway":
             pts[-1] = [float(v) for v in pos["outpost_rootway"]]
-        elif r["id"] == "capital_deepwood":
-            pts[-1] = [float(v) for v in pos["outpost_deepwood"]]
+        elif r["id"] == "capital_deepwood":  # along the hill-2 ramp (3.52 rad): off that line the hill's terrace risers (5-7 m) wall the outpost off
+            pts[-1:] = [[470.0, 457.0], [440.0, 444.0], [416.0, 436.0], [float(v) for v in pos["outpost_deepwood"]]]
         if r["id"] in ("deepwood_boss", "deepwood_crypt"):
             pts[0] = [float(v) for v in pos["outpost_deepwood"]]
             roads.append({"id": r["id"], "ctrl": pts, "width": 2.5, "type": "trail", "grade": TRAIL_GRADE, "fork": "start"})
@@ -371,8 +371,14 @@ def build_roads(g, H, plan, rav_axes, rav_depth, kit, seed):
             pins[ia], pins[ib] = y_obj + lyA - 0.1, y_obj + lyB - 0.1
             spans.append([ia, ib])
             crossings.append({"kind": "root", "item": key, "pos": pos, "yaw": yaw, "y_obj": y_obj, "road": rd["id"],
-                              "feet": foot, "span_m": float(s[b_i] - s[a_i])})
+                              "feet": foot, "span_m": float(s[b_i] - s[a_i]),
+                              "stamps": [((foot[0][0], foot[0][1], 4.5, 9.0), y_obj + lyA - 0.1),
+                                         ((foot[1][0], foot[1][1], 4.5, 9.0), y_obj + lyB - 0.1)]})
             i = j + 1
+        ends = [i for i in (0, len(pts) - 1) for st in plan["sites"]
+                if st["kind"] != "capital" and st["pad"] > 0 and math.dist(pts[i], st["pos"]) < 1.5]
+        for i in ends:  # a road that ends at a site meets its pad exactly (it cuts into the hillside instead of ending on a bank)
+            pins[i] = next(st["ground"] for st in plan["sites"] if st["pad"] > 0 and math.dist(pts[i], st["pos"]) < 1.5)
         h = smooth1d(ground, 5.0)
         # span interiors are decks: straight between the pinned feet
         for ia, ib in spans:
@@ -383,6 +389,7 @@ def build_roads(g, H, plan, rav_axes, rav_depth, kit, seed):
         fixed = np.zeros(len(h), bool)
         for ia, ib in spans:
             fixed[ia:ib + 1] = True
+        fixed[ends] = True
         gstep = rd["grade"] * ROAD_STEP
         for _ in range(10):
             for i in range(1, len(h)):
@@ -505,7 +512,12 @@ def generate(lay, kit, out, res, parts):
 
     # extra crossings: ravines (roots) and streams (logs), feet flattened into the ground
     extra = extra_crossings(g, H, cross_axes, rav_depth, streams, kit)
-    for c in extra:
+    kept = []
+    for c in extra:  # a second deck beside an existing one would fight over the same ground: skip it
+        if not any(math.dist(f, o) < 20.0 for k in crossings + kept for f in c["feet"] for o in k["feet"]):
+            kept.append(c)
+    extra = kept
+    for c in crossings + extra:  # every deck end that meets the ground sits 0.1 m above it (step limit 0.5 m)
         for f, gy in c["stamps"]:
             sl = window(g, f[0], f[1], f[2] + f[3])
             d = np.hypot(X[sl] - f[0], Z[sl] - f[1])

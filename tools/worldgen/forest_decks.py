@@ -52,7 +52,7 @@ def strip_reach(item):
 def place_strip(item, prop, pid, pos, yaw, y_obj):
     """(object, surface) of a kit root/log placed at `pos` with `yaw`, model ground y = y_obj. The strip becomes a deck surface
     (open sides and ends); the body samples become circle colliders below it (absolute y range, ending BODY_CLEAR under the
-    walkable strip so that a walker on it is not pushed)."""
+    lowest strip point over the circle's footprint, so that a walker on the strip is not pushed)."""
     c, s = math.cos(yaw), math.sin(yaw)
 
     def world(lx, lz):
@@ -65,7 +65,9 @@ def place_strip(item, prop, pid, pos, yaw, y_obj):
     order = np.argsort(st[:, 0])
     cols = []
     for lx, ly, lz, br in item["body"]:
-        top = y_obj + min(ly + br, float(np.interp(lx, st[order, 0], st[order, 1])) - BODY_CLEAR)
+        span = np.linspace(max(lx - br, float(st[order[0], 0])), min(lx + br, float(st[order[-1], 0])), 9)
+        under = float(np.interp(span, st[order, 0], st[order, 1]).min())  # the lowest deck point over the whole circle
+        top = y_obj + min(ly + br, under - BODY_CLEAR)
         low = y_obj + ly - br
         if top - low < 0.2:
             continue

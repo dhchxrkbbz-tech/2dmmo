@@ -50,6 +50,19 @@ def run(folder, log=print, debug=None):
     steep = dm.steepest_deg()
     rep("deck loader + ramp slope", steep <= bal["deck"]["max_slope_deg"], f"steepest {steep:.1f} deg, {len(dm.surfaces)} surfaces")
 
+    entry = []  # deck ends that meet the ground (crossing feet, tree-camp ramp foot) must be within 0.4 m of it and dry
+    for sf in json.loads((Path(folder) / "decks.json").read_text(encoding="utf8"))["surfaces"]:
+        if sf["kind"] != "strip":
+            continue
+        ends = sf["pts"][:1] + sf["pts"][-1:] if sf["id"].startswith("forest_") else sf["pts"][:1]
+        for e in ends:
+            j, i = int(e[2] / res), int(e[0] / res)
+            gy = H[min(max(j, 0), H.shape[0] - 1), min(max(i, 0), H.shape[1] - 1)]
+            wet = W[min(max(j, 0), H.shape[0] - 1), min(max(i, 0), H.shape[1] - 1)]
+            if abs(e[1] - gy) > 0.4 or wet > 0.05:
+                entry.append((sf["id"], round(e[1] - gy, 2), round(wet, 2)))
+    rep("deck ends meet dry ground (<= 0.4 m)", not entry, str(entry) if entry else f"{len(dm.surfaces)} surfaces")
+
     pois = {p["id"]: p["pos"] for p in feat["pois"]}
     miss = [i for i in lay["required_poi_ids"] if i not in pois]
     rep("required POI ids", not miss, f"missing {miss}" if miss else f"{len(lay['required_poi_ids'])} present")
