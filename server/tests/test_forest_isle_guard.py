@@ -63,7 +63,7 @@ def test_deck_ends_that_meet_the_ground_are_mountable(terrain):
     for sf in json.loads((MAP / "decks.json").read_text(encoding="utf-8"))["surfaces"]:
         if sf["kind"] != "strip":
             continue
-        for e in (sf["pts"][:1] + sf["pts"][-1:] if sf["id"].startswith("forest_") else sf["pts"][:1]):
+        for e in [p for p, k in zip((sf["pts"][0], sf["pts"][-1]), sf["ends"]) if k == "open"]:  # a linked end meets a deck
             gy = terrain.height(e[0], e[2])
             if abs(e[1] - gy) > 0.4 or terrain.depth(e[0], e[2]) > 0.05:
                 bad.append((sf["id"], round(e[1] - gy, 2)))

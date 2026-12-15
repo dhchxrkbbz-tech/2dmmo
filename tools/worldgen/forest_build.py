@@ -358,7 +358,7 @@ def signposts(T):
 
 
 def assemble_decks(T, kit, parts):
-    """(objects, surfaces, strip point lists for keep-outs, tree-camp info) of crossings, tree-camp placeholders and parts."""
+    """(objects, surfaces, strip point lists for keep-outs, tree-camp info) of crossings, tree-camp placeholders (sites without a part) and parts."""
     g, H = T["g"], T["H"]
     objs, surfs, strips, notes = [], [], [], []
     count = {}
@@ -373,8 +373,9 @@ def assemble_decks(T, kit, parts):
                       "span_m": r2(c["span_m"])})
     ground_fn = lambda x, z: float(g.at(H, x, z))
     roadpts = np.concatenate([r["pts"] for r in T["roads"]])
+    part_sites = {p["site"] for p in parts}
     for s in T["plan"]["sites"]:
-        if not s.get("deck"):
+        if not s.get("deck") or s["id"] in part_sites:  # a part file replaces the placeholder platform of its site
             continue
         sx, sz = s["pos"]
         d = np.hypot(roadpts[:, 0] - sx, roadpts[:, 1] - sz)
@@ -394,6 +395,7 @@ def assemble_decks(T, kit, parts):
         o, sf = fd.merge_part(part, s["pos"], s["ground"])
         objs += o
         surfs += sf
+        strips += [[[p[0], p[2]] for p in x["pts"]] for x in sf if x["kind"] == "strip" and "open" in x["ends"]]  # ground ramps
         notes.append({"id": part["site"], "kind": "part", "file": part["_file"], "objects": len(o), "surfaces": len(sf)})
     return objs, surfs, strips, notes
 

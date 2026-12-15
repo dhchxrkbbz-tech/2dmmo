@@ -55,7 +55,7 @@ def run(folder, log=print, debug=None):
     for sf in json.loads((Path(folder) / "decks.json").read_text(encoding="utf8"))["surfaces"]:
         if sf["kind"] != "strip":
             continue
-        ends = sf["pts"][:1] + sf["pts"][-1:] if sf["id"].startswith("forest_") else sf["pts"][:1]
+        ends = [p for p, k in zip((sf["pts"][0], sf["pts"][-1]), sf["ends"]) if k == "open"]  # a linked end meets a deck, not the ground
         for e in ends:
             j, i = int(e[2] / res), int(e[0] / res)
             gy = H[min(max(j, 0), H.shape[0] - 1), min(max(i, 0), H.shape[1] - 1)]

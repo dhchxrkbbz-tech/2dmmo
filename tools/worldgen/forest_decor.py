@@ -318,7 +318,8 @@ def crystals(P, pieces):
                 u, v = -rng.uniform(1.0, 4.0), float(rng.choice([-1, 1])) * rng.uniform(5.0, 9.0)
             spots.append(m + d * u + nv * v)
         for x, z in spots:
-            if P.clear_of_solids(x, z, 0.8) and P.g.nearest(P.W, x, z) < 0.02 and P.g.nearest(P.T["road_edge"], x, z) > 2.2:
+            if (not P.room(x, z) and P.clear_of_solids(x, z, 0.8) and P.g.nearest(P.W, x, z) < 0.02
+                    and P.g.nearest(P.T["road_edge"], x, z) > 2.2):  # the room interior is dressed by the cave part file
                 P.crystal(x, z)
     feet = [o for o in P.out if o["id"] in ("rock_large", "rock_mossy_cluster", "rock_spire", "boulder_river")]
     n = 0
