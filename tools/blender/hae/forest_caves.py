@@ -114,7 +114,7 @@ class Out:
         return self.soups[key]
 
 
-def grid(out, mat, P, UV, COL, piece_of, ref, away):
+def grid(out, mat, P, UV, COL, piece_of, ref, away, facing=None):
     """Quad grid P[i][j] (Blender coords) -> faces in the pieces piece_of(i, j) names; normals point away from / toward `ref`."""
     ni, nj = len(P), len(P[0])
     sg = 0.0
@@ -124,6 +124,10 @@ def grid(out, mat, P, UV, COL, piece_of, ref, away):
             cn = (Vector(P[i + 1][j + 1]) + a) * 0.5
             sg += (b - a).cross(d - a).dot(cn - Vector(ref))
     flip = (sg < 0) == away
+    if facing is not None:
+        i, j = ni // 2, nj // 3
+        a, b, d = Vector(P[i][j]), Vector(P[i + 1][j]), Vector(P[i][j + 1])
+        flip = (b - a).cross(d - a).dot(Vector(facing)) < 0
     cache = {}
 
     def vid(soup, i, j):
@@ -413,6 +417,117 @@ def pool(sh, out, spec):
             stone.uv[i] = ((x + y) * UVK, z * UVK)
 
 
+# ------------------------------------------------------------------ forecourt cliffs (goblin cave, C-083)
+
+FC_STEP = 0.9
+FC_ROW = 1.1
+FC_FRONT = (14.3, 33.5)
+
+
+def fc_cross(c, sgn, axis, a, z):
+    """First terrain crossing of height z walking out from the room (axis u: |u| at station v=a; axis v: v at column u=a)."""
+    if axis == "u":
+        u = c.hw
+        while c.terr(sgn * u, a) < z and u < c.hw + 14.0:
+            u += 0.05
+        return u
+    v = c.fore - 2.0
+    while c.terr(sgn * a, v) < z and v < c.Lp:
+        v += 0.05
+    return v
+
+
+def fc_push(sh, sgn, a, z, zmax):
+    """Inward displacement of the layered rock face: strata with overhanging ledges."""
+    t = sstep(z, 0.2, 1.5) * (1 - sstep(z, zmax - 1.2, zmax - 0.2))
+    layer_h = 1.55 + 0.35 * sh.N(sgn * 3.0, a, 0.0, 0.25)
+    q = z / layer_h + 0.35 * sh.N(sgn, a, z, 0.3)
+    k = math.floor(q)
+    f = q - k
+    amp = 0.35 + 0.35 * (0.5 + 0.5 * nz(k * 1.7 + sgn * 4.1, a * 0.35, 0.0))
+    ledge = amp * (1 - sstep(f, 0.55, 0.95)) * (0.6 + 0.4 * sstep(f, 0.0, 0.2))
+    facet = 0.2 * sh.N(sgn * 9.0, a, z, 0.8)
+    return 0.12 + (ledge + facet) * t
+
+
+def fc_strip(sh, out, sgn, axis, params, rng):
+    """One lined cliff face: columns along `params`, rows by height; returns nothing, adds rock + hanging roots."""
+    c = sh.c
+    P, UV, COL, tops = [], [], [], []
+    run = 0.0
+    for i, a in enumerate(params):
+        if i:
+            run += params[i] - params[i - 1]
+        if axis == "u":
+            zmax = max(c.terr(sgn * (c.hw + 0.25 * k), a) for k in range(60))
+            taper = 1.0
+        else:
+            zmax = max(c.terr(sgn * a, c.fore - 2.0 + 0.4 * k) for k in range(50))
+            taper = 1.0 - 0.8 * sstep(a, FC_FRONT[1] - 5.0, FC_FRONT[1])
+        ztop = max(zmax * taper - 0.15, 0.3)
+        m = max(3, int(math.ceil((ztop + 0.6) / FC_ROW)))
+        pts, uvr, colr = [], [], []
+        for k in range(m + 1):
+            z = -0.6 + (ztop + 0.6) * k / m
+            zc = min(max(z, 0.1), ztop)
+            cr = fc_cross(c, sgn, axis, a, zc)
+            d = fc_push(sh, sgn, a, max(z, 0.1), ztop)
+            if axis == "u":
+                pts.append(B(sgn * (cr - d), a, z))
+            else:
+                pts.append(B(sgn * a, cr - d, z))
+            uvr.append((run * UVK, z * UVK))
+            f = z / max(ztop, 0.1)
+            colr.append(rock_col(sh, sgn * a, cr, z, 0.18 + 0.7 * sstep(f, 0.82, 1.0) + 0.2 * sh.N(a, cr, z, 0.5), 0.5 + 0.4 * f))
+        top = pts[-1]
+        for dx, dz in ((0.7, 0.25), (1.6, 0.2), (2.6, 0.1)):
+            if axis == "u":
+                uu = abs(top[0]) + dx
+                pts.append(B(sgn * uu, a, c.terr(sgn * uu, a) + dz + 0.25 * sh.N(uu, a, 0.0, 0.5)))
+                colr.append(rock_col(sh, sgn * uu, a, 0.0, 0.95, 0.95))
+            else:
+                vv = -top[1] + dx
+                pts.append(B(sgn * a, vv, c.terr(sgn * a, vv) + dz + 0.25 * sh.N(a, vv, 0.0, 0.5)))
+                colr.append(rock_col(sh, sgn * a, vv, 0.0, 0.95, 0.95))
+            uvr.append((run * UVK, (ztop + dx) * UVK))
+        tops.append((pts[-4], ztop))
+        P.append(pts), UV.append(uvr), COL.append(colr)
+    cols = max(len(r) for r in P)
+    for r, ur, cr in zip(P, UV, COL):
+        while len(r) < cols:
+            r.append(r[-1]), ur.append(ur[-1]), cr.append(cr[-1])
+    ref = B(0.0, (c.fore + c.vf) / 2, 3.0) if axis == "u" else B(sgn * 20.0, c.fore - 6.0, 3.0)
+    grid(out, "forest_bark_plate", P, UV, COL, lambda i, j: "wall", ref, away=False, facing=(-sgn, 0.0, 0.0) if axis == "u" else (0.0, 1.0, 0.0))
+    soup = out.soup("wall", "forest_bark_furrow")
+    for _ in range(6):
+        i = rng.randrange(1, len(params) - 1)
+        top, ztop = tops[i]
+        if ztop < 4.0:
+            continue
+        ln = min(rng.uniform(1.8, 4.5), ztop - 1.0)
+        r0 = rng.uniform(0.05, 0.1)
+        sway = rng.uniform(-0.3, 0.3)
+        tu, tv, tz = top[0], -top[1], top[2] + 0.2
+        ix, iv = (-sgn, 0.0) if axis == "u" else (0.0, -1.0)
+        line = [B(tu + ix * (0.12 + 0.1 * t), tv + iv * (0.12 + 0.1 * t) + sway * t * t, tz - ln * t) for t in (0.0, 0.3, 0.6, 0.85, 1.0)]
+        fd.solid_tube(soup, line[::-1], [0.012, r0 * 0.35, r0 * 0.55, r0 * 0.8, r0], 6, (0.5, rng.random()), lambda q: (0.7, 0.05, rng.random(), 1.0))
+
+
+def forecourt(sh, out):
+    c = sh.c
+    v0, v1 = c.fore, c.vf + 0.4
+    nvs = int(math.ceil((v1 - v0) / FC_STEP))
+    vs = [v0 + (v1 - v0) * i / nvs for i in range(nvs + 1)]
+    nus = int(math.ceil((FC_FRONT[1] - FC_FRONT[0]) / FC_STEP))
+    us = [FC_FRONT[0] + (FC_FRONT[1] - FC_FRONT[0]) * i / nus for i in range(nus + 1)]
+    rng = random.Random(sh.seed + 303)
+    for sgn in (-1, 1):
+        fc_strip(sh, out, sgn, "u", vs, rng)
+        fc_strip(sh, out, sgn, "v", us, rng)
+    for i, (u, v, R) in enumerate(c.foot_rocks()):
+        boulder(sh, out, u, v, R, R * 0.9, c.seed * 10 + 50 + i)
+
+
 # ------------------------------------------------------------------ pieces
 
 
@@ -428,6 +543,8 @@ def cave_piece(name, key, piece):
     for i, (u, v, R, H) in enumerate(c.boulders()):
         boulder(sh, out, u, v, R, H, c.seed * 10 + i)
     roots(sh, out)
+    if getattr(c, "fore", None):
+        forecourt(sh, out)
     stalactites(sh, out, 34 if key == "goblin" else 30)
     if c.crystals:
         wall_crystals(sh, out, c.crystals)

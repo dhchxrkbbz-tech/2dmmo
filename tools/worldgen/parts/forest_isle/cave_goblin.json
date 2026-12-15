@@ -242,6 +242,300 @@
    "id": "cave_collider",
    "kind": "decor",
    "pos": [
+    -13.01,
+    15.15
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.77,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -13.03,
+    17.82
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.73,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -13.1,
+    19.71
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.56,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -17.0,
+    12.07
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.85,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -22.0,
+    10.48
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.84,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -27.0,
+    10.54
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.74,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    -31.0,
+    10.62
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.61,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    13.08,
+    15.4
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.61,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    13.13,
+    17.36
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.51,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    13.01,
+    19.56
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.78,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    17.0,
+    13.16
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.63,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    22.0,
+    14.49
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.66,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    27.0,
+    16.37
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.85,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
+    31.0,
+    18.43
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": [
+    {
+     "shape": "circle",
+     "r": 0.67,
+     "solid": true,
+     "y0": -1.0,
+     "y1": 3.0
+    }
+   ],
+   "vis": false
+  },
+  {
+   "id": "cave_collider",
+   "kind": "decor",
+   "pos": [
     -6.1,
     21.4
    ],

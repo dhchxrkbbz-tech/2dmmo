@@ -21,7 +21,7 @@ CEIL_CLEAR = 9.0
 LANE = 1.6
 
 CAVES = {
-    "goblin": dict(poi="cave_goblin", vf=20.5, a_max=10.5, mouth=(9.0, 5.6), hc=(6.8, 7.6), dome=3.0, taper=5.0, seed=11, crystals=0, pool=None),
+    "goblin": dict(poi="cave_goblin", vf=20.5, a_max=10.5, mouth=(9.0, 5.6), hc=(6.8, 7.6), dome=3.0, taper=5.0, seed=11, crystals=0, pool=None, fore=13.0),
     "crystal1": dict(poi="cave_crystal_1", vf=3.0, a_max=7.2, mouth=(8.0, 5.2), hc=(5.8, 7.2), dome=4.0, taper=5.0, seed=23, crystals=26, pool=(4.1, 17.0, 1.6)),
     "crystal2": dict(poi="cave_crystal_2", vf=4.0, a_max=7.2, mouth=(8.0, 5.2), hc=(5.8, 7.2), dome=4.0, taper=5.0, seed=37, crystals=26, pool=(-4.1, 16.0, 1.6)),
 }
@@ -112,6 +112,24 @@ class Cave:
         out.append((rng.choice((-1, 1)) * rng.uniform(1.0, 1.8), self.vf - 4.2, 0.0, 0.0))
         return [b for b in out if b[2] > 0]
 
+    def foot_rocks(self):
+        """(u, v, R) rocks at the foot of the forecourt cliffs; none without a forecourt."""
+        if not getattr(self, "fore", None):
+            return []
+        rng = random.Random(self.seed + 9)
+        out = []
+        for sgn in (-1, 1):
+            for v in (15.0, 17.5, 19.6):
+                R = rng.uniform(0.6, 1.0)
+                out.append((sgn * (self.hw + 0.35 - R * 0.35), v + rng.uniform(-0.4, 0.4), R))
+            for u in (17.0, 22.0, 27.0, 31.0):
+                R = rng.uniform(0.7, 1.1)
+                v = self.fore - 2.0
+                while self.terr(sgn * u, v) < 0.3:
+                    v += 0.05
+                out.append((sgn * u, v - R * 0.5, R))
+        return out
+
     def slabs(self):
         """Framing rocks of the mouth: dict(u, v, z0, hx, hy, hz, yaw, lean)."""
         aM, vf, H = self.aM, self.vf, self.mouth_h
@@ -162,6 +180,8 @@ def shell(p):
             p.collider(sgn * (a + 0.9), v, 1.5)
         v += 2.0
     p.collider(0.0, c.L + 0.8, 2.6)
+    for u, v, R in c.foot_rocks():
+        p.collider(u, v, R * 0.8, 3.0)
     aM = c.aM
     u = aM + 1.6
     while u < c.Wp - 0.5:
