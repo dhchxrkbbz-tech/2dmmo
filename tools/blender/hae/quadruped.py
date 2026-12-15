@@ -1,151 +1,207 @@
-"""Shared quadruped rig and pose vocabulary (ART-010). Faces -Y (glTF +Z), left is +X, Z up.
+"""Quadruped rig and clips for the forest_isle animals (wolf, deer, rabbit, boar). Faces -Y (glTF +Z), left is +X, Z up.
 
-Bones: Hips (root), Spine, Chest, Neck, Head, Jaw, Tail1, Tail2, FL/FR/HL/HR x Upper/Lower/Paw, plus the
-non-deforming Socket_Head. Animation names match the humanoid set: idle, run, attack, hit, death.
+Rig (hae/quad_species.py anchors): Hips (pelvis, root), Spine, Chest, Neck, Head, Jaw, Ear_L/R, Tail1-3 and four legs of
+Upper / Lower / Paw / Toe bones (FL, FR, HL, HR). Clip names match the humanoid set the client looks up
+(idle, walk, run, attack, attack_2, pounce, windup, hit, death) plus howl/bite.
+
+Legs are placed by a planar two-bone IK in the sagittal plane: a clip states where each wrist/hock should be in the
+ground frame, the solver finds Upper/Lower, and Paw/Toe keep a world orientation, so planted feet do not slide and the
+body can pitch and bounce over them. Angles are degrees, positive = clockwise seen from the left with the nose to the
+right (nose / paw tip swings down-back); metres; hs positive = forward.
 """
 import math
 
 from hae import common as c
+from hae.quad_species import P
 
-LEG_X = .14
+LEGS = ("FL", "FR", "HL", "HR")
+SIDE = {"L": 1, "R": -1}
 
 
-def _leg(prefix, s, pts):
-    names = ("Upper", "Lower", "Paw")
-    parent = None
-    out = []
-    for i, nm in enumerate(names):
-        out.append((f"{prefix}_{nm}", parent or ("Chest" if prefix[0] == "F" else "Hips"),
-                    (s * LEG_X, *pts[i][:]), (s * LEG_X, *pts[i + 1][:]), True))
-        parent = f"{prefix}_{nm}"
+def bones(sp):
+    s0, s1, s2, s3 = sp["sp"]
+    out = [("Hips", None, P(*s0), P(*s1), True), ("Spine", "Hips", P(*s1), P(*s2), True),
+           ("Chest", "Spine", P(*s2), P(*s3), True), ("Neck", "Chest", P(*s3), P(*sp["neck_end"]), True),
+           ("Head", "Neck", P(*sp["neck_end"]), P(*sp["nose"]), True),
+           ("Jaw", "Head", P(*sp["jaw"][0]), P(*sp["jaw"][1]), True)]
+    e = sp["ear"]
+    for nm, sx in (("Ear_L", 1), ("Ear_R", -1)):
+        out.append((nm, "Head", P(e["base"][0], e["base"][1], sx * e["base"][2]), P(e["tip"][0], e["tip"][1], sx * e["tip"][2]), True))
+    t = sp["tail"]
+    parent = "Hips"
+    for i in range(3):
+        out.append((f"Tail{i + 1}", parent, P(*t[i]), P(*t[i + 1]), True))
+        parent = f"Tail{i + 1}"
+    for pre in LEGS:
+        sx = SIDE[pre[1]]
+        key, lx = ("F", sp["lxf"]) if pre[0] == "F" else ("H", sp["lxh"])
+        pts = sp[key]
+        par = "Chest" if key == "F" else "Hips"
+        for i, nm in enumerate(("Upper", "Lower", "Paw", "Toe")):
+            a, b = pts[i], pts[i + 1]
+            out.append((f"{pre}_{nm}", par, P(a[0], a[1], sx * lx), P(b[0], b[1], sx * lx), True))
+            par = f"{pre}_{nm}"
     return out
 
 
-FRONT = [(-.30, .74), (-.27, .46), (-.31, .22), (-.40, .04)]
-HIND = [(.34, .74), (.46, .46), (.34, .25), (.22, .04)]
-
-BONES = [
-    ("Hips", None, (0, .30, .70), (0, .15, .72), True),
-    ("Spine", "Hips", (0, .15, .72), (0, -.10, .76), True),
-    ("Chest", "Spine", (0, -.10, .76), (0, -.38, .80), True),
-    ("Neck", "Chest", (0, -.38, .80), (0, -.55, .90), True),
-    ("Head", "Neck", (0, -.55, .90), (0, -.80, .84), True),
-    ("Jaw", "Head", (0, -.68, .80), (0, -.90, .75), True),
-    ("Tail1", "Hips", (0, .38, .76), (0, .62, .68), True),
-    ("Tail2", "Tail1", (0, .62, .68), (0, .88, .50), True),
-]
-for _side, _s, _p in (("L", 1, "L"), ("R", -1, "R")):
-    BONES += _leg("F" + _p, _s, FRONT)
-    BONES += _leg("H" + _p, _s, HIND)
-BONES.append(("Socket_Head", "Head", (0, -.62, 1.02), (0, -.62, 1.12), False))
+def make_rig(sp):
+    return c.make_armature("Armature", bones(sp))
 
 
-def make_rig(scale=(1, 1, 1)):
-    """Wolf-layout rig; scale=(x, y, z) resizes the bone layout for other species."""
-    sx, sy, sz = scale
-    bones = [(n, p, (h[0] * sx, h[1] * sy, h[2] * sz), (t[0] * sx, t[1] * sy, t[2] * sz), d)
-             for n, p, h, t, d in BONES]
-    return c.make_armature("Armature", bones)
+def _rot(p, o, deg):
+    a = math.radians(deg)
+    ds, dz = p[0] - o[0], p[1] - o[1]
+    return (o[0] + ds * math.cos(a) + dz * math.sin(a), o[1] - ds * math.sin(a) + dz * math.cos(a))
 
 
-def pose(lean=0, head=0, jaw=0, tail=0, tailz=0, twist=0, fl=0, fr=0, hl=0, hr=0,
-         kfl=0, kfr=0, khl=0, khr=0, hx=0, hy=0, hz=0, pitch=0, roll=0, yaw=0):
-    """Degrees and metres. Positive lean/head/jaw = nose down/open; positive leg swing = paw forward;
-    k* = lower-leg flex (paw lifts back); hy positive = backward."""
-    rot = {
-        "Hips": (pitch, roll, yaw),
-        "Spine": (lean * .4, 0, twist * .5),
-        "Chest": (lean * .6, 0, twist * .5),
-        "Neck": (head * .5, 0, -twist * .4),
-        "Head": (head * .5, 0, -twist * .2),
-        "Jaw": (jaw, 0, 0),
-        "Tail1": (tail, 0, tailz),
-        "Tail2": (tail * .6, 0, tailz * 1.3),
-    }
-    for nm, sw, kn in (("FL", fl, kfl), ("FR", fr, kfr), ("HL", hl, khl), ("HR", hr, khr)):
-        rot[f"{nm}_Upper"] = (-sw, 0, 0)
-        rot[f"{nm}_Lower"] = (kn, 0, 0)
-        rot[f"{nm}_Paw"] = ((sw - kn) * .6, 0, 0)
-    return rot, {"Hips": (hx, hy, hz)}
+def _ang(v):
+    return math.degrees(math.atan2(v[1], v[0]))
 
 
-def animate(rig):
-    def hold(name, keys, interp="BEZIER"):
+def _wrap(a):
+    return (a + 180.0) % 360.0 - 180.0
+
+
+class Kin:
+    """Planar forward kinematics and leg IK on a species' rest pose."""
+
+    def __init__(self, sp):
+        self.sp = sp
+        self.H, self.parent, self.leg = {}, {}, {}
+        for nm, par, h, t, _ in bones(sp):
+            self.H[nm] = (-h[1], h[2])
+            self.parent[nm] = par
+        for pre in LEGS:
+            self.leg[pre] = [(p[0], p[1]) for p in sp["F" if pre[0] == "F" else "H"]]
+
+    def cum(self, th, bone):
+        total = 0.0
+        while bone:
+            total += th.get(bone, 0.0)
+            bone = self.parent[bone]
+        return total
+
+    def point(self, th, shift, bone, p):
+        while bone:
+            p = _rot(p, self.H[bone], th.get(bone, 0.0))
+            bone = self.parent[bone]
+        return (p[0] + shift[0], p[1] + shift[1])
+
+    def ik(self, th, shift, pre, target, paw, toe):
+        """target = wrist/hock position in the ground frame; paw/toe = world orientation offsets of those bones.
+        Returns (Upper, Lower, Paw, Toe) rotations."""
+        S, E, W = self.leg[pre][:3]
+        par = self.parent[pre + "_Upper"]
+        tot = self.cum(th, par)
+        origin = self.point(th, shift, par, S)
+        v = _rot((target[0] - origin[0], target[1] - origin[1]), (0, 0), -tot)
+        q = (S[0] + v[0], S[1] + v[1])
+        l1, l2 = math.dist(S, E), math.dist(E, W)
+        d = math.dist(S, q)
+        dc = min(max(d, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+        base = _ang((q[0] - S[0], q[1] - S[1]))
+        cosa = (l1 * l1 + dc * dc - l2 * l2) / (2 * l1 * dc)
+        a = math.degrees(math.acos(max(-1.0, min(1.0, cosa))))
+        r1, rw = _ang((E[0] - S[0], E[1] - S[1])), _ang((W[0] - S[0], W[1] - S[1]))
+        sign = 1.0 if _wrap(r1 - rw) > 0 else -1.0
+        d1 = base + sign * a
+        e2 = (S[0] + l1 * math.cos(math.radians(d1)), S[1] + l1 * math.sin(math.radians(d1)))
+        tq = (S[0] + (q[0] - S[0]) * dc / max(d, 1e-6), S[1] + (q[1] - S[1]) * dc / max(d, 1e-6))
+        d2 = _ang((tq[0] - e2[0], tq[1] - e2[1]))
+        th1 = _wrap(r1 - d1)
+        th2 = _wrap(_ang((W[0] - E[0], W[1] - E[1])) - d2 - th1)
+        tp = paw - (tot + th1 + th2)
+        return th1, th2, tp, toe - paw
+
+
+KEYS = ("hs", "hx", "hz", "pitch", "roll", "yaw", "spine", "chest", "neck", "head", "jaw", "spine_yaw", "neck_yaw",
+        "head_yaw", "tail", "tail_yaw", "tail_curl", "ear_l", "ear_r", "ear_tilt")
+
+
+def solve(kin, p):
+    """Pose parameters (flat dict, missing = 0) -> (rot, loc) for common.Clip.key."""
+    g = lambda k: p.get(k, 0.0)
+    th = {"Hips": g("pitch"), "Spine": g("spine"), "Chest": g("chest"), "Neck": g("neck"), "Head": g("head"),
+          "Jaw": g("jaw"), "Tail1": g("tail"), "Tail2": g("tail") * .8 + g("tail_curl"),
+          "Tail3": g("tail") * .6 + g("tail_curl"), "Ear_L": g("ear_l"), "Ear_R": g("ear_r")}
+    shift = (g("hs"), g("hz"))
+    rot = {"Hips": (g("pitch"), g("roll"), g("yaw")), "Spine": (g("spine"), 0, g("spine_yaw")),
+           "Chest": (g("chest"), 0, g("spine_yaw") * .6), "Neck": (g("neck"), 0, g("neck_yaw")),
+           "Head": (g("head"), 0, g("head_yaw")), "Jaw": (g("jaw"), 0, 0),
+           "Tail1": (g("tail"), 0, g("tail_yaw")), "Tail2": (g("tail") * .8 + g("tail_curl"), 0, g("tail_yaw") * 1.2),
+           "Tail3": (g("tail") * .6 + g("tail_curl"), 0, g("tail_yaw") * 1.5),
+           "Ear_L": (g("ear_l"), -g("ear_tilt"), 0), "Ear_R": (g("ear_r"), g("ear_tilt"), 0)}
+    for pre in LEGS:
+        k = pre.lower()
+        if p.get(k + "_fk"):
+            angs = (g(k + "_a"), g(k + "_b"), g(k + "_p"), g(k + "_t"))
+        else:
+            S, E, W = kin.leg[pre][:3]
+            tgt = (W[0] + g(k + "_s") + g("follow_f" if pre[0] == "F" else "follow_h") * g("hs"), W[1] + g(k + "_z"))
+            angs = kin.ik(th, shift, pre, tgt, g(k + "_p"), g(k + "_t"))
+        for nm, a in zip(("Upper", "Lower", "Paw", "Toe"), angs):
+            rot[f"{pre}_{nm}"] = (a, 0, 0)
+    return rot, {"Hips": (g("hx"), -g("hs"), g("hz"))}
+
+
+def _smooth(x):
+    return x * x * (3 - 2 * x)
+
+
+def sample_keys(keys, f):
+    """Interpolate flat pose dicts at frame f with eased segments; absent entries count as 0."""
+    if f <= keys[0][0]:
+        return dict(keys[0][1])
+    for (fa, a), (fb, b) in zip(keys, keys[1:]):
+        if f <= fb:
+            t = _smooth((f - fa) / (fb - fa))
+            return {k: a.get(k, 0.0) * (1 - t) + b.get(k, 0.0) * t for k in set(a) | set(b)}
+    return dict(keys[-1][1])
+
+
+def foot(u, duty, stride, lift, curl=0.0, pad=0.0):
+    """Wrist target offset (s, z) and paw curl at cycle phase u: stance slides back at constant speed, swing arcs forward."""
+    u %= 1.0
+    if u < duty:
+        return stride * (.5 - u / duty), 0.0, 0.0
+    v = (u - duty) / (1 - duty)
+    e = _smooth(v)
+    return stride * (-.5 + e), lift * math.sin(math.pi * v) ** .8, curl * math.sin(math.pi * v)
+
+
+def cycle(g, f):
+    """Pose parameters of a locomotion gait g at frame f (g: T frames, per-leg phase, duty, stride, lift, body motion)."""
+    tau = f / g["T"]
+    p = {}
+    for pre in LEGS:
+        k = pre.lower()
+        front = pre[0] == "F"
+        s, z, cu = foot(tau - g["phase"][pre], g["duty"][0 if front else 1], g["stride"][0 if front else 1],
+                        g["lift"][0 if front else 1], g.get("curl", 25))
+        p[k + "_s"], p[k + "_z"], p[k + "_p"], p[k + "_t"] = s, z, cu, cu * .5
+    w = 2 * math.pi
+    p["hz"] = g["hz0"] + g["bounce"] * math.cos(w * g["bn"] * (tau - g["bphase"]))
+    p["pitch"] = g["pitch"] * math.cos(w * (tau - g["pphase"]))
+    p["spine"] = g["spine"] * math.cos(w * (tau - g["sphase"]))
+    p["chest"] = p["spine"] * .7
+    p["neck"] = -p["pitch"] * g.get("neck", .6) - p["spine"] * .8 + g.get("head_up", 0)
+    p["head"] = -p["pitch"] * .4 + g.get("head_dn", 0)
+    p["hs"] = g.get("hs_amp", 0) * math.cos(w * (tau - g["pphase"]))
+    p["roll"] = g.get("roll", 0) * math.sin(w * tau)
+    p["spine_yaw"] = g.get("yaw", 0) * math.sin(w * tau)
+    p["tail"] = g.get("tail", -12) + 5 * math.sin(w * 2 * tau)
+    p["tail_yaw"] = g.get("tail_yaw", 8) * math.sin(w * tau + 1)
+    p["jaw"] = g.get("jaw", 4)
+    p["ear_l"] = p["ear_r"] = g.get("ears", -8) + 6 * math.sin(w * 2 * tau)
+    return p
+
+
+def animate(rig, sp, clips):
+    """clips: [(name, frames, fn(frame) -> params, interpolation)]; pushes each as one NLA strip."""
+    kin = Kin(sp)
+    for name, n, fn, interp in clips:
         clip = c.Clip(rig, name, interp)
-        for frame, kw in keys:
-            rot, loc = pose(**kw)
-            clip.key(frame, rot, loc)
+        for f in range(n + 1):
+            rot, loc = solve(kin, fn(f))
+            clip.key(f, rot, loc)
         clip.push()
-
-    keys = []
-    for i in range(11):
-        p = 2 * math.pi * i / 10
-        keys.append((i * 6, dict(lean=2 * math.sin(p), head=3 * math.sin(p + 1), tailz=14 * math.sin(p + 2), tail=-4,
-                                 hz=.008 * math.sin(p) - .005, jaw=3 + 2 * math.sin(p))))
-    hold("idle", keys, "LINEAR")
-
-    keys = []
-    for i in range(13):
-        p = 2 * math.pi * i / 12
-        sn, cs = math.sin(p), math.cos(p)
-        keys.append((i * 2, dict(fl=42 * sn, hr=42 * sn, fr=-42 * sn, hl=-42 * sn,
-                                 kfl=65 * max(0, cs), khr=65 * max(0, cs), kfr=65 * max(0, -cs), khl=65 * max(0, -cs),
-                                 lean=6 + 7 * math.sin(2 * p), head=-4 - 5 * math.sin(2 * p), tail=-22, tailz=10 * sn,
-                                 hz=-.03 + .045 * math.cos(2 * p), jaw=6)))
-    hold("run", keys, "LINEAR")
-
-    bite = [
-        (0, {}),
-        (5, dict(lean=-14, head=-22, jaw=38, hy=.08, hz=.03, fl=-20, fr=-20, hl=-8, hr=-8, tail=-10)),
-        (8, dict(lean=22, head=16, jaw=40, hy=-.3, hz=-.06, fl=40, fr=35, hl=-20, hr=-25, khl=25, khr=25, tail=-18)),
-        (10, dict(lean=26, head=22, jaw=0, hy=-.32, hz=-.08, fl=38, fr=34, hl=-22, hr=-26, khl=28, khr=28, tail=-18)),
-        (18, {}),
-    ]
-    hold("attack", bite)
-    hold("bite", bite)
-
-    keys = []
-    for i in range(17):
-        p = 2 * math.pi * i / 16
-        sn, cs = math.sin(p), math.cos(p)
-        keys.append((i * 2, dict(fl=26 * sn, hr=26 * sn, fr=-26 * sn, hl=-26 * sn,
-                                 kfl=40 * max(0, cs), khr=40 * max(0, cs), kfr=40 * max(0, -cs), khl=40 * max(0, -cs),
-                                 lean=2 + 2 * math.sin(2 * p), head=-2 - 2 * math.sin(2 * p), tail=-8, tailz=14 * sn,
-                                 hz=-.01 + .015 * math.cos(2 * p), jaw=2)))
-    hold("walk", keys, "LINEAR")
-
-    hold("pounce", [  # 0.9 s crouch, leap, land
-        (0, {}),
-        (6, dict(lean=-6, head=14, jaw=6, hy=.1, hz=-.14, fl=-26, fr=-26, hl=24, hr=24, khl=50, khr=50, tail=-6)),
-        (10, dict(lean=18, head=-6, jaw=36, hy=-.55, hz=.26, fl=52, fr=52, hl=-34, hr=-34, khl=10, khr=10, tail=-20)),
-        (15, dict(lean=26, head=10, jaw=40, hy=-.7, hz=.12, fl=34, fr=34, hl=-18, hr=-18, tail=-18)),
-        (20, dict(lean=22, head=16, jaw=10, hy=-.5, hz=-.1, fl=40, fr=38, hl=-12, hr=-12, khl=30, khr=30)),
-        (27, {}),
-    ])
-
-    hold("howl", [  # 2 s: rear the head back, hold, lower
-        (0, {}),
-        (12, dict(lean=-16, head=-36, jaw=34, hz=.02, fl=-10, fr=-10, hl=6, hr=6, tail=14)),
-        (20, dict(lean=-18, head=-42, jaw=38, hz=.03, fl=-10, fr=-10, hl=6, hr=6, tail=16)),
-        (42, dict(lean=-18, head=-42, jaw=34, hz=.03, fl=-10, fr=-10, hl=6, hr=6, tail=16)),
-        (54, dict(lean=-6, head=-12, jaw=10)),
-        (60, {}),
-    ])
-
-    hold("hit", [
-        (0, {}),
-        (2, dict(lean=-16, head=-20, jaw=24, hy=.12, hz=-.03, fl=-12, fr=-12, hl=10, hr=10, tailz=0, tail=14)),
-        (5, dict(lean=-6, head=-8, jaw=8, hy=.05, tail=6)),
-        (9, {}),
-    ])
-
-    lying = dict(roll=90, hz=-.42, hy=.0, lean=-4, head=-8, jaw=14, fl=18, fr=26, hl=-14, hr=-22, kfl=30, kfr=40,
-                 khl=34, khr=26, tail=-10, tailz=8)
-    hold("death", [
-        (0, {}),
-        (4, dict(lean=-14, head=-18, jaw=26, hy=.08, hz=-.03, fl=-10, fr=-10, tail=10)),
-        (12, dict(lean=-10, head=-14, jaw=20, hz=-.2, roll=40, kfl=45, kfr=50, khl=45, khr=40, hy=.1)),
-        (22, dict(lying, roll=95, hz=-.43)),
-        (28, dict(lying)),
-        (36, dict(lying, jaw=10)),
-    ])
