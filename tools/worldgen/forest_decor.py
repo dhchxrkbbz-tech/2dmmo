@@ -1,7 +1,7 @@
-"""forest_isle decoration (D-64): cliff pieces and spires on the risers, grouped rocks and boulders, bushes, ferns, reeds, crystal
+"""forest_isle decoration (D-64): spires and rock masses on the risers, grouped rocks and boulders, bushes, ferns, reeds, crystal
 clusters, swamp props and ford stones. Existing asset ids only, plus the crystal / swamp ids supplied by the client session.
 
-Collision follows haelion: rocks solid circles (forest style: absolute y0 / y1), cliff pieces solid boxes 7 x 3, bushes non-solid
+Collision follows haelion: rocks solid circles (forest style: absolute y0 / y1), bushes non-solid
 slow zones (`slow` 0.6), small plants none. Roads, trails, deck strips, cave rooms and (but for their edges) pads stay clear."""
 import math
 
@@ -17,8 +17,6 @@ BUSH_P = [0.35, 0.25, 0.25, 0.15]
 # collider radius and height at scale 1 from docs/art_review/forest/data/prop_<id>.json (client session)
 CRYSTAL = {"crystal_cluster_a": (0.2, 1.0), "crystal_cluster_b": (0.4, 2.0), "crystal_cluster_c": (0.52, 3.0)}
 SNAG = {"snag_stump_a": (0.38, 2.8), "snag_stump_b": (0.54, 1.5)}
-# wall footprints (size, centre offset) from the client GLBs: cliff_wall x -2.96..2.94 z -1.47..1.63, cliff_wall_b x -2.64..2.84 z -1.39..1.55
-CLIFF_BOX = {"cliff_wall": ([5.9, 3.1], [-0.01, 0.08]), "cliff_wall_b": ([5.48, 2.94], [0.1, 0.08])}
 CLIFF_SLOPE = 52.0
 
 
@@ -130,17 +128,12 @@ class Placer:
         return out
 
 
-CLIFF_GAP = 9.0  # fewer, larger pieces (was 5 m apart at scale 1): scale 1.2-1.6, partly sunk into the slope
+RISER_GAP = 9.0  # spacing of the riser-line anchors (spires, rock masses, crystals, ledge plants hang off them)
 
 
-def _piece_scale(x, z):
-    """1.2-1.6 from the position (no RNG draw)."""
-    return 1.2 + 0.4 * ((math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1.0)
-
-
-def cliffs(P):
-    """Cliff pieces (`cliff_wall` / `cliff_wall_b`, front downhill, y = ground - 0.4) on every riser steeper than 52 deg, with
-    `cliff_corner` where the run turns or ends. Returns the pieces [(x, z, gx, gz)] after placing the objects."""
+def riser_lines(P):
+    """Anchors along every riser steeper than 52 deg (no wall pieces are placed any more): [(x, z, yaw downhill, ground y)] and a
+    parallel list telling which anchors sit mid-run (not at a corner or end of the run)."""
     T, g, rng = P.T, P.g, P.rng
     gz, gx = np.gradient(P.H, g.res)
     ok = (P.sl >= CLIFF_SLOPE) & (T["road_edge"] > 3.0) & (P.W < 0.02)
@@ -157,29 +150,23 @@ def cliffs(P):
     placed, cell = [], {}
     for k in rng.permutation(idx):
         px, pz = float(x[k]), float(z[k])
-        cx, cz = int(px // CLIFF_GAP), int(pz // CLIFF_GAP)
-        if any(math.hypot(px - a, pz - b) < CLIFF_GAP for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, _ in cell.get((cx + i, cz + j), ())):
+        cx, cz = int(px // RISER_GAP), int(pz // RISER_GAP)
+        if any(math.hypot(px - a, pz - b) < RISER_GAP for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, _ in cell.get((cx + i, cz + j), ())):
             continue
         gx_, gz_ = float(gx[jj[k], ii[k]]), float(gz[jj[k], ii[k]])
         cell.setdefault((cx, cz), []).append((px, pz, math.atan2(-gx_, -gz_)))
         placed.append((px, pz, math.atan2(-gx_, -gz_), float(P.H[jj[k], ii[k]])))
         if len(placed) >= 330:
             break
+    mid = []
     for px, pz, yaw, gy in placed:
-        near = [yy for a, b, yy in (q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((int(px // CLIFF_GAP) + i, int(pz // CLIFF_GAP) + j), ()))
-                if 0 < math.hypot(px - a, pz - b) < 1.9 * CLIFF_GAP]
+        near = [yy for a, b, yy in (q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in cell.get((int(px // RISER_GAP) + i, int(pz // RISER_GAP) + j), ()))
+                if 0 < math.hypot(px - a, pz - b) < 1.9 * RISER_GAP]
         turn = max((abs((yy - yaw + math.pi) % (2 * math.pi) - math.pi) for yy in near), default=0.0)
-        if not near or turn > 0.9:
-            sc = _piece_scale(px, pz)
-            P.out.append({"id": "cliff_corner", "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.55 * sc), "yaw": r2(yaw),
-                          "scale": r2(sc), "collision": {"shape": "circle", "r": r2(2.0 * sc), "solid": True}, "src": "cliff"})
-        else:
-            wid = "cliff_wall" if rng.random() < 0.5 else "cliff_wall_b"
-            sc = _piece_scale(px, pz)
-            P.out.append({"id": wid, "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.55 * sc), "yaw": r2(yaw), "scale": r2(sc),
-                          "collision": {"shape": "box", "size": [r2(v * sc) for v in CLIFF_BOX[wid][0]],
-                                        "offset": [r2(v * sc) for v in CLIFF_BOX[wid][1]], "solid": True}, "src": "cliff"})
-    return placed
+        mid.append(bool(near) and turn <= 0.9)
+        if mid[-1]:
+            rng.random()  # one draw per mid-run anchor, as the wall choice used to take: the shared stream (spires, rocks, shrooms, lanterns) stays as it was
+    return placed, mid
 
 
 def spires(P, pieces, want=70):
@@ -440,9 +427,9 @@ def ledge_plants(P, rng, px, pz, yaw):
     return n
 
 
-def risers(P):
-    """Terrace and riser faces of 38-52 deg (bare rock splat, not covered by the cliff pieces): `cliff_wall` pieces along the riser
-    line, rocks and moss / bushes at the foot. Closest to roads and sites first (what players see). Own RNG stream."""
+def risers(P, pieces, mid):
+    """Terrace and riser faces of 38-52 deg (bare rock splat): rock masses at the foot, moss / ferns / bushes at the foot and on the lip,
+    anchored along the riser line (and on the steeper runs' anchors). Closest to roads and sites first. Own RNG stream."""
     T, g = P.T, P.g
     rng = np.random.default_rng(MEADOW_SEED)
     gz, gx = np.gradient(P.H, g.res)
@@ -460,31 +447,23 @@ def risers(P):
     idx = np.flatnonzero(keep)
     near = np.minimum(P.kp.road_clear(x[idx], z[idx]), np.maximum(P.kp.site_clear(x[idx], z[idx]), 0.0) + 5.0) + rng.uniform(0, 60, len(idx))
     idx = idx[np.argsort(near)]
-    prior = [(o["pos"][0], o["pos"][1]) for o in P.out if o["id"].startswith("cliff_")]
     cell = {}
-    for a, b in prior:
-        cell.setdefault((int(a // CLIFF_GAP), int(b // CLIFF_GAP)), []).append((a, b))
-    n_wall = n_rock = n_foot = 0
-    for o in [o for o in P.out if o["id"] in ("cliff_wall", "cliff_wall_b") and o.get("src") == "cliff"]:
-        if _far_from_caves(o["pos"][0], o["pos"][1]) and rng.random() < 0.6:
-            n_foot += ledge_plants(P, rng, o["pos"][0], o["pos"][1], o["yaw"])
+    for a, b, _, _ in pieces:
+        cell.setdefault((int(a // RISER_GAP), int(b // RISER_GAP)), []).append((a, b))
+    n_wall = n_rock = n_foot = 0  # n_wall counts the riser anchors of this pass
+    for (px, pz, yaw, _), m in zip(pieces, mid):
+        if m and _far_from_caves(px, pz) and rng.random() < 0.6:
+            n_foot += ledge_plants(P, rng, px, pz, yaw)
     for k in idx:
         if n_wall >= 260:
             break
         px, pz = float(x[k]), float(z[k])
-        cx, cz = int(px // CLIFF_GAP), int(pz // CLIFF_GAP)
-        if any(math.hypot(px - a, pz - b) < CLIFF_GAP for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b in cell.get((cx + i, cz + j), ())):
+        cx, cz = int(px // RISER_GAP), int(pz // RISER_GAP)
+        if any(math.hypot(px - a, pz - b) < RISER_GAP for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b in cell.get((cx + i, cz + j), ())):
             continue
         cell.setdefault((cx, cz), []).append((px, pz))
         gx_, gz_ = float(gx[jj[k], ii[k]]), float(gz[jj[k], ii[k]])
         yaw = math.atan2(-gx_, -gz_)
-        gy = float(P.H[jj[k], ii[k]])
-        wid = "cliff_wall" if rng.random() < 0.5 else "cliff_wall_b"
-        sc = float(rng.uniform(1.2, 1.6))
-        size = [r2(CLIFF_BOX[wid][0][0] * sc), r2(CLIFF_BOX[wid][0][1] * sc)]
-        P.out.append({"id": wid, "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.55 * sc), "yaw": r2(yaw), "scale": r2(sc),
-                      "collision": {"shape": "box", "size": size, "offset": [r2(CLIFF_BOX[wid][1][0] * sc), r2(CLIFF_BOX[wid][1][1] * sc)], "solid": True},
-                      "src": "cliff"})
         n_wall += 1
         fx, fz = math.sin(yaw), math.cos(yaw)  # downhill
         if n_wall % 2 == 0:  # a mass of rock at the foot
@@ -550,13 +529,13 @@ def meadows(P):
 
 
 def harden(P, road_margin=0.6, strip_margin=1.5):
-    """Last pass, whatever the RNG did: drop every solid rock / crystal (not the cliff pieces) whose collider reaches a road or trail
+    """Last pass, whatever the RNG did: drop every solid rock / crystal whose collider reaches a road or trail
     (the real polylines plus width plus margin, not the edge raster) or a crossing / deck end. A post-filter, so the RNG stream
     (and with it every other object) stays as it was."""
     idx, rad = [], []
     for i, o in enumerate(P.out):
         c = o.get("collision")
-        if o["kind"] != "rock" or o.get("src") == "cliff" or not c or not c.get("solid", True):
+        if o["kind"] != "rock" or not c or not c.get("solid", True):
             continue
         idx.append(i)
         rad.append(c["r"] if c["shape"] == "circle" else math.hypot(*c["size"]) / 2)
@@ -606,7 +585,7 @@ def fords(P):
 def scatter(T, kp, trees, sl, rng, extra=(), log=None):
     """All D-64 decoration. `extra` = the part objects (kept clear by the meadow dressing). Returns (objects, ford records)."""
     P = Placer(T, kp, trees, sl, rng, extra)
-    pieces = cliffs(P)
+    pieces, mid = riser_lines(P)
     spires(P, pieces)
     rocks(P, pieces)
     crystals(P, pieces)
@@ -615,13 +594,13 @@ def scatter(T, kp, trees, sl, rng, extra=(), log=None):
     ferns(P)
     reeds(P)
     main_rng, P.rng = P.rng, np.random.default_rng(MEADOW_SEED + 2)  # the shared stream (shrooms, lanterns) must not see these passes
-    r_stats, m_stats = risers(P), meadows(P)
+    r_stats, m_stats = risers(P, pieces, mid), meadows(P)
     P.rng = main_rng
     dropped = harden(P)
     near = lambda o: any(math.hypot(o["pos"][0] - c["mouth"][0], o["pos"][1] - c["mouth"][1]) < 30.0 for c in fr.CAVES)
     cave_pruned = [o for o in P.out if near(o)]  # the cave part files own everything within 30 m of a mouth
     P.out[:] = [o for o in P.out if not near(o)]
     if log:
-        log(f"riser dressing (walls, rocks, foot plants) {r_stats}, meadow dressing {m_stats}, rocks dropped off roads / deck ends {dropped}, generator objects pruned within 30 m of a cave mouth {len(cave_pruned)}")
+        log(f"riser dressing (anchors, foot rocks, ledge plants) {r_stats}, meadow dressing {m_stats}, rocks dropped off roads / deck ends {dropped}, generator objects pruned within 30 m of a cave mouth {len(cave_pruned)}")
     objs, rec = fords(P)
     return P.out + objs, rec

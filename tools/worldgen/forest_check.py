@@ -208,15 +208,15 @@ def relief_checks(rep, meta, H, W, SL, objs, feat, pois, lay, res):
     for o in objs:
         cnt[o["id"]] = cnt.get(o["id"], 0) + 1
     grp = lambda *pre: sum(v for k, v in cnt.items() if k.startswith(pre))
-    rep("decoration present (rocks, bushes, plants, crystals, cliffs, swamp props)",
+    rep("decoration present (rocks, bushes, plants, crystals, spires, swamp props)",
         grp("rock_", "boulder", "lake_shore") >= 250 and grp("bush_") >= 300 and grp("fern", "reeds") >= 500 and grp("crystal_") >= 30
-        and grp("cliff_") >= 150 and cnt.get("rock_spire", 0) >= 30 and all(cnt.get(k, 0) for k in
+        and cnt.get("rock_spire", 0) >= 30 and all(cnt.get(k, 0) for k in
                                                                             ("cattail_clump_a", "lily_pads_a", "snag_stump_a", "bog_log_a")),
         f"rocks {grp('rock_', 'boulder', 'lake_shore')}, bushes {grp('bush_')}, plants {grp('fern', 'reeds')}, crystals {grp('crystal_')}, "
-        f"cliff {grp('cliff_')}, objects {len(objs)}")
+        f"objects {len(objs)}")
     clash = []
     for o in objs:
-        if o["kind"] not in ("rock", "bush") or o.get("src") in ("cliff", "part"):
+        if o["kind"] not in ("rock", "bush") or o.get("src") == "part":
             continue
         for c in _shapes(o):  # every collider form: one shape, a list of shapes, none
             if c.get("shape") != "circle" or not c.get("solid", True):

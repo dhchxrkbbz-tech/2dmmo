@@ -743,7 +743,7 @@ def build(out, res, parts_dir, kit_path=ROOT / "docs" / "art_review" / "forest" 
     T["bog"] = 1 - smoothstep((fr.swamp_e(T["g"].X, T["g"].Z) - 0.8) / 0.3)
     T["glades"] = fb.pick_glades(T, kp, ta)
     splat, dens = fb.splat_and_grass(T, sl, ta, SEED)
-    cnt = {k: sum(1 for o in decor if o["id"].startswith(k)) for k in ("rock", "boulder", "lake_shore", "cliff", "bush", "fern", "reeds", "crystal")}
+    cnt = {k: sum(1 for o in decor if o["id"].startswith(k)) for k in ("rock", "boulder", "lake_shore", "bush", "fern", "reeds", "crystal")}
     log(f"objects {len(objs)} (trees {len(trees)}, decor {len(decor)} {cnt}, mushrooms {len(shrooms)}, lanterns {len(lamps)})")
     T["tm"]["total"] = round(time.time() - T["t0"], 1)
     meta = fb.write_all(out, T, lay, objs, surfs, notes, sl, splat, dens, VERSION, SEED)
