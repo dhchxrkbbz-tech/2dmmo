@@ -1,0 +1,1336 @@
+{
+ "site": "hollow_giant",
+ "objects": [
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -25.5,
+    -7.0
+   ],
+   "y": 3.59,
+   "yaw": 0.0,
+   "scale": 1.04,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.22,
+     1.24
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 3.39,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -22.5,
+    -3.0
+   ],
+   "y": 3.27,
+   "yaw": 1.57,
+   "scale": 1.17,
+   "collision": {
+    "shape": "box",
+    "size": [
+     7.0,
+     1.4
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 3.07,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -28.5,
+    -3.0
+   ],
+   "y": 3.45,
+   "yaw": 1.57,
+   "scale": 1.09,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.55,
+     1.31
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 3.25,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -22.5,
+    -7.0
+   ],
+   "y": 3.5,
+   "yaw": 0.0,
+   "scale": 1.02,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.3,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -28.5,
+    -7.0
+   ],
+   "y": 3.68,
+   "yaw": 0.0,
+   "scale": 0.97,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.48,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -22.5,
+    1.0
+   ],
+   "y": 3.03,
+   "yaw": 0.0,
+   "scale": 1.15,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 2.83,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -28.5,
+    1.0
+   ],
+   "y": 3.22,
+   "yaw": 0.0,
+   "scale": 1.1,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.02,
+    "y1": 5.68
+   }
+  },
+  {
+   "id": "crypt_sarcophagus",
+   "kind": "decor",
+   "pos": [
+    -25.5,
+    -3.0
+   ],
+   "y": 6.18,
+   "yaw": -3.14,
+   "scale": 1.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     2.2,
+     4.4
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "ember_obelisk",
+   "kind": "decor",
+   "pos": [
+    -25.5,
+    -6.3
+   ],
+   "y": 6.18,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.9,
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -23.2,
+    -6.2
+   ],
+   "y": 6.18,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -27.8,
+    -6.2
+   ],
+   "y": 6.18,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "ember_brazier",
+   "kind": "decor",
+   "pos": [
+    -23.2,
+    0.2
+   ],
+   "y": 6.18,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "ember_brazier",
+   "kind": "decor",
+   "pos": [
+    -27.8,
+    0.2
+   ],
+   "y": 6.18,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 5.98,
+    "y1": 8.68
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    21.51,
+    11.73
+   ],
+   "y": 1.04,
+   "yaw": 2.63,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 0.84,
+    "y1": 4.84
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    12.76,
+    20.91
+   ],
+   "y": 0.86,
+   "yaw": 3.99,
+   "scale": 0.55,
+   "collision": {
+    "shape": "circle",
+    "r": 0.39,
+    "solid": true,
+    "y0": 0.66,
+    "y1": 3.08
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    0.6,
+    24.49
+   ],
+   "y": 1.04,
+   "yaw": 5.3,
+   "scale": 0.55,
+   "collision": {
+    "shape": "circle",
+    "r": 0.39,
+    "solid": true,
+    "y0": 0.84,
+    "y1": 3.26
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -11.73,
+    21.51
+   ],
+   "y": 1.57,
+   "yaw": 5.07,
+   "scale": 0.55,
+   "collision": {
+    "shape": "circle",
+    "r": 0.39,
+    "solid": true,
+    "y0": 1.37,
+    "y1": 3.79
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -20.91,
+    12.76
+   ],
+   "y": 2.37,
+   "yaw": 1.15,
+   "scale": 1.15,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": 2.17,
+    "y1": 6.7
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -21.51,
+    -11.73
+   ],
+   "y": 3.84,
+   "yaw": 1.48,
+   "scale": 1.15,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": 3.64,
+    "y1": 8.17
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -12.76,
+    -20.91
+   ],
+   "y": 4.1,
+   "yaw": 0.09,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.9,
+    "y1": 7.9
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    -0.6,
+    -24.49
+   ],
+   "y": 3.92,
+   "yaw": 2.69,
+   "scale": 1.15,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": 3.72,
+    "y1": 8.25
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    11.73,
+    -21.51
+   ],
+   "y": 3.33,
+   "yaw": 4.98,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.13,
+    "y1": 7.13
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    20.91,
+    -12.76
+   ],
+   "y": 2.45,
+   "yaw": 5.79,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 2.25,
+    "y1": 6.25
+   }
+  },
+  {
+   "id": "ruin_pillar",
+   "kind": "decor",
+   "pos": [
+    24.49,
+    -0.6
+   ],
+   "y": 1.6,
+   "yaw": 2.74,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 1.4,
+    "y1": 5.4
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    17.74,
+    16.9
+   ],
+   "y": 0.91,
+   "yaw": -2.33,
+   "scale": 0.9,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.39,
+     1.08
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 0.71,
+    "y1": 3.36
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -5.76,
+    23.81
+   ],
+   "y": 1.26,
+   "yaw": 2.9,
+   "scale": 0.85,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.12,
+     1.02
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 1.06,
+    "y1": 3.61
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -16.9,
+    17.74
+   ],
+   "y": 1.95,
+   "yaw": 2.38,
+   "scale": 0.78,
+   "collision": {
+    "shape": "box",
+    "size": [
+     4.69,
+     0.94
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 1.75,
+    "y1": 4.12
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    -6.92,
+    -23.5
+   ],
+   "y": 4.07,
+   "yaw": 0.29,
+   "scale": 0.79,
+   "collision": {
+    "shape": "box",
+    "size": [
+     4.73,
+     0.95
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 3.87,
+    "y1": 6.26
+   }
+  },
+  {
+   "id": "ruin_wall",
+   "kind": "decor",
+   "pos": [
+    16.9,
+    -17.74
+   ],
+   "y": 2.91,
+   "yaw": -0.76,
+   "scale": 0.89,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.35,
+     1.07
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": 2.71,
+    "y1": 5.35
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    11.2,
+    19.4
+   ],
+   "y": 0.97,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 0.77,
+    "y1": 3.27
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -1.95,
+    22.31
+   ],
+   "y": 1.22,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 1.02,
+    "y1": 3.52
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -11.2,
+    19.4
+   ],
+   "y": 1.67,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 1.47,
+    "y1": 3.97
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -12.85,
+    -18.35
+   ],
+   "y": 3.96,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 3.76,
+    "y1": 6.26
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    -0.0,
+    -22.4
+   ],
+   "y": 3.79,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 3.59,
+    "y1": 6.09
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    11.2,
+    -19.4
+   ],
+   "y": 3.22,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 3.02,
+    "y1": 5.52
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    20.3,
+    -9.47
+   ],
+   "y": 2.27,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 2.07,
+    "y1": 4.57
+   }
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    -9.49,
+    -20.69
+   ],
+   "y": 3.99,
+   "yaw": 5.89,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    -2.18,
+    -21.87
+   ],
+   "y": 3.83,
+   "yaw": 5.08,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    12.94,
+    18.1
+   ],
+   "y": 0.99,
+   "yaw": 2.52,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    -15.35,
+    -19.46
+   ],
+   "y": 4.09,
+   "yaw": 5.15,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    7.11,
+    20.72
+   ],
+   "y": 1.03,
+   "yaw": 5.04,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    23.86,
+    -7.87
+   ],
+   "y": 2.05,
+   "yaw": 6.21,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    -20.35,
+    -8.07
+   ],
+   "y": 3.6,
+   "yaw": 2.44,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    14.9,
+    20.44
+   ],
+   "y": 0.82,
+   "yaw": 1.83,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "ash_pile",
+   "kind": "decor",
+   "pos": [
+    -26.29,
+    -0.05
+   ],
+   "y": 3.31,
+   "yaw": 3.04,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    13.08,
+    -19.5
+   ],
+   "y": 3.15,
+   "yaw": 4.5,
+   "scale": 1.08,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    27.39,
+    0.49
+   ],
+   "y": 1.44,
+   "yaw": 3.77,
+   "scale": 1.04,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    -22.46,
+    -9.74
+   ],
+   "y": 3.76,
+   "yaw": 6.16,
+   "scale": 1.16,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    -11.41,
+    -22.84
+   ],
+   "y": 4.17,
+   "yaw": 5.24,
+   "scale": 1.31,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    1.75,
+    -23.43
+   ],
+   "y": 3.79,
+   "yaw": 1.54,
+   "scale": 1.46,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    19.69,
+    -11.42
+   ],
+   "y": 2.41,
+   "yaw": 2.69,
+   "scale": 1.09,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    22.46,
+    2.19
+   ],
+   "y": 1.51,
+   "yaw": 4.13,
+   "scale": 1.26,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    17.9,
+    -12.75
+   ],
+   "y": 2.56,
+   "yaw": 4.66,
+   "scale": 1.08,
+   "collision": null
+  },
+  {
+   "id": "cave_bones",
+   "kind": "decor",
+   "pos": [
+    -12.64,
+    18.11
+   ],
+   "y": 1.79,
+   "yaw": 4.19,
+   "scale": 1.25,
+   "collision": null
+  },
+  {
+   "id": "rock_mossy_cluster",
+   "kind": "decor",
+   "pos": [
+    0.72,
+    27.86
+   ],
+   "y": 0.88,
+   "yaw": 2.76,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.4,
+    "solid": true,
+    "y0": 0.68,
+    "y1": 2.38
+   }
+  },
+  {
+   "id": "rock_mossy_cluster",
+   "kind": "decor",
+   "pos": [
+    -2.14,
+    -27.49
+   ],
+   "y": 4.14,
+   "yaw": 1.81,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.4,
+    "solid": true,
+    "y0": 3.94,
+    "y1": 5.64
+   }
+  },
+  {
+   "id": "rock_mossy_cluster",
+   "kind": "decor",
+   "pos": [
+    -15.4,
+    -22.87
+   ],
+   "y": 4.28,
+   "yaw": 1.56,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.4,
+    "solid": true,
+    "y0": 4.08,
+    "y1": 5.78
+   }
+  },
+  {
+   "id": "rock_mossy_cluster",
+   "kind": "decor",
+   "pos": [
+    18.43,
+    -19.98
+   ],
+   "y": 2.99,
+   "yaw": 0.92,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.4,
+    "solid": true,
+    "y0": 2.79,
+    "y1": 4.49
+   }
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    -4.27,
+    -21.44
+   ],
+   "y": 3.87,
+   "yaw": 0.88,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    21.89,
+    -14.09
+   ],
+   "y": 2.5,
+   "yaw": 5.99,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    -18.18,
+    20.43
+   ],
+   "y": 1.84,
+   "yaw": 2.32,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    -26.4,
+    2.59
+   ],
+   "y": 3.16,
+   "yaw": 3.0,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    -19.03,
+    -11.81
+   ],
+   "y": 3.77,
+   "yaw": 4.53,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "rock_small",
+   "kind": "decor",
+   "pos": [
+    15.43,
+    16.61
+   ],
+   "y": 0.99,
+   "yaw": 1.66,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "tree_burnt_01",
+   "kind": "decor",
+   "pos": [
+    -21.5,
+    -20.72
+   ],
+   "y": 4.33,
+   "yaw": 0.0,
+   "scale": 3.6,
+   "collision": {
+    "shape": "circle",
+    "r": 2.16,
+    "solid": true,
+    "y0": 4.13,
+    "y1": 19.75
+   }
+  },
+  {
+   "id": "tree_dead_01",
+   "kind": "decor",
+   "pos": [
+    9.52,
+    -27.34
+   ],
+   "y": 3.75,
+   "yaw": 0.0,
+   "scale": 3.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.5,
+    "solid": true,
+    "y0": 3.55,
+    "y1": 19.05
+   }
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "kind": "decor",
+   "pos": [
+    -1.79,
+    25.5
+   ],
+   "y": 1.06,
+   "yaw": 2.65,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 0.86,
+    "y1": 4.36
+   }
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "kind": "decor",
+   "pos": [
+    1.52,
+    -28.05
+   ],
+   "y": 4.06,
+   "yaw": 0.87,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 3.86,
+    "y1": 7.36
+   }
+  },
+  {
+   "id": "forest_shroom_giant_b",
+   "kind": "decor",
+   "pos": [
+    -20.67,
+    16.09
+   ],
+   "y": 2.17,
+   "yaw": 4.03,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 1.97,
+    "y1": 5.47
+   }
+  },
+  {
+   "id": "forest_shroom_giant_b",
+   "kind": "decor",
+   "pos": [
+    24.71,
+    11.99
+   ],
+   "y": 0.94,
+   "yaw": 1.77,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 0.74,
+    "y1": 4.24
+   }
+  }
+ ],
+ "surfaces": [
+  {
+   "id": "altar",
+   "kind": "poly",
+   "pts": [
+    [
+     -22.5,
+     6.18,
+     1.0
+    ],
+    [
+     -24.2,
+     6.18,
+     1.0
+    ],
+    [
+     -26.8,
+     6.18,
+     1.0
+    ],
+    [
+     -28.5,
+     6.18,
+     1.0
+    ],
+    [
+     -28.5,
+     6.18,
+     -7.0
+    ],
+    [
+     -22.5,
+     6.18,
+     -7.0
+    ]
+   ],
+   "edges": [
+    "rail",
+    {
+     "link": "ramp"
+    },
+    "rail",
+    "rail",
+    "rail",
+    "rail"
+   ],
+   "mat": "stone"
+  },
+  {
+   "id": "ramp",
+   "kind": "strip",
+   "pts": [
+    [
+     -25.5,
+     2.66,
+     10.1
+    ],
+    [
+     -25.5,
+     2.88,
+     9.53
+    ],
+    [
+     -25.5,
+     3.1,
+     8.96
+    ],
+    [
+     -25.5,
+     3.32,
+     8.4
+    ],
+    [
+     -25.5,
+     3.54,
+     7.83
+    ],
+    [
+     -25.5,
+     3.76,
+     7.26
+    ],
+    [
+     -25.5,
+     3.98,
+     6.69
+    ],
+    [
+     -25.5,
+     4.2,
+     6.12
+    ],
+    [
+     -25.5,
+     4.42,
+     5.55
+    ],
+    [
+     -25.5,
+     4.64,
+     4.98
+    ],
+    [
+     -25.5,
+     4.86,
+     4.41
+    ],
+    [
+     -25.5,
+     5.08,
+     3.84
+    ],
+    [
+     -25.5,
+     5.3,
+     3.28
+    ],
+    [
+     -25.5,
+     5.52,
+     2.71
+    ],
+    [
+     -25.5,
+     5.74,
+     2.14
+    ],
+    [
+     -25.5,
+     5.96,
+     1.57
+    ],
+    [
+     -25.5,
+     6.18,
+     1.0
+    ]
+   ],
+   "width": 2.6,
+   "sides": [
+    "rail",
+    "rail"
+   ],
+   "ends": [
+    "open",
+    {
+     "link": "altar"
+    }
+   ],
+   "mat": "stone"
+  }
+ ]
+}

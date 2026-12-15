@@ -1,0 +1,146 @@
+[
+ {
+  "id": "capital_approach",
+  "kind": "player",
+  "pos": [
+   828,
+   65.59,
+   706
+  ],
+  "yaw_deg": 180.0,
+  "pitch_deg": 14,
+  "note": "Spawn plaza looking north up the main trunk. Convention: yaw 0 faces +z, forward = (sin yaw, cos yaw), pitch > 0 looks up; pos y = ground + 1.7 m eye."
+ },
+ {
+  "id": "outpost_rootway_gate",
+  "kind": "player",
+  "pos": [
+   810.7,
+   63.74,
+   1062.2
+  ],
+  "yaw_deg": -21.0,
+  "pitch_deg": -6,
+  "note": "Arriving road, open north gate of the palisade, lanterns, signpost and the village beyond"
+ },
+ {
+  "id": "outpost_deepwood_deck",
+  "kind": "player",
+  "pos": [
+   388.2,
+   72.82,
+   426.6
+  ],
+  "yaw_deg": 74.2,
+  "pitch_deg": -12,
+  "note": "On the watch deck (+2.7 m) looking over the palisade village"
+ },
+ {
+  "id": "treecamp_bandit_deck",
+  "kind": "player",
+  "pos": [
+   994.0,
+   80.93,
+   334.0
+  ],
+  "yaw_deg": 130.2,
+  "pitch_deg": -6,
+  "note": "Bandit tree camp main deck (+16 m): tents, fire, bridge to the second platform"
+ },
+ {
+  "id": "lookout_north_peak",
+  "kind": "player",
+  "pos": [
+   790.0,
+   164.28,
+   290.0
+  ],
+  "yaw_deg": 6.1,
+  "pitch_deg": -7,
+  "note": "Lookout deck on the north peak, view south over the forest roof to the capital tree"
+ },
+ {
+  "id": "boss_hollow_giant",
+  "kind": "player",
+  "pos": [
+   318.0,
+   66.99,
+   378.0
+  ],
+  "yaw_deg": -100.6,
+  "pitch_deg": -3,
+  "note": "Boss site from the east approach: open 40 m clearing, ruined ring, lit braziers, altar dais on the far side"
+ },
+ {
+  "id": "boss_hollow_giant_top",
+  "kind": "top",
+  "pos": [
+   285.0,
+   150,
+   370.0
+  ],
+  "yaw_deg": 0,
+  "pitch_deg": -90,
+  "note": "Straight down: 20 m clear fight disc, pillar ring, dais with ramp on the west rim"
+ },
+ {
+  "id": "crypt_entrance",
+  "kind": "player",
+  "pos": [
+   262.0,
+   68.03,
+   550.0
+  ],
+  "yaw_deg": -50.2,
+  "pitch_deg": -2,
+  "note": "Stepping-stone path from the trail to the portal frame, braziers, graves and the bier slab"
+ },
+ {
+  "id": "swamp",
+  "kind": "player",
+  "pos": [
+   240,
+   66.2,
+   830
+  ],
+  "yaw_deg": 90.0,
+  "pitch_deg": 0,
+  "note": "Centre of the swamp (bog level, fog and wet props)"
+ },
+ {
+  "id": "waterfall",
+  "kind": "player",
+  "pos": [
+   172.5,
+   32.04,
+   1064.3
+  ],
+  "yaw_deg": 117.5,
+  "pitch_deg": 6,
+  "note": "Downstream of the waterfall, looking up at the drop and its pool"
+ },
+ {
+  "id": "cave_crystal_mouth",
+  "kind": "player",
+  "pos": [
+   686.2,
+   67.89,
+   425.8
+  ],
+  "yaw_deg": 100.0,
+  "pitch_deg": 2,
+  "note": "Crystal cave mouth: teal glow at the notch in the hillside"
+ },
+ {
+  "id": "goblin_cave_forecourt",
+  "kind": "player",
+  "pos": [
+   565.0,
+   68.47,
+   1195.0
+  ],
+  "yaw_deg": 180.0,
+  "pitch_deg": 3,
+  "note": "Goblin cave forecourt (terrain unchanged since the cave commit): camp ground in front of the mouth"
+ }
+]

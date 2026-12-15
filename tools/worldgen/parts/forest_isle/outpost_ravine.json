@@ -1,0 +1,1605 @@
+{
+ "site": "outpost_ravine",
+ "objects": [
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -2.69,
+    -15.77
+   ],
+   "y": 0.02,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.18,
+    "y1": 3.62
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    2.91,
+    -15.73
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    8.15,
+    -13.77
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    12.4,
+    -10.11
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    15.13,
+    -5.22
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    16.0,
+    0.32
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    14.91,
+    5.81
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    11.99,
+    10.6
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    7.6,
+    14.08
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 3.6
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    0.11,
+    -15.75
+   ],
+   "y": 0.01,
+   "yaw": -0.01,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.21
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    5.53,
+    -14.75
+   ],
+   "y": 0.0,
+   "yaw": -0.36,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    10.28,
+    -11.94
+   ],
+   "y": 0.0,
+   "yaw": -0.71,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    13.76,
+    -7.66
+   ],
+   "y": 0.0,
+   "yaw": -1.06,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    15.56,
+    -2.45
+   ],
+   "y": 0.0,
+   "yaw": -1.41,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    15.45,
+    3.07
+   ],
+   "y": 0.0,
+   "yaw": -1.77,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    13.45,
+    8.21
+   ],
+   "y": 0.0,
+   "yaw": -2.12,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    9.79,
+    12.34
+   ],
+   "y": 0.0,
+   "yaw": -2.47,
+   "scale": 1.4,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.6,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    0.66,
+    15.99
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 3.6
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -4.63,
+    15.31
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -9.41,
+    12.94
+   ],
+   "y": -0.01,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.21,
+    "y1": 2.39
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -13.14,
+    9.13
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 3.61
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -1.99,
+    15.65
+   ],
+   "y": 0.0,
+   "yaw": 3.02,
+   "scale": 1.33,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.33,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -7.02,
+    14.13
+   ],
+   "y": -0.0,
+   "yaw": 2.68,
+   "scale": 1.33,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.33,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -11.27,
+    11.04
+   ],
+   "y": 0.0,
+   "yaw": 2.35,
+   "scale": 1.33,
+   "collision": {
+    "shape": "box",
+    "size": [
+     5.33,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -15.94,
+    1.43
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 3.61
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -15.34,
+    -4.55
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -12.58,
+    -9.88
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.8,
+   "collision": {
+    "shape": "circle",
+    "r": 0.55,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    -8.05,
+    -13.83
+   ],
+   "y": 0.03,
+   "yaw": 0.0,
+   "scale": 2.5,
+   "collision": {
+    "shape": "circle",
+    "r": 0.8,
+    "solid": true,
+    "y0": -0.17,
+    "y1": 3.63
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -15.64,
+    -1.56
+   ],
+   "y": 0.01,
+   "yaw": 1.47,
+   "scale": 1.5,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.01,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.21
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -13.96,
+    -7.22
+   ],
+   "y": 0.0,
+   "yaw": 1.09,
+   "scale": 1.5,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.01,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.2
+   }
+  },
+  {
+   "id": "fence_wood",
+   "kind": "decor",
+   "pos": [
+    -10.32,
+    -11.86
+   ],
+   "y": 0.01,
+   "yaw": 0.72,
+   "scale": 1.5,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.01,
+     0.7
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.21
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    3.62,
+    -11.89
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.2,
+   "collision": {
+    "shape": "circle",
+    "r": 0.45,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.36
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    0.82,
+    -9.32
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.19,
+   "collision": {
+    "shape": "circle",
+    "r": 0.45,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.36
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    7.2,
+    -7.99
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.2,
+   "collision": {
+    "shape": "circle",
+    "r": 0.45,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.36
+   }
+  },
+  {
+   "id": "fence_post",
+   "kind": "decor",
+   "pos": [
+    4.41,
+    -5.42
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 2.2,
+   "collision": {
+    "shape": "circle",
+    "r": 0.45,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.36
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    3.6,
+    -11.61
+   ],
+   "y": 2.71,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": 2.51,
+    "y1": 5.21
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    1.1,
+    -9.3
+   ],
+   "y": 2.71,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": 2.51,
+    "y1": 5.21
+   }
+  },
+  {
+   "id": "crypt_brazier",
+   "kind": "decor",
+   "pos": [
+    2.93,
+    -9.83
+   ],
+   "y": 2.71,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 2.51,
+    "y1": 5.21
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    3.08,
+    -7.52
+   ],
+   "y": 2.71,
+   "yaw": 0.5,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 2.51,
+    "y1": 5.21
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    5.35,
+    -9.34
+   ],
+   "y": 2.71,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": 2.51,
+    "y1": 5.21
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -2.37,
+    -13.9
+   ],
+   "y": 0.02,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.18,
+    "y1": 2.52
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    6.7,
+    12.41
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    0.58,
+    14.09
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -11.58,
+    8.05
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -14.04,
+    1.26
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -7.1,
+    -12.18
+   ],
+   "y": 0.02,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.18,
+    "y1": 2.52
+   }
+  },
+  {
+   "id": "signpost",
+   "kind": "decor",
+   "pos": [
+    -1.47,
+    -12.5
+   ],
+   "y": 0.01,
+   "yaw": 0.19,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "watchtower_wood",
+   "kind": "decor",
+   "pos": [
+    -7.8,
+    -9.48
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.7,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 9.01
+   }
+  },
+  {
+   "id": "house_hill_b",
+   "kind": "decor",
+   "pos": [
+    14.72,
+    -13.51
+   ],
+   "y": 0.0,
+   "yaw": -0.87,
+   "scale": 0.7,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.3,
+     5.11
+    ],
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 6.0
+   }
+  },
+  {
+   "id": "house_hill_c",
+   "kind": "decor",
+   "pos": [
+    9.93,
+    5.15
+   ],
+   "y": -0.0,
+   "yaw": -2.01,
+   "scale": 0.7,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.3,
+     5.11
+    ],
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 6.0
+   }
+  },
+  {
+   "id": "house_hill_a",
+   "kind": "decor",
+   "pos": [
+    -5.03,
+    9.78
+   ],
+   "y": 0.0,
+   "yaw": 2.79,
+   "scale": 0.7,
+   "collision": {
+    "shape": "box",
+    "size": [
+     6.3,
+     5.11
+    ],
+    "offset": [
+     0.0,
+     0.03
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 6.0
+   }
+  },
+  {
+   "id": "camp_tent",
+   "kind": "decor",
+   "pos": [
+    -6.65,
+    -4.82
+   ],
+   "y": 0.0,
+   "yaw": 0.87,
+   "scale": 1.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     3.6,
+     3.2
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "camp_tent",
+   "kind": "decor",
+   "pos": [
+    -11.17,
+    -5.35
+   ],
+   "y": 0.0,
+   "yaw": 1.05,
+   "scale": 1.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     3.6,
+     3.2
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "well",
+   "kind": "decor",
+   "pos": [
+    14.85,
+    12.14
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 1.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 3.5
+   }
+  },
+  {
+   "id": "campfire",
+   "kind": "decor",
+   "pos": [
+    0.48,
+    -12.37
+   ],
+   "y": 0.01,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.6,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 1.01
+   }
+  },
+  {
+   "id": "market_stall",
+   "kind": "decor",
+   "pos": [
+    17.53,
+    4.09
+   ],
+   "y": 0.0,
+   "yaw": -1.78,
+   "scale": 1.0,
+   "collision": {
+    "shape": "box",
+    "size": [
+     3.2,
+     2.3
+    ],
+    "offset": [
+     0.0,
+     0.0
+    ],
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.4
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    15.55,
+    -8.46
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    8.73,
+    -15.4
+   ],
+   "y": 0.0,
+   "yaw": 0.4,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    10.31,
+    -15.65
+   ],
+   "y": 0.0,
+   "yaw": 0.8,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    5.71,
+    8.04
+   ],
+   "y": 0.0,
+   "yaw": 1.2,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    4.74,
+    6.03
+   ],
+   "y": 0.0,
+   "yaw": 1.6,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    6.72,
+    9.32
+   ],
+   "y": 0.0,
+   "yaw": 2.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    -9.09,
+    7.66
+   ],
+   "y": 0.01,
+   "yaw": 2.4,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    -2.01,
+    7.09
+   ],
+   "y": 0.0,
+   "yaw": 2.8,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    -0.47,
+    11.41
+   ],
+   "y": 0.0,
+   "yaw": 3.2,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    -0.75,
+    -10.7
+   ],
+   "y": 0.01,
+   "yaw": 81.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "barrel",
+   "kind": "decor",
+   "pos": [
+    2.54,
+    -13.82
+   ],
+   "y": 0.0,
+   "yaw": 82.5,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "crate",
+   "kind": "decor",
+   "pos": [
+    -10.26,
+    8.78
+   ],
+   "y": 0.01,
+   "yaw": 42.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.5,
+    "solid": true,
+    "y0": -0.19,
+    "y1": 2.51
+   }
+  },
+  {
+   "id": "haystack",
+   "kind": "decor",
+   "pos": [
+    -11.86,
+    -2.14
+   ],
+   "y": 0.0,
+   "yaw": 58.5,
+   "scale": 1.0,
+   "collision": null
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    8.25,
+    0.02
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -1.79,
+    5.43
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    -8.5,
+    -2.58
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  },
+  {
+   "id": "lantern_post",
+   "kind": "decor",
+   "pos": [
+    0.58,
+    -6.95
+   ],
+   "y": 0.0,
+   "yaw": 0.0,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.3,
+    "solid": true,
+    "y0": -0.2,
+    "y1": 2.5
+   }
+  }
+ ],
+ "surfaces": [
+  {
+   "id": "deck",
+   "kind": "poly",
+   "pts": [
+    [
+     7.7,
+     2.71,
+     -7.97
+    ],
+    [
+     6.93,
+     2.71,
+     -7.26
+    ],
+    [
+     5.16,
+     2.71,
+     -5.63
+    ],
+    [
+     4.39,
+     2.71,
+     -4.92
+    ],
+    [
+     0.33,
+     2.71,
+     -9.34
+    ],
+    [
+     3.64,
+     2.71,
+     -12.38
+    ]
+   ],
+   "edges": [
+    "rail",
+    {
+     "link": "ramp"
+    },
+    "rail",
+    "rail",
+    "rail",
+    "rail"
+   ],
+   "mat": "wood"
+  },
+  {
+   "id": "ramp",
+   "kind": "strip",
+   "pts": [
+    [
+     11.08,
+     0.0,
+     -0.98
+    ],
+    [
+     10.76,
+     0.17,
+     -1.32
+    ],
+    [
+     10.45,
+     0.34,
+     -1.66
+    ],
+    [
+     10.13,
+     0.51,
+     -2.0
+    ],
+    [
+     9.82,
+     0.68,
+     -2.34
+    ],
+    [
+     9.5,
+     0.85,
+     -2.69
+    ],
+    [
+     9.19,
+     1.02,
+     -3.03
+    ],
+    [
+     8.87,
+     1.18,
+     -3.37
+    ],
+    [
+     8.56,
+     1.35,
+     -3.71
+    ],
+    [
+     8.25,
+     1.52,
+     -4.05
+    ],
+    [
+     7.93,
+     1.69,
+     -4.39
+    ],
+    [
+     7.62,
+     1.86,
+     -4.74
+    ],
+    [
+     7.3,
+     2.03,
+     -5.08
+    ],
+    [
+     6.99,
+     2.2,
+     -5.42
+    ],
+    [
+     6.67,
+     2.37,
+     -5.76
+    ],
+    [
+     6.36,
+     2.54,
+     -6.1
+    ],
+    [
+     6.04,
+     2.71,
+     -6.44
+    ]
+   ],
+   "width": 2.4,
+   "sides": [
+    "rail",
+    "rail"
+   ],
+   "ends": [
+    "open",
+    {
+     "link": "deck"
+    }
+   ],
+   "mat": "wood"
+  }
+ ]
+}
