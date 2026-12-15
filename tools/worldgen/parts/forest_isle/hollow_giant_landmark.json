@@ -1,0 +1,129 @@
+{
+ "site": "hollow_giant",
+ "_note": "Boss clearing landmark: two much larger dead giants outside the ring, the ring shrooms set back.",
+ "remove": [
+  {
+   "id": "tree_burnt_01",
+   "pos": [
+    -21.5,
+    -20.72
+   ],
+   "r": 0.3
+  },
+  {
+   "id": "tree_dead_01",
+   "pos": [
+    9.52,
+    -27.34
+   ],
+   "r": 0.3
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "pos": [
+    -1.79,
+    25.5
+   ],
+   "r": 0.3
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "pos": [
+    1.52,
+    -28.05
+   ],
+   "r": 0.3
+  },
+  {
+   "id": "forest_shroom_giant_b",
+   "pos": [
+    -20.67,
+    16.09
+   ],
+   "r": 0.3
+  },
+  {
+   "id": "forest_shroom_giant_b",
+   "pos": [
+    24.71,
+    11.99
+   ],
+   "r": 0.3
+  }
+ ],
+ "objects": [
+  {
+   "id": "tree_burnt_01",
+   "kind": "decor",
+   "pos": [
+    -27.0,
+    -32.17
+   ],
+   "y": 5.36,
+   "yaw": 0.0,
+   "scale": 9.5,
+   "collision": {
+    "shape": "circle",
+    "r": 5.7,
+    "solid": true,
+    "y0": 5.16,
+    "y1": 46.98
+   }
+  },
+  {
+   "id": "tree_dead_01",
+   "kind": "decor",
+   "pos": [
+    -37.59,
+    13.68
+   ],
+   "y": 3.59,
+   "yaw": 0.0,
+   "scale": 8.0,
+   "collision": {
+    "shape": "circle",
+    "r": 3.6,
+    "solid": true,
+    "y0": 3.39,
+    "y1": 45.15
+   }
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "kind": "decor",
+   "pos": [
+    21.0,
+    -36.37
+   ],
+   "y": 2.9,
+   "yaw": 2.65,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": 2.7,
+    "y1": 6.2
+   }
+  },
+  {
+   "id": "forest_shroom_giant_a",
+   "kind": "decor",
+   "pos": [
+    21.0,
+    36.37
+   ],
+   "y": -0.23,
+   "yaw": 0.87,
+   "scale": 1.0,
+   "collision": {
+    "shape": "circle",
+    "r": 0.7,
+    "solid": true,
+    "y0": -0.43,
+    "y1": 3.07
+   }
+  }
+ ],
+ "surfaces": []
+}

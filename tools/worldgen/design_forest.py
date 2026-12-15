@@ -728,7 +728,7 @@ def build(out, res, parts_dir, kit_path=ROOT / "docs" / "art_review" / "forest" 
     log(f"trees {stats}")
     T["landmarks"] = lm_pois
     ta = fb.tree_arrays(all_trees)
-    decor, fords = fdc.scatter(T, kp, ta, sl, rng)
+    decor, fords = fdc.scatter(T, kp, ta, sl, rng, [o for o in decks_o if o.get("src") == "part"], log)
     T["fords"] = fords
     shrooms = fb.scatter_shrooms(T, kit, kp, ta, rng)
     lamps = fb.lanterns(T, rng)

@@ -395,8 +395,20 @@ def assemble_decks(T, kit, parts):
         o, sf = fd.merge_part(part, s["pos"], s["ground"])
         objs += o
         surfs += sf
-        strips += [[[p[0], p[2]] for p in x["pts"]] for x in sf if x["kind"] == "strip" and "open" in x["ends"]]  # ground ramps
+        if part.get("keepout", True):  # ground ramps; a part may opt out (`"keepout": false`) so the tree / decor scatter stays as it was
+            strips += [[[p[0], p[2]] for p in x["pts"]] for x in sf if x["kind"] == "strip" and "open" in x["ends"]]
         notes.append({"id": part["site"], "kind": "part", "file": part["_file"], "objects": len(o), "surfaces": len(sf)})
+    removed = 0
+    for part in parts:  # a part may drop earlier parts' objects: {"remove": [{"id", "pos": [x, z] site-local, "r": m}]}
+        s = T["sites"][part["site"]]
+        for rm in part.get("remove", ()):
+            cx, cz = s["pos"][0] + rm["pos"][0], s["pos"][1] + rm["pos"][1]
+            keep = [o for o in objs if not (o.get("src") == "part" and o["id"] == rm["id"]
+                                            and math.hypot(o["pos"][0] - cx, o["pos"][1] - cz) <= rm.get("r", 0.5))]
+            removed += len(objs) - len(keep)
+            objs[:] = keep
+    if removed:
+        notes.append({"id": "parts", "kind": "removed", "objects": removed})
     return objs, surfs, strips, notes
 
 
@@ -458,6 +470,23 @@ def clearing_field(T):
     return f
 
 
+def meadow_field(T):
+    """1 on the open ground between a site's pad edge and its clearing edge (capital, outposts, boss), feathered 4 m inside and 12 m outside;
+    0 on the pad itself (so the fight disc and camp centres keep their density), roads are cut afterwards."""
+    g = T["g"]
+    f = np.zeros_like(T["H"])
+    for s in T["plan"]["sites"]:
+        if s["kind"] not in ("capital", "outpost", "boss"):
+            continue
+        rad = s["clear"] + 14
+        i0, i1 = max(int((s["pos"][0] - rad) / g.res), 0), min(int((s["pos"][0] + rad) / g.res) + 2, g.n)
+        j0, j1 = max(int((s["pos"][1] - rad) / g.res), 0), min(int((s["pos"][1] + rad) / g.res) + 2, g.n)
+        d = np.hypot(g.X[j0:j1, i0:i1] - s["pos"][0], g.Z[j0:j1, i0:i1] - s["pos"][1])
+        ring = smoothstep((d - s["pad"]) / 4.0) * (1 - smoothstep((d - s["clear"]) / 12.0))
+        f[j0:j1, i0:i1] = np.maximum(f[j0:j1, i0:i1], ring)
+    return f
+
+
 def splat_and_grass(T, sl, trees, seed, scale=2):
     """Six layer weights (summing to 255) at `scale` times the height resolution and the undergrowth density (base grid)."""
     g = T["g"]
@@ -493,6 +522,7 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     dens *= 1 - smoothstep((sl - 28) / 10)
     dens *= 1 - np.clip(1.4 * np.minimum(trunk_field(T, trees), 1), 0, 0.85)
     dens *= 1 - 0.6 * clearing_field(T)
+    dens = np.maximum(dens, 0.9 * meadow_field(T) * (1 - smoothstep((sl - 28) / 10)) * (1 - np.clip(1.4 * np.minimum(trunk_field(T, trees), 1), 0, 0.85)))  # the open meadows around pads (outside the pads) carry full undergrowth
     for gl in T.get("glades", []):
         peak = 1 - smoothstep((np.hypot(g.X - gl["pos"][0], g.Z - gl["pos"][1]) - gl["radius"]) / 8.0)
         dens = np.maximum(dens, 0.95 * peak * (T["water"] < 0.02))

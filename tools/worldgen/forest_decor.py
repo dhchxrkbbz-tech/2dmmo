@@ -27,8 +27,9 @@ def r2(v):
 
 
 class Placer:
-    def __init__(self, T, kp, trees, sl, rng):
+    def __init__(self, T, kp, trees, sl, rng, extra=()):
         self.T, self.kp, self.sl, self.rng = T, kp, sl, rng
+        self.extra = np.array([o["pos"] for o in extra], float).reshape(-1, 2)  # part objects: later dressing keeps clear of them
         self.g, self.H, self.W = T["g"], T["H"], T["water"]
         self.trees = np.asarray(trees, float).reshape(-1, 3)
         self.cap = T["sites"]["capital"]
@@ -397,6 +398,156 @@ def swamp_props(P, level):
     take(7, lambda d: d < 0.5, lambda x, z: log(x, z) if P.clear_of_solids(x, z, 3.6) else None)
 
 
+CAVE_KEEP_M = 45.0  # the later dressing passes stay this far from every cave mouth (terrain and forecourts are lined by the client)
+MEADOW_SEED = 7120450 + 31
+FLOWERS = ["flowers_white", "flowers_yellow", "flowers_purple"]
+
+
+def _far_from_caves(x, z, m=CAVE_KEEP_M):
+    ok = np.ones(np.shape(x), bool)
+    for c in fr.CAVES:
+        ok &= np.hypot(x - c["mouth"][0], z - c["mouth"][1]) > m
+    return ok
+
+
+def risers(P):
+    """Terrace and riser faces of 38-52 deg (bare rock splat, not covered by the cliff pieces): `cliff_wall` pieces along the riser
+    line, rocks and moss / bushes at the foot. Closest to roads and sites first (what players see). Own RNG stream."""
+    T, g = P.T, P.g
+    rng = np.random.default_rng(MEADOW_SEED)
+    gz, gx = np.gradient(P.H, g.res)
+    ok = (P.sl >= 38.0) & (P.sl < CLIFF_SLOPE) & (P.W < 0.02)
+    jj, ii = np.nonzero(ok)
+    sel = (ii % 2 == 0) & (jj % 2 == 0)
+    jj, ii = jj[sel], ii[sel]
+    x, z = (ii + 0.5) * g.res, (jj + 0.5) * g.res
+    th = np.arctan2(z - 768.0, x - 768.0)
+    keep = (T["rim"].R(th) - np.hypot(x - 768.0, z - 768.0) - T["rim"].W(th)) > 12.0
+    keep &= np.hypot(x - P.cap["pos"][0], z - P.cap["pos"][1]) > P.cap["pad"] + 20.0
+    keep &= (P.kp.site_clear(x, z, "pad") > 4.0) & (P.kp.strip_clear(x, z) > 8.0) & (P.kp.road_clear(x, z) > 4.0) & _far_from_caves(x, z)
+    for c in P.rooms:
+        keep &= fr.room_sdf(c, x, z)[0] > 8.0
+    idx = np.flatnonzero(keep)
+    near = np.minimum(P.kp.road_clear(x[idx], z[idx]), np.maximum(P.kp.site_clear(x[idx], z[idx]), 0.0) + 5.0) + rng.uniform(0, 60, len(idx))
+    idx = idx[np.argsort(near)]
+    prior = [(o["pos"][0], o["pos"][1]) for o in P.out if o["id"].startswith("cliff_")]
+    cell = {}
+    for a, b in prior:
+        cell.setdefault((int(a // 6), int(b // 6)), []).append((a, b))
+    n_wall = n_rock = n_foot = 0
+    for k in idx:
+        if n_wall >= 420:
+            break
+        px, pz = float(x[k]), float(z[k])
+        cx, cz = int(px // 6), int(pz // 6)
+        if any(math.hypot(px - a, pz - b) < 6.0 for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b in cell.get((cx + i, cz + j), ())):
+            continue
+        cell.setdefault((cx, cz), []).append((px, pz))
+        gx_, gz_ = float(gx[jj[k], ii[k]]), float(gz[jj[k], ii[k]])
+        yaw = math.atan2(-gx_, -gz_)
+        gy = float(P.H[jj[k], ii[k]])
+        wid = "cliff_wall" if rng.random() < 0.5 else "cliff_wall_b"
+        sc = float(rng.uniform(0.9, 1.4))
+        size = [r2(CLIFF_BOX[wid][0][0] * sc), r2(CLIFF_BOX[wid][0][1] * sc)]
+        P.out.append({"id": wid, "kind": "rock", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.4), "yaw": r2(yaw), "scale": r2(sc),
+                      "collision": {"shape": "box", "size": size, "offset": [r2(CLIFF_BOX[wid][1][0] * sc), r2(CLIFF_BOX[wid][1][1] * sc)], "solid": True},
+                      "src": "cliff"})
+        n_wall += 1
+        fx, fz = math.sin(yaw), math.cos(yaw)  # downhill
+        if n_wall % 3 == 0:
+            name = "rock_large" if rng.random() < 0.5 else "rock_mossy_cluster"
+            rs = float(rng.uniform(1.0, 1.5))
+            d = float(rng.uniform(3.0, 4.5))
+            rx, rz = px + fx * d, pz + fz * d
+            if P.filt([rx], [rz], ROCK[name][0] * rs, slope=46.0, road=2.2)[0] and P.clear_of_solids(rx, rz, ROCK[name][0] * rs) \
+                    and _far_from_caves(rx, rz):
+                P.rock(name, rx, rz, rs)
+                n_rock += 1
+        if n_wall % 2 == 0:
+            for q in range(2):
+                d = float(rng.uniform(4.0, 6.5))
+                off = float(rng.uniform(-2.5, 2.5))
+                mx, mz = px + fx * d - fz * off, pz + fz * d + fx * off
+                if P.filt([mx], [mz], 0.9, slope=34.0, road=1.5)[0] and P.clear_of_solids(mx, mz, 0.6):
+                    if q == 0:
+                        P.plant("forest_moss_mat_a" if rng.random() < 0.5 else "forest_moss_mat_b", mx, mz, float(rng.uniform(1.0, 1.6)))
+                    else:
+                        P.bush(str(rng.choice(BUSH, p=BUSH_P)), mx, mz, float(rng.uniform(0.8, 1.2)))
+                    n_foot += 1
+    return n_wall, n_rock, n_foot
+
+
+def meadows(P):
+    """Ground-level dressing in the open meadows around the capital, the outposts and the boss clearing: clumps of ferns, bushes,
+    flowers, small rocks and the odd fallen log, outside the pads (roads, camp centres, the fight disc stay clear). Own RNG stream."""
+    rng = np.random.default_rng(MEADOW_SEED + 1)
+    cnt = {"clumps": 0, "objects": 0}
+    for s in P.T["plan"]["sites"]:
+        if s["kind"] not in ("capital", "outpost", "boss"):
+            continue
+        r0 = s["pad"] + 3.0 if s["kind"] != "capital" else P.cap["pad"] + 28.0
+        r1 = s["clear"] + 8.0 if s["kind"] != "capital" else s["clear"] + 30.0
+        want = {"capital": 40, "outpost": 18, "boss": 18}[s["kind"]]
+        a = rng.uniform(0, 2 * math.pi, 4000)
+        rr = np.sqrt(rng.uniform(r0 ** 2, r1 ** 2, 4000))
+        xs, zs = s["pos"][0] + rr * np.cos(a), s["pos"][1] + rr * np.sin(a)
+        ok = P.filt(xs, zs, 1.0, slope=22.0, road=3.0, pad=2.0) & _far_from_caves(xs, zs)
+        ok &= np.array([P.extra.size == 0 or float(np.hypot(P.extra[:, 0] - px, P.extra[:, 1] - pz).min()) > 3.5 for px, pz in zip(xs, zs)])
+        centres = P.spaced(np.column_stack([xs[ok], zs[ok]]), 7.0 if s["kind"] != "capital" else 9.0, want)
+        for cx_, cz_ in centres:
+            cnt["clumps"] += 1
+            for i in range(int(rng.integers(4, 9))):
+                d, aa = (0.0 if i == 0 else rng.uniform(0.6, 3.6)), rng.uniform(0, 6.28)
+                px, pz = cx_ + d * math.cos(aa), cz_ + d * math.sin(aa)
+                if not (P.filt([px], [pz], 0.5, slope=26.0, road=2.5, pad=2.0)[0] and _far_from_caves(px, pz)
+                        and (P.extra.size == 0 or float(np.hypot(P.extra[:, 0] - px, P.extra[:, 1] - pz).min()) > 2.0)):
+                    continue
+                u = rng.random()
+                if u < 0.42:
+                    P.plant("fern", px, pz, float(rng.uniform(0.9, 1.5)))
+                elif u < 0.62:
+                    P.bush(str(rng.choice(BUSH, p=BUSH_P)), px, pz, float(rng.uniform(0.8, 1.3)))
+                elif u < 0.84:
+                    P.plant(str(rng.choice(FLOWERS)), px, pz, float(rng.uniform(1.0, 1.6)))
+                elif u < 0.95:
+                    rs = float(rng.uniform(0.7, 1.3))
+                    nm = "rock_small" if rng.random() < 0.6 else "rock_mossy_cluster"
+                    if P.clear_of_solids(px, pz, ROCK[nm][0] * rs):
+                        P.rock(nm, px, pz, min(rs, 1.0) if nm == "rock_mossy_cluster" else rs)
+                else:
+                    sc = float(rng.uniform(0.8, 1.1))
+                    if P.clear_of_solids(px, pz, 3.6 * sc) and P.filt([px], [pz], 3.6 * sc, slope=14.0, road=3.0, pad=2.0)[0]:
+                        gy = P.ground(px, pz)
+                        P.out.append({"id": "bog_log_a", "kind": "decor", "pos": [r2(px), r2(pz)], "y": r2(gy - 0.1), "yaw": r2(rng.uniform(0, 6.28)),
+                                      "scale": r2(sc), "collision": {"shape": "box", "size": [r2(7.0 * sc), r2(1.0 * sc)], "offset": [0, 0], "solid": True,
+                                                                     "y0": r2(gy - 0.3), "y1": r2(gy + 1.2 * sc)}, "src": "proc"})
+                        P.add_solid(px, pz, 3.5 * sc)
+                cnt["objects"] += 1
+    return cnt
+
+
+def harden(P, road_margin=0.6, strip_margin=1.5):
+    """Last pass, whatever the RNG did: drop every solid rock / crystal (not the cliff pieces) whose collider reaches a road or trail
+    (the real polylines plus width plus margin, not the edge raster) or a crossing / deck end. A post-filter, so the RNG stream
+    (and with it every other object) stays as it was."""
+    idx, rad = [], []
+    for i, o in enumerate(P.out):
+        c = o.get("collision")
+        if o["kind"] != "rock" or o.get("src") == "cliff" or not c or not c.get("solid", True):
+            continue
+        idx.append(i)
+        rad.append(c["r"] if c["shape"] == "circle" else math.hypot(*c["size"]) / 2)
+    if not idx:
+        return 0
+    xs = np.array([P.out[i]["pos"][0] for i in idx])
+    zs = np.array([P.out[i]["pos"][1] for i in idx])
+    rad = np.array(rad)
+    bad = (P.kp.road_clear(xs, zs) < rad + road_margin) | (P.kp.strip_clear(xs, zs) < rad + strip_margin)
+    drop = {idx[k] for k in np.flatnonzero(bad)}
+    P.out[:] = [o for i, o in enumerate(P.out) if i not in drop]
+    return len(drop)
+
+
 def fords(P):
     """Ford stones where a road or trail crosses a stream; (objects, water.json ford records). Long axis across the water."""
     T, g = P.T, P.g
@@ -429,9 +580,9 @@ def fords(P):
     return out, rec
 
 
-def scatter(T, kp, trees, sl, rng):
-    """All D-64 decoration. Returns (objects, ford records)."""
-    P = Placer(T, kp, trees, sl, rng)
+def scatter(T, kp, trees, sl, rng, extra=(), log=None):
+    """All D-64 decoration. `extra` = the part objects (kept clear by the meadow dressing). Returns (objects, ford records)."""
+    P = Placer(T, kp, trees, sl, rng, extra)
     pieces = cliffs(P)
     spires(P, pieces)
     rocks(P, pieces)
@@ -440,5 +591,11 @@ def scatter(T, kp, trees, sl, rng):
     bushes(P)
     ferns(P)
     reeds(P)
+    main_rng, P.rng = P.rng, np.random.default_rng(MEADOW_SEED + 2)  # the shared stream (shrooms, lanterns) must not see these passes
+    r_stats, m_stats = risers(P), meadows(P)
+    P.rng = main_rng
+    dropped = harden(P)
+    if log:
+        log(f"riser dressing (walls, rocks, foot plants) {r_stats}, meadow dressing {m_stats}, rocks dropped off roads / deck ends {dropped}")
     objs, rec = fords(P)
     return P.out + objs, rec
