@@ -13,6 +13,8 @@ const SOURCES := {
 	"capital_lamp_big": [0.0, 4.0, 16.0, Color(1.0, 0.72, 0.4), 0.08],
 	"forest_shroom_giant_a": [2.6, 1.3, 11.0, Color(0.35, 0.8, 1.0), 0.0],
 	"forest_shroom_giant_b": [2.6, 1.3, 11.0, Color(0.55, 0.5, 1.0), 0.0],
+	"campfire": [0.8, 3.0, 13.0, Color(1.0, 0.62, 0.3), 0.18],
+	"crypt_brazier": [1.8, 2.2, 9.0, Color(1.0, 0.64, 0.32), 0.14],
 	"crystal_cluster_a": [0.45, 0.55, 6.0, Color(0.3, 0.95, 0.78), 0.0],
 	"crystal_cluster_b": [0.9, 0.9, 8.0, Color(0.3, 0.95, 0.78), 0.0],
 	"crystal_cluster_c": [1.8, 1.4, 11.0, Color(0.3, 0.95, 0.78), 0.0],

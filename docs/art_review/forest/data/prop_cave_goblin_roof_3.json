@@ -1,0 +1,7 @@
+{
+ "name": "prop_cave_goblin_roof_3",
+ "kind": "cave_shell",
+ "cave": "goblin",
+ "piece": "roof_3",
+ "tris": 376
+}

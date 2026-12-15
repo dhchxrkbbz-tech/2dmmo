@@ -1,0 +1,7 @@
+{
+ "name": "prop_cave_goblin_rim",
+ "kind": "cave_shell",
+ "cave": "goblin",
+ "piece": "rim",
+ "tris": 3188
+}

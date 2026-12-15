@@ -130,7 +130,7 @@ const DECOR_PREFIXES := ["forest_root_", "forest_log_", "forest_shroom_giant_"]
 const DECOR_RANGE := 380.0  ## roots, logs and giant mushrooms are big: visible far, beyond the 64 m chunk spread
 
 ## Small decoration of the starting island (crystals, swamp props): batched with kit materials, no long view range.
-const KIT_PREFIXES := ["crystal_cluster_", "cattail_clump_", "lily_pads_", "snag_stump_", "bog_log_"]
+const KIT_PREFIXES := ["crystal_cluster_", "cattail_clump_", "lily_pads_", "snag_stump_", "bog_log_", "cave_"]
 
 static var _tree_parts := {}
 

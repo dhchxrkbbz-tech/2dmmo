@@ -1,0 +1,7 @@
+{
+ "name": "prop_cave_crystal1_wall",
+ "kind": "cave_shell",
+ "cave": "crystal1",
+ "piece": "wall",
+ "tris": 4828
+}

@@ -59,7 +59,7 @@ func _plan_warmup(focus: Vector2) -> void:
 	for key: String in keys:
 		for idx: Variant in data.obj_chunks[key]:
 			var ob: Dictionary = data.objects[int(idx)]
-			if not seen.has(ob.id):
+			if not seen.has(ob.id) and ob.get("vis", true):
 				seen[ob.id] = true
 				_warm.append([str(ob.id), is_wind(ob)])
 
