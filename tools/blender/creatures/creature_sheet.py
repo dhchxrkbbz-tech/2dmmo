@@ -37,8 +37,8 @@ for path in glbs:
     hr.apply_pose(rig, "")
     from mathutils import Vector
     sc = rig.matrix_world.to_scale().x
-    hd = rig.matrix_world @ rig.pose.bones["Head"].head + Vector((0, 0, 0.14 * sc))
-    hr.ortho(hd, 30, 6, 0.5 * sc, (450, 450))
+    hd = rig.matrix_world @ rig.pose.bones["Head"].head + Vector((0, -0.05 * sc if "goblin" in name else 0, 0.2 * sc))
+    hr.ortho(hd, 30, 6, 0.55 * sc, (450, 450))
     hr.render(os.path.join(out, f"{name}_head.png"))
     for o in list(bpy.data.objects):
         if o in before:

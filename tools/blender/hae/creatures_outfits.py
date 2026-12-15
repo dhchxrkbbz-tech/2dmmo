@@ -228,7 +228,7 @@ def raider(ctx):
 
 def brute(ctx):
     hide, fur = "#5A4430", "#7A6A55"
-    zshell(ctx, 1.05, 1.40, 0.03, lambda t, q: "#3A2A1C" if t < 0.12 else hide, rows=7)
+    zshell(ctx, 1.05, 1.40, 0.03, lambda t, q: "#3A2A1C" if t < 0.12 else hide, rows=5, n=18)
     for z, x in ([(1.1, 0.0), (1.2, 0.09), (1.2, -0.09), (1.3, 0.0), (1.3, 0.14), (1.3, -0.14)]):
         studs(ctx, [(x, -0.19 - 0.0, z)], "#B9BEC6", "Chest", 0.016)
     for side, s in (("Left", 1), ("Right", -1)):
@@ -237,7 +237,7 @@ def brute(ctx):
         arm_shell(ctx, side, s, 0.6, 0.92, 0.016, "#3A2A1C")
         spikes(ctx, [(s * 0.3, 0.0, 1.6), (s * 0.34, 0.06, 1.57)], [(s * 0.3, 0, 1), (s * 0.5, 0.4, 0.8)], "#D8CDB0", f"{side}UpperArm", 0.025, 0.12)
     ctx.shell(ctx.F, (0, 0.008, 1.45), (0, 0.008, 1.6), 0.0, 1.0, lambda t, q: 0.03 + 0.06 * (1 - t), fur, w_head, rows=4, n=22, rmax=0.26)
-    goblin_rags(ctx, "#5A4430", "#3A2A1C", n=6, ln=0.32)
+    goblin_rags(ctx, "#5A4430", "#3A2A1C", n=4, ln=0.32)
     ctx.shell(ctx.HF, (0, 0.012, 1.74), (0, 0.012, 1.84), 0.0, 1.0, 0.014, "#6B6F76", w_head, rows=4, n=22, rmax=0.2)
     ctx.blob((0, 0.012, 1.845), (0.065, 0.075, 0.034), "#6B6F76", "Head")
     for s in (1, -1):
@@ -268,9 +268,13 @@ def beard(ctx, col, length=0.0, mustache=True):
                     [(0, "Head"), (0.5, "Neck"), (1, "UpperChest")], col)
 
 
+def w_apron(p):
+    return w_torso(p) if p[2] > 0.93 else w_skirt(p)
+
+
 def merchant(ctx):
     zshell(ctx, 1.07, 1.40, 0.016, lambda t, q: "#7A2F2A", rows=5)
-    ctx.slab((0.0, -0.215, 1.05), (0.0, -0.225, 0.62), 0.17, 0.2, 0.01, "#C9B98A", w_skirt, rows=4)
+    ctx.drape(1.06, 0.56, 62, 0.022, "#C9B98A", w_apron, folds=5, amp=0.011, rows=9, cols=11, flare=0.07, sag=0.01)
     ctx.box((0.22, -0.05, 0.96), (0.08, 0.1, 0.12), "#7A5530", "Hips")
     ctx.blob((0.22, -0.1, 1.03), (0.034, 0.03, 0.03), "#C9A24A", "Hips")
     ctx.blob((-0.22, -0.06, 0.95), (0.05, 0.05, 0.07), "#7A5530", "Hips")
@@ -288,8 +292,7 @@ def merchant(ctx):
 
 def blacksmith(ctx):
     lea = "#5A3720"
-    ctx.slab((0.0, -0.205, 1.38), (0.0, -0.215, 0.5), 0.15, 0.19, 0.012, lea, lambda p: chain_w(p[2], [(0.7, "Hips"), (1.1, "Spine"), (1.3, "Chest")]), rows=7)
-    ctx.slab((0.0, -0.215, 0.5), (0.0, -0.22, 0.45), 0.19, 0.19, 0.012, "#33241A", w_bone("Hips"), rows=1)
+    ctx.drape(1.37, 0.46, 52, 0.018, lea, w_apron, folds=4, amp=0.01, rows=12, cols=11, flare=0.06, sag=0.012, taper=0.12)
     for s in (1, -1):
         ctx.rod((s * 0.1, -0.17, 1.42), (s * 0.12, 0.12, 1.5), 0.012, 0.012, "#33241A", "UpperChest")
     for side, s in (("Left", 1), ("Right", -1)):
@@ -318,6 +321,9 @@ def mage(ctx):
     staff_druid(ctx)
 
 
+GOBLIN_MOUTH = [dict(kind="line", a=(-0.05, -0.108, 1.6425), b=(0.05, -0.108, 1.6425), w=0.0035, color="#2A1410", k=0.9)]
+
+
 def _spec(i, **kw):
     kw["id"] = i
     return kw
@@ -329,51 +335,63 @@ SPECS = {
         cols=dict(tunic="#4B4A40", cuff="#3A2A1C", pants="#3A3630", belt="#2E2118", boot="#2E2118", boot_top="#3A2A1E"),
         head=dict(nose=dict(len=0.004, w=0.002, drop=0.0), brow=0.8, jaw=0.8, cheek=-0.5),
         marks=[dict(kind="line", a=(0.04, -0.1, 1.76), b=(0.02, -0.098, 1.66), w=0.0035, color="#C9A08A", k=0.8)],
-        warp=dict(torso_x=1.03, arm_r=0.95), body_faces=1800, head_tris=1700),
+        warp=dict(torso_x=1.03, arm_r=0.95), body_faces=1400, head_tris=2300),
     "mob_goblin_scrapper": _spec(
-        "mob_goblin_scrapper", skin="#7C9650", outfit=scrapper, lip="#6B4A3A", iris="#E8D040", eye_vertex="#E8D040",
+        "mob_goblin_scrapper", skin="#7F9A4C", outfit=scrapper, lip="#5A3A30", iris="#E8D040", eye_vertex="#E8D040",
         cols=dict(tunic="#6B5A3E", cuff="#4A3A28", pants="#5A4A32", belt="#4A3A28", boot="#4A3A28", boot_top="#5A4A32", pouch="#4A3A28"),
         boot_cols=dict(strap="#5A4A32", cap="#4A3A28", brass="#6E6A60"),
-        head=dict(ears=dict(len=0.2, w=0.045, rise=18, back=0.25), nose=dict(len=0.04, w=0.004, drop=0.012), brow=1.0, jaw=0.2, chin=0.6, cheek=-0.6),
-        marks=[dict(kind="dot", at=(0.03, -0.1, 1.70), w=0.004, color="#5A6A38", k=0.7)],
-        warp=dict(head=1.32, hunch=0.15, sink=0.05, belly=0.05, torso_x=0.88, arm_r=0.8, leg_r=0.82),
-        height=1.35, body_faces=1800, head_tris=1700),
+        head=dict(ears=dict(len=0.23, w=0.05, rise=6, back=0.12), nose=dict(len=0.06, w=0.004, drop=0.022), brow=1.6, jaw=0.2,
+                  chin=0.8, cheek=-0.8, tusks=0.022, mouth=1.8),
+        skin_vary=dict(olive="#8A8A3C", dark="#3E5A2E", warts=0.02, wart="#4E5A2A", hand_dark=0.35, ear_dark=0.35),
+        marks=GOBLIN_MOUTH + [dict(kind="dot", at=(0.03, -0.1, 1.70), w=0.005, color="#4E5A2A", k=0.8)],
+        warp=dict(head=1.35, hunch=0.2, hump=0.06, sink=0.07, belly=0.06, torso_x=0.88, arm_r=0.78, leg_r=0.82, arm_len=1.16,
+                  hand_s=1.4, foot_s=1.3, bow=0.025, leg_short=0.09, head_shift=(0, -0.05, -0.02)),
+        height=1.35, body_faces=1400, head_tris=2300),
     "mob_goblin_raider": _spec(
-        "mob_goblin_raider", skin="#6E8C58", outfit=raider, lip="#6B4A3A", iris="#E0A030", eye_vertex="#E0A030",
+        "mob_goblin_raider", skin="#6E8C4E", outfit=raider, lip="#5A3A30", iris="#E0A030", eye_vertex="#E0A030",
         cols=dict(tunic="#4A5A3A", cuff="#3A2A1C", pants="#3A4A2E", belt="#3A2A1C", boot="#3A2A1C", boot_top="#4A3A28", pouch="#3A2A1C"),
         boot_cols=dict(strap="#4A3A28", cap="#3A2A1C", brass="#6E6A60"),
-        head=dict(ears=dict(len=0.18, w=0.042, rise=8, back=0.3), nose=dict(len=0.03, w=0.006, drop=0.006), brow=1.2, jaw=0.6, chin=0.3, cheek=-0.4),
-        marks=[dict(kind="line", a=(-0.04, -0.1, 1.74), b=(-0.02, -0.098, 1.66), w=0.003, color="#4A5A38", k=0.8)],
-        warp=dict(head=1.28, hunch=0.12, sink=0.04, belly=0.03, torso_x=0.95, arm_r=0.9, leg_r=0.88),
-        height=1.35, body_faces=1800, head_tris=1700),
+        head=dict(ears=dict(len=0.22, w=0.05, rise=4, back=0.14), nose=dict(len=0.05, w=0.006, drop=0.018), brow=1.8, jaw=0.6,
+                  chin=0.4, cheek=-0.6, tusks=0.022, mouth=1.7),
+        skin_vary=dict(olive="#7C7A3A", dark="#34502A", warts=0.018, wart="#46522A", hand_dark=0.35, ear_dark=0.3),
+        marks=GOBLIN_MOUTH + [dict(kind="line", a=(-0.04, -0.1, 1.74), b=(-0.02, -0.098, 1.66), w=0.003, color="#4A5A38", k=0.8)],
+        warp=dict(head=1.33, hunch=0.18, hump=0.05, sink=0.06, belly=0.04, torso_x=0.95, arm_r=0.9, leg_r=0.88, arm_len=1.14,
+                  hand_s=1.35, foot_s=1.3, bow=0.022, leg_short=0.09, head_shift=(0, -0.05, -0.02)),
+        height=1.35, body_faces=1400, head_tris=2300),
     "mob_goblin_brute": _spec(
-        "mob_goblin_brute", skin="#68785A", outfit=brute, lip="#6B4A3A", iris="#D04A30", eye_vertex="#D04A30",
+        "mob_goblin_brute", skin="#6A7A52", outfit=brute, lip="#5A3A30", iris="#D04A30", eye_vertex="#D04A30",
         cols=dict(tunic="#5A4430", cuff="#3A2A1C", pants="#3A2A1C", belt="#2E2118", boot="#2E2118", boot_top="#3A2A1C", pouch="#3A2A1C"),
         boot_cols=dict(strap="#3A2A1C", cap="#2E2118", brass="#6E6A60"),
-        head=dict(ears=dict(len=0.15, w=0.045, rise=0, back=0.35), nose=dict(len=0.02, w=0.01, drop=0.0), brow=1.6, jaw=1.4, chin=1.0, cheek=-0.2, tusks=0.045),
-        marks=[dict(kind="line", a=(0.05, -0.098, 1.76), b=(0.01, -0.1, 1.69), w=0.004, color="#C9A08A", k=0.7)],
-        warp=dict(head=1.1, hunch=0.12, sink=0.06, belly=0.1, torso_x=1.12, torso_y=1.12, arm_r=1.12, leg_r=1.0),
-        height=1.35, body_faces=1800, head_tris=1700),
+        head=dict(ears=dict(len=0.2, w=0.055, rise=2, back=0.18), nose=dict(len=0.04, w=0.01, drop=0.012), brow=2.0, jaw=1.4,
+                  chin=1.0, cheek=-0.3, tusks=0.034, mouth=1.8),
+        skin_vary=dict(olive="#78763A", dark="#38502C", warts=0.03, wart="#4A5228", hand_dark=0.4, ear_dark=0.35),
+        marks=GOBLIN_MOUTH + [dict(kind="line", a=(0.05, -0.098, 1.76), b=(0.01, -0.1, 1.69), w=0.004, color="#C9A08A", k=0.7)],
+        warp=dict(head=1.25, hunch=0.16, hump=0.08, sink=0.08, belly=0.1, torso_x=1.12, torso_y=1.12, arm_r=1.12, leg_r=1.0,
+                  arm_len=1.14, hand_s=1.4, foot_s=1.3, bow=0.03, leg_short=0.08, head_shift=(0, -0.05, -0.02)),
+        height=1.35, body_faces=1400, head_tris=2300),
     "mob_cultist_acolyte": _spec(
-        "mob_cultist_acolyte", skin="#B5A38F", outfit=cultist, lip="#7A5A5A", iris="#B070FF", eye_vertex="#B070FF",
+        "mob_cultist_acolyte", skin="#9C8C84", outfit=cultist, lip="#7A5A5A", iris="#8A5CC8", eye_vertex="#8A5CC8",
         cols=dict(tunic="#47355F", cuff="#9560C8", pants="#2E2342", belt="#15101C", boot="#1E1628", boot_top="#2E2342", pouch="#15101C"),
         boot_cols=dict(strap="#47355F", cap="#1E1628", brass="#9560C8"),
-        head=dict(cheek=-1.0, brow=0.3, chin=0.4, nose=dict(len=0.01, w=-0.002, drop=0.0)),
-        warp=dict(torso_x=0.94, arm_r=0.92), body_faces=1800, head_tris=1700),
+        head=dict(cheek=-1.8, brow=1.0, chin=0.6, jaw=-0.3, nose=dict(len=0.014, w=-0.003, drop=0.004)),
+        marks=[dict(kind="dot", at=(s * 0.0315, -0.1, 1.7225), w=0.03, color="#2E2438", k=0.75) for s in (1, -1)]
+        + [dict(kind="dot", at=(s * 0.055, -0.085, 1.672), w=0.032, color="#4A3A48", k=0.55) for s in (1, -1)]
+        + [dict(kind="line", a=(-0.02, -0.108, 1.6425), b=(0.02, -0.108, 1.6425), w=0.003, color="#3A2024", k=0.7)],
+        warp=dict(torso_x=0.94, arm_r=0.92), body_faces=1400, head_tris=2300),
     "npc_merchant": _spec(
         "npc_merchant", skin="#C98E64", outfit=merchant, hair_color="#5A3820",
         cols=dict(tunic="#B8A275", cuff="#8A6A3A", pants="#5B4630", belt="#5A3A22", boot="#5A3A22", boot_top="#6B4A2A", pouch="#7A5530"),
         head=dict(nose=dict(len=0.012, w=0.012, drop=0.004), cheek=1.2, chin=-0.2, jaw=0.4),
-        warp=dict(belly=0.1, torso_x=1.08, torso_y=1.08), body_faces=1800, head_tris=1700),
+        warp=dict(belly=0.1, torso_x=1.08, torso_y=1.08), body_faces=1400, head_tris=2300),
     "npc_blacksmith": _spec(
         "npc_blacksmith", skin="#B27850", outfit=blacksmith, hair_color="#3A2616",
         cols=dict(tunic="#7A6A58", cuff="#3A2A1C", pants="#3E342C", belt="#33241A", boot="#3A2A1C", boot_top="#4A3626", pouch="#33241A"),
         head=dict(brow=1.2, jaw=1.2, chin=0.8, nose=dict(len=0.008, w=0.006, drop=0.0)),
         marks=[dict(kind="dot", at=(0.025, -0.1, 1.74), w=0.012, color="#3A3028", k=0.5), dict(kind="dot", at=(-0.04, -0.09, 1.7), w=0.01, color="#3A3028", k=0.4)],
-        warp=dict(torso_x=1.1, torso_y=1.08, arm_r=1.14, belly=0.03), body_faces=1800, head_tris=1700),
+        warp=dict(torso_x=1.1, torso_y=1.08, arm_r=1.14, belly=0.03), body_faces=1400, head_tris=2300),
     "npc_mage": _spec(
         "npc_mage", skin="#E6C4A0", outfit=mage, hair=True, hair_color="#C9CBD8", iris="#4FB08A", eye_vertex="#4FB08A",
         cols=dict(tunic="#2E5A3A", cuff="#8A6A3A", pants="#2A4A30", belt="#6B4A2A", boot="#3A2A1C", boot_top="#4A3626", pouch="#6B4A2A"),
         head=dict(ears=dict(len=0.11, w=0.016, rise=38, back=0.22, thick=0.003), brow=-0.3, cheek=-0.4, chin=0.2),
-        warp=dict(torso_x=0.93, arm_r=0.94), body_faces=1800, head_tris=1700, hair_tris=1200),
+        warp=dict(torso_x=0.93, arm_r=0.94), body_faces=1400, head_tris=2300, hair_tris=800),
 }

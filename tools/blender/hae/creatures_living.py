@@ -35,10 +35,11 @@ def _n(v):
 
 class HeadVariant:
     """Extra face edits on top of the hero skull: ears (dict len/w/rise/back/thick), nose (len/w/drop), brow, jaw, chin,
-    cheek (positive = fuller, negative = hollow), tusks (height in metres)."""
+    cheek (positive = fuller, negative = hollow), tusks (height in metres), mouth (width factor)."""
 
-    def __init__(self, ears=None, nose=None, brow=0.0, jaw=0.0, chin=0.0, cheek=0.0, tusks=0.0):
+    def __init__(self, ears=None, nose=None, brow=0.0, jaw=0.0, chin=0.0, cheek=0.0, tusks=0.0, mouth=0.0):
         self.ears, self.nose, self.brow, self.jaw, self.chin, self.cheek, self.tusks = ears, nose, brow, jaw, chin, cheek, tusks
+        self.mouth = mouth
         ex = 0.0
         if ears:
             ex = 0.074 + ears["len"] * math.cos(math.radians(ears["rise"])) + 0.03
@@ -51,7 +52,7 @@ class HeadVariant:
             e = self.ears
             for s in (1, -1):
                 base = np.array([s * 0.07, 0.012, 1.70])
-                d = _n((s * 1.0, e["back"], e["rise"]))
+                d = _n((s * 1.0, e["back"], math.tan(math.radians(e["rise"]))))
                 rot = hb.frame(d, (0, -1, 0))
                 ln, w, th = e["len"], e["w"], e.get("thick", 0.004)
                 for t, wk, lk in ((0.3, 1.0, 0.32), (0.62, 0.66, 0.34), (0.9, 0.3, 0.2)):
@@ -64,6 +65,10 @@ class HeadVariant:
             if ln > 0.015:
                 for s in (1, -1):
                     E((s * 0.0125, -0.1145 - ln * 0.8, 1.667 - dr), (0.0095 + w, 0.0095, 0.0085), k=0.006)
+        if self.mouth:
+            m = self.mouth
+            E((0, -0.085, 1.64), (0.034 * m, 0.026, 0.022), k=0.02)
+            S((0, -0.113, hh.MOUTH_Z), (0.024 * m, 0.012, 0.0016), k=0.003)
         if self.brow:
             b = self.brow
             E((0, -0.094, 1.751), (0.054, 0.011 + 0.006 * b, 0.009 + 0.005 * b), k=0.012)
@@ -208,6 +213,50 @@ class Ctx:
         self.mb.bm.faces.new(rings[0][::-1])
         self.mb.bm.faces.new(rings[-1])
 
+    def drape(self, z_top, z_bot, half_deg, off, color, wfn, folds=5, amp=0.012, rows=8, cols=9, flare=0.05, thick=0.006,
+              sag=0.0, taper=0.0):
+        """Cloth hanging over the front of the body: a curved double-sided sheet following the torso field above the belt and
+        falling away below it, with vertical folds and a wavy hem."""
+        zs = np.linspace(z_top, z_bot, rows)
+        qs = math.radians(90) + np.linspace(-half_deg, half_deg, cols) * math.pi / 180
+        zr = [max(z, 0.97) for z in zs]
+        base = {}
+        for z in set(zr):
+            base[z] = self.radii(self.F, (0, 0.01, z), (0, 0.01, z + 0.05), [0.0], qs, 0.3)[4][0]
+        x, y = np.array([-1.0, 0, 0]), np.array([0, -1.0, 0])
+        outer, inner = [], []
+        for i, z in enumerate(zs):
+            u = i / (rows - 1)
+            hang = max(0.0, 0.97 - z)
+            row_o, row_i = [], []
+            for j, q in enumerate(qs):
+                e = (j - (cols - 1) / 2) / ((cols - 1) / 2)
+                fold = amp * math.sin(e * folds * 1.1 + 0.7 * u) * (0.3 + u)
+                r = base[zr[i]][j] + off + fold + flare * hang * (1 - 0.3 * abs(e)) + sag * u * (1 - e * e)
+                zz = z + 0.02 * math.sin(e * 3.1 + 1.0) * u * u
+                w = 1.0 - taper * u
+                d = math.cos(q) * x * 1.0 + math.sin(q) * y
+                cen = np.array([0.0, 0.01, zz])
+                pos = cen + d * r
+                pos[0] *= w
+                row_o.append(_vert(self.mb, pos, wfn(pos), color))
+                pos_i = cen + d * (r - thick)
+                pos_i[0] *= w
+                row_i.append(_vert(self.mb, pos_i, wfn(pos_i), color))
+            outer.append(row_o)
+            inner.append(row_i)
+        new = self.mb.bm.faces.new
+        for i in range(rows - 1):
+            for j in range(cols - 1):
+                new((outer[i][j], outer[i][j + 1], outer[i + 1][j + 1], outer[i + 1][j]))
+                new((inner[i][j + 1], inner[i][j], inner[i + 1][j], inner[i + 1][j + 1]))
+        for i in range(rows - 1):
+            new((outer[i][0], outer[i + 1][0], inner[i + 1][0], inner[i][0]))
+            new((outer[i + 1][-1], outer[i][-1], inner[i][-1], inner[i + 1][-1]))
+        for j in range(cols - 1):
+            new((outer[0][j + 1], outer[0][j], inner[0][j], inner[0][j + 1]))
+            new((outer[-1][j], outer[-1][j + 1], inner[-1][j + 1], inner[-1][j]))
+
     def ribbon(self, path, width, off, color, wfn, field=None, closed=False, axis_z=True):
         """Strap following the body: path = [(centre_xyz_on_axis, direction)] cast onto the field; width across, thick 0.006."""
         field = field or self.F
@@ -318,11 +367,45 @@ def warp(obj, p):
                             < np.linalg.norm(_seg_offset(co, pts[1], pts[2]), axis=1))[:, None],
                            _seg_offset(co, pts[0], pts[1]), _seg_offset(co, pts[1], pts[2]))
             co += off * ((f - 1.0) * wa)[:, None]
+    part = np.zeros(len(co), int)
+    pa = me.attributes["hero_part"].data
+    for poly in me.polygons:
+        part[list(poly.vertices)] = pa[poly.index].value
+    al = p.get("arm_len", 1.0)
+    for side, s in (("Left", 1), ("Right", -1)):
+        sh = np.array(h._arm_pts(s)[0])
+        if al != 1.0:
+            wa = np.clip(wsum(f"{side}UpperArm", f"{side}LowerArm", f"{side}Hand"), 0, 1)
+            co += (co - sh) * ((al - 1.0) * wa)[:, None]
+        hsx = p.get("hand_s", 1.0)
+        if hsx != 1.0:
+            m = (part == hh.PART_HAND) & (s * co[:, 0] > 0)
+            wr = np.array(h.hand_p(s)[0])
+            co[m] = wr + (co[m] - wr) * hsx
+        bow = p.get("bow", 0.0)
+        if bow:
+            wl = np.clip(wsum(f"{side}UpperLeg", f"{side}LowerLeg"), 0, 1)
+            t = np.clip((co[:, 2] - 0.1) / 0.83, 0, 1)
+            co[:, 0] += s * bow * np.sin(t * math.pi) * wl * (s * co[:, 0] > 0)
+        fs = p.get("foot_s", 1.0)
+        if fs != 1.0:
+            m = (part == hh.PART_BOOT) & (s * co[:, 0] > 0)
+            ank = np.array([s * h.LEG_XA, h.FOOT_DY, 0.0])
+            co[m, 0] = ank[0] + (co[m, 0] - ank[0]) * (1 + (fs - 1) * 0.6)
+            yy = co[m, 1] - ank[1]
+            co[m, 1] = ank[1] + yy * np.where(yy < 0, fs, 1.0)
+            co[m, 2] *= 1 + (fs - 1) * 0.4 * (co[m, 2] < 0.1)
+    hump = p.get("hump", 0.0)
+    if hump:
+        co[:, 1] += hump * np.exp(-(((co[:, 2] - 1.36) / 0.12) ** 2)) * np.clip(co[:, 1] / 0.1 + 0.3, 0, 1) * (np.abs(co[:, 0]) < 0.3)
     hunch, sink = p.get("hunch", 0.0), p.get("sink", 0.0)
     if hunch:
         co[:, 1] -= hunch * sm(co[:, 2], 0.95, 1.65) ** 1.4
     if sink:
         co[:, 2] -= sink * sm(co[:, 2], 1.3, 1.62)
+    ls = p.get("leg_short", 0.0)
+    if ls:
+        co[:, 2] -= ls * sm(co[:, 2], 0.1, 0.93)
     shift = p.get("head_shift")
     if shift:
         wh = np.clip(wsum("Head"), 0, 1)
@@ -340,6 +423,34 @@ def iris_color(px, P, part, color):
     th = np.arccos(np.clip(-d[:, 1] / r, -1, 1))
     k = ((th < 0.53) & (th > 0.2)).astype(float)[:, None] * 0.9
     px[sel, :3] = px[sel, :3] * (1 - k) + srgb(np.array(c.rgba(color)[:3])) * k
+
+
+def skin_vary(px, P, part, v):
+    """Goblin skin: low-frequency olive/green variation, darker hands and ear rims, warts."""
+    L = lambda hx: srgb(np.array(c.rgba(hx)[:3]))
+    for pid in (hh.PART_HEAD, hh.PART_HAND):
+        sel = np.nonzero(part == pid)[0]
+        q = P[sel]
+        n = (np.sin(q @ np.array([37.0, 29.0, 41.0])) + np.sin(q @ np.array([-23.0, 47.0, 19.0]) + 1.7)) / 2
+        k = (np.clip(n * 0.5 + 0.5, 0, 1) * v.get("olive_k", 0.5))[:, None]
+        a = px[sel, :3]
+        a[:] = a * (1 - k) + L(v["olive"]) * k
+        dark = np.zeros(len(sel))
+        if pid == hh.PART_HAND:
+            dark = np.full(len(sel), v.get("hand_dark", 0.4))
+        else:
+            dark = v.get("ear_dark", 0.35) * hb._sstep(np.abs(q[:, 0]), 0.085, 0.12)
+        kd = dark[:, None]
+        a[:] = a * (1 - kd) + L(v["dark"]) * kd
+        cell = np.floor(q * 55.0)
+        rnd = np.modf(np.abs(np.sin(cell @ np.array([12.9898, 78.233, 37.719])) * 43758.5453))[0]
+        cen = (cell + 0.5) / 55.0
+        spot = (rnd > 1.0 - v.get("warts", 0.02)) * (1 - hb._sstep(np.linalg.norm(q - cen, axis=1), 0.003, 0.0075))
+        if pid == hh.PART_HEAD:
+            spot = spot * (q[:, 1] < 0.03) * (q[:, 2] < 1.76) * (q[:, 2] > 1.6)
+        kw = (spot * 0.8)[:, None]
+        a[:] = a * (1 - kw) + L(v["wart"]) * kw
+        px[sel, :3] = a
 
 
 def face_marks(px, P, part, marks):
@@ -441,6 +552,8 @@ def build(spec):
         hboot.paint_boots(px, P, flat, ao, part)
         hcloth.paint_cloth(px, P, flat, part, {k: cols[k] for k in ("skin", "tunic", "cuff", "belt", "pants", "boot", "boot_top", "pouch")}, threads)
         hpaint.unify(px, P, ao, part, labels)
+        if spec.get("skin_vary"):
+            skin_vary(px, P, part, spec["skin_vary"])
         if spec.get("marks"):
             face_marks(px, P, part, spec["marks"])
 
