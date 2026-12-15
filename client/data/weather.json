@@ -27,6 +27,7 @@
       "default": "hills",
       "areas": { "haelion_city": "valley", "haelion_fields": "valley", "greenvale": "hills", "grey_peaks": "peaks", "mirror_lake": "peaks", "ember_wastes": "wastes" }
     },
-    "sample": { "default": "sample", "areas": {} }
+    "sample": { "default": "sample", "areas": {} },
+    "forest_isle": { "default": "hills", "areas": {} }
   }
 }

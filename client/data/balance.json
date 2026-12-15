@@ -89,6 +89,7 @@
   "world": {
     "day_s": 7200,
     "time_sync_s": 60,
+    "start_region": "forest_isle",
     "phases": { "dawn": 0.125, "day": 0.1875, "dusk": 0.8125, "night": 0.875 }
   },
   "deck": {
