@@ -1,5 +1,4 @@
-"""mob_boss_whisper_lich: boss on the human rig (ART-011); client applies the mobs.json scale."""
-from hae import boss_outfits  # noqa: F401
-from hae.npc import build_npc
+"""boss_whisper_lich: undead on the hero rig (C-054), see hae/creatures_undead.py."""
+from hae import creatures_undead
 
-build_npc("boss_whisper_lich", skin="#D8CDB0", hair="#DDD6C2")
+creatures_undead.build("boss_whisper_lich")

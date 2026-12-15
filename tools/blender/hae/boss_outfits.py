@@ -1,6 +1,6 @@
 """Boss outfits on the human rig (ART-011): registered into npc.OUTFITS, built through npc.build_npc.
 
-Proportions are exaggerated through mesh volume only; the client applies the data `scale` (lich 1.4, warlord 1.5, colossus 2.5).
+Proportions are exaggerated through mesh volume only; the client applies the data `scale` (warlord 1.5, colossus 2.5).
 """
 import math
 
@@ -8,46 +8,6 @@ from hae import armor as a
 from hae import humanoid as h
 from hae import mob_outfits as mo
 from hae import npc
-
-BONE = "#D8CDB0"
-
-
-def _spikes(mb, z, r, n, length, color, bones, tilt=.5, w=.03):
-    for k in range(n):
-        ang = 2 * math.pi * k / n
-        mb.tube((r * math.cos(ang), r * math.sin(ang) + .01, z),
-                (r * (1 + tilt) * math.cos(ang), r * (1 + tilt) * math.sin(ang) + .01, z + length),
-                [(0, w, w), (1, 0, 0)], 5, bones, color)
-
-
-def _lich(mb, cfg):
-    npc._robe(mb, cfg)
-    v, hd, ch = "glow_violet", [(0, "Head")], [(0, "Chest")]
-    mb.tube((0, .01, 1.79), (0, .01, 1.83), [(0, .122, .13), (1, .122, .13)], 20, hd, "#2A2430")
-    _spikes(mb, 1.82, .12, 7, .16, "#3A3048", hd, .25, .022)
-    for k in range(7):
-        ang = 2 * math.pi * k / 7
-        mb.ellipsoid((.12 * math.cos(ang), .12 * math.sin(ang) + .01, 1.99), (.016, .016, .02), 6, 3, hd, v)
-    for s in (1, -1):
-        mb.ellipsoid((s * .04, -.116, 1.722), (.024, .016, .016), 8, 4, hd, v)
-    mb.tube((0, -.176, 1.3), (0, -.19, 1.3), [(0, .11, .11), (1, .11, .11)], 18, ch, v)
-    mb.tube((0, -.186, 1.3), (0, -.2, 1.3), [(0, .09, .09), (1, .09, .09)], 18, ch, "#15101C")
-    mb.ellipsoid((0, -.2, 1.3), (.045, .012, .045), 10, 5, ch, v)
-    for side, s in a.SIDES:
-        for k in range(3):
-            mb.tube((s * (.24 + k * .03), -.01 * k, 1.47 + k * .03), (s * (.3 + k * .06), -.02 * k, 1.66 + k * .1),
-                    [(0, .03, .03), (1, 0, 0)], 6, [(0, f"{side}UpperArm")], BONE)
-    npc._panel(mb, .25, 1.5, .28, .3, .2, "#1B1626", [(0, "Hips"), (.5, "Spine"), (1, "UpperChest")], .02)
-    gx = mo._hand_c(-1)[0]
-    rh = [(0, "RightHand")]
-    mb.tube((gx, 0, .0), (gx, 0, 2.2), [(0, .022, .022), (.5, .018, .018), (1, .024, .024)], 8, rh, "#2E2430")
-    mb.ellipsoid((gx, 0, 2.3), (.06, .07, .07), 10, 5, rh, BONE)
-    mb.ellipsoid((gx, -.05, 2.3), (.014, .01, .018), 6, 3, rh, "#15101C")
-    for k in range(4):
-        ang = k * math.pi / 2 + .4
-        mb.tube((gx + .03 * math.cos(ang), .03 * math.sin(ang), 2.34), (gx + .1 * math.cos(ang), .1 * math.sin(ang), 2.52),
-                [(0, .014, .014), (1, 0, 0)], 5, rh, "#2E2430")
-    mb.ellipsoid((gx, 0, 2.5), (.07, .07, .08), 10, 5, rh, v)
 
 
 def _warlord(mb, cfg):
@@ -135,9 +95,6 @@ def _colossus(mb, cfg):
     a.tassets(mb, .5, .12, ash, "#1E1A22", .06)
 
 
-npc.OUTFITS["boss_whisper_lich"] = dict(tunic="#2A2A38", pants="#1F1A2B", boot="#15101C", sleeve_cut=.0, cuff=None, fn=_lich,
-                                        robe="#2A2A38", robe2="#3A3560", trim="#5A3F8F", sash="#15101C", hem=.05, hood=False,
-                                        wear=("ruin", {"moss": 0.0, "stain": .5}))
 npc.OUTFITS["boss_drowned_warlord"] = dict(tunic="#608290", pants="#1E2C34", boot="#1E2C34", sleeve_cut=.0, cuff=None,
                                            fn=_warlord, wear=("ruin", {"moss": .5, "rust": .5}))
 npc.OUTFITS["boss_ashen_colossus"] = dict(tunic="#2B2420", pants="#241E1C", boot="#1E1A22", sleeve_cut=.0, cuff=None,

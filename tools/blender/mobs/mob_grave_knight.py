@@ -1,5 +1,4 @@
-"""mob_grave_knight: rusted plate, glowing eyes, greatsword (elite) (ART-010)."""
-from hae import mob_outfits  # noqa: F401
-from hae.npc import build_npc
+"""mob_grave_knight: undead on the hero rig (C-054), see hae/creatures_undead.py."""
+from hae import creatures_undead
 
-build_npc("mob_grave_knight", skin="#8C9A94", hair="#2A2A2E")
+creatures_undead.build("mob_grave_knight")
