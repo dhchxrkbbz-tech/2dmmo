@@ -737,6 +737,8 @@ def build(out, res, parts_dir, kit_path=ROOT / "docs" / "art_review" / "forest" 
     fall = {"id": "waterfall", "kind": "decor", "pos": [fb.r2(end[0]), fb.r2(end[1])], "y": fb.r2(T["streams"][0]["S"][-1]),
             "yaw": fb.r2(math.atan2(end[0] - prev[0], end[1] - prev[1])), "scale": 1.0, "collision": None, "src": "layout"}
     objs = trees + decks_o + decor + shrooms + lamps + fb.signposts(T) + [fall] + falls_o
+    objs = [o for o in objs if o.get("src") not in ("layout", "proc") or o["kind"] == "tree"
+            or all(math.hypot(o["pos"][0] - c["mouth"][0], o["pos"][1] - c["mouth"][1]) >= 30.0 for c in fr.CAVES)]  # cave parts own 30 m
     T["tree_stats"] = stats
     T["bog"] = 1 - smoothstep((fr.swamp_e(T["g"].X, T["g"].Z) - 0.8) / 0.3)
     T["glades"] = fb.pick_glades(T, kp, ta)

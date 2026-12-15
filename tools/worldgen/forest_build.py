@@ -506,12 +506,17 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     moss = np.clip(0.22 + 0.45 * n1 + 0.15 * n2_ + 0.45 * clear, 0, 0.85)
     base = np.stack([moss, 1 - moss])
     jit = 0.5 * n2_
-    rock = smoothstep((up(sl) + 3.0 * jit - 33) / 10)
+    slu = up(sl)
+    ledge = smoothstep((up(blur(sl, 5.0 / g.res)) - slu) / 10.0)  # flatter than the surroundings: ledges and upper lips
+    nr, streak = fbm(X, Z, 7, 3, seed + 63), fbm(X, Z, 3.5, 2, seed + 64)
+    steep = smoothstep((slu - 45.0) / 15.0)
+    # rock only on the steepest faces; patches of moss / litter (the base mix) elsewhere, more on ledges
+    rock = smoothstep((slu + 3.0 * jit - 33) / 10) * np.clip(0.35 + 0.65 * steep + 0.35 * nr + 0.15 * streak - 0.55 * ledge, 0, 1)
     road = 1 - smoothstep((up(np.minimum(T["road_edge"], 50.0)) + 0.1 * jit + 0.3) / 1.2)
     root = up(trunk_field(T, trees))
     w = np.zeros((6, n2, n2))
     w[:2] = base
-    rock_rav = 0.85 * smoothstep((up(T["rav_depth"]) - 3.0) / 5.0)  # bare rock walls of the ravines
+    rock_rav = 0.85 * smoothstep((up(T["rav_depth"]) - 3.0) / 5.0) * np.clip(0.75 + 0.35 * nr - 0.4 * ledge, 0, 1)  # ravine walls, broken up
     for ch, a in ((5, root), (2, rock_rav), (4, wet), (5, 0.45 * bog), (3, road), (2, rock)):
         a = np.clip(a, 0, 1)
         w *= 1 - a
