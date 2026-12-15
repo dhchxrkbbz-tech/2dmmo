@@ -3,7 +3,9 @@ extends RefCounted
 ## Fades walls, roofs and trees that sit between the camera and the player (D-49). Level nodes tagged with
 ## meta "occluder" are collected on `bind`; every CHECK_S the camera->head segment is tested against their
 ## world AABBs (pure geometry, no physics) and the hit set eases `GeometryInstance3D.transparency` (dithered
-## fade) toward MAX_FADE; everything else eases back to opaque.
+## fade) toward MAX_FADE; everything else eases back to opaque. All surfaces of one tagged prop fade together
+## (hit test on the union box of the prop); emissive kit shaders also get the instance uniform FADE_UNIFORM, since
+## emission does not follow the instance transparency.
 
 const META := "occluder"
 const CHECK_S := 0.1
@@ -11,9 +13,10 @@ const MAX_FADE := 0.85
 const FADE_RATE := 8.0
 const HEAD := 1.2
 const PAD := 0.25
+const FADE_UNIFORM := "fade_out"
 const KEYWORDS := ["wall", "roof", "gable", "tower", "tree", "gate", "pillar", "stall", "ruin"]
 
-var _items: Array = []  ## {geo: GeometryInstance3D, cur: float}
+var _items: Array = []  ## {geo: GeometryInstance3D, root: Node, cur: float}
 var _acc := CHECK_S
 var _hit := {}  ## geo instance id -> true
 
@@ -66,7 +69,7 @@ func bind(root: Node) -> void:
 func reset() -> void:
 	for it in _items:
 		if is_instance_valid(it.geo):
-			it.geo.transparency = 0.0
+			_apply(it.geo, 0.0)
 		it.cur = 0.0
 
 
@@ -76,17 +79,22 @@ func count() -> int:
 
 func _collect(n: Node) -> void:
 	if n.has_meta(META):
-		_add_geos(n)
+		_add_geos(n, n)
 		return
 	for c in n.get_children():
 		_collect(c)
 
 
-func _add_geos(n: Node) -> void:
+func _add_geos(n: Node, root: Node) -> void:
 	if n is GeometryInstance3D:
-		_items.append({"geo": n, "cur": 0.0})
+		_items.append({"geo": n, "root": root, "cur": 0.0})
 	for c in n.get_children():
-		_add_geos(c)
+		_add_geos(c, root)
+
+
+func _apply(geo: GeometryInstance3D, v: float) -> void:
+	geo.transparency = v
+	geo.set_instance_shader_parameter(FADE_UNIFORM, v)
 
 
 func tick(dt: float, cam_pos: Vector3, focus: Vector3) -> void:
@@ -101,16 +109,23 @@ func tick(dt: float, cam_pos: Vector3, focus: Vector3) -> void:
 		var v := step_fade(it.cur, _hit.has(geo.get_instance_id()), dt)
 		if v != it.cur:
 			it.cur = v
-			geo.transparency = v
+			_apply(geo, v)
 
 
 func _recompute(cam_pos: Vector3, head: Vector3) -> void:
 	_hit.clear()
 	_items = _items.filter(func(it: Dictionary) -> bool: return is_instance_valid(it.geo))
+	var boxes := {}
 	for it in _items:
 		var geo: GeometryInstance3D = it.geo
 		if not geo.is_inside_tree():
 			continue
 		var box: AABB = geo.global_transform * geo.get_aabb()
-		if segment_hits_aabb(cam_pos, head, box.grow(PAD)):
-			_hit[geo.get_instance_id()] = true
+		var rid: int = it.root.get_instance_id()
+		boxes[rid] = box if not boxes.has(rid) else boxes[rid].merge(box)
+	var root_hit := {}
+	for rid in boxes:
+		root_hit[rid] = segment_hits_aabb(cam_pos, head, boxes[rid].grow(PAD))
+	for it in _items:
+		if root_hit.get(it.root.get_instance_id(), false):
+			_hit[it.geo.get_instance_id()] = true

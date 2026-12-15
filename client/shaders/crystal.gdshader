@@ -10,6 +10,8 @@ uniform float rim_emit : hint_range(0.0, 4.0) = 0.9;
 uniform vec3 core_color : source_color = vec3(0.45, 1.0, 0.85);
 uniform float pulse : hint_range(0.0, 0.5) = 0.12;
 
+instance uniform float fade_out : hint_range(0.0, 1.0) = 0.0;
+
 varying vec3 wpos;
 
 void vertex() {
@@ -32,5 +34,5 @@ void fragment() {
 	BACKLIGHT = hue * 0.35;
 	vec3 body = hue * emit * (0.22 + tip_boost * inner) * depth * (0.8 + 0.2 * vein);
 	vec3 rim = core_color * fres * rim_emit * (0.35 + 0.65 * inner);
-	EMISSION = (body + rim) * p;
+	EMISSION = (body + rim) * p * (1.0 - fade_out);
 }

@@ -9,6 +9,8 @@ uniform float pulse : hint_range(0.0, 1.0) = 0.0;
 uniform float spot_cells = 6.0;
 uniform float gills = 64.0;
 
+instance uniform float fade_out : hint_range(0.0, 1.0) = 0.0;
+
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -61,5 +63,5 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 1.0;
 	vec3 em_new = hue * glow * emit * mix(1.2, 1.0, is_gill);
 	vec3 em_old = (col_old * a * emit + COLOR.rgb * fres * a * 1.2) * p;
-	EMISSION = mix(em_new * p, em_old, is_old);
+	EMISSION = mix(em_new * p, em_old, is_old) * (1.0 - fade_out);
 }

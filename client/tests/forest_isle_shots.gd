@@ -6,6 +6,7 @@ extends SceneTree
 const GEAR := {"helmet": "helmet_t1_a", "chest": "chest_t1_a", "gloves": "gloves_t1_a", "boots": "boots_t1_a", "weapon": "weapon_sword_t2", "offhand": "offhand_shield_t2"}
 
 var _terrain: TerrainWorld
+var _fade := OccluderFade.new()
 
 
 func _init() -> void:
@@ -55,6 +56,10 @@ func _run() -> void:
 			if f == 0:
 				cam.follow(hero.position, 10.0)
 			rig.follow(hero.position)
+			if f == 200:
+				_fade.bind(level)
+			if not parts[0].ends_with("_nf"):
+				_fade.tick(0.05, cam.global_position, hero.position)
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_jpg(out_dir + "/" + parts[0] + ".jpg", 0.9)
