@@ -1,5 +1,4 @@
-"""mob_cultist_acolyte: dark robe, hood, glowing sigil and eyes (ART-010)."""
-from hae import mob_outfits  # noqa: F401
-from hae.npc import build_npc
+"""mob_cultist_acolyte: living humanoid on the hero body (C-054), recipe in hae/creatures_outfits.py."""
+from hae import creatures_living, creatures_outfits
 
-build_npc("mob_cultist_acolyte", skin="#CDB5A6", hair="#1E1A22", lod=True)
+creatures_living.build(creatures_outfits.SPECS["mob_cultist_acolyte"])

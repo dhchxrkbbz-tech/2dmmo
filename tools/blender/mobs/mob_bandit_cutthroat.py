@@ -1,5 +1,4 @@
-"""mob_bandit_cutthroat: hooded masked bandit, leather, twin daggers (ART-010)."""
-from hae import mob_outfits  # noqa: F401
-from hae.npc import build_npc
+"""mob_bandit_cutthroat: living humanoid on the hero body (C-054), recipe in hae/creatures_outfits.py."""
+from hae import creatures_living, creatures_outfits
 
-build_npc("mob_bandit_cutthroat", skin="#B98458", hair="#2A1E16", lod=True)
+creatures_living.build(creatures_outfits.SPECS["mob_bandit_cutthroat"])

@@ -53,8 +53,10 @@ def _opening(cx):
     return f, cen - ext, cen + ext
 
 
-def sculpt():
-    F = hb.Field(VOX, LO, HI)
+def sculpt(variant=None):
+    """variant (creatures_living.HeadVariant): optional .lo/.hi grid bounds and .apply(F, E, C, S) extra face edits."""
+    lo, hi = (variant.lo, variant.hi) if variant is not None else (LO, HI)
+    F = hb.Field(VOX, lo, hi)
     E = lambda cen, r, rot=None, k=0.02: F.add(hb.ellipsoid(cen, r, rot), k)
     C = lambda a, b, r1, r2, k=0.02: F.add(hb.rcone(a, b, r1, r2), k)
     S = lambda cen, r, rot=None, k=0.004: F.sub(hb.ellipsoid(cen, r, rot), k)
@@ -119,13 +121,15 @@ def sculpt():
         E((s * 0.0745, 0.007, 1.678), (0.009, 0.0075, 0.0095), k=0.006)
         F.sub(hb.ellipsoid((s * 0.0835, 0.011, 1.699), (0.012, 0.0055, 0.017), ear), 0.004)
 
+    if variant is not None:
+        variant.apply(F, E, C, S)
     F.blur(1)
 
     # Eye openings last, unblurred: crisp lid margins over the eyeballs.
     for s in (1, -1):
         F.sub(_opening(s * EYE_X), 0.0012)
 
-    F.clip(lambda p: NECK_CUT - p[..., 2], LO, (HI[0], HI[1], NECK_CUT + 0.02))
+    F.clip(lambda p: NECK_CUT - p[..., 2], lo, (hi[0], hi[1], NECK_CUT + 0.02))
     return F
 
 
@@ -390,8 +394,8 @@ def orient_outward(obj, F):
     bm.free()
 
 
-def build_head(rig, skin, hair, lip="#A35E50", target_tris=2540):
-    F = sculpt()
+def build_head(rig, skin, hair, lip="#A35E50", target_tris=2540, variant=None):
+    F = sculpt(variant)
     obj = hb.field_to_mesh(F, "HeroHead", target_tris, mode="tri", detail=face_detail)
     refine_long_edges(obj, F)
     relax_to_field(obj, F, passes=5)

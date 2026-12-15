@@ -1,4 +1,4 @@
-"""npc_merchant: apron, vest, rolled sleeves, coin pouch (ART-009)."""
-from hae.npc import build_npc
+"""npc_merchant: NPC on the hero body (C-054), recipe in hae/creatures_outfits.py."""
+from hae import creatures_living, creatures_outfits
 
-build_npc("merchant", skin="#C98E64", hair="#5A3820", beard="short")
+creatures_living.build(creatures_outfits.SPECS["npc_merchant"])

@@ -1,4 +1,4 @@
-"""npc_blacksmith: leather apron, bare forearms, heavy gloves, soot (ART-009)."""
-from hae.npc import build_npc
+"""npc_blacksmith: NPC on the hero body (C-054), recipe in hae/creatures_outfits.py."""
+from hae import creatures_living, creatures_outfits
 
-build_npc("blacksmith", skin="#B27652", hair="#1E1712", beard="short", wear=("city", {"dirt": .55, "stain": .45, "rust": .2}))
+creatures_living.build(creatures_outfits.SPECS["npc_blacksmith"])
