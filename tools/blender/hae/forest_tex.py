@@ -645,9 +645,46 @@ def build_plants_atlas():
     return A
 
 
+def build_cattail_atlas():
+    """1024x1024, four 256x1024 cells (image top = blade tip): 0 and 1 cattail blades (alpha-cut, midrib, parallel veins),
+    2 solid brown seed head, 3 solid green stalk."""
+    A = np.zeros((1024, 1024, 4), np.float32)
+    H, W = 1024, 256
+    ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    s = ys / (H - 1)
+    u = xs / (W - 1)
+    for i in range(2):
+        r = RNG(300 + i)
+        hw = 0.47 * np.clip(s * 2.6, 0, 1) ** 0.6 * (1.0 - 0.1 * s * np.sin(s * 9 + i))
+        d = np.abs(u - 0.5)
+        a = np.clip((hw - d) * W * 0.5, 0, 1)
+        base = np.array([0.20, 0.34, 0.12], np.float32)
+        mid = np.array([0.30, 0.46, 0.17], np.float32)
+        tipc = np.array([0.50, 0.50, 0.24], np.float32)
+        foot = np.array([0.66, 0.72, 0.46], np.float32)
+        t = s[..., None]
+        col = np.where(t < 0.2, tipc + (mid - tipc) * (t / 0.2), np.where(t < 0.85, mid + (base - mid) * ((t - 0.2) / 0.65), base + (foot - base) * ((t - 0.85) / 0.15)))
+        veins = 0.88 + 0.12 * np.sin(u * 70 + np.sin(s * 6 + i) * 1.5)
+        rib = 1.0 + 0.45 * np.exp(-((u - 0.5) / 0.018) ** 2)
+        streak = 0.9 + 0.2 * r.random((1, W)).astype(np.float32)
+        streak = np.repeat(streak, H, 0)
+        col = col * (veins * rib * streak)[..., None]
+        place(A, col, a.astype(np.float32), i * W, 0)
+    r = RNG(320)
+    noise = r.random((H, W)).astype(np.float32)
+    fine = (noise + np.roll(noise, 1, 0) + np.roll(noise, 1, 1) + np.roll(noise, (1, 1), (0, 1))) * 0.25
+    head = np.array([0.20, 0.11, 0.065], np.float32)
+    head_col = head * (0.7 + 0.8 * fine[..., None]) * (0.85 + 0.3 * np.sin(u * 40)[..., None] ** 2)
+    place(A, head_col, np.ones((H, W), np.float32), 2 * W, 0)
+    stalk = np.array([0.30, 0.42, 0.18], np.float32)
+    stalk_col = stalk * (0.85 + 0.3 * np.sin(u * 20 + s * 3)[..., None])
+    place(A, stalk_col, np.ones((H, W), np.float32), 3 * W, 0)
+    return A
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    which = set(sys.argv[1:]) or {"bark", "moss", "leaf", "plants", "floor"}
+    which = set(sys.argv[1:]) or {"bark", "moss", "leaf", "plants", "floor", "cattail"}
     if "bark" in which:
         col, h = bark_furrow()
         pack_surface("forest_bark_furrow", col, h, 5.0)
@@ -663,6 +700,8 @@ def main():
         save(build_leaf_atlas(), "forest_leaf_atlas.webp", q=88)
     if "plants" in which:
         save(build_plants_atlas(), "forest_plants_atlas.webp", q=88)
+    if "cattail" in which:
+        save(build_cattail_atlas(), "forest_cattail_atlas.webp", q=88)
 
 
 if __name__ == "__main__":

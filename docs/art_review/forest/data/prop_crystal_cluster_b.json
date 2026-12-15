@@ -1,0 +1,11 @@
+{
+ "name": "prop_crystal_cluster_b",
+ "kind": "decor_crystal",
+ "height": 2.0,
+ "radius": 0.57,
+ "collision": {
+  "shape": "circle",
+  "r": 0.4
+ },
+ "tris": 666
+}

@@ -53,6 +53,12 @@ uniform float far_blend_end = 120.0;
 uniform float far_scale_mul = 0.21;
 
 // World border: the last edge_fade_m metres sink by edge_drop_m (skirt) and fade into edge_color, so the sky backdrop never shows.
+// Bog ground (forest maps, TerrainBog): R8 mask over the map, 1 px = 2 m; inside it the ground gets darker, greener and wetter.
+uniform sampler2D bog_mask : hint_default_black, filter_linear, repeat_disable;
+uniform float bog_on = 0.0;
+uniform vec3 bog_tint : source_color = vec3(0.42, 0.58, 0.38);
+uniform float bog_wet = 0.75;
+
 uniform float edge_fade_m = 96.0;
 uniform float edge_drop_m = 48.0;
 uniform vec3 edge_color : source_color = vec3(0.55, 0.62, 0.68);
@@ -195,11 +201,16 @@ void fragment() {
 	col *= mix(1.0, m * 1.6 + 0.2, macro_strength);
 	col *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 0.93), vec3(1.04, 0.99, 0.95), m2), macro_strength);
 
+	float bog = 0.0;
+	if (bog_on > 0.5) {
+		bog = smoothstep(0.3, 0.7, texture(bog_mask, cuv).r + (m2 - 0.5) * 0.5);
+		col = mix(col, col * bog_tint, bog);
+	}
 	float ea = edge_amount(w_pos.xz);
 	col = mix(col, edge_color, clamp(ea * 1.6, 0.0, 1.0) * 0.9);
 	ALBEDO = col * (1.0 - 0.3 * wetness);
 	AO = o.r;
-	ROUGHNESS = mix(o.g, 0.25, 0.7 * wetness);
+	ROUGHNESS = mix(mix(o.g, 0.25, 0.7 * wetness), 0.22, bog * bog_wet);
 	METALLIC = 0.0;
 	if (fx_quality > 0) {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nrm_world, 0.0)).xyz);

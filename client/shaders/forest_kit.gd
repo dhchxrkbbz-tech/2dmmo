@@ -8,6 +8,8 @@ const BARK := preload("res://shaders/forest_bark.gdshader")
 const LEAF := preload("res://shaders/forest_leaf.gdshader")
 const GLOW := preload("res://shaders/forest_glow.gdshader")
 const SHELL := preload("res://shaders/forest_shell.gdshader")
+const CRYSTAL := preload("res://shaders/crystal.gdshader")
+const FOLIAGE := preload("res://shaders/foliage_wind.gdshader")
 const BARK_FAR := preload("res://shaders/forest_bark_far.gdshader")
 
 static var _mats := {}
@@ -25,7 +27,7 @@ static func material(mat_name: String, far := false) -> Material:
 		return _mats[key]
 	var m := ShaderMaterial.new()
 	if mat_name.begins_with("forest_bark_") or mat_name == "forest_moss":
-		var kind := "furrow" if mat_name == "forest_moss" else mat_name.trim_prefix("forest_bark_")
+		var kind := "furrow" if mat_name in ["forest_moss", "forest_bark_dead"] else mat_name.trim_prefix("forest_bark_")
 		m.shader = BARK_FAR if far else BARK
 		m.set_shader_parameter("bark_albedo", _tex("forest_bark_%s_albedo.webp" % kind))
 		m.set_shader_parameter("bark_normal", _tex("forest_bark_%s_normal.webp" % kind))
@@ -36,6 +38,9 @@ static func material(mat_name: String, far := false) -> Material:
 		m.set_shader_parameter("moss_only", 1.0 if mat_name == "forest_moss" else 0.0)
 		if kind == "plate":
 			m.set_shader_parameter("tint", Color(1.05, 1.0, 0.98))
+		if mat_name == "forest_bark_dead":
+			m.set_shader_parameter("tint", Color(1.05, 1.02, 0.95))
+			m.set_shader_parameter("moss_world", 0.9)
 	elif mat_name == "forest_leaf":
 		m.shader = LEAF
 		m.set_shader_parameter("atlas", _tex("forest_leaf_atlas.webp"))
@@ -56,6 +61,17 @@ static func material(mat_name: String, far := false) -> Material:
 		m.set_shader_parameter("tint", Color(1.05, 1.1, 1.0))
 		m.set_shader_parameter("tint2", Color(1.0, 1.0, 0.9))
 		m.set_shader_parameter("cut", 0.5)
+	elif mat_name == "forest_crystal":
+		m.shader = CRYSTAL
+	elif mat_name == "forest_cattail":
+		m.shader = FOLIAGE
+		m.set_shader_parameter("albedo_tex", _tex("forest_cattail_atlas.webp"))
+		m.set_shader_parameter("albedo_color", Color(0.9, 0.98, 0.88))
+		m.set_shader_parameter("alpha_cut", 0.5)
+		m.set_shader_parameter("trunk_sway", 0.14)
+		m.set_shader_parameter("flutter_amount", 0.03)
+		m.set_shader_parameter("roughness_fallback", 0.75)
+		m.set_shader_parameter("translucency", 0.35)
 	elif mat_name == "forest_glow":
 		m.shader = GLOW
 	else:
@@ -113,6 +129,9 @@ static func _set_range(n: Node, begin: float, end: float, fade: bool) -> void:
 const DECOR_PREFIXES := ["forest_root_", "forest_log_", "forest_shroom_giant_"]
 const DECOR_RANGE := 380.0  ## roots, logs and giant mushrooms are big: visible far, beyond the 64 m chunk spread
 
+## Small decoration of the starting island (crystals, swamp props): batched with kit materials, no long view range.
+const KIT_PREFIXES := ["crystal_cluster_", "cattail_clump_", "lily_pads_", "snag_stump_", "bog_log_"]
+
 static var _tree_parts := {}
 
 
@@ -124,6 +143,16 @@ static func tree_index(id: String) -> int:
 ## Roots, fallen logs and giant mushrooms of the forest kit (batched, forest materials, long view range).
 static func is_decor(id: String) -> bool:
 	for p in DECOR_PREFIXES:
+		if id.begins_with(p):
+			return true
+	return false
+
+
+## Props whose GLB materials are names resolved by material() (decor plus the small island decoration).
+static func uses_kit(id: String) -> bool:
+	if is_decor(id):
+		return true
+	for p in KIT_PREFIXES:
 		if id.begins_with(p):
 			return true
 	return false

@@ -227,6 +227,8 @@ func _individual(ob: Dictionary) -> Node3D:
 	if scene != null:
 		var model := scene.instantiate() as Node3D
 		decorate(model, id, is_wind(ob))
+		if ForestKit.uses_kit(id):
+			ForestKit.apply(model)
 		MillSails.attach(model, id, fposmod(float(ob.pos[0]) * 0.37 + float(ob.pos[1]) * 0.61, TAU))
 		if id in LevelBuilder.SMALL_DECOR:
 			LevelBuilder._cull_small(model)
@@ -288,7 +290,7 @@ func _parts_of(id: String, wind: bool) -> Variant:
 		return null
 	var root := scene.instantiate() as Node3D
 	decorate(root, id, wind)
-	if ForestKit.is_decor(id):
+	if ForestKit.uses_kit(id):
 		ForestKit.apply(root)
 	var out: Array = []
 	collect_parts(root, Transform3D.IDENTITY, out)

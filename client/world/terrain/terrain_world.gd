@@ -175,6 +175,8 @@ func _make_material(d: TerrainData) -> ShaderMaterial:
 	if d.water.has("sea"):  # the sea ring ends the map: no sinking / fading border, the sea floor stays
 		m.set_shader_parameter("edge_drop_m", 0.0)
 		m.set_shader_parameter("edge_fade_m", 1.0)
+	if d.map_id in FOREST_MAPS:
+		TerrainBog.apply(m, d.features, d.origin_m, d.size_m)
 	TerrainLayers.apply(m, d.map_id)
 	_rock_from_layers(m)
 	return m

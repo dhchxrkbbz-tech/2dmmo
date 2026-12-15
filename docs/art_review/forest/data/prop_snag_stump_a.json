@@ -1,0 +1,11 @@
+{
+ "name": "prop_snag_stump_a",
+ "kind": "decor_snag",
+ "height": 2.8,
+ "radius": 0.67,
+ "collision": {
+  "shape": "circle",
+  "r": 0.38
+ },
+ "tris": 648
+}

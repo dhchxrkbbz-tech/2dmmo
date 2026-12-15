@@ -1,0 +1,8 @@
+{
+ "name": "prop_cattail_clump_b",
+ "kind": "decor_cattail",
+ "height": 2.0,
+ "radius": 0.85,
+ "collision": null,
+ "tris": 2148
+}

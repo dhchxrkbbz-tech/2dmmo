@@ -1,0 +1,14 @@
+{
+ "name": "prop_bog_log_a",
+ "kind": "decor_log",
+ "length": 7.0,
+ "radius": 0.55,
+ "collision": {
+  "shape": "box",
+  "size": [
+   7.0,
+   1.0
+  ]
+ },
+ "tris": 772
+}

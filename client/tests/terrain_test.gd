@@ -157,6 +157,9 @@ func _run() -> void:
 	env.apply_enter({"region": "crypt", "instance": "x1"})
 	_check(env.indoor and env.kind() == "clear" and env.weather.is_empty(), "instance = no weather")
 
+	_run_bog()
+	_run_island_decor()
+
 	print("terrain_test: %d failure(s)" % _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -303,3 +306,45 @@ func _run_haelion() -> void:
 	print("INFO haelion streaming: setup %d ms, per-frame update max %.1f ms, steady-state p50 %.2f / max %.2f ms, chunks %d terrain / %d props / %d grass, %d own nodes + %d batched" % [setup_ms, first[-1], steady[steady.size() / 2], steady[-1], tw.chunks.chunk_count(), tw.props.ring.chunk_count(), tw.grass.ring.chunk_count(), tw.props.individual_count, tw.props.batched_instances])
 	_check(tw.chunks.chunk_count() > 50 and tw.props.ring.chunk_count() > 10 and tw.grass.ring.chunk_count() > 0 and steady[-1] < 20.0, "streaming around the city spawn builds terrain, props and grass within the frame budget (the first use of a model GLB may spike)")
 	tw.queue_free()
+
+
+## Bog polygons from features.json bake into an R8 mask (1 px per 2 m); no bogs -> no mask and bog_on stays 0.
+func _run_bog() -> void:
+	var poly := [[10.0, 10.0], [50.0, 10.0], [50.0, 30.0], [10.0, 30.0]]
+	var img := TerrainBog.build_mask([{"id": "b1", "poly": poly}], Vector2.ZERO, Vector2(100, 100))
+	_check(img != null and img.get_width() == 50 and img.get_height() == 50 and img.get_format() == Image.FORMAT_R8, "bog mask is 1 px per 2 m")
+	_check(img != null and img.get_pixel(15, 10).r > 0.9 and img.get_pixel(40, 20).r < 0.1 and img.get_pixel(4, 4).r < 0.1, "bog mask is set inside the polygon only")
+	_check(TerrainBog.build_mask([], Vector2.ZERO, Vector2(100, 100)) == null and TerrainBog.build_mask([{"id": "x", "poly": [[0, 0], [1, 1]]}], Vector2.ZERO, Vector2(100, 100)) == null, "no usable bog polygon: no mask")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/terrain.gdshader")
+	_check(TerrainBog.apply(m, {"bogs": [{"id": "b1", "poly": poly}]}, Vector2.ZERO, Vector2(100, 100)) and m.get_shader_parameter("bog_on") == 1.0 and m.get_shader_parameter("bog_mask") is Texture2D, "bog mask reaches the terrain material")
+	_check(not TerrainBog.apply(m, {}, Vector2.ZERO, Vector2(100, 100)) and m.get_shader_parameter("bog_on") == 0.0, "features without bogs switch the tint off")
+
+
+## Island decoration: crystals get the crystal shader, cattails the foliage wind shader with alpha cut, crystal ids become light sources.
+func _run_island_decor() -> void:
+	_check(ForestKit.uses_kit("crystal_cluster_b") and ForestKit.uses_kit("lily_pads_a") and ForestKit.uses_kit("bog_log_a") and ForestKit.uses_kit("forest_log_a") and not ForestKit.uses_kit("reeds_01"), "island decoration ids use the kit materials")
+	var c := ForestKit.material("forest_crystal") as ShaderMaterial
+	var t := ForestKit.material("forest_cattail") as ShaderMaterial
+	_check(c != null and c.shader.get_shader_uniform_list().size() > 3 and t != null and t.get_shader_parameter("alpha_cut") == 0.5 and ForestKit.material("forest_bark_dead") != null, "crystal, cattail and dead-wood materials resolve")
+	for id in ["crystal_cluster_a", "crystal_cluster_b", "crystal_cluster_c"]:
+		_check(ForestLights.SOURCES.has(id), id + " is a light source")
+	var fl := ForestLights.new()
+	var d := TerrainData.new()
+	for i in 8:
+		d.objects.append({"id": "crystal_cluster_a", "pos": [float(i), 0.0], "y": 0.0})
+	d.objects.append({"id": "lantern_post", "pos": [100.0, 0.0], "y": 0.0})
+	fl.setup(d)
+	fl.set_count(4)
+	fl.follow(Vector3.ZERO)
+	fl._assign()
+	var crystals := 0
+	var lamps := 0
+	for p: Dictionary in fl._pool:
+		if p.src >= 0:
+			if fl._sources[p.src].crystal:
+				crystals += 1
+			else:
+				lamps += 1
+	_check(crystals == 2 and lamps == 1 and fl._pool.filter(func(p: Dictionary) -> bool: return p.src >= 0).size() == 3, "crystal lights take at most half of the pool and leave room for lamps")
+	fl.free()

@@ -1,7 +1,7 @@
 class_name ForestLights
 extends Node3D
 ## Warm light pools of the forest map (D-58): a small pool of real OmniLights moves to the nearest lamp-like props
-## (lanterns, glowing giant mushrooms); every other one stays emissive only. Lights fade in and out when the nearest set
+## (lanterns, glowing giant mushrooms, a few weak teal ones for crystals); every other one stays emissive only. Lights fade in and out when the nearest set
 ## changes, lanterns flicker a little. Pool size = the quality preset's `lights`.
 
 const REFRESH_S := 0.25
@@ -13,9 +13,14 @@ const SOURCES := {
 	"capital_lamp_big": [0.0, 4.0, 16.0, Color(1.0, 0.72, 0.4), 0.08],
 	"forest_shroom_giant_a": [2.6, 1.3, 11.0, Color(0.35, 0.8, 1.0), 0.0],
 	"forest_shroom_giant_b": [2.6, 1.3, 11.0, Color(0.55, 0.5, 1.0), 0.0],
+	"crystal_cluster_a": [0.45, 0.55, 6.0, Color(0.3, 0.95, 0.78), 0.0],
+	"crystal_cluster_b": [0.9, 0.9, 8.0, Color(0.3, 0.95, 0.78), 0.0],
+	"crystal_cluster_c": [1.8, 1.4, 11.0, Color(0.3, 0.95, 0.78), 0.0],
 }
+## Crystal lights share the pool with the lamps but never take more than this many (and at most half of it).
+const CRYSTAL_MAX := 3
 
-var _sources: Array = []  ## {pos: Vector3, spec: Array}
+var _sources: Array = []  ## {pos: Vector3, spec: Array, crystal: bool}
 var _pool: Array = []  ## {light: OmniLight3D, src: int, e: float, want: bool}
 var _focus := Vector3.ZERO
 var _acc := REFRESH_S
@@ -26,7 +31,7 @@ func setup(d: TerrainData) -> void:
 	for ob: Dictionary in d.objects:
 		if SOURCES.has(ob.id):
 			var spec: Array = SOURCES[ob.id]
-			_sources.append({"pos": Vector3(ob.pos[0], float(ob.get("y", 0.0)) + float(spec[0]), ob.pos[1]), "spec": spec})
+			_sources.append({"pos": Vector3(ob.pos[0], float(ob.get("y", 0.0)) + float(spec[0]), ob.pos[1]), "spec": spec, "crystal": str(ob.id).begins_with("crystal_")})
 
 
 func set_count(n: int) -> void:
@@ -72,7 +77,17 @@ func _assign() -> void:
 	var order := range(_sources.size())
 	order.sort_custom(func(a: int, b: int) -> bool:
 		return _sources[a].pos.distance_squared_to(_focus) < _sources[b].pos.distance_squared_to(_focus))
-	var want := order.slice(0, _pool.size())
+	var want: Array = []
+	var crystals := 0
+	var crystal_cap := mini(CRYSTAL_MAX, maxi(1, _pool.size() / 2))
+	for s: int in order:
+		if want.size() >= _pool.size():
+			break
+		if _sources[s].crystal:
+			if crystals >= crystal_cap:
+				continue
+			crystals += 1
+		want.append(s)
 	for p: Dictionary in _pool:
 		p.want = p.src in want
 	for s: int in want:
