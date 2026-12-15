@@ -27,7 +27,7 @@ const COMPASS := [{"letter": "N", "dir": Vector2(0, -1)}, {"letter": "E", "dir":
 
 ## Image paths to try, best first: the detail image for the minimap, the lighter one for the world map.
 static func image_candidates(terrain: String, full: bool) -> Array:
-	var dir := "res://data/world/%s/" % terrain
+	var dir := RegionData.data_path("world/%s/" % terrain)
 	return [dir + IMAGE_WORLD, dir + IMAGE_DETAIL] if full else [dir + IMAGE_DETAIL, dir + IMAGE_WORLD]
 
 

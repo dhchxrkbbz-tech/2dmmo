@@ -50,7 +50,7 @@ static func get_map(id: String) -> TerrainData:
 
 
 static func load_map(id: String) -> TerrainData:
-	var dir := DIR % id
+	var dir := RegionData.data_path("world/%s/" % id)
 	var meta_d := RegionData.read_json(dir + "meta.json")
 	if meta_d.is_empty():
 		push_error("TerrainData: %s missing (run client/sync_data.bat)" % dir)
@@ -282,6 +282,6 @@ func density_image() -> Image:
 
 func image(name: String) -> Image:
 	var img := Image.new()
-	if img.load_png_from_buffer(FileAccess.get_file_as_bytes((DIR % map_id) + name)) != OK:
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(RegionData.data_path("world/%s/" % map_id) + name)) != OK:
 		return null
 	return img

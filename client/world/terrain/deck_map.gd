@@ -24,7 +24,7 @@ var _grid := {}  ## Vector2i -> Array of [id, xz, spec, [x0, z0, x1, z1]]
 
 ## Loads `res://data/world/<map>/decks.json`; null when the map has none.
 static func load_map(map_id: String) -> DeckMap:
-	var d := RegionData.read_json("res://data/world/%s/decks.json" % map_id)
+	var d := RegionData.read_json(RegionData.data_path("world/%s/decks.json" % map_id))
 	return null if d.is_empty() else from_dict(d)
 
 

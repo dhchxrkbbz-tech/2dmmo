@@ -160,7 +160,7 @@ func _make_material(d: TerrainData) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	for pair in [["control_a", "splat.png"], ["control_b", "splat2.png"]]:
-		var path: String = TerrainData.DIR % d.map_id + pair[1]
+		var path: String = RegionData.data_path("world/%s/" % d.map_id) + pair[1]
 		if d.map_id in IMPORTED_SPLAT_MAPS and ResourceLoader.exists(path):
 			var tex: Texture2D = load(path)
 			if tex != null:

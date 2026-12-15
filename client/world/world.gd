@@ -108,6 +108,7 @@ var _last_move := Vector2.ZERO
 var _server_pos: Variant = null
 var _vis_pos := Vector2.ZERO
 var _aim_point: Variant = null  ## ground point under the crosshair (Vector2), null before the first aim
+var _aim_override: Variant = null  ## smoke / demo: a fixed aim point that replaces the cursor while set
 var pick_override := NO_PICK  ## demo/smoke: entity id the crosshair "hits" (NO_PICK = real ray)
 var _busy_until := 0.0  ## clock until the own swing / cast windup ends; a new ability is held until then, so its predicted lock or slow starts with it
 var _lock_inputs := 0  ## inputs the server will drop (cast lock) that were not yet seen in a snapshot
@@ -710,6 +711,9 @@ func _update_aim() -> void:
 	if camera == null:
 		return
 	_yaw = camera.yaw
+	if _aim_override != null:
+		_aim_point = _aim_override
+		return
 	if DisplayServer.get_name() == "headless":
 		return
 	var ray := camera.aim_ray()
@@ -722,6 +726,7 @@ func _update_aim() -> void:
 
 ## Smoke / demo: puts the loot-hover ground point somewhere (the mouse does this every frame in a windowed run).
 func set_aim(point: Vector2) -> void:
+	_aim_override = point
 	_aim_point = point
 
 
