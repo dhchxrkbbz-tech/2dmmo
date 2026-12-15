@@ -1,4 +1,4 @@
-"""Main-hand weapons in the kingdom-smithing style: sword, mace, staff, bow (tier 1 / tier 2).
+"""Main-hand weapons in the kingdom-smithing style: sword, mace, staff, wand, bow (tier 1 / tier 2).
 
 t1: worn iron, wood, brown leather. t2: steel, dark wood, brass/gold, blue heraldic enamel, gems, engraving
 and faint emissive runes (glow palette colours become the emissive map; the staff crystal glows strongest).
@@ -25,7 +25,8 @@ LEATHER, LEATHER_D = "leather", "#4A2B19"
 WOOD, WOOD_DARK, HORN, LINEN = "wood", "#4E301D", "#D8C9A0", "#E6DCBC"
 GEM_BLUE, GEM_RED = "#3D78C8", "#A82626"
 RUNE = "glow_cyan"
-GLOW = {("sword", 2): 0.3, ("mace", 2): 0.4, ("bow", 2): 0.7, ("staff", 1): 0.8, ("staff", 2): 3.2}
+ARCANE = "glow_violet"  # the wand crystal glows in the arcane-blast colour
+GLOW = {("sword", 2): 0.3, ("mace", 2): 0.4, ("bow", 2): 0.7, ("staff", 1): 0.8, ("staff", 2): 3.2, ("wand", 1): 0.9, ("wand", 2): 3.0}
 CUR = {"b": [(0, "x")]}
 GLYPHS = [
     (((0, 0), (0, 1)), ((0, .55), (.5, .95))),
@@ -317,6 +318,44 @@ def staff(mb, t):
               [(.012, .002), (.011, .002), (.01, .002), (.009, .002)], 6, BLUE_D, side=(1, 0, 0))
 
 
+# ---------------------------------------------------------------- wand
+
+def wand(mb, t):
+    t2 = t == 2
+    metal = BRASS if t2 else IRON_D
+    wood = WOOD_DARK if t2 else WOOD
+    zs = [-.08, -.02, .06, .14, .22, .29]
+    path = [(.003 * math.sin(z * 11), .002 * math.cos(z * 9), z) for z in zs]
+    radii = [(r, r * .93) for r in (.0115, .0125, .0115, .0105, .0095, .0085)]
+    sweep(mb, path, radii, 10, wood)
+    wrap(mb, -.055, .045, .0135, 10, BLUE if t2 else LEATHER, GOLD if t2 else LEATHER_D, 9)
+    tube(mb, (0, 0, -.1), (0, 0, -.075), [(0, .006, .006), (.4, .0145, .0145), (1, .0125, .0125)], 10, metal)
+    ring_band(mb, .05, .062, .0135, 10, metal)
+    tube(mb, (0, 0, .27), (0, 0, .3), [(0, .0095, .0095), (.5, .0135, .0135), (1, .0115, .0115)], 10, metal)
+    if t2:
+        tube(mb, (0, 0, .3), (0, 0, .322), [(0, .011, .011), (1, .016, .016)], 10, BRASS)
+        tube(mb, (0, 0, .325), (0, 0, .39), [(0, 0, 0), (.45, .0165, .0165), (1, 0, 0)], 8, ARCANE)
+        for i in range(4):
+            a = 2 * math.pi * (i + .5) / 4
+            rz = [(.015, .318), (.023, .34), (.024, .365), (.012, .392)]
+            sweep(mb, [(r * math.cos(a), r * math.sin(a), z) for r, z in rz],
+                  [(.0065, .0065), (.0055, .0055), (.005, .005), (0, 0)], 6, GOLD)
+        for i in range(3):
+            a = 2 * math.pi * i / 3
+            ell(mb, (.0155 * math.cos(a), .0155 * math.sin(a), .296), (.004, .004, .004), 8, 4, GEM_BLUE)
+        for i in range(3):
+            rune(mb, (0, -.0108, .1 + i * .045), (1, 0, 0), (0, 0, 1), i * 2, .018, .01, .0009, ARCANE)
+            rune(mb, (0, .0108, .1 + i * .045), (1, 0, 0), (0, 0, 1), i * 2 + 1, .018, .01, .0009, ARCANE)
+    else:
+        tube(mb, (0, 0, .3), (0, 0, .315), [(0, .0105, .0105), (1, .0125, .0125)], 10, metal)
+        tube(mb, (0, 0, .322), (0, 0, .372), [(0, 0, 0), (.45, .0125, .0125), (1, 0, 0)], 8, ARCANE)
+        for i in range(3):
+            a = 2 * math.pi * i / 3 + math.pi / 6
+            rz = [(.011, .312), (.018, .335), (.019, .355), (.009, .372)]
+            sweep(mb, [(r * math.cos(a), r * math.sin(a), z) for r, z in rz],
+                  [(.0058, .0058), (.005, .005), (.0045, .0045), (0, 0)], 6, wood)
+
+
 # ---------------------------------------------------------------- bow
 
 BOW_L = .74
@@ -426,10 +465,10 @@ def _bow_rig(mesh_obj):
     clip.push()
 
 
-def _glow_attribute(obj):
+def _glow_attribute(obj, key=RUNE):
     """Corner attribute Glow: the rune colour where the vertex colour is RUNE, else black (exact match, so
     thin engraving strokes glow even where the painted bake shifts their colour)."""
-    rune_c = c.rgba(RUNE)
+    rune_c = c.rgba(key)
     col = obj.data.color_attributes["Col"]
     glow = obj.data.color_attributes.new("Glow", "FLOAT_COLOR", "CORNER")
     for i, d in enumerate(col.data):
@@ -459,7 +498,7 @@ def _glow_map(obj, strength):
     bsdf.inputs["Emission Strength"].default_value = strength
 
 
-BUILDERS = {"sword": sword, "mace": mace, "staff": staff, "bow": bow}
+BUILDERS = {"sword": sword, "mace": mace, "staff": staff, "wand": wand, "bow": bow}
 
 
 def build(kind: str, tier: int, name: str) -> None:
@@ -477,7 +516,8 @@ def build(kind: str, tier: int, name: str) -> None:
     c.finalize(obj)
     c.smart_uv(obj)
     glow = GLOW.get((kind, tier), 0.0)
-    _glow_attribute(obj)
+    glow_key = ARCANE if kind == "wand" else RUNE
+    _glow_attribute(obj, glow_key)
     c.bake_albedo(obj, SIZE, wear=f"t{tier}", edge_wear=0.55, pbr="full")
     if glow:
         _glow_map(obj, glow)

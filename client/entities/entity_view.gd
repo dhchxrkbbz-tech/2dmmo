@@ -27,9 +27,6 @@ const ANIM_FOR_STATE := {
 }
 const LOOPED := ["idle", "run", "talk", "walk", "backpedal", "strafe_left", "strafe_right", "block", "sit", "idle_2", "emote_wave", "emote_cheer"]
 const ARROW_MODEL := "res://assets/generated/projectiles/projectile_arrow.glb"
-## No wand model exists yet: the mace model (short club) stands in at a smaller scale until the Blender kit gets a wand.
-const WAND_STAND_IN := {"weapon_wand_t1": "weapon_mace_t1", "weapon_wand_t2": "weapon_mace_t2"}
-const WAND_STAND_IN_SCALE := 0.55
 const RING_Y := 0.06
 const RING_WIDTH := 0.14
 const SIDESTEP_M := 0.45
@@ -855,9 +852,6 @@ func gear_nodes() -> Dictionary:
 func _attach(slot: String, id: String) -> Node:
 	var armor := slot in ARMOR_SLOTS
 	var path: String = ARMOR_DIR % id if armor else WEAPON_DIR % id
-	var stand_in := not armor and not ResourceLoader.exists(path) and WAND_STAND_IN.has(id)
-	if stand_in:
-		path = WEAPON_DIR % WAND_STAND_IN[id]
 	var scene := _scene(path, id)
 	if scene == null:
 		return null
@@ -887,8 +881,6 @@ func _attach(slot: String, id: String) -> Node:
 	att.add_child(inst)
 	if inst is Node3D:
 		(inst as Node3D).transform = GRIP_FOR_TYPE.get(_type_of(id), Transform3D.IDENTITY)
-		if stand_in:
-			(inst as Node3D).scale = Vector3.ONE * WAND_STAND_IN_SCALE
 	if _type_of(id) == "bow":
 		var bsk := _find_skeleton(inst)
 		if bsk != null and bsk.find_bone("String") >= 0:

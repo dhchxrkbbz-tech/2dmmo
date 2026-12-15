@@ -11,6 +11,8 @@ const TEXTURED := {"capital_wood": "wood", "capital_plaster": "plaster", "capita
 const GLOW := preload("res://shaders/capital_glow.gdshader")
 const VIEW_RANGE := 900.0
 const CITY_RANGE := 700.0
+## Satellite trees: the full model up to this distance, the `_lod1` model (about a quarter of the triangles) beyond it.
+const SAT_LOD_RANGE := 150.0
 
 static var _mats := {}
 
@@ -50,11 +52,20 @@ static func material(mat_name: String) -> Material:
 static func instance(scene: PackedScene, id: String) -> Node3D:
 	var model := scene.instantiate() as Node3D
 	var far := VIEW_RANGE if id in ["capital_trunk", "capital_canopy"] else CITY_RANGE
-	_apply(model, far)
-	return model
+	var lod: PackedScene = LevelBuilder._scene(LevelBuilder.PROP_DIR % (id + "_lod1")) if id.begins_with("capital_sat") else null
+	if lod == null:
+		_apply(model, far)
+		return model
+	var holder := Node3D.new()
+	_apply(model, SAT_LOD_RANGE)
+	var far_model := lod.instantiate() as Node3D
+	_apply(far_model, far, SAT_LOD_RANGE)
+	holder.add_child(model)
+	holder.add_child(far_model)
+	return holder
 
 
-static func _apply(n: Node, far: float) -> void:
+static func _apply(n: Node, far: float, near := 0.0) -> void:
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
 		if mi.mesh:
@@ -67,4 +78,4 @@ static func _apply(n: Node, far: float) -> void:
 		mi.visibility_range_end_margin = 24.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for c in n.get_children():
-		_apply(c, far)
+		_apply(c, far, near)

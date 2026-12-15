@@ -17,9 +17,9 @@ import bpy
 from mathutils import Vector
 
 GEN = Path(__file__).resolve().parents[3] / "client" / "assets" / "generated" / "weapons"
-SOCKET = {"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR", "bow": "Socket_ShieldL"}
-DETAIL = {"sword": ((0, 0, .02), .42), "mace": ((0, 0, .7), .36), "staff": ((0, 0, 1.38), .42), "bow": ((0, 0, 0), .5)}
-CLOSE_AZ = {"sword": 20, "mace": 25, "staff": 25, "bow": 55}
+SOCKET = {"sword": "Socket_WeaponR", "mace": "Socket_WeaponR", "staff": "Socket_WeaponR", "wand": "Socket_WeaponR", "bow": "Socket_ShieldL"}
+DETAIL = {"sword": ((0, 0, .02), .42), "mace": ((0, 0, .7), .36), "staff": ((0, 0, 1.38), .42), "wand": ((0, 0, .45), .3), "bow": ((0, 0, 0), .5)}
+CLOSE_AZ = {"sword": 20, "mace": 25, "staff": 25, "wand": 25, "bow": 55}
 
 
 def parse():

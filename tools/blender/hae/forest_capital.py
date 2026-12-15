@@ -520,6 +520,32 @@ def make_objects(acc, label, name_prefix):
     return objs, tris
 
 
+SAT_LOD0 = {"forest_bark_furrow": 0.22, "forest_shell": 0.36, "capital_wood": 0.34}
+SAT_LOD1_DROP = ("capital_cloth", "capital_roof", "capital_plaster")
+SAT_LOD1 = {"forest_bark_furrow": 0.05, "forest_shell": 0.14, "capital_wood": 0.06, "capital_metal": 0.2}
+
+
+def decimate(objs, ratios):
+    """Collapse-decimate each object by the ratio of its material (a satellite tree is only seen from far away); returns the triangle count."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    tris = 0
+    for o in objs:
+        r = ratios.get(o.data.materials[0].name, 1.0)
+        if r < 1.0:
+            m = o.modifiers.new("dec", "DECIMATE")
+            m.ratio = r
+            m.use_collapse_triangulate = True
+            dg.update()
+            me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+            old = o.data
+            o.modifiers.remove(m)
+            o.data = me
+            me.name = old.name
+            bpy.data.meshes.remove(old)
+        tris += sum(len(p.vertices) - 2 for p in o.data.polygons)
+    return tris
+
+
 def export(objs, path, tangents):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -558,6 +584,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--record", required=True)
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--only-sat", action="store_true", help="export only the satellite GLBs (and their _lod1 variants)")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -646,6 +673,20 @@ def main():
         gid = f"capital_{lab}"
         objs_g, tris = make_objects(acc, lab, gid)
         if not objs_g:
+            continue
+        if lab.startswith("sat"):
+            tris = decimate(objs_g, SAT_LOD0)
+            if not a.no_export:
+                lod_objs, lod_tris = make_objects(acc, lab, gid + "_lod1")
+                for o in [o for o in lod_objs if o.data.materials[0].name in SAT_LOD1_DROP]:
+                    lod_objs.remove(o)
+                    bpy.data.objects.remove(o)
+                lod_tris = decimate(lod_objs, SAT_LOD1)
+                export(lod_objs, out / f"prop_{gid}_lod1.glb", tangents=True)
+                print(f"[hae] {gid}_lod1 tris {lod_tris}")
+        elif a.only_sat:
+            for o in objs_g:
+                bpy.data.objects.remove(o)
             continue
         if not a.no_export:
             export(objs_g, out / f"prop_{gid}.glb", tangents=True)

@@ -49,7 +49,7 @@ func _mage_data() -> void:
 		for b in GameData.items().bases.values():
 			found = found or str(b.model) == id
 		_check(found, "item base uses model " + id)
-	_check(EntityView.WAND_STAND_IN.size() == 2 and ResourceLoader.exists(EntityView.WEAPON_DIR % EntityView.WAND_STAND_IN.weapon_wand_t1), "wand stand-in model (mace) exists")
+	_check(ResourceLoader.exists(EntityView.WEAPON_DIR % "weapon_wand_t1") and ResourceLoader.exists(EntityView.WEAPON_DIR % "weapon_wand_t2"), "wand models exist")
 	var p := CharacterPanel.new()
 	root.add_child(p)
 	var st := PlayerState.new()
@@ -104,9 +104,6 @@ func _views() -> void:
 	p.setup("player", "mage")
 	p.set_equipment({"weapon": "weapon_wand_t1", "offhand": "offhand_tome_t1"})
 	_check(p._gear.has("weapon") and p._gear.has("offhand"), "mage wand + tome attached")
-	if p._gear.has("weapon"):
-		var inst := (p._gear.weapon.node as Node).get_child(0) as Node3D
-		_check(is_equal_approx(inst.scale.x, EntityView.WAND_STAND_IN_SCALE), "wand stand-in scaled to %.2f" % inst.scale.x)
 	p.set_equipment({"weapon": "weapon_staff_t1"})
 	_check(p._gear.has("weapon") and not p._gear.has("offhand"), "two-handed staff replaces the off-hand")
 	_check(p.body_radius() == 0.4 and p.entity_kind == "player", "player body radius")
