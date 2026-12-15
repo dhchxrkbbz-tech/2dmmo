@@ -1041,6 +1041,7 @@ func _on_fall(ev: Dictionary) -> void:
 	if dmg > 0:
 		v.hit()
 		Vfx.number(self, v.position + Vector3(0, 2.2, 0), "-%d" % dmg if src == my_id else "%d" % dmg, Vfx.Num.TAKEN if src == my_id else Vfx.Num.OTHER)
+	v.play_land(float(ev.get("from_y", 0.0)) - float(ev.get("to_y", 0.0)))
 
 
 func _on_ev(d: Dictionary) -> void:

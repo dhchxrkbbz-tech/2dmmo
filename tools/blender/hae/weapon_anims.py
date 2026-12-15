@@ -17,6 +17,9 @@ CLIPS = {
     "arrow_rain": (33, 18),         # cast_time 0.6 s
     "smite": (24, 12),              # cast_time 0.4 s
     "heal_circle": (33, 18),        # cast_time 0.6 s
+    "fall": (24, 12),               # 0.8 s airborne loop (first and last pose match)
+    "land_soft": (11, 3),           # 0.37 s knee absorb, touchdown at 0.1 s
+    "land_hard": (24, 3),           # 0.8 s crouch, right hand on the ground, recover
 }
 
 
@@ -135,4 +138,32 @@ def animate_weapons(hold):
         (18, dict(heal_up, hz=0.0, lean=-16, head=-26)),
         (22, dict(al=(96, -52), ar=(96, -52), el=20, er=20, lean=4, head=-4, hz=-0.07, kl=18, kr=18, ll=8, lr=8)),
         (33, dict(R)),
+    ])
+
+    fall_a = dict(al=(20, -56), ar=(8, -40), el=40, er=34, lean=-6, twist=6, head=-10, hz=0.0,
+                  ll=58, kl=104, lr=-8, kr=72, tilt=3)
+    fall_b = dict(al=(8, -40), ar=(20, -56), el=34, er=40, lean=-8, twist=-6, head=-12, hz=0.01,
+                  ll=-8, kl=72, lr=58, kr=104, tilt=-3)
+    clip("fall", [
+        (0, dict(fall_a)),
+        (12, dict(fall_b)),
+        (24, dict(fall_a)),
+    ])
+
+    clip("land_soft", [
+        (0, dict(al=(84, -34), ar=(80, -34), el=20, er=20, lean=-2, head=-6, hz=0.0, ll=-8, lr=10, kl=26, kr=34)),
+        (3, dict(al=(46, -20), ar=(46, -20), el=34, er=34, lean=14, head=-6, hz=-0.2, ll=40, lr=42, kl=76, kr=80)),
+        (6, dict(al=(36, -14), ar=(36, -14), el=34, er=34, lean=20, head=-8, hz=-0.26, ll=48, lr=50, kl=92, kr=96)),
+        (11, dict(R)),
+    ])
+
+    crouch = dict(lean=72, pitch=34, head=-62, hz=-0.54, ll=94, lr=100, kl=138, kr=142, al=(8, -70), el=30,
+                  ar=(104, -2), er=0, twist=-6)
+    clip("land_hard", [
+        (0, dict(al=(84, -34), ar=(80, -34), el=20, er=20, lean=-2, head=-6, hz=0.0, ll=-8, lr=10, kl=26, kr=34)),
+        (3, dict(crouch, hz=-0.36, lean=40, ar=(30, -8), al=(40, -40))),
+        (7, dict(crouch)),
+        (14, dict(crouch, lean=74, pitch=36, hz=-0.56)),
+        (19, dict(lean=22, head=-14, hz=-0.2, ll=40, lr=44, kl=70, kr=76, al=(30, -10), el=40, ar=(16, -8), er=24)),
+        (24, dict(R)),
     ])

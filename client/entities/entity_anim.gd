@@ -25,6 +25,7 @@ const WEAPON_CHAIN := {
 }
 const WEAPON_LIB := "res://assets/generated/characters/anims_weapons.glb"
 const WEAPON_LIB_NAME := "weapons"
+const WEAPON_LOOPED := ["fall"]
 const MOCAP_LIB := "res://assets/generated/characters/anims_mocap.glb"
 const MOCAP_LIB_NAME := "mocap"
 const MOCAP_LOOPED := ["idle", "walk", "run", "sprint", "bow_hold", "swim"]
@@ -140,6 +141,11 @@ static func windup_clip(available: Dictionary) -> String:
 	return pick(["windup", "block", "idle"], available)
 
 
+## Landing clip for a drop of `drop_m` metres: the hard crouch from the server's safe fall height on, else the knee absorb.
+static func land_clip(drop_m: float, safe_m: float, available: Dictionary) -> String:
+	return pick(["land_hard", "land_soft"] if drop_m >= safe_m else ["land_soft", "land_hard"], available)
+
+
 static func variant(names: Array, available: Dictionary, seed_value: int) -> String:
 	var have: Array = names.filter(func(n: String) -> bool: return available.has(n))
 	return "" if have.is_empty() else have[absi(seed_value) % have.size()]
@@ -210,7 +216,7 @@ static func _build_library(path: String, prefix: String, looped: Array = []) -> 
 
 ## Adds the weapon clip library to a humanoid player (needs the weapon socket bone). False when not applicable.
 static func add_weapon_library(player: AnimationPlayer, skeleton: Skeleton3D, idle: String) -> bool:
-	return _add_library(player, skeleton, idle, WEAPON_LIB, WEAPON_LIB_NAME, [])
+	return _add_library(player, skeleton, idle, WEAPON_LIB, WEAPON_LIB_NAME, WEAPON_LOOPED)
 
 
 ## Adds the mocap clip library (anims_mocap.glb) to a humanoid player; its clips override the procedural ones

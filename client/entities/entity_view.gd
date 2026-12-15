@@ -366,7 +366,7 @@ func set_state(s: String) -> void:
 	if s == "dead":
 		_show_arrow(false)
 	_set_windup(s == "cast" and rank != "")
-	if s == "fall" and was != "fall":
+	if s == "fall" and was != "fall" and not (_ea != null and _ea.avail.has("fall")):
 		play_jump()
 	for slot: String in ["weapon", "offhand"]:
 		if _gear.has(slot):
@@ -426,6 +426,8 @@ func _refresh_tree() -> void:
 func _base_pose() -> String:
 	if state == "swim" and _ea.avail.has("swim"):
 		return "swim"
+	if state == "fall" and _ea.avail.has("fall"):
+		return "fall"
 	return "talk" if _talking and state == "idle" else _pose_clip
 
 
@@ -739,6 +741,14 @@ func play_emote(clip: String) -> void:
 func play_jump() -> void:
 	if _ea != null and state != "dead" and state != "swim":
 		_ea.fire("full", "jump")
+
+
+## Server `fall` event: touchdown after a drop of `drop_m`; the clip is purely visual (input and movement stay server-driven).
+func play_land(drop_m: float) -> void:
+	if _ea == null or state == "dead" or state == "swim":
+		return
+	var safe: float = GameData.balance().get("fall", {}).get("safe_m", 4.0)
+	_ea.fire("full", EntityAnim.land_clip(drop_m, safe, _ea.avail))
 
 
 func _refresh_clip() -> void:

@@ -155,6 +155,26 @@ func _run() -> void:
 	_check(dz.loop_mode == Animation.LOOP_NONE and dz.length > 1.0, "death holds its last frame (%.2f s)" % dz.length)
 	p.play_jump()
 	p.set_state("idle")
+	# fall / landing clips
+	for n in ["fall", "land_soft", "land_hard"]:
+		_check(mo.has(n) and str(mo[n]).begins_with("weapons/"), "%s clip from the weapon library" % n)
+	_check(p._anim.get_animation(mo["fall"]).loop_mode == Animation.LOOP_LINEAR, "fall loops")
+	var ls := p._anim.get_animation(mo["land_soft"]).length
+	var lh := p._anim.get_animation(mo["land_hard"]).length
+	_check(ls > 0.3 and ls < 0.45 and lh > 0.7 and lh < 0.9, "land lengths %.2f / %.2f s" % [ls, lh])
+	_check(EntityAnim.land_clip(1.0, 4.0, mo) == "land_soft" and EntityAnim.land_clip(4.0, 4.0, mo) == "land_hard" and EntityAnim.land_clip(9.0, 4.0, mo) == "land_hard", "land clip by drop height")
+	_check(EntityAnim.land_clip(9.0, 4.0, {"land_soft": "x"}) == "land_soft" and EntityAnim.land_clip(1.0, 4.0, {}) == "", "land clip fallbacks")
+	p.set_state("fall")
+	_check(p._base_pose() == "fall" and str(p._ea.tree.get("parameters/Life/transition_request")) == "pose" and str((p._ea._bt.get_node("PoseAnim") as AnimationNodeAnimation).animation) == str(mo["fall"]), "fall state holds the fall loop in the pose slot")
+	p.play_land(2.0)
+	_check(str((p._ea._bt.get_node("FullAnim") as AnimationNodeAnimation).animation) == str(mo["land_soft"]), "small drop fires land_soft")
+	p.set_state("idle")
+	_check(p._base_pose() != "fall", "leaving fall returns to locomotion")
+	p.play_land(8.0)
+	_check(str((p._ea._bt.get_node("FullAnim") as AnimationNodeAnimation).animation) == str(mo["land_hard"]), "big drop fires land_hard")
+	p.set_state("dead")
+	p.play_land(8.0)
+	p.set_state("idle")
 	_check(p._ea.has_2d and p._ea.upper_ok, "humanoid: 2D blend space and upper-body filter")
 	var sk: Skeleton3D = p._find_skeleton(p._model)
 	var foot := sk.find_bone("LeftFoot")
