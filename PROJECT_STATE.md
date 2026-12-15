@@ -167,7 +167,7 @@ Mindkét session csak a saját szakaszát írja. A backlog sorrendje egyben a pr
 **Kész:** –
 
 ## B — kliens + asset (`client` ág)
-**Folyamatban:** C-071 fővárosi fa part-fájlként (`tools/worldgen/parts/forest_isle/capital.json` + GLB-k, agent fut). Kész (2026-12-15): C-078 (d54fe11), `forest_isle` kliensadat szinkron az ae665e3 után. Hátra: FPS-mérés a teljes szigeten.
+**Folyamatban:** C-079 kristálycsoportok. Kész (2026-12-15): C-078 (d54fe11); C-071 fővárosi fa (aafddba): 25 GLB, textúrázott anyagok, `parts/forest_isle/capital.json` (120 járófelület, minden elérhető); képek: `docs/art_review/forest/capital_outside.jpg`, `capital_street.jpg`. Vár: az A újragenerálja a `shared/world/forest_isle`-t a part-fájllal → kliensadat-szinkron. Hátra: pontos FPS-mérés (a város +3–8 ms, a 3 mellékfa 52–58k háromszög, egyszerűsíthető).
 
 **Backlog (óriáserdős kezdő sziget; terv: `docs/TERV_2026-12-14.md`, döntések: `docs/GAME_PLAN.md` D-53–D-62), sorrendben:**
 - [x] C-070 Koncept-renderek (2026-12-14, `ddb271b`): az irányt a felhasználó jóváhagyta („tetszik, haladhatunk ezen az úton tovább”). Képek és méretlap: `docs/art_review/forest_concept/`; méretek: fő fa 110 m, platformszintek 9/21/36/52/68 m, csarnok 25×12 m, nyílt piactér 25 m, rámpa 3,4 m széles 1:6, hidak 2,4 m szélesek. A véglegesnél javítandó: leveles, sűrű lomb, zárt erdő, gazdagabb talaj, élettel teli utcák. A felhasználó döntése (2026-12-14): a fő fa a koncept szerint marad; nem kell vastagabb törzs, ágakra kiágazó platform és lift. Bemutató-jelenet nem kell, nagyobb változásnál 1-1 kép elég.
