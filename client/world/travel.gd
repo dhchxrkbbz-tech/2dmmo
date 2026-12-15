@@ -34,7 +34,7 @@ static func waypoint_list(regions: Dictionary, discovered: Array) -> Array:
 		if bool(r.get("instance", false)):
 			continue
 		for w in r.get("waypoints", []):
-			if discovered.has(str(w.id)):
+			if discovered.has(str(w.id)) and w.has("pos"):
 				out.append({"region": rid, "id": str(w.id), "name": pretty(str(w.id)), "pos": Vector2(float(w.pos[0]), float(w.pos[1]))})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a.region < b.region or (a.region == b.region and a.id < b.id))
@@ -67,7 +67,7 @@ static func all_regions()-> Dictionary:
 	var out := {}
 	for f in DirAccess.get_files_at(REGION_DIR):
 		if f.ends_with(".json"):
-			var r := RegionData.read_json("%s/%s" % [REGION_DIR, f])
+			var r := RegionData.load_region(f.get_basename())
 			if not r.is_empty():
 				out[f.get_basename()] = r
 	return out

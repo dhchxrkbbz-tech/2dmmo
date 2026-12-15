@@ -8,6 +8,7 @@ static var _cache := {}
 static func _load(name: String) -> Dictionary:
 	if not _cache.has(name):
 		_cache[name] = RegionData.read_json("res://data/%s.json" % name)
+		RegionData.resolve_region_sites(_cache[name])
 	return _cache[name]
 
 

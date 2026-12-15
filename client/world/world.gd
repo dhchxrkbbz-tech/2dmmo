@@ -142,7 +142,7 @@ func _ready() -> void:
 		return
 	my_id = int(enter_data.you)
 	var me: Dictionary = enter_data.get("self", {})
-	var start: Array = region.spawn
+	var start: Array = region.spawn if region.spawn is Array else [0.0, 0.0]
 	if me.has("pos"):
 		start = me.pos
 	_yaw = float(me.get("yaw", 0.0))
@@ -820,7 +820,7 @@ func _on_region_change(d: Dictionary) -> void:
 	arena.apply_enter(d)
 	my_id = int(d.you)
 	var me: Dictionary = d.self
-	var start: Array = me.get("pos", region.spawn)
+	var start: Array = me.get("pos", region.spawn if region.spawn is Array else [0.0, 0.0])
 	_yaw = float(me.get("yaw", 0.0))
 	_facing.body_yaw = _yaw
 	_facing.slow_left = 0
