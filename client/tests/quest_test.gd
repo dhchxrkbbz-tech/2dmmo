@@ -69,7 +69,7 @@ func _init() -> void:
 	_check(QuestState.objective_text({"type": "collect", "item": "skeleton_charm", "count": 3}, 7) == "Collect Bone Charm: 3/3", "collect text clamps")
 	var rewards: Dictionary = GameData.quests().main_bone_charms.rewards
 	var rw := QuestState.reward_lines(rewards)
-	_check(rw.size() == 2 and rw[0].text == "150 XP" and QuestState.choice_lines(rewards).size() == 2, "reward lines")
+	_check(rw.size() == 2 and rw[0].text == "%d XP" % int(rewards.xp) and QuestState.choice_lines(rewards).size() == 2, "reward lines")
 
 	var ev := EntityView.new()
 	root.add_child(ev)

@@ -30,8 +30,8 @@ func setup(d: TerrainData) -> bool:
 	_density = d.density_image()
 	if _density == null:
 		return false
-	_splat = _small(d.image("splat.png"))
-	_splat2 = _small(d.image("splat2.png"))
+	_splat = small_splat(d.image("splat.png"))
+	_splat2 = small_splat(d.image("splat2.png"))
 	_meshes = [GrassMaterial.tuft_mesh(5, 2, 0.032, 0.24, 0.48, 0.2, 11), GrassMaterial.tuft_mesh(3, 2, 0.07, 0.3, 0.55, 0.25, 12)]
 	_material = GrassMaterial.make()
 	ring.setup(d.size_m, d.origin_m, CHUNK_M, BUILD_RADIUS, FREE_RADIUS)
@@ -41,7 +41,7 @@ func setup(d: TerrainData) -> bool:
 	return true
 
 
-static func _small(img: Image) -> Image:
+static func small_splat(img: Image) -> Image:
 	if img == null:
 		return null
 	img.convert(Image.FORMAT_RGBA8)

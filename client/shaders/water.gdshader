@@ -24,6 +24,7 @@ uniform float clarity : hint_range(0.0, 1.0) = 0.65;
 uniform vec3 absorb = vec3(0.42, 0.10, 0.06);  // Beer-Lambert absorption per metre (red goes first)
 uniform float roughness : hint_range(0.0, 1.0) = 0.06;
 uniform float specular : hint_range(0.0, 1.0) = 0.9;
+uniform float fresnel_max : hint_range(0.0, 1.0) = 1.0;  // grazing specular cap (low under a canopy: the sky is hidden)
 group_uniforms flow;
 uniform vec2 flow_dir = vec2(1.0, 0.0);
 uniform float flow_speed = 0.12;
@@ -152,6 +153,6 @@ void fragment() {
 	ALBEDO = mix(body * 0.35, foam_color, foam);
 	EMISSION = refracted * (1.0 - foam) * 0.8 * (1.0 - 0.6 * fres);
 	ROUGHNESS = mix(roughness, 0.8, foam);
-	SPECULAR = mix(specular, 1.0, fres);
+	SPECULAR = mix(specular, fresnel_max, fres);
 	ALPHA = fx_quality > 0 ? smoothstep(0.0, 0.06, wd) : 0.9;
 }

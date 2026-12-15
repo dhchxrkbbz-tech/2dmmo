@@ -4,6 +4,9 @@ extends RefCounted
 
 const SHADER := preload("res://shaders/water.gdshader")
 
+## Darker, bluer water for the permanent forest dusk (set by TerrainWorld for forest maps before any surface is built).
+static var dusk := false
+
 
 static func make(flow_dir: Vector2 = Vector2(1, 0)) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -12,6 +15,13 @@ static func make(flow_dir: Vector2 = Vector2(1, 0)) -> ShaderMaterial:
 	m.set_shader_parameter("normal_a", _noise(0.02, 1, true))
 	m.set_shader_parameter("normal_b", _noise(0.035, 2, true))
 	m.set_shader_parameter("foam_tex", _noise(0.05, 3, false))
+	if dusk:
+		m.set_shader_parameter("shallow_color", Color(0.05, 0.17, 0.2))
+		m.set_shader_parameter("deep_color", Color(0.008, 0.035, 0.08))
+		m.set_shader_parameter("foam_color", Color(0.4, 0.46, 0.55))
+		m.set_shader_parameter("specular", 0.2)
+		m.set_shader_parameter("fresnel_max", 0.3)
+		m.set_shader_parameter("roughness", 0.18)
 	return m
 
 

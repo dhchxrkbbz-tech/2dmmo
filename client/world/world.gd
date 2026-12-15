@@ -96,6 +96,7 @@ var _teams := {}  ## entity id -> arena team
 var _level: Node3D
 var _terrain: TerrainData  ## null in regions without a terrain map
 var _terrain_world: TerrainWorld
+var _quality := Quality.preset(Quality.DEFAULT)
 var environment := EnvironmentState.new()
 var _interp := {}  ## entity id -> EntityInterp
 var _acc := 0.0
@@ -587,6 +588,9 @@ func _process(delta: float) -> void:
 	hud.refresh(now_tick(), _own_hp, _own_hp_max, _my_state == "dead")
 	hud.set_stamina(stamina.fraction(), _sprinting, delta)
 	hud.set_in_combat(_clock < _combat_until)
+	var music := get_node_or_null("/root/AudioManager")
+	if music != null:
+		music.set_combat(_clock < _combat_until)
 	_update_target_ui()
 	_update_boss()
 	dungeon_panel.refresh(DungeonState.nearby(str(_region.get("id", "")), _vis_pos), dungeon_state, _clock, party, raid_state, Time.get_unix_time_from_system())
@@ -759,6 +763,8 @@ func _set_region(region: Dictionary, start: Array) -> void:
 	add_child(_level)
 	_terrain_world = _level.get_node_or_null("Terrain") as TerrainWorld
 	_terrain = _terrain_world.data if _terrain_world != null else null
+	if _terrain_world != null:
+		_terrain_world.apply_quality(_quality)
 	EntityView.ground_fn = Callable() if _terrain == null else func(p: Vector2) -> float: return _terrain.ground(p.x, p.y)
 	EntityView.floor_fn = Callable() if _terrain == null else func(p: Vector2, ref_y: float) -> float: return _floor_at(p, ref_y)
 	camera.blocked_fn = Callable() if _terrain == null else func(p: Vector3) -> bool:
@@ -825,7 +831,7 @@ func _on_region_change(d: Dictionary) -> void:
 	_hover_loot = -1
 	_clear_combat_fx()
 	dungeon_state.set_instance(str(d.get("instance", "")))
-	sky.set_fixed(str(d.get("instance", "")) != "")
+	_apply_look(region, str(d.get("instance", "")))
 	if str(d.get("instance", "")) != "":
 		tip_card.trigger("first_dungeon")
 	raid_state.apply_lockouts(me.get("lockouts", []))
@@ -1533,7 +1539,7 @@ func _own_anim_state() -> String:
 func _add_lighting() -> void:
 	sky = SkyRig.new()
 	sky.set_phases(GameData.balance().get("world", {}).get("phases", DayCycle.PHASES))
-	sky.set_fixed(str(enter_data.get("instance", "")) != "")
+	_apply_look(RegionData.load_region(str(enter_data.get("region", ""))), str(enter_data.get("instance", "")))
 	add_child(sky)
 	weather_fx = WeatherFx.new()
 	weather_fx.setup(sky.weather)
@@ -1544,9 +1550,18 @@ func _add_lighting() -> void:
 	_apply_quality()
 
 
+## Instances keep the fixed look; a region with an `environment.fixed_time` (forest_isle) the permanent forest dusk.
+func _apply_look(region: Dictionary, instance: String) -> void:
+	sky.set_fixed(instance != "")
+	sky.set_forest(instance == "" and region.get("environment", {}).has("fixed_time"))
+
+
 func _apply_quality() -> void:
 	var gs := get_node_or_null("/root/GameSettings")
 	var q := Quality.preset(int(gs.values.graphics.quality)) if gs != null else Quality.preset(Quality.DEFAULT)
+	_quality = q
 	sky.apply_quality(q)
 	weather_fx.apply_quality(q)
 	prop_physics.budget = int(q.props)
+	if _terrain_world != null:
+		_terrain_world.apply_quality(q)

@@ -7,6 +7,8 @@ const SHADER := preload("res://shaders/waterfall.gdshader")
 
 static var _fall: ShaderMaterial = null
 static var _pool: ShaderMaterial = null
+static var _fall_dusk: ShaderMaterial = null
+static var _pool_dusk: ShaderMaterial = null
 
 
 ## Spray: a soft mist plume and a few splash droplets at the foot of the fall sheet (part of `apply` on a prop root).
@@ -76,10 +78,20 @@ static func _add_spray(root: Node3D) -> void:
 
 static func _replacement(mat_name: String) -> ShaderMaterial:
 	if mat_name.contains("waterfall_water"):
+		if WaterMaterial.dusk:
+			if _fall_dusk == null:
+				_fall_dusk = make_fall()
+				_fall_dusk.set_shader_parameter("water_color", Color(0.1, 0.22, 0.3))
+				_fall_dusk.set_shader_parameter("foam_color", Color(0.5, 0.58, 0.68))
+			return _fall_dusk
 		if _fall == null:
 			_fall = make_fall()
 		return _fall
 	if mat_name.contains("pool_water"):
+		if WaterMaterial.dusk:
+			if _pool_dusk == null:
+				_pool_dusk = WaterMaterial.make(Vector2.ZERO)
+			return _pool_dusk
 		if _pool == null:
 			_pool = WaterMaterial.make(Vector2.ZERO)
 		return _pool

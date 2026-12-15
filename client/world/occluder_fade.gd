@@ -19,6 +19,8 @@ var _hit := {}  ## geo instance id -> true
 
 
 static func is_occluder(prop_id: String) -> bool:
+	if ForestKit.tree_index(prop_id) > 0:
+		return false
 	for k in KEYWORDS:
 		if prop_id.contains(k):
 			return true

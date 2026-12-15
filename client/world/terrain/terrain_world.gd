@@ -6,6 +6,8 @@ extends Node3D
 const SHADER := preload("res://shaders/terrain.gdshader")
 ## Maps whose splat PNGs are imported VRAM-compressed (BC7, mipmaps) via the .import next to them; others decode at runtime.
 const IMPORTED_SPLAT_MAPS := ["haelion"]
+## Maps whose ground cover is the forest undergrowth (ForestUndergrowth) instead of blade grass.
+const FOREST_MAPS := ["forest_isle"]
 const REFOCUS_M := 3.0
 const NEAR_TERRAIN_M := 200.0  ## terrain beyond this streams after the near props and grass (500 m view, C-052)
 const PROPS_SIGNAL_MS := 500
@@ -18,6 +20,9 @@ var data: TerrainData
 var chunks := TerrainChunks.new()
 var props := TerrainProps.new()
 var grass := TerrainGrass.new()
+var undergrowth := ForestUndergrowth.new()
+var lights := ForestLights.new()
+var ambience := Ambience.new()
 var material: ShaderMaterial
 var _last_focus := Vector2(INF, INF)
 var _pending := true
@@ -42,6 +47,7 @@ static func build_level(region: Dictionary) -> Node3D:
 
 func setup(d: TerrainData) -> void:
 	data = d
+	WaterMaterial.dusk = d.map_id in FOREST_MAPS
 	material = _make_material(d)
 	chunks.name = "Chunks"
 	chunks.setup(d, material, TerrainWater.new(d))
@@ -50,9 +56,20 @@ func setup(d: TerrainData) -> void:
 	props.setup(d)
 	props.changed.connect(_on_props_changed)
 	add_child(props)
-	grass.name = "Grass"
-	grass.setup(d)
-	add_child(grass)
+	if d.map_id in FOREST_MAPS:
+		undergrowth.name = "Undergrowth"
+		undergrowth.setup(d)
+		add_child(undergrowth)
+		lights.name = "Lights"
+		lights.setup(d)
+		add_child(lights)
+		ambience.name = "Ambience"
+		ambience.setup(d, RegionData.read_json("res://assets/audio/manifest.json").get("ambience", {}), true)
+		add_child(ambience)
+	else:
+		grass.name = "Grass"
+		grass.setup(d)
+		add_child(grass)
 	if d.decks != null:
 		add_child(DeckView.build(d.decks))
 	_add_sea_skirt(d)
@@ -99,6 +116,8 @@ func _add_sea_skirt(d: TerrainData) -> void:
 ## Streams terrain, water, props and grass around the focus within one shared per-frame budget (StreamBudget).
 func update_focus(pos: Vector3) -> void:
 	var f := Vector2(pos.x, pos.z)
+	lights.follow(pos)
+	ambience.follow(pos)
 	_emit_props_changed()
 	if not _pending and f.distance_to(_last_focus) < REFOCUS_M:
 		return
@@ -107,6 +126,7 @@ func update_focus(pos: Vector3) -> void:
 	chunks.ring.build_radius = NEAR_TERRAIN_M
 	_pending = chunks.update_focus(f, budget)
 	_pending = grass.update_focus(f, budget) or _pending
+	_pending = undergrowth.update_focus(f, budget) or _pending
 	_pending = props.update_focus(f, budget) or _pending
 	chunks.ring.build_radius = TerrainChunks.BUILD_RADIUS
 	_pending = chunks.update_focus(f, budget) or _pending
@@ -122,6 +142,12 @@ func _emit_props_changed() -> void:
 		_props_dirty = false
 		_last_props_signal = Time.get_ticks_msec()
 		props_changed.emit()
+
+
+## Quality preset: forest undergrowth density and the number of real lamp lights.
+func apply_quality(q: Dictionary) -> void:
+	undergrowth.set_density_scale(float(q.under))
+	lights.set_count(int(q.lights) if data.map_id in FOREST_MAPS else 0)
 
 
 func set_interactors(points: Array) -> void:
@@ -149,7 +175,7 @@ func _make_material(d: TerrainData) -> ShaderMaterial:
 	if d.water.has("sea"):  # the sea ring ends the map: no sinking / fading border, the sea floor stays
 		m.set_shader_parameter("edge_drop_m", 0.0)
 		m.set_shader_parameter("edge_fade_m", 1.0)
-	TerrainLayers.apply(m)
+	TerrainLayers.apply(m, d.map_id)
 	_rock_from_layers(m)
 	return m
 
