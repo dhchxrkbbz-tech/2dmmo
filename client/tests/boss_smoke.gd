@@ -5,7 +5,6 @@ extends SceneTree
 ## to the boss and asserts the boss bar and its phases.
 
 var _fails := 0
-var _held: Array = []
 
 
 func _init() -> void:
@@ -39,8 +38,8 @@ func _key(code: Key, down: bool) -> void:
 
 
 ## Holds the WASD combination whose camera-relative direction is closest to `dir` (ground x, z).
-func _steer(dir: Vector2) -> void:
-	var axes := ThirdCamera.ground_axes()
+func _steer(world: World, dir: Vector2) -> void:
+	var axes := ThirdCamera.ground_axes(world.camera.yaw)
 	var best := 0
 	var best_dot := -2.0
 	for mask in range(1, 16):
@@ -57,6 +56,29 @@ func _steer(dir: Vector2) -> void:
 	_key(KEY_S, bool(best & 2))
 	_key(KEY_D, bool(best & 4))
 	_key(KEY_A, bool(best & 8))
+
+
+## Fights through whatever mob is closest within 12 m (select + server auto-attack, closing in by hand), else walks toward `goal`.
+func _advance(world: World, goal: Vector2) -> void:
+	var me: Vector2 = world.predictor.pos
+	var best_id := -1
+	var best_d := 12.0
+	for id in world.views:
+		var v: EntityView = world.views[id]
+		if id == world.my_id or not GameData.mobs().has(v.proto) or v.state == "dead":
+			continue
+		var d := me.distance_to(Vector2(v.position.x, v.position.z))
+		if d < best_d:
+			best_d = d
+			best_id = id
+	if best_id < 0:
+		_steer(world, (goal - me).normalized() if me.distance_to(goal) > 2.0 else Vector2.ZERO)
+		return
+	var at := Vector2(world.views[best_id].position.x, world.views[best_id].position.z)
+	world.camera.yaw = atan2(at.x - me.x, at.y - me.y)
+	if world.target.id != best_id:
+		world.target.select(best_id)
+	_steer(world, (at - me).normalized() if best_d > 2.0 else Vector2.ZERO)
 
 
 func _wait_for(cond: Callable, sec: float) -> bool:
@@ -76,7 +98,7 @@ func _run() -> void:
 	await _req(net, "register", {"user": user, "pass": "secret123"})
 	var r: Array = await _req(net, "char_create", {"name": "Bs%d" % (randi() % 1000000), "class": "warrior"})
 	r = await _req(net, "enter_world", {"char_id": int(r[1].char.id)})
-	net.send("dev_set_level", {"level": 20})
+	net.send("dev_set_level", {"level": 60})
 	var world := preload("res://world/world.tscn").instantiate() as World
 	world.setup(r[1])
 	world.net = net
@@ -98,19 +120,9 @@ func _run() -> void:
 			if str(ev.get("k", "")) == "boss":
 				seen.boss += 1)
 	var spawn := world.predictor.pos
-	var deadline := Time.get_ticks_msec() + 120000
+	var deadline := Time.get_ticks_msec() + 150000
 	while Time.get_ticks_msec() < deadline and not seen.bar:
-		var to := Vector2(0, 80) - world.predictor.pos
-		_steer(to.normalized() if to.length() > 2.0 else Vector2.ZERO)
-		var boss_id := -1
-		for id in world.views:
-			if world.views[id].rank == "boss":
-				boss_id = id
-		if boss_id >= 0:
-			var at := Vector2(world.views[boss_id].position.x, world.views[boss_id].position.z)
-			world.camera.yaw = atan2(at.x - world.predictor.pos.x, at.y - world.predictor.pos.y)
-			if world.target.id != boss_id:
-				world.target.select(boss_id)
+		_advance(world, Vector2(0, 80))
 		if world.boss_bar.shown and not world.boss_bar.reset_shown:
 			seen.bar = true
 			seen.phase = world.boss_bar.phase

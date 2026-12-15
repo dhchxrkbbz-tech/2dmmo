@@ -115,6 +115,7 @@ func apply_quality(q: Dictionary) -> void:
 	env.glow_intensity = 0.6
 	env.sdfgi_enabled = bool(q.sdfgi)
 	env.sdfgi_use_occlusion = true
+	sun.directional_shadow_max_distance = float(q.get("shadow_m", LevelBuilder.SHADOW_DISTANCE))
 	_light_acc = LIGHT_REFRESH_S
 
 

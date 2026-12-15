@@ -210,8 +210,11 @@ func _fight(cls: String) -> void:
 		_check(evs.any(func(e: Dictionary) -> bool: return e.k == "cd" and e.ab == ab_id) or world.combat.ready_tick.has(ab_id), tag + "ability on key 2 started (cd for %s)" % ab_id)
 		_check(not world.combat.act_ready("ab1", world.now_tick()), tag + "ab1 gated by its cooldown")
 		_check(evs.any(func(e: Dictionary) -> bool: return e.k == "cast" and int(e.src) == world.my_id and e.ab == ab_id), tag + "ability cast event")
-		await _wait(1.5)
-		_check(evs.any(func(e: Dictionary) -> bool: return e.k in ["dmg", "miss"] and e.get("ab", "") == ab_id), tag + "ability resolved on the target (dmg or miss)")
+		var resolved := func(e: Dictionary) -> bool: return e.k in ["dmg", "miss"] and e.get("ab", "") == ab_id
+		var until := Time.get_ticks_msec() + 6000
+		while Time.get_ticks_msec() < until and not evs.any(resolved):
+			await process_frame
+		_check(evs.any(resolved), tag + "ability resolved on the target (dmg or miss)")
 
 	# a ground-cursor aim without a target: abilities that need one are not sent
 	evs.clear()

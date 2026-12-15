@@ -15,6 +15,8 @@ const BARK_FAR := preload("res://shaders/forest_bark_far.gdshader")
 static var _mats := {}
 ## Trunk LODs from this index on fade (dithered) in and out; the near bark shader is too heavy for the discard path.
 static var bark_fade_lod := 2
+## Quality preset `tree_shadow_lod`: 0 = every LOD casts its own shadow; n > 0 = the shadow of the nearest LOD comes from LOD n (shadow-only copies), the near LOD stops casting.
+static var shadow_proxy_lod := 0
 
 
 static func _tex(n: String) -> Texture2D:
@@ -203,7 +205,19 @@ static func add_tree(parent: Node, idx: int, pos: Vector3, yaw := 0.0, occluder 
 					mi.set_surface_override_material(s, part.mats[s])
 			var rng: Vector2 = Vector2(r[0], r[1]) if part.bark else Vector2(r[2], r[3])
 			_set_range(mi, rng.x, rng.y, lod >= bark_fade_lod or not part.bark)
+			if lod == 0 and shadow_proxy_lod > 0:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			holder.add_child(mi)
+	if shadow_proxy_lod > 0:
+		var near: Array = LOD_RANGES[0]
+		for part: Dictionary in tree_parts(idx, shadow_proxy_lod):
+			var sm := MeshInstance3D.new()
+			sm.mesh = part.mesh
+			sm.transform = part.xf
+			sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			sm.visibility_range_end = near[1] if part.bark else near[3]
+			sm.visibility_range_end_margin = 12.0
+			holder.add_child(sm)
 	if occluder:
 		var oc := OccluderInstance3D.new()
 		var b := BoxOccluder3D.new()

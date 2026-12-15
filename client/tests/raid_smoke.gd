@@ -49,8 +49,8 @@ func _key(code: Key, down: bool) -> void:
 	Input.parse_input_event(e)
 
 
-func _steer(dir: Vector2) -> void:
-	var axes := ThirdCamera.ground_axes()
+func _steer(world: World, dir: Vector2) -> void:
+	var axes := ThirdCamera.ground_axes(world.camera.yaw)
 	var best := 0
 	var best_dot := -2.0
 	for mask in range(1, 16):
@@ -92,6 +92,7 @@ func _run() -> void:
 	var r: Array = await _req(net, "char_create", {"name": "Rl" + tag, "class": "warrior"})
 	r = await _req(net, "enter_world", {"char_id": int(r[1].char.id)})
 	net.send("dev_set_level", {"level": 60})
+	net.send("alloc_points", {"vit": 118})
 	var world := preload("res://world/world.tscn").instantiate() as World
 	world.setup(r[1])
 	world.net = net
@@ -129,6 +130,10 @@ func _run() -> void:
 	await _wait(2.0)
 	_check(world.party_frames.shown_names().size() == 5, "frames kept inside the instance")
 
+	## Trash is tuned for a full raid; the lone leader sprints past it instead of fighting.
+	world.sprint_override = true
+	var route := [Vector2(0, 28), Vector2(0, 58), Vector2(0, 75), Vector2(0, 92)]
+	var waypoint := 0
 	var seen := {"boss": false}
 	var t0 := Time.get_ticks_msec()
 	var run_ms := int(maxf(0.0, 92.0 - 25.0 - world.predictor.pos.y) / RegionData.player_speed() * 1000.0)
@@ -141,14 +146,10 @@ func _run() -> void:
 			bot_seq += 1
 			for b in _bots:
 				b.send("input", {"seq": bot_seq, "move": [0.0, 1.0], "yaw": 0.0, "act": null})
-		var to := Vector2(0, 92) - world.predictor.pos
-		_steer(to.normalized() if to.length() > 2.0 else Vector2.ZERO)
-		for id in world.views:
-			if world.views[id].rank == "boss":
-				var at := Vector2(world.views[id].position.x, world.views[id].position.z)
-				world.camera.yaw = atan2(at.x - world.predictor.pos.x, at.y - world.predictor.pos.y)
-				if world.target.id != id:
-					world.target.select(id)
+		while waypoint < route.size() - 1 and world.predictor.pos.distance_to(route[waypoint]) < 3.0:
+			waypoint += 1
+		var to: Vector2 = route[waypoint] - world.predictor.pos
+		_steer(world, to.normalized() if to.length() > 2.0 else Vector2.ZERO)
 		seen.boss = world.boss_bar.shown
 		await process_frame
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:

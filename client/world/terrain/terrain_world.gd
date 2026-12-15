@@ -144,9 +144,10 @@ func _emit_props_changed() -> void:
 		props_changed.emit()
 
 
-## Quality preset: forest undergrowth density and the number of real lamp lights.
+## Quality preset: forest undergrowth density, the number of real lamp lights and the giant-tree shadow LOD.
 func apply_quality(q: Dictionary) -> void:
 	undergrowth.set_density_scale(float(q.under))
+	ForestKit.shadow_proxy_lod = int(q.get("tree_shadow_lod", 0))
 	lights.set_count(int(q.lights) if data.map_id in FOREST_MAPS else 0)
 
 

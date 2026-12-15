@@ -1,7 +1,7 @@
 extends SceneTree
 ## Render benchmark (windowed, vsync off):
 ## godot --path client --rendering-method forward_plus -s res://tests/perf_bench.gd -- greenvale 30 20
-## Args: region id, players, mobs, entity radius, [spawn x, spawn z, camera heading deg, quality 0-3 (default High)]; High preset, terrain streamed around the spawn. Prints one RESULT line (frame ms, draw calls, objects, primitives, memory, nodes).
+## Args: region id, players, mobs, entity radius, [spawn x, spawn z, camera heading deg, quality 0-3 (default High), flags]; flags (substring list): nomsaa noglow noshadow nossao oldshadow (distance 60, own-LOD tree shadows) flatsky nosky and nochunks noprops noundergrowth nolights noseaskirt to hide one terrain subsystem; High preset, terrain streamed around the spawn. Prints one RESULT line (frame ms, draw calls, objects, primitives, memory, nodes).
 
 const WARMUP := 420
 const FRAMES := 300
@@ -89,6 +89,17 @@ func _start(n_players: int, n_mobs: int) -> void:
 		rig.env.glow_enabled = false
 	if ua.size() > 8 and ua[8].contains("noshadow"):
 		rig.sun.shadow_enabled = false
+	if ua.size() > 8 and ua[8].contains("oldshadow"):
+		rig.sun.directional_shadow_max_distance = LevelBuilder.SHADOW_DISTANCE
+		ForestKit.shadow_proxy_lod = 0
+	if ua.size() > 8 and ua[8].contains("nossao"):
+		rig.env.ssao_enabled = false
+	if _terrain != null and ua.size() > 8:
+		for part in ["Chunks", "Props", "Undergrowth", "Lights", "SeaSkirt"]:
+			if ua[8].contains("no" + part.to_lower()):
+				var n := _terrain.get_node_or_null(part) as Node3D
+				if n != null:
+					n.visible = false
 	if ua.size() > 8 and ua[8].contains("flatsky"):
 		rig.env.background_mode = Environment.BG_COLOR
 		rig.env.background_color = Color(0.4, 0.6, 0.8)
