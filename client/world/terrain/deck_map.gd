@@ -18,7 +18,7 @@ const CELL := 4.0
 const MARGIN := 0.5
 const SAMPLE_STEP := 0.25
 
-var surfaces := {}  ## id -> {"rails": Array, "mat": String}
+var surfaces := {}  ## id -> {"rails": Array, "mat": String, "draw": bool}
 var _grid := {}  ## Vector2i -> Array of [id, xz, spec, [x0, z0, x1, z1]]
 
 
@@ -42,7 +42,8 @@ static func from_dict(d: Dictionary) -> DeckMap:
 
 
 func _add(d: Dictionary) -> void:
-	var s := {"pieces": [], "rails": [], "segs": [], "mat": str(d.get("mat", ""))}
+	var s := {"pieces": [], "rails": [], "segs": [], "mat": str(d.get("mat", "")),
+		"draw": bool(d.get("draw", true))}
 	surfaces[str(d.id)] = s
 	match str(d.kind):
 		"poly":
@@ -229,7 +230,8 @@ func rail_boxes() -> Array:
 func rail_segments() -> Array:
 	var out: Array = []
 	for sid in surfaces:
-		out.append_array(surfaces[sid].segs)
+		if surfaces[sid].draw:
+			out.append_array(surfaces[sid].segs)
 	return out
 
 

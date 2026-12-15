@@ -1,6 +1,6 @@
 extends SceneTree
 ## Player-camera review shots on forest_isle (permanent forest dusk, offline: no server).
-## python tests/godot_bg.py -s res://tests/forest_isle_shots.gd -- <out dir> <w> <h> <quality 0-3> <name:x,z,heading,distance,pitch> ...
+## python tests/godot_bg.py -s res://tests/forest_isle_shots.gd -- <out dir> <w> <h> <quality 0-3> <name:x,z,heading,distance,pitch[,y]> ...
 ## Heading in degrees = the hero's facing (0 = +z, 90 = +x); the camera looks the opposite way, so face away from the subject. Distance / pitch of the third-person camera (pitch in degrees above the horizon).
 
 const GEAR := {"helmet": "helmet_t1_a", "chest": "chest_t1_a", "gloves": "gloves_t1_a", "boots": "boots_t1_a", "weapon": "weapon_sword_t2", "offhand": "offhand_shield_t2"}
@@ -44,7 +44,7 @@ func _run() -> void:
 		var v := parts[1].split(",")
 		var pos := Vector2(float(v[0]), float(v[1]))
 		var head := deg_to_rad(float(v[2]))
-		hero.position = Vector3(pos.x, _terrain.data.ground(pos.x, pos.y), pos.y)
+		hero.position = Vector3(pos.x, float(v[5]) if v.size() > 5 else _terrain.data.ground(pos.x, pos.y), pos.y)
 		hero.rotation.y = head
 		cam.yaw = head + PI
 		cam.distance = float(v[3])

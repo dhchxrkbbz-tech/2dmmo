@@ -19,6 +19,8 @@ static func build(decks: DeckMap) -> DeckView:
 	var by_mat := {}
 	for sid in ids:
 		var s: Dictionary = decks.surfaces[sid]
+		if not s.draw:
+			continue
 		if not by_mat.has(s.mat):
 			by_mat[s.mat] = SurfaceTool.new()
 			(by_mat[s.mat] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)

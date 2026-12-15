@@ -17,6 +17,12 @@ STREET_W = 3.8
 STREET_DEPTH = 13.0
 HALL_L, HALL_W = 25.0, 12.0
 PLAZA_R = 12.5
+PAD_HOOK = None
+PAD_HOUSE_X = -0.6
+GROUND_KEEPOUT = None
+PAD_DROP = None
+BRIDGE_OK = None
+STATE = {"drop": False}
 
 
 def wrapd(a):
@@ -196,7 +202,10 @@ def build_capital(loc, seed=7, hall_angle=0.25, plaza_angle=-2.6, ground=lambda 
             K.arc_deck(mb, c, r_in, r_in + STREET_W, a1 - 0.01, b0 + 0.01, zL, rail_out=True, rail_in=True, rng=rng)
     paths = [(lp, r) for lp, r in T.limb_paths[-6:]]
     pads = []
-    for (lp, r), zL in zip(paths, (21, 21, 36, 36, 52, 52)):
+    main_mb = mb
+    for pi, ((lp, r), zL) in enumerate(zip(paths, (21, 21, 36, 36, 52, 52))):
+        STATE["drop"] = PAD_DROP is not None and PAD_DROP(pi)
+        mb = MB(seed + 90 + pi) if STATE["drop"] else main_mb
         i = int(len(lp) * 0.7)
         p = lp[i] + loc
         z = p.z + r * 0.55 + 0.15
@@ -215,11 +224,13 @@ def build_capital(loc, seed=7, hall_angle=0.25, plaza_angle=-2.6, ground=lambda 
         for q in range(4):
             if q != 3:
                 K.rail_run(mb, corners[q], corners[(q + 1) % 4])
-        K.house2(mb, pc + m @ Vector((-0.6, 0.0, 0.1)), yaw + math.pi, 6.4, 5.6, 3.1, 1, rng, open_door=0.8)
+        K.house2(mb, pc + m @ Vector((PAD_HOUSE_X, 0.0, 0.1)), yaw + math.pi, 6.4, 5.6, 3.1, 1, rng, open_door=0.8)
         K.lamp_post(mb, corners[0] + Vector((0.5, 0.5, 0)), 3.0)
         for sx, sy in ((-1, -1), (1, 1)):
             K.seg(mb, "beam", pc + m @ Vector((sx * 3.2, sy * 2.8, -0.3)), Vector((p.x, p.y, p.z + 0.1)), 0.3, 0.3)
         pads.append((pc, yaw, zL, m))
+        if PAD_HOOK is not None and not STATE["drop"]:
+            PAD_HOOK(pc, yaw, pw, pd)
         near = [a for a in arcs_info if a[1] == zL and True]
         if near:
             best, bd = None, 1e9
@@ -227,12 +238,14 @@ def build_capital(loc, seed=7, hall_angle=0.25, plaza_angle=-2.6, ground=lambda 
                 for aa in (a0 + 0.1, a1 - 0.1, (a0 + a1) / 2):
                     e = Vector((c.x + math.cos(aa) * (r_out - 0.15), c.y + math.sin(aa) * (r_out - 0.15), zq + 0.1))
                     dd = (e - pc).length
-                    if dd < bd:
+                    if dd < bd and (BRIDGE_OK is None or BRIDGE_OK(e, c, None, 0)):
                         bd, best = dd, e
             if best is not None and bd > 9:
                 tgt = pc + (best - pc).normalized() * 5.5
                 tgt.z = pc.z
                 lamp_bridge(mb, best, tgt, rng, sag=min(2.0, bd * 0.05))
+    mb = main_mb
+    STATE["drop"] = False
 
     sats = []
     if sat:
@@ -255,14 +268,17 @@ def build_capital(loc, seed=7, hall_angle=0.25, plaza_angle=-2.6, ground=lambda 
                 a_s = math.atan2(dirv.y, dirv.x)
                 e_s = Vector((cs.x + dirv.x * (rin + 6.0 - 0.15), cs.y + dirv.y * (rin + 6.0 - 0.15), zL + 0.1))
                 best, bd = None, 1e9
-                for (li, zq, a0, a1, r_in, r_out, c) in arcs_info:
-                    if zq != zL:
-                        continue
-                    for aa in [a0 + 0.1 + (a1 - a0 - 0.2) * q / 6 for q in range(7)]:
-                        e = Vector((c.x + math.cos(aa) * (r_out - 0.15), c.y + math.sin(aa) * (r_out - 0.15), zq + 0.1))
-                        dd = (e - e_s).length
-                        if dd < bd:
-                            bd, best = dd, e
+                for tier in (2, 1, 0):
+                    for (li, zq, a0, a1, r_in, r_out, c) in arcs_info:
+                        if zq != zL:
+                            continue
+                        for aa in [a0 + 0.1 + (a1 - a0 - 0.2) * q / 6 for q in range(7)]:
+                            e = Vector((c.x + math.cos(aa) * (r_out - 0.15), c.y + math.sin(aa) * (r_out - 0.15), zq + 0.1))
+                            dd = (e - e_s).length
+                            if dd < bd and (BRIDGE_OK is None or BRIDGE_OK(e, c, e_s, tier)):
+                                bd, best = dd, e
+                    if best is not None:
+                        break
                 if best is not None:
                     lamp_bridge(mb, best, e_s, rng, sag=bd * 0.045)
         if len(sats) >= 2:
@@ -281,6 +297,8 @@ def build_capital(loc, seed=7, hall_angle=0.25, plaza_angle=-2.6, ground=lambda 
             rho = rng.uniform(46, 58)
             x, y = loc.x + math.cos(a) * rho, loc.y + math.sin(a) * rho
             g = ground(x, y)
+            if GROUND_KEEPOUT is not None and GROUND_KEEPOUT(x, y):
+                continue
             if k % 3 == 1:
                 K.round_house(mb, (x, y, g), 3.6, 3.4, rng)
             else:

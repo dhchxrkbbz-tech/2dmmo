@@ -77,7 +77,9 @@ func _load_prop(id: String, wind: bool) -> void:
 		return
 	_warm_done[id] = true
 	var tree := ForestKit.tree_index(id)
-	if tree > 0:
+	if CapitalKit.is_capital(id):
+		LevelBuilder._scene(LevelBuilder.PROP_DIR % id)
+	elif tree > 0:
 		for lod in 3:
 			ForestKit.tree_parts(tree, lod)
 	elif not OccluderFade.is_occluder(id) and PropPhysics.kind_of(id) == "" and id != "mill":
@@ -90,7 +92,8 @@ func _load_prop(id: String, wind: bool) -> void:
 func _ready_to_pump(job: Dictionary) -> bool:
 	if _warm.is_empty() or job.next >= job.ids.size():
 		return true
-	return _warm_done.has(str(data.objects[int(job.ids[job.next])].id))
+	var ob: Dictionary = data.objects[int(job.ids[job.next])]
+	return not ob.get("vis", true) or _warm_done.has(str(ob.id))
 
 
 func _start_chunk(c: Vector2i, _lod: int, _old: Variant) -> Dictionary:
@@ -126,6 +129,13 @@ func _pump_one(job: Dictionary) -> void:
 
 func _place(job: Dictionary, ob: Dictionary) -> void:
 	var id: String = ob.id
+	if not ob.get("vis", true):
+		return
+	if CapitalKit.is_capital(id):
+		job.node.add_child(_capital(ob))
+		job.individual += 1
+		individual_count += 1
+		return
 	var tree := ForestKit.tree_index(id)
 	if tree > 0:
 		var t := placement(ob)
@@ -194,6 +204,18 @@ static func placement(ob: Dictionary) -> Transform3D:
 	var sc := Vector3(s[0], s[1], s[2]) if s is Array else Vector3.ONE * float(s)
 	var basis := Basis(Vector3.UP, float(ob.get("yaw", 0.0))) * Basis.from_scale(sc)
 	return Transform3D(basis, Vector3(ob.pos[0], ob.get("y", 0.0), ob.pos[1]))
+
+
+func _capital(ob: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = ob.id
+	node.transform = placement(ob)
+	var scene: PackedScene = LevelBuilder._scene(LevelBuilder.PROP_DIR % ob.id)
+	if scene != null:
+		node.add_child(CapitalKit.instance(scene, ob.id))
+	else:
+		_note_missing(ob.id)
+	return node
 
 
 func _individual(ob: Dictionary) -> Node3D:

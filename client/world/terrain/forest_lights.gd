@@ -9,6 +9,8 @@ const FADE_RATE := 4.0
 ## prop id -> [height m, energy, range m, colour, flicker]
 const SOURCES := {
 	"lantern_post": [3.3, 3.2, 12.0, Color(1.0, 0.7, 0.38), 0.12],
+	"capital_lamp": [0.0, 2.4, 10.0, Color(1.0, 0.7, 0.38), 0.1],
+	"capital_lamp_big": [0.0, 4.0, 16.0, Color(1.0, 0.72, 0.4), 0.08],
 	"forest_shroom_giant_a": [2.6, 1.3, 11.0, Color(0.35, 0.8, 1.0), 0.0],
 	"forest_shroom_giant_b": [2.6, 1.3, 11.0, Color(0.55, 0.5, 1.0), 0.0],
 }
