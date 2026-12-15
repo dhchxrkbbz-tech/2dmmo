@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import DATA, WILD, join as ws_join, poi, recv_until
+from conftest import DATA, HAELION, WILD, join as ws_join, poi, recv_until
 from haelion_server.persist import Persistence
 from haelion_server.db import repository as repo
 from haelion_server.world.realm import Realm, TravelError
@@ -33,7 +33,7 @@ def test_waypoint_data_comes_from_the_world_map():
 
 
 def test_discovery_on_proximity_emits_event_once_and_shows_in_char_state():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, st = entered(r, "haelion")
     assert st["waypoints"] == []
     w = r.worlds["haelion"]
@@ -54,7 +54,7 @@ def test_discovery_on_proximity_emits_event_once_and_shows_in_char_state():
 
 
 def test_not_discovered_and_unknown_ids_are_rejected():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r)
     assert code(r, p, PLAZA) == "NOT_DISCOVERED" and code(r, p, CROSS) == "NOT_DISCOVERED"
     for bad in ("nowhere", 5, None, ["x"], True):
@@ -62,7 +62,7 @@ def test_not_discovered_and_unknown_ids_are_rejected():
 
 
 def test_teleport_from_waypoint_to_discovered_target_is_a_position_move():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r)
     at(r, p, PLAZA)
     p.waypoints.add(CROSS)
@@ -78,7 +78,7 @@ def test_teleport_from_waypoint_to_discovered_target_is_a_position_move():
 
 
 def test_teleport_from_a_safe_zone_needs_no_waypoint_underfoot():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r)
     place(r.worlds["haelion"], p, *poi("keep"))
     p.waypoints.add(RUINS)
@@ -87,7 +87,7 @@ def test_teleport_from_a_safe_zone_needs_no_waypoint_underfoot():
 
 
 def test_teleport_in_the_field_requires_standing_at_a_discovered_waypoint():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = entered(r, "haelion")
     p.waypoints.add(RUINS)
     place(r.worlds["haelion"], p, *FIELD)
@@ -101,7 +101,7 @@ def test_teleport_in_the_field_requires_standing_at_a_discovered_waypoint():
 
 
 def test_no_teleport_while_in_combat_for_five_seconds_or_when_dead():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = entered(r, "haelion")
     w = r.worlds["haelion"]
     p.waypoints |= {CROSS, RUINS}
@@ -118,7 +118,7 @@ def test_no_teleport_while_in_combat_for_five_seconds_or_when_dead():
 
 
 def test_dealing_or_taking_damage_marks_combat():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = entered(r, "haelion")
     w = r.worlds["haelion"]
     m = w.mobs[0]
@@ -130,16 +130,16 @@ def test_dealing_or_taking_damage_marks_combat():
 
 
 async def test_discovery_persists_across_save_and_reentry(db):  # noqa: F811
-    r = Realm(DATA)
+    r = Realm(HAELION)
     c = await make_char(db, 1)
     s, p, _ = entered(r, "haelion", c["id"])
     at(r, p, CROSS)
     await Persistence(db, r).save([r.leave(s)])
     saved = await db.run(repo.get_character, c["id"])
     assert json.loads(saved["waypoints"]) == [CROSS]
-    s2, p2, st = entered(Realm(DATA), "haelion", c["id"], waypoints=saved["waypoints"])
+    s2, p2, st = entered(Realm(HAELION), "haelion", c["id"], waypoints=saved["waypoints"])
     assert p2.waypoints == {CROSS} and st["waypoints"] == [CROSS]
-    s3, p3, st3 = enter(Realm(DATA), 5, waypoints=json.dumps([CROSS, "stale_id", "greenvale_gate_old"]))
+    s3, p3, st3 = enter(Realm(HAELION), 5, waypoints=json.dumps([CROSS, "stale_id", "greenvale_gate_old"]))
     assert st3["waypoints"] == [CROSS]
 
 

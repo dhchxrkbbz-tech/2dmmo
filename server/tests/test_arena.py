@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, FEATURES, WILD, move_to, poi
+from conftest import DATA, HAELION, FEATURES, WILD, move_to, poi
 from haelion_server.combat.damage import roll_damage
 from haelion_server.db import repository as repo
 from haelion_server.persist import Persistence
@@ -22,7 +22,7 @@ ENDED = CFG["return_s"] * 20
 
 
 def new_realm(seed=7):
-    realm = Realm(DATA, rng=random.Random(seed))
+    realm = Realm(HAELION, rng=random.Random(seed))
     realm.now = [1000.0]
     realm.clock = lambda: realm.now[0]
     return realm

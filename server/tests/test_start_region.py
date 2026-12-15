@@ -16,9 +16,9 @@ def isle_start(isle_data_dir):
     return load_game_data(isle_data_dir)
 
 
-def test_default_is_haelion():
-    assert DATA.start_region == "haelion"
-    assert enter(Realm(DATA), 1)[1].region == "haelion"
+def test_default_is_forest_isle():
+    assert DATA.start_region == "forest_isle"
+    assert enter(Realm(DATA), 1)[1].region == "forest_isle"
 
 
 def test_new_character_starts_on_the_isle_and_respawns_there(isle_start):

@@ -104,6 +104,8 @@ def isle(isle_data_dir):
 # --- the gate ------------------------------------------------------------------------------------------------------------
 
 def test_without_its_map_the_region_is_skipped_with_a_warning(isle_data_dir, caplog, monkeypatch):
+    # forest_isle is the start region by default (a missing start map is a DataError: test_start_region.py), so pin haelion
+    edit(isle_data_dir, "balance", lambda b: b["world"].__setitem__("start_region", "haelion"))
     monkeypatch.setattr("haelion_server.data.sites.terrain_folder", lambda root, name: None)
     with caplog.at_level(logging.WARNING, logger="haelion_server.data.sites"):
         gd = load_game_data(isle_data_dir)

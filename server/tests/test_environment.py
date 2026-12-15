@@ -1,7 +1,7 @@
 """W-005: day clock, phases and the per-zone weather state machine (D-45)."""
 import pytest
 
-from conftest import DATA, move_to, poi
+from conftest import DATA, HAELION, move_to, poi
 from haelion_server.world.environment import KINDS, Environment, Weather, phase, time_of_day
 from haelion_server.world.realm import Realm
 from test_dungeon import at_portal, D as DUNGEON
@@ -94,7 +94,7 @@ class Clock:
 @pytest.fixture
 def clocked():
     clock = Clock(1_700_000_000.0)
-    realm = Realm(DATA)
+    realm = Realm(HAELION)
     realm.utc = clock
     realm.env = Environment(realm, clock, "test")
     return realm, clock

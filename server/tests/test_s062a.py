@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 import pytest
 
-from conftest import DATA, move_to
+from conftest import DATA, HAELION, move_to
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import Database, repository as repo
 from haelion_server.persist import char_row
@@ -26,8 +26,8 @@ from test_world import FakeSession, char
 
 def env_realm(clock, sample_env, **world):
     regions = {**DATA.regions, "sample": {**DATA.regions["sample"], "environment": sample_env}}
-    bal = MappingProxyType({**DATA.balance, "world": MappingProxyType({**DATA.balance["world"], **world})})
-    realm = Realm(dataclasses.replace(DATA, balance=bal, regions=regions))
+    bal = MappingProxyType({**HAELION.balance, "world": MappingProxyType({**HAELION.balance["world"], **world})})
+    realm = Realm(dataclasses.replace(HAELION, balance=bal, regions=regions))
     realm.utc = clock
     realm.env = Environment(realm, clock, "test")
     return realm

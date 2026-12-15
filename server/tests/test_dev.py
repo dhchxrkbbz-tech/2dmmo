@@ -87,8 +87,8 @@ async def test_dev_boss_hp_triggers_a_phase(cheat_url):
         assert (await ask(ws, "dev_boss_hp", {"pct": 0}))["d"]["code"] == "INVALID_INPUT"
 
 
-async def test_dev_time_and_weather_broadcast(cheat_url):
-    async with connect(cheat_url) as ws:
+async def test_dev_time_and_weather_broadcast(haelion_cheat_url):
+    async with connect(haelion_cheat_url) as ws:
         await join(ws, "devenv", "DevEnv")
         await ws.send('{"t":"dev_time","d":{"t":0.5}}')
         wt = await recv_until(ws, lambda m: m["t"] == "world_time" and abs(m["d"]["t"] - 0.5) < 0.001)

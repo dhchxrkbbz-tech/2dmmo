@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from conftest import DATA, POIS, WILD, poi
+from conftest import DATA, HAELION, POIS, WILD, poi
 from haelion_server.world.realm import Realm, TravelError
 from haelion_server.world.region import Region
 from haelion_server.world.world import World
@@ -54,7 +54,7 @@ def test_world_zones_city_wastes_and_greenvale():
 
 
 def test_zone_event_on_entry_and_on_change():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r)
     tick(r)
     assert evs(s, "zone")[0] == {"k": "zone", "id": "haelion_city", "name": "Haelion", "kind": "safe", "level": [1, 3]}
@@ -74,7 +74,7 @@ def test_zone_event_on_entry_and_on_change():
 
 
 def test_weather_follows_the_weather_zone():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r)
     r.env.enter(p)
     assert p.wzone == "valley" and msgs(s, "weather")[-1]["zone"] == "valley" and msgs(s, "weather")[-1]["season"] == "spring"
@@ -94,7 +94,7 @@ def test_weather_follows_the_weather_zone():
 
 
 def test_weather_changes_reach_only_the_players_of_that_zone():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     sa, a, _ = enter(r, 1)
     sb, b, _ = entered(r, "haelion", 2)
     for p in (a, b):
@@ -107,7 +107,7 @@ def test_weather_changes_reach_only_the_players_of_that_zone():
 
 
 def test_explore_quest_needs_the_area_zone():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r, 1, level=5)
     p.quests = {"side_ruins_scouting": {"status": "active", "progress": [0], "completed_at": 0}}
     w = r.worlds["haelion"]
@@ -121,7 +121,7 @@ def test_explore_quest_needs_the_area_zone():
 
 
 def test_safe_zone_blocks_damage_to_and_from_everyone():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r, 1)
     w = r.worlds["haelion"]
     mob = w.mobs[0]
@@ -139,7 +139,7 @@ def test_safe_zone_blocks_damage_to_and_from_everyone():
 
 
 def test_waypoint_discovery_and_teleport_from_the_city():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     s, p, _ = enter(r, 1)
     w = r.worlds["haelion"]
     tick(r)

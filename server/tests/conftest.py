@@ -1,7 +1,9 @@
 import asyncio
+import dataclasses
 import json
 import random
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 import pytest_asyncio
@@ -22,6 +24,9 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = load_game_data(ROOT / "shared" / "data")
 FEATURES = json.loads((ROOT / "shared" / "world" / "haelion" / "features.json").read_text(encoding="utf-8"))
 POIS = {p["id"]: p for p in FEATURES["pois"]}
+# the same data with a haelion start: mechanics tests that use the haelion map (zones, weather, travel, arena) pin it here
+HAELION = dataclasses.replace(DATA, balance=MappingProxyType(
+    {**DATA.balance, "world": MappingProxyType({**DATA.balance["world"], "start_region": "haelion"})}))
 
 
 @pytest.fixture(autouse=True)
@@ -121,6 +126,12 @@ async def url(tmp_path, realm):
 @pytest_asyncio.fixture
 async def cheat_url(tmp_path, realm):
     async for u in _serve(tmp_path, realm, dev_cheats=True):
+        yield u
+
+
+@pytest_asyncio.fixture
+async def haelion_cheat_url(tmp_path):
+    async for u in _serve(tmp_path, Realm(HAELION), dev_cheats=True):
         yield u
 
 

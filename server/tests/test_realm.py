@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import DATA, WILD, poi
+from conftest import DATA, HAELION, WILD, poi
 from haelion_server.combat.system import PLAYER_RESPAWN_S
 from haelion_server.data import DataError, load_game_data
 from haelion_server.db import Database
@@ -55,7 +55,7 @@ def test_regions_loaded_one_world_and_a_dev_sample():
 
 
 def test_regions_are_isolated():
-    r = Realm(DATA)
+    r = Realm(HAELION)
     world, sample = r.worlds["haelion"], r.worlds["sample"]
     assert len(world.mobs) == 90 and len(sample.mobs) == 7
     sa, a, _ = enter(r, 1)
@@ -73,9 +73,9 @@ def test_regions_are_isolated():
 
 def test_new_character_enters_the_world_and_unknown_region_falls_back():
     r = Realm(DATA)
-    assert enter(r, 1)[1].region == "haelion"
+    assert enter(r, 1)[1].region == "forest_isle"
     s, p, st = enter(r, 2, entered=1, region="atlantis", pos_x=10.0, pos_z=10.0, yaw=0.0, hp=50)
-    assert p.region == "haelion" and (p.x, p.z) == tuple(r.worlds["haelion"].region.spawn) and p.hp == 50
+    assert p.region == "forest_isle" and (p.x, p.z) == tuple(r.worlds["forest_isle"].region.spawn) and p.hp == 50
     s, p, st = entered(r, "haelion", 3)
     assert p.region == "haelion" and st["pos"] == list(WILD)
 

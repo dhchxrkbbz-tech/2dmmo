@@ -288,7 +288,7 @@ async def test_account_and_three_characters(cheat_url):
         assert {x["class"] for x in chars} == {"warrior", "ranger", "mage"}
         for cls, base in (("ranger", "bow_t1"), ("mage", "wand_t1")):
             entered = await c.enter(ids[cls])
-            assert entered["d"]["region"] == "haelion" and entered["d"]["self"]["class"] == cls
+            assert entered["d"]["region"] == "forest_isle" and entered["d"]["self"]["class"] == cls
             await c.wait(lambda m: m["t"] == "quest_log")
             assert c.equip["weapon"]["base"] == base
             await c.ws.close()
@@ -471,8 +471,8 @@ async def test_party_group_dungeon_and_raid(cheat_url):
             assert left["d"]["region"] == "haelion"
 
 
-async def test_arena_1v1_match_to_the_end(cheat_url):
-    async with Clients(cheat_url) as g:
+async def test_arena_1v1_match_to_the_end(haelion_cheat_url):
+    async with Clients(haelion_cheat_url) as g:
         a = await player(g, "ArenaA", "warrior", 20)
         b = await player(g, "ArenaB", "ranger", 20)
         for m in (a, b):
