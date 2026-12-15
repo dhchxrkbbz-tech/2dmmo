@@ -12,9 +12,9 @@ def mx(col, mask, hexcol, k=1.0):
 
 def wolf_marks(col, s, x, z, ver, leg, p, f2, clump, lin_):
     snout = sm(s, .72, .9)
-    col = mx(col, snout * sm(.76 - z, -.04, .03), "#CBBFA8")
-    col = mx(col, sm(s, .8, .93) * sm(z, .72, .76) * sm(.03 - x, 0, .03), "#3B332B", .8)
-    col = mx(col, sm(s, .6, .76) * sm(x, .05, .09) * sm(.8 - z, 0, .06), "#B7A98F", .55)
+    col = mx(col, snout * sm(.76 - z, -.04, .03), "#DDD2BB")
+    col = mx(col, sm(s, .76, .9) * sm(z, .72, .76) * sm(.03 - x, 0, .03), "#3B332B", .8)
+    col = mx(col, sm(s, .6, .78) * sm(x, .05, .09) * sm(.8 - z, 0, .06), "#E0D5BE", .8)
     col = mx(col, sm(s, .1, .45) * (1 - sm(s, .5, .65)) * sm(.52 - z, 0, .06) * sm(.12 - x, 0, .06), "#D2C6AE", .8)
     col = mx(col, (1 - sm(z, .06, .1)) * leg, "#2F261E", .9)
     col = mx(col, leg * sm(s, .1, .22) * (1 - sm(z, .26, .34)) * sm(.34 - z, -.2, .1), "#4C3F31", .45)
@@ -24,7 +24,7 @@ def wolf_marks(col, s, x, z, ver, leg, p, f2, clump, lin_):
 
 
 def deer_marks(col, s, x, z, ver, leg, p, f2, clump, lin_):
-    col = mx(col, sm(-s, .36, .44) * sm(z, .74, .86) * sm(.15 - x, 0, .05), "#E6D9BC", .95)
+    col = mx(col, sm(-s, .47, .52) * sm(z, .82, .9) * sm(.08 - x, 0, .03), "#E6D9BC", .95)
     col = mx(col, sm(s, .32, .5) * sm(z, 1.1, 1.2) * (1 - sm(s, .88, .96)), "#4A2F1D", .65)
     col = mx(col, sm(s, .96, 1.1) * sm(1.4 - z, -.06, .03) * (1 - sm(x, .03, .05)), "#CDBA9A", .8)
     col = mx(col, sm(s, 1.0, 1.1) * sm(z, 1.4, 1.46) * sm(.025 - x, 0, .02), "#3A281C", .8)
@@ -58,8 +58,8 @@ def boar_marks(col, s, x, z, ver, leg, p, f2, clump, lin_):
 
 
 COATS = {
-    "wolf": dict(back="#4A4036", flank="#8A7A66", belly="#C4B79F", leg="#9A835F", tip="#E0D2B0", back_z=.84, belly_z=.36, tail_s=-.5,
-                 marks=wolf_marks),
+    "wolf": dict(back="#2A231D", flank="#76664F", belly="#DACFB6", leg="#B39B72", tip="#E0D2B0", back_z=.84, belly_z=.36, tail_s=-.5,
+                 marks=wolf_marks, var=.5),
     "deer": dict(back="#7A4A2A", flank="#A06C40", belly="#D9C8A4", leg="#8A6444", tip="#E0B67A", back_z=1.1, belly_z=.52, tail_s=-.56,
                  marks=deer_marks, var=.3, scale=.9),
     "rabbit": dict(back="#6E5C48", flank="#8E7A60", belly="#E2D8C4", leg="#8E7A60", tip="#CDB890", back_z=.5, belly_z=.12, tail_s=-.4,
