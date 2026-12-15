@@ -239,19 +239,19 @@
     "xp_reward": 0
   },
   "goblin_scrapper": {
-    "model": "mob_goblin_scrapper", "rig": "humanoid", "rank": "normal", "scale": 0.75, "abilities": [],
+    "model": "mob_goblin_scrapper", "rig": "humanoid", "rank": "normal", "scale": 0.9, "abilities": [],
     "level": 2, "hp": 100, "attack": 14, "defense": 5, "move_speed_mps": 4.0,
     "aggro_radius_m": 11, "leash_radius_m": 28, "attack_range_m": 1.8, "attack_interval_s": 1.3,
     "respawn_s": 60, "xp_reward": 22, "pack_radius_m": 10, "loot_table": "bandit"
   },
   "goblin_raider": {
-    "model": "mob_goblin_raider", "rig": "humanoid", "rank": "normal", "scale": 0.85, "abilities": [],
+    "model": "mob_goblin_raider", "rig": "humanoid", "rank": "normal", "scale": 1.0, "abilities": [],
     "level": 5, "hp": 140, "attack": 15, "defense": 11, "move_speed_mps": 4.3,
     "aggro_radius_m": 12, "leash_radius_m": 30, "attack_range_m": 1.9, "attack_interval_s": 1.2,
     "respawn_s": 60, "xp_reward": 31, "pack_radius_m": 10, "loot_table": "bandit"
   },
   "goblin_brute": {
-    "model": "mob_goblin_brute", "rig": "humanoid", "rank": "normal", "scale": 1.2, "abilities": [],
+    "model": "mob_goblin_brute", "rig": "humanoid", "rank": "normal", "scale": 1.25, "abilities": [],
     "level": 9, "hp": 220, "attack": 17, "defense": 13, "move_speed_mps": 3.8,
     "aggro_radius_m": 12, "leash_radius_m": 30, "attack_range_m": 2.2, "attack_interval_s": 1.5,
     "respawn_s": 60, "xp_reward": 36, "pack_radius_m": 10, "loot_table": "bandit"
