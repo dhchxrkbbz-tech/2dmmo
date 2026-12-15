@@ -4,6 +4,7 @@ map's features.json from player_spawn to a site (routes: Dijkstra over the polyl
     python server/tools/walk_bot.py [site ...]     # default: every outpost, camp, the boss site and crypt_entrance
 """
 import heapq
+from collections import deque
 import json
 import math
 import random
@@ -179,8 +180,44 @@ def sites(feat: dict) -> dict[str, tuple[float, float]]:
     ids = {p["id"]: tuple(p["pos"]) for p in feat["pois"]}
     want = [i for i in ids if i.startswith("outpost_")] + [
         c for c in ("goblin_hollow", "bone_mound", "goblin_logworks", "raider_ford", "cutthroat_ledge", "bandit_treecamp",
-                    "brute_stumps", "cultist_grove", "cultist_treecamp", "hollow_giant", "crypt_entrance")]
+                    "brute_stumps", "cultist_grove", "cultist_treecamp", "hollow_giant", "crypt_entrance",
+                    "cave_goblin", "cave_crystal_1", "cave_crystal_2")]
     return {i: ids[i] for i in want if i in ids}
+
+
+def deck_route(world, start: tuple[float, float], targets: set[str], cell: float = 0.75, reach: float = 95.0):
+    """Breadth-first search over (grid cell, surface) states with the server's own step rules (DeckMap.step, colliders, ground
+    slope): the waypoints from `start` on the ground to the first cell standing on one of the deck surface ids `targets`
+    (ramps, arcs, plaza, hall pad...). Raises ValueError when none is reachable within `reach` metres."""
+    reg = world.region
+    terrain, ds = reg.terrain, reg.decks
+    cx, cz = start
+    first = (0, 0, None)
+    seen = {first: terrain.height(cx, cz)}
+    prev: dict = {}
+    q = deque([first])
+    while q:
+        st = q.popleft()
+        i, j, sid = st
+        if sid in targets:
+            out = [st]
+            while out[-1] in prev:
+                out.append(prev[out[-1]])
+            return [(cx + a * cell, cz + b * cell) for a, b, _ in reversed(out)]
+        y, x, z = seen[st], cx + i * cell, cz + j * cell
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                nx, nz = x + di * cell, z + dj * cell
+                if (di or dj) and math.hypot(nx - cx, nz - cz) <= reach:
+                    kind, h, nsid = ds.step(y, nx, nz, terrain.height(nx, nz))
+                    n = (i + di, j + dj, nsid)
+                    if kind != "walk" or n in seen or reg.blocked(nx, nz, 0.4, h):
+                        continue
+                    if sid is None and nsid is None and not terrain.can_step(x, z, nx, nz, False):
+                        continue
+                    seen[n], prev[n] = h, st
+                    q.append(n)
+    raise ValueError(f"no deck route to {sorted(targets)[:3]}")
 
 
 def main(argv: list[str]) -> None:

@@ -13,9 +13,10 @@ import forest_decks as fd
 from util import blur, dist_to_polyline, fbm, smoothstep
 
 CHUNK_M = 64
+SWAMP_ID = "deepwood_bog"
 TREE_IDS = ["giant_tree_01", "giant_tree_02", "giant_tree_03", "giant_tree_04"]
 TREE_P = [0.30, 0.30, 0.28, 0.12]
-ROCKS = {"rock_large": (1.4, 3.0), "rock_medium": (0.76, 1.8), "rock_small": (0.55, 1.0), "rock_mossy_cluster": (1.73, 2.2)}
+TREE_WINDOW = (405, 460)  # candidates + fixed trees before the neighbour rule (D-64: open ridges, 350-420 trees)
 
 
 def r2(v):
@@ -73,6 +74,15 @@ def spacing_field(xs, zs, seed):
     return 42.0 + 24.0 * smoothstep((n + 0.12) / 0.5)
 
 
+def open_field(T, sl):
+    """0 = closed canopy (valleys), 1 = open (summits, ridge tops, cliff edges, mountain shoulders): thins out the trees there."""
+    g, H = T["g"], T["H"]
+    high = smoothstep((H - 95.0) / 28.0)
+    ridge = smoothstep((H - blur(H, 60.0 / g.res) - 2.0) / 5.0)
+    edge = smoothstep(blur((sl > 38).astype(float), 14.0 / g.res) / 0.15)
+    return np.clip(np.maximum(high, np.maximum(0.8 * ridge, 0.85 * edge)), 0, 1)
+
+
 def poisson(T, kp, rng, fixed, k, seed, r_min):
     """Variable-radius dart throwing: a candidate is kept when it is at least spacing(x, z) * k from every kept point."""
     cell = 80.0
@@ -94,7 +104,7 @@ def poisson(T, kp, rng, fixed, k, seed, r_min):
     ok &= kp.road_clear(xs, zs) > r_min + 1.0
     ok &= kp.strip_clear(xs, zs) > r_min + 4.0
     ok &= kp.ring_ok(xs, zs, r_min, 38.0)
-    sp = spacing_field(xs, zs, seed) * k
+    sp = spacing_field(xs, zs, seed) * k * (1.0 + 1.3 * T["g"].nearest(T["open"], xs, zs))
     out = []
     for i in np.flatnonzero(ok):
         x, z, d = float(xs[i]), float(zs[i]), float(sp[i])
@@ -125,9 +135,9 @@ def scatter_trees(T, kit, kp, rng, fixed, seed=7120450):
     for _ in range(6):
         pos = poisson(T, kp, np.random.default_rng(seed + 3), fixed, k, seed, min(base_r) * 0.85)
         total = len(pos) + len(fixed)
-        if 455 <= total <= 490:
+        if TREE_WINDOW[0] <= total <= TREE_WINDOW[1]:
             break
-        k *= math.sqrt(total / 472.0)
+        k *= math.sqrt(total / (0.5 * sum(TREE_WINDOW)))
     P = np.array(pos).reshape(-1, 2)
     nf = len(fixed)
     allp = np.vstack([np.array([f["pos"] for f in fixed]).reshape(-1, 2), P]) if nf else P
@@ -266,56 +276,6 @@ def tree_stats(trees):
 def tree_arrays(objs):
     a = np.array([[o["pos"][0], o["pos"][1], o["collision"]["r"]] for o in objs if o["kind"] == "tree"]).reshape(-1, 3)
     return a
-
-
-def scatter_rocks(T, kp, trees, rng):
-    g, H = T["g"], T["H"]
-    out, taken = [], []
-
-    def add(x, z):
-        if any(math.hypot(x - a, z - b) < 9.0 for a, b in taken[-400:]):
-            return
-        name = str(rng.choice(list(ROCKS), p=[.25, .35, .3, .1]))
-        rad, top = ROCKS[name]
-        sc = float(rng.uniform(0.9, 1.3))
-        gy = float(g.at(H, x, z))
-        out.append({"id": name, "kind": "rock", "pos": [r2(x), r2(z)], "y": r2(gy), "yaw": r2(rng.uniform(0, 6.28)),
-                    "scale": r2(sc), "collision": {"shape": "circle", "r": r2(rad * sc), "solid": True,
-                                                   "y0": r2(gy - 1.0), "y1": r2(gy + top * sc)}, "src": "proc"})
-        taken.append((x, z))
-
-    cand = []
-    for ax in T["rav"]:
-        a = ax["axis"]
-        for k in range(30, len(a) - 30, 6):
-            t = a[k + 2] - a[k - 2]
-            t = t / np.hypot(*t)
-            nrm = np.array([-t[1], t[0]])
-            for sd in (-1, 1):
-                d = rng.uniform(14.5, 19.0)
-                cand.append(a[k] + nrm * sd * d)
-                if k % 12 == 0:  # tumbled rock at the foot of the wall
-                    cand.append(a[k] + nrm * sd * rng.uniform(5.0, 8.5))
-    for st in T["streams"]:
-        for p in st["pts"][10:-4:14]:
-            cand.append(p + rng.uniform(-6, 6, 2))
-    cand = np.array(cand)
-    rim_ok = lambda xs, zs: (T["rim"].R(np.arctan2(zs - 768.0, xs - 768.0)) - np.hypot(xs - 768.0, zs - 768.0)
-                             - T["rim"].W(np.arctan2(zs - 768.0, xs - 768.0))) > 12
-    rnd = rng.uniform(40, 1500, (5000, 2))
-    sl_r = g.nearest(kp.sl, rnd[:, 0], rnd[:, 1])
-    rnd = rnd[(sl_r > 14) & (sl_r < 42)][:260]
-    allc = np.vstack([cand, rnd])
-    xs, zs = allc[:, 0], allc[:, 1]
-    ok = rim_ok(xs, zs) & (kp.road_clear(xs, zs) > 3.0) & (kp.site_clear(xs, zs, "pad") > 3.0) & (kp.strip_clear(xs, zs) > 8.0)
-    ok &= g.nearest(T["water"], xs, zs) < 0.02
-    ok &= g.nearest(kp.sl, xs, zs) < 45
-    if len(trees):
-        for x_, z_, r_ in trees:
-            ok &= np.hypot(xs - x_, zs - z_) > r_ + 2.5
-    for i in np.flatnonzero(ok):
-        add(float(xs[i]), float(zs[i]))
-    return out
 
 
 def scatter_shrooms(T, kit, kp, trees, rng, count=60):
@@ -505,7 +465,8 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     up = lambda a: upsample(a, n2)
     wet_base = blur((T["water"] > 0.02).astype(float), 2.5 / g.res)
     wet = np.maximum(smoothstep((up(wet_base) - 0.04) / 0.4), (up(T["water"]) > 0.02))
-    wet = wet * (up(sl) < 40)
+    bog = up(T["bog"])
+    wet = np.maximum(wet, 0.8 * bog) * (up(sl) < 40)
     n1 = fbm(X, Z, 22, 3, seed + 61)
     n2_ = fbm(X, Z, 9, 2, seed + 62)
     clear = up(clearing_field(T))
@@ -520,7 +481,7 @@ def splat_and_grass(T, sl, trees, seed, scale=2):
     w = np.zeros((6, n2, n2))
     w[:2] = base
     rock_rav = 0.85 * smoothstep((up(T["rav_depth"]) - 3.0) / 5.0)  # bare rock walls of the ravines
-    for ch, a in ((5, root), (2, rock_rav), (4, wet), (3, road), (2, rock)):
+    for ch, a in ((5, root), (2, rock_rav), (4, wet), (5, 0.45 * bog), (3, road), (2, rock)):
         a = np.clip(a, 0, 1)
         w *= 1 - a
         w[ch] = a
@@ -572,8 +533,13 @@ def make_features(T, lay):
             {"id": "respawn_capital", "type": "respawn", "pos": cap["respawn"], "radius": 4},
             {"id": "capital", "type": "poi", "pos": cap["center"], "radius": cap["safe_radius_m"]}]
     for s in plan["sites"]:
-        if s["kind"] in ("outpost", "camp", "boss", "poi", "lookout"):
-            pois.append({"id": s["id"], "type": "poi", "pos": s["pos"], "radius": s["pad"] or 4})
+        if s["kind"] == "cave":  # mouth centre, yaw INTO the hill (direction (sin yaw, cos yaw)), floor height at the mouth
+            ci = next(c for c in T["caves"] if c["id"] == s["id"])
+            pois.append({"id": s["id"], "type": "poi", "kind": "cave", "pos": ci["pos"], "radius": s["pad"], "yaw": ci["yaw"],
+                         "ground_y": ci["ground_y"], "room": {"width_m": 2 * ci["hw"], "length_m": ci["length"]}})
+        elif s["kind"] in ("outpost", "camp", "boss", "poi", "lookout"):
+            pois.append({"id": s["id"], "type": "lookout" if s["kind"] == "lookout" else "poi", "pos": s["pos"],
+                         "radius": s["pad"] or 4})
     pois += T.get("landmarks", [])
     pois += [{"id": w["id"], "type": "poi", "pos": w["pos"], "radius": w["radius_m"], "kinds": w["kinds"]}
              for w in plan["wildlife"]]
@@ -590,7 +556,8 @@ def make_features(T, lay):
     ring = T["rim"].R(th) - T["rim"].W(th) - 4.0
     walk = [[r2(768 + rr * math.cos(a)), r2(768 + rr * math.sin(a))] for rr, a in zip(ring, th)]
     return {"version": 1, "capital_ground_y": r2(T["sites"]["capital"]["ground"]), "zones": zones, "pois": pois,
-            "pads": pads, "roads": roads, "walk_bounds": walk, "glades": T.get("glades", [])}
+            "pads": pads, "roads": roads, "walk_bounds": walk, "glades": T.get("glades", []),
+            "bogs": [{"id": SWAMP_ID, "poly": T["swamp"]["poly"]}]}
 
 
 def make_water(T):
@@ -598,6 +565,16 @@ def make_water(T):
     for st in T["streams"]:
         pts = [[r2(p[0]), r2(p[1]), r2(s), 4.5] for p, s in zip(st["pts"][::4], st["S"][::4])]
         rivers.append({"id": st["id"], "point_fields": ["x", "z", "surface_y", "width"], "points": pts, "depth": 0.6})
+    for b in T["brooks"]:
+        pts = [[r2(p[0]), r2(p[1]), r2(y), 2.5] for p, y in zip(b["pts"][::4], b["S"][::4])]
+        rivers.append({"id": b["id"], "point_fields": ["x", "z", "surface_y", "width"], "points": pts, "depth": 0.4})
+    extra_lakes = []
+    for pd in T["ponds"]:
+        poly = [[r2(pd["pos"][0] + pd["radius"] * math.cos(a)), r2(pd["pos"][1] + pd["radius"] * math.sin(a))]
+                for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
+        extra_lakes.append({"id": pd["id"], "polygon": poly, "level": r2(pd["level"]), "depth": 1.1, "islands": []})
+    extra_lakes.append({"id": SWAMP_ID, "polygon": T["swamp"]["poly"], "level": r2(T["swamp"]["level"]), "depth": 0.55, "islands": [],
+                        "wet": "bog: shallow patches (<= 0.55 m) between hummocks, wadeable"})
     rb = T["rav"][0]
     sel = np.flatnonzero(rb["info"]["tap"] > 0.35)
     if len(sel):
@@ -619,8 +596,8 @@ def make_water(T):
             "stream": "lake_outflow"}
     return {"version": 1, "flow": "river points run downstream (first = upstream)", "rivers": rivers,
             "lakes": [{"id": "forest_lake", "polygon": poly, "level": r2(lk["level"]), "depth": 6.0, "islands": [lk["island"]],
-                       "shallow_side": "east"}], "fords": [],
-            "bridges": [], "waterfalls": [fall], "sea": {"level": 0.0, "coast": coast[::4]}}
+                       "shallow_side": "east"}] + extra_lakes,
+            "fords": T["fords"], "bridges": [], "waterfalls": [fall] + T["falls"], "sea": {"level": 0.0, "coast": coast[::4]}}
 
 
 def write_all(out, T, lay, objs, surfs, notes, sl, splat, dens, version, seed):

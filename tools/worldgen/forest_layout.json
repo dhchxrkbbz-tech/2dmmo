@@ -182,11 +182,13 @@
    "id": "goblin_hollow",
    "zone": "rootway",
    "pos": [
-    600,
-    1080
+    565,
+    1189
    ],
    "radius_m": 28,
-   "theme": "goblin"
+   "theme": "goblin",
+   "pad_m": 12,
+   "room": "cave_goblin"
   },
   {
    "id": "bone_mound",

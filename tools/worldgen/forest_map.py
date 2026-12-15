@@ -39,11 +39,16 @@ def render_to(folder, size=2048):
     img = w @ FOREST_GROUND
     del w, s1, s2
     gz, gx = np.gradient(blur(h, 0.8), 1536.0 / n, 1536.0 / n)
+    steep = np.clip((np.hypot(gx, gz) - 0.9) / 1.4, 0, 1)  # cliff faces
+    gx, gz = gx * 2.4, gz * 2.4  # D-64: stronger hillshade so mountains and cliff bands read on the map
     nrm = np.stack([-gx, np.ones_like(h), -gz])
     nrm /= np.linalg.norm(nrm, axis=0)
     light = np.array([-0.55, 0.7, -0.45], dtype=np.float32)
     light /= np.linalg.norm(light)
-    img *= (0.5 + 0.7 * np.clip((nrm * light[:, None, None]).sum(0), 0, 1))[..., None]
+    img *= (0.42 + 0.85 * np.clip((nrm * light[:, None, None]).sum(0), 0, 1))[..., None]
+    img = img * (1 - 0.35 * steep[..., None]) + np.array((150, 146, 138), np.float32) * 0.35 * steep[..., None]
+    contour = (np.abs(np.sin(np.pi * h / 8.0)) < 0.07) & (h > 72) & (steep < 0.5)
+    img[contour] *= 0.84
     wet = blur((wd > 0.02).astype(np.float32), 0.8)
     deep = np.clip(wd / 3.0, 0, 1)[..., None]
     wcol = mr.WATER_SHALLOW * (1 - deep) + SEA * deep
@@ -97,6 +102,18 @@ def render_to(folder, size=2048):
             od.rectangle([x - 6, z - 6, x + 6, z + 6], fill=(60, 120, 210, 255), outline=(20, 30, 60, 255))
         elif s["type"] == "landmark":
             od.polygon([(x, z - 8), (x + 6, z + 5), (x - 6, z + 5)], fill=(250, 226, 120, 255), outline=(60, 44, 10, 255))
+    for b in feats.get("bogs", []):  # swamp: olive tint over the ground, under the markers
+        od.polygon([(p[0] * ppm, p[1] * ppm) for p in b["poly"]], fill=(86, 100, 40, 90), outline=(70, 84, 30, 170))
+    for w in json.loads((d / "water.json").read_text(encoding="utf8"))["waterfalls"]:
+        if w["id"].startswith("brook_"):
+            x, z = w["pos"][0] * ppm, w["pos"][1] * ppm
+            od.ellipse([x - 5, z - 5, x + 5, z + 5], fill=(235, 246, 255, 255), outline=(30, 90, 170, 255), width=2)
+    for s in feats["pois"]:
+        x, z = s["pos"][0] * ppm, s["pos"][1] * ppm
+        if s.get("kind") == "cave":  # cave mouth: dark arch
+            od.ellipse([x - 6, z - 6, x + 6, z + 6], fill=(28, 20, 16, 255), outline=(214, 196, 150, 255), width=2)
+        elif s["type"] == "lookout":
+            od.polygon([(x, z - 7), (x + 6, z), (x, z + 7), (x - 6, z)], fill=(255, 255, 255, 255), outline=(60, 60, 70, 255))
     base.alpha_composite(ov)
     out = base.convert("RGB")
     path = d / f"map_{size}.png"

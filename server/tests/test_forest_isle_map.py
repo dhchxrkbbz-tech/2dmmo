@@ -36,7 +36,7 @@ def test_trees_keep_off_roads_pads_and_the_capital(terrain):
     cap = next(p["pos"] for p in feat["pois"] if p["id"] == "capital")
     objs = json.loads((MAP / "objects.json").read_text(encoding="utf-8"))["objects"]
     trees = [o for o in objs if o["kind"] == "tree" and o["src"] == "proc"]
-    assert 400 <= len(trees) <= 500 and {o["id"] for o in trees} <= {f"giant_tree_0{i}" for i in range(1, 5)}
+    assert 340 <= len(trees) <= 500 and {o["id"] for o in trees} <= {f"giant_tree_0{i}" for i in range(1, 5)}
     for t in trees:
         x, z = t["pos"]
         r = t["collision"]["r"]
